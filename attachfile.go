@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -76,6 +77,21 @@ func (a *app) openAttachedFile(p *Page, name string, reveal bool) {
 		return
 	}
 	file := filepath.Join(p.Dir, name)
+	if runtime.GOOS == "js" {
+		fsys := p.FS()
+		go func() {
+			defer a.guard()
+			data, err := fsys.ReadFile(file)
+			if err != nil {
+				a.do(func() error { a.fail(err); return nil })
+				return
+			}
+			if err := browserDownload(filepath.Base(name), "application/octet-stream", data); err != nil {
+				a.do(func() error { a.fail(err); return nil })
+			}
+		}()
+		return
+	}
 	if a.store() == nil {
 		a.runShellOpen(file, reveal)
 		return
@@ -156,8 +172,44 @@ func (a *app) addFileFrom(src string) {
 	})
 }
 
+// addFileBytes stores data as an attached file named base in the open page's folder and inserts its chip.
+func (a *app) addFileBytes(base string, data []byte) {
+	p := a.pane().page
+	if p == nil || a.pane().doc == nil || a.noPage() {
+		a.say(toastInfo, locales.PageDropFilePage())
+		return
+	}
+	if a.pageLocked(p) {
+		a.sayLocked()
+		return
+	}
+	if !validAttachFileName(base) {
+		a.say(toastErr, locales.CommonInvalidAttachmentName(base))
+		return
+	}
+	if int64(len(data)) > maxFileBytes {
+		a.say(toastErr, tooBig(base, int64(len(data)), maxFileBytes).Error())
+		return
+	}
+	name := freeName(p, base)
+	if err := p.FS().WriteFile(filepath.Join(p.Dir, name), data); err != nil {
+		a.fail(err)
+		return
+	}
+	a.putBlock(a.attachment(&chip{kind: "file", target: name}))
+}
+
 // pickFileToAttach asks for a file in a dialog and puts it in the page.
 func (a *app) pickFileToAttach() {
+	if runtime.GOOS == "js" {
+		browserPickFiles("", false, func(files []pickedFile) {
+			if len(files) == 0 {
+				return
+			}
+			a.do(func() error { a.addFileBytes(files[0].Name, files[0].Data); return nil })
+		})
+		return
+	}
 	go func() {
 		defer a.guard()
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.CommonChooseFile()})

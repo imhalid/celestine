@@ -229,6 +229,14 @@ func (a *app) syncIcon(dark bool) {
 	a.iconShown = l.ID
 	set := a.iconSet
 	if set == nil {
+		if runtime.GOOS == "js" {
+			go func() {
+				defer a.guard()
+				png := iconPNG(l, 128, true)
+				mygo.RunOnMain(func() { browserSetFavicon(png) })
+			}()
+			return
+		}
 		w := a.win
 		set = func(dock, square []byte) {
 			mygo.RunOnMain(func() {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -245,8 +246,75 @@ func (a *app) importPictures(p *Page, root, dir, body string, st *importStats) s
 	return body
 }
 
-// pickImportFolder asks for a folder in a dialog and imports it.
+// importMarkdownFiles imports Markdown files selected from a browser file picker into a collection.
+func (a *app) importMarkdownFiles(files []pickedFile) (importStats, error) {
+	var st importStats
+	var md []pickedFile
+	for _, f := range files {
+		if strings.EqualFold(filepath.Ext(f.Name), ".md") || strings.EqualFold(filepath.Ext(f.Name), ".markdown") {
+			md = append(md, f)
+		}
+	}
+	if len(md) == 0 {
+		return st, errors.New(locales.BackupErrNoMarkdown("Markdown"))
+	}
+	c, err := a.lib.NewCollection("Imported")
+	if err != nil {
+		return st, err
+	}
+	st.Collections++
+	for _, f := range md {
+		if int64(len(f.Data)) > maxImportBytes {
+			continue
+		}
+		meta, body := SplitFrontMatter(string(f.Data))
+		title := strings.TrimSpace(meta["title"])
+		if title == "" {
+			if m := h1Line.FindStringSubmatch(body); m != nil {
+				title = strings.TrimSpace(m[1])
+			}
+		}
+		if title == "" {
+			title = strings.TrimSuffix(filepath.Base(f.Name), filepath.Ext(f.Name))
+		}
+		p, err := c.NewPage(nil, title)
+		if err != nil {
+			return st, err
+		}
+		if tags := frontTags(meta); len(tags) > 0 {
+			body = strings.TrimRight(body, "\n") + "\n\n" + strings.Join(tags, " ") + "\n"
+		}
+		if t := firstTime(meta["created"], meta["date"]); !t.IsZero() {
+			p.Created = t
+		}
+		body, _ = SplitTitle(body, title)
+		if err := p.SaveText(body); err != nil {
+			return st, err
+		}
+		st.Pages++
+	}
+	a.linksStale()
+	return st, nil
+}
+
+// pickImportFolder asks for a folder in a dialog (or .md files in a browser) and imports it.
 func (a *app) pickImportFolder() {
+	if runtime.GOOS == "js" {
+		browserPickFiles(".md,.markdown,text/markdown", true, func(files []pickedFile) {
+			a.do(func() error {
+				a.flush()
+				st, err := a.importMarkdownFiles(files)
+				if err != nil {
+					a.say(toastErr, locales.CommonDidntWork(err.Error()))
+					return nil
+				}
+				a.say(toastOK, st.String())
+				a.importNote = st.String()
+				return nil
+			})
+		})
+		return
+	}
 	go func() {
 		defer a.guard()
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Title: locales.BackupTheMarkdownFolderImport(), Directory: true})

@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"bytes"
 	"compress/gzip"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -463,10 +465,21 @@ func (a *app) restoreFrom(b Backup) {
 	a.say(toastInfo, locales.BackupRestoreOnRestart(dateTime(b.At, false)))
 }
 
-// exportZip writes the library as Markdown files and zips them, next to its file.
+// exportZip writes the library as Markdown files and zips them, next to its file (or downloads the zip in a browser).
 func (a *app) exportZip(store *Store) (string, bool) {
-	dir := filepath.Join(filepath.Dir(store.File), "kitaplik-md-"+time.Now().Format("20060102-150405"))
 	a.flush()
+	if runtime.GOOS == "js" {
+		var buf bytes.Buffer
+		if err := a.lib.PlanExport().WriteZip(&buf); err != nil {
+			return locales.CommonDidntWork(err.Error()), false
+		}
+		name := "celestine-" + a.clock().Format("20060102-150405") + ".zip"
+		if err := browserDownload(name, "application/zip", buf.Bytes()); err != nil {
+			return locales.CommonDidntWork(err.Error()), false
+		}
+		return locales.CommonSavedTo(name), true
+	}
+	dir := filepath.Join(filepath.Dir(store.File), "kitaplik-md-"+time.Now().Format("20060102-150405"))
 	if err := a.lib.ExportMarkdown(dir); err != nil {
 		os.RemoveAll(dir)
 		return locales.CommonDidntWork(err.Error()), false

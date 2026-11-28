@@ -1,7 +1,12 @@
 package library
 
 import (
+	"archive/zip"
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -77,6 +82,63 @@ func (plan ExportPlan) Write(dir string) error {
 	}
 	return nil
 }
+
+// WriteZip writes the plan directly into a ZIP stream in memory: no temporary directory needed, so it works in
+// browsers as well as on the desktop.
+func (plan ExportPlan) WriteZip(w io.Writer) error {
+	mem := &exportMemFS{files: map[string][]byte{}}
+	taken := map[string]bool{}
+	for _, c := range plan.colls {
+		folder := uniqueName(taken, FileSafe(c.name))
+		if err := exportPages(mem, c.pages, folder); err != nil {
+			return err
+		}
+	}
+	zw := zip.NewWriter(w)
+	names := make([]string, 0, len(mem.files))
+	for name := range mem.files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		f, err := zw.Create(name)
+		if err != nil {
+			zw.Close()
+			return err
+		}
+		if _, err := f.Write(mem.files[name]); err != nil {
+			zw.Close()
+			return err
+		}
+	}
+	return zw.Close()
+}
+
+// exportMemFS is an in-memory FS holding exported files by slash-separated path for WriteZip.
+type exportMemFS struct {
+	files map[string][]byte
+}
+
+func (m *exportMemFS) clean(name string) string {
+	return strings.TrimPrefix(path.Clean(filepath.ToSlash(name)), "/")
+}
+func (m *exportMemFS) ReadFile(name string) ([]byte, error) {
+	if b, ok := m.files[m.clean(name)]; ok {
+		return b, nil
+	}
+	return nil, fs.ErrNotExist
+}
+func (m *exportMemFS) WriteFile(name string, data []byte) error {
+	m.files[m.clean(name)] = append([]byte(nil), data...)
+	return nil
+}
+func (m *exportMemFS) ReadDir(string) ([]fs.DirEntry, error) { return nil, nil }
+func (m *exportMemFS) Mkdir(string) error                    { return nil }
+func (m *exportMemFS) MkdirAll(string) error                 { return nil }
+func (m *exportMemFS) Rename(string, string) error           { return errors.New("unsupported") }
+func (m *exportMemFS) Remove(string) error                   { return errors.New("unsupported") }
+func (m *exportMemFS) RemoveAll(string) error                { return errors.New("unsupported") }
+func (m *exportMemFS) Stat(string) (fs.FileInfo, error)      { return nil, fs.ErrNotExist }
 
 // exportPages writes pages into folder, each page's sub-pages in a folder of its name beside it.
 func exportPages(dst FS, pages []exportPage, folder string) error {

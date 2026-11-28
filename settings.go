@@ -276,12 +276,24 @@ func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 	})
 }
 
+// settingsTabVisible reports whether settings section i applies on the current platform.
+// Browsers cannot run an MCP server or self-update a binary (the service worker updates the web app).
+func settingsTabVisible(i int) bool {
+	if runtime.GOOS == "js" && (i == tabMCP || i == tabUpdate) {
+		return false
+	}
+	return true
+}
+
 // settingsChips are the sections on a phone: a row of chips that scrolls sideways, the one chosen lit.
 func (a *app) settingsChips(c *ui.Context, pn *paneState) {
 	cl := ryugo.From(c).Colors
 	a.scrolledSidewaysPane(c, pn, "set-chips", nil, ui.ScrollHorizontal(c.Key("set-chips")).FillWidth().Shrink(0), func() {
 		ui.Row(c).Gap(6).Padding(0, 0, 12, 0).Children(func() {
 			for i, s := range settingsSections {
+				if !settingsTabVisible(i) {
+					continue
+				}
 				i, sel := i, pn.settingsTab == i
 				e := ui.Row(c.Key("schip:"+s.name)).Height(36).Padding(0, 14).Gap(7).Radius(rad(18)).AlignItems(ui.Center).Shrink(0).
 					Label(msg(s.name)).Role(ui.RoleButton).Border(1, cl.Hairline)
@@ -307,11 +319,13 @@ func (a *app) settingsChips(c *ui.Context, pn *paneState) {
 func (a *app) settingsNav(c *ui.Context, pn *paneState) {
 	t := ryugo.From(c)
 	cl := t.Colors
-	rail := ui.Column(c.Key("set-nav")).Width(232).Padding(10).Margin(0, 0, 12, 0).Gap(3).Shrink(0)
-	elevatedCard(c, rail, rad(16))
+	rail := ui.Column(c.Key("set-nav")).Width(232).Padding(4, 0, 12, 0).Gap(3).Shrink(0)
 	rail.Children(func() {
 		ui.Box(c.Key("set-nav-search")).FillWidth().Padding(0, 0, 8, 0).Children(func() { a.settingsSearch(c) })
 		for i, s := range settingsSections {
+			if !settingsTabVisible(i) {
+				continue
+			}
 			sel := pn.settingsTab == i && strings.TrimSpace(a.setSearch) == "" && a.setMode == "" // none over a search or a list
 			col := ui.Hex(s.color)
 			e := ui.Row(c.Key("snav:"+s.name)).FillWidth().Height(36).Padding(0, 10).Gap(10).Radius(rad(10)).AlignItems(ui.Center).
@@ -617,7 +631,7 @@ func (a *app) settingsAppearance(c *ui.Context) {
 	}
 	a.settingsMotion(c) // reduce motion, the shader effects (motion.go)
 	a.settingsWaves(c)
-	if runtime.GOOS != "darwin" || !a.settings.Glass { // with Glass on macOS the wallpaper is the ground anyway (#606)
+	if runtime.GOOS != "js" && (runtime.GOOS != "darwin" || !a.settings.Glass) { // with Glass on macOS the wallpaper is the ground anyway (#606)
 		wall := a.settings.WallpaperFrame
 		settingGroup(c, "set-wallpaper", func() {
 			settingRow(c, locales.SettingsWallpaperFrame(), locales.SettingsWallpaperFrameHelp(), func() {
@@ -843,23 +857,27 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 		a.saveSettings()
 	}
 	a.settingsSnippets(c)
-	shake := !a.settings.NoWobble
-	settingGroup(c, "set-wobble", func() {
-		settingRow(c, locales.CommonShimmer(), locales.SettingsWhileAgentMcpAdds(), func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				if ryugo.Button(c.Key("set-wobble-try"), locales.SettingsTry(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-					a.shimmer(400)
-				}
-				ryugo.Switch(c.Key("set-wobble-sw"), &shake, ryugo.SwitchOptions{}).Label(locales.CommonShimmer())
+	if runtime.GOOS != "js" {
+		shake := !a.settings.NoWobble
+		settingGroup(c, "set-wobble", func() {
+			settingRow(c, locales.CommonShimmer(), locales.SettingsWhileAgentMcpAdds(), func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					if ryugo.Button(c.Key("set-wobble-try"), locales.SettingsTry(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+						a.shimmer(400)
+					}
+					ryugo.Switch(c.Key("set-wobble-sw"), &shake, ryugo.SwitchOptions{}).Label(locales.CommonShimmer())
+				})
 			})
 		})
-	})
-	if shake != !a.settings.NoWobble {
-		a.settings.NoWobble = !shake
-		a.saveSettings()
+		if shake != !a.settings.NoWobble {
+			a.settings.NoWobble = !shake
+			a.saveSettings()
+		}
 	}
 	a.settingsText(c)
-	a.settingsQuick(c)
+	if runtime.GOOS != "js" {
+		a.settingsQuick(c)
+	}
 	if float32(fs) != a.fontSize() {
 		a.settings.FontSize = fs
 		a.saveSettingsSoon()
@@ -1028,6 +1046,22 @@ func (a *app) settingsLibrary(c *ui.Context) {
 		settingGroup(c, "set-lib",
 			row("libraryFolder", a.lib.Root, "copy-root"),
 			row("settingsFile", a.settingsFile, "copy-settings"))
+		return
+	}
+	if runtime.GOOS == "js" {
+		settingGroup(c, "set-lib",
+			func() { a.settingsImport(c) },
+			func() {
+				note := a.exportNote
+				if note == "" {
+					note = locales.SettingsTheSameAsSingle()
+				}
+				settingRow(c, locales.SettingsMarkdownAsZip(), note, func() {
+					if ryugo.Button(c.Key("export-zip"), locales.SettingsWriteZip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+						a.exportNote, _ = a.exportZip(store)
+					}
+				})
+			})
 		return
 	}
 	settingGroup(c, "set-lib",

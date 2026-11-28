@@ -76,11 +76,11 @@ type frameGroundKey struct {
 	dark         bool
 }
 
-// framed reports whether this frame of the window draws the frame: not in a browser's tab nor on a phone, where
+// framed reports whether this frame of the window draws the frame: everywhere except on a phone, where
 // the window is the screen. The first opening reveals the app framed already, in the opening's window too, so
 // that nothing moves when it hands over to the app's window (welcome.go).
 func (a *app) framed() bool {
-	return runtime.GOOS != "js" && !phone
+	return !phone
 }
 
 // frameGround is the frame's ground: a gradient from top through mid and low to bottom, and a tint toward the

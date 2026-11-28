@@ -578,26 +578,44 @@ func main() {
 	if empty {
 		a.markPristine()
 	}
-	a.wel.on = a.wantWelcome()                           // the first opening, if it is one
-	go func() { defer a.guard(); clearOpenedCopies() }() // the copies a session that ended badly left
-	a.purgeTrash()                                       // what has been in the trash trashDays is deleted for good
-	a.prewarm()                                          // the pages' text, read away from the window
-	rt := runtimeCrashLog()
-	unclean, prevLog, rtText := markRunning(crashDir(), rt, time.Now()) // the last session that did not end as it should is told
-	if unclean {
-		a.crashPrev, a.crashOpen = prevLog, true
-		switch {
-		case rtText != "": // the panic that ended it, as the runtime wrote it
-			a.crashPrev, a.crashText, a.crashPath = rt, rtText, rt
-		case prevLog == "":
-			a.crashText = locales.AppClosedWithoutLog()
-		default:
-			if b, err := os.ReadFile(prevLog); err == nil {
-				a.crashText, a.crashPath = string(b), prevLog
+	a.wel.on = a.wantWelcome() // the first opening, if it is one
+	if runtime.GOOS != "js" {
+		go func() { defer a.guard(); clearOpenedCopies() }() // the copies a session that ended badly left
+	}
+	a.purgeTrash() // what has been in the trash trashDays is deleted for good
+	a.prewarm()    // the pages' text, read away from the window
+	if runtime.GOOS != "js" {
+		rt := runtimeCrashLog()
+		unclean, prevLog, rtText := markRunning(crashDir(), rt, time.Now()) // the last session that did not end as it should is told
+		if unclean {
+			a.crashPrev, a.crashOpen = prevLog, true
+			switch {
+			case rtText != "": // the panic that ended it, as the runtime wrote it
+				a.crashPrev, a.crashText, a.crashPath = rt, rtText, rt
+			case prevLog == "":
+				a.crashText = locales.AppClosedWithoutLog()
+			default:
+				if b, err := os.ReadFile(prevLog); err == nil {
+					a.crashText, a.crashPath = string(b), prevLog
+				}
 			}
 		}
+		time.AfterFunc(20*time.Second, func() { updateProved(updateMark(), version) }) // twenty seconds in, it has proved itself
+	} else {
+		browserOnHide(func() {
+			a.mu.Lock()
+			a.flush()
+			a.keepTree(true)
+			a.keepPanes()
+			if a.settingsDirty {
+				a.saveSettings()
+			}
+			a.mu.Unlock()
+			if store != nil {
+				_ = store.Close()
+			}
+		})
 	}
-	time.AfterFunc(20*time.Second, func() { updateProved(updateMark(), version) }) // twenty seconds in, it has proved itself
 	mygo.App.OnQuit(relaunchAtQuit)                                                // an AppImage or macOS .app started again, as the app goes (relaunch.go)
 	mygo.App.OnQuitCanceled(relaunchCancel)                                        // a canceled quit drops any pending relaunch
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {                                  // what is written and not saved goes to its file before the app goes
@@ -633,12 +651,18 @@ func main() {
 		}
 	}()
 	a.watchActive() // before Run: a notification's click that launched the app is told before WhenReady
-	a.watchRecent() // and a library chosen from the system's recent documents (recent.go)
+	if runtime.GOOS != "js" {
+		a.watchRecent() // and a library chosen from the system's recent documents (recent.go)
+	}
 	mygo.App.WhenReady(func() {
-		mygo.App.SetMenu(a.menu())
-		a.menuBar = true
-		a.watchSync()       // sync waits while offline, and runs at full speed out of sight (netsync.go)
-		a.rememberLibrary() // the library opened, in the system's recent documents (recent.go)
+		if runtime.GOOS != "js" { // browsers have no native menu bar, so the window takes the app's shortcuts (appKeys)
+			mygo.App.SetMenu(a.menu())
+			a.menuBar = true
+		}
+		a.watchSync() // sync waits while offline, and runs at full speed out of sight (netsync.go)
+		if runtime.GOOS != "js" {
+			a.rememberLibrary() // the library opened, in the system's recent documents (recent.go)
+		}
 		opts := mygo.WindowOptions{Title: "celestine", Width: 1180, Height: 760, MinWidth: 640, MinHeight: 420,
 			TitleBarStyle: mygo.TitleBarHiddenInset, TrafficLightPosition: trafficLights(),
 			HideWindowButtons: ownWindowControls, Content: ui.View(a.view)}
@@ -693,30 +717,32 @@ func main() {
 		w.OnClosed(mygo.App.Quit) // the window closed is the app closed: the hidden quick note panel does not keep it on
 		w.OnFocus(a.windowIn)     // back from another device: what it wrote comes
 		w.OnBlur(a.windowOut)     // the server is not asked for changes behind other windows
-		if runtime.GOOS == "windows" {
-			w.SetIcon(winIcon) // the title bar and taskbar
-		} else {
-			w.SetIcon(appIcon) // the title bar and taskbar (Linux)
-		}
-		mygo.App.Dock.SetIcon(appIcon) // the Dock (macOS)
-		a.iconShown = "paper"          // the first frame puts the look the settings choose on them (syncIcon)
-		if runtime.GOOS != "js" {      // a browser has no global key, and the panel's window would name the tab
-			a.quick = newQuick(a)
-		}
-		go func() { // the day's backup, a moment after the start, when the window is up, then periodic update checks (#327)
-			defer a.guard()
-			time.Sleep(4 * time.Second)
-			a.do(func() error { a.backupDaily(); return nil })
-			time.Sleep(4 * time.Second)
-			a.do(func() error { a.checkUpdate(false); return nil })
-			tk := time.NewTicker(time.Hour)
-			defer tk.Stop()
-			for range tk.C {
-				a.do(func() error { a.checkUpdate(false); return nil })
+		if runtime.GOOS != "js" {
+			if runtime.GOOS == "windows" {
+				w.SetIcon(winIcon) // the title bar and taskbar
+			} else {
+				w.SetIcon(appIcon) // the title bar and taskbar (Linux)
 			}
-		}()
-		go func() { defer a.guard(); a.watch(context.Background()) }()
-		go func() { defer a.guard(); a.watchClipboard() }()
+			mygo.App.Dock.SetIcon(appIcon) // the Dock (macOS)
+		}
+		a.iconShown = "paper"     // the first frame puts the look the settings choose on them (syncIcon)
+		if runtime.GOOS != "js" { // a browser has no global key, and the panel's window would name the tab
+			a.quick = newQuick(a)
+			go func() { // the day's backup, a moment after the start, when the window is up, then periodic update checks (#327)
+				defer a.guard()
+				time.Sleep(4 * time.Second)
+				a.do(func() error { a.backupDaily(); return nil })
+				time.Sleep(4 * time.Second)
+				a.do(func() error { a.checkUpdate(false); return nil })
+				tk := time.NewTicker(time.Hour)
+				defer tk.Stop()
+				for range tk.C {
+					a.do(func() error { a.checkUpdate(false); return nil })
+				}
+			}()
+			go func() { defer a.guard(); a.watch(context.Background()) }()
+			go func() { defer a.guard(); a.watchClipboard() }()
+		}
 		if a.settings.MCP || mcpOn { // on as it was left, or asked for by `celestine mcp` (do not persist --mcp, #182)
 			a.startMCP(true, a.settings.MCP)
 		}
