@@ -200,7 +200,7 @@ func (a *app) drawQuery(p *ui.Painter, r ui.Rect, ch *chip, att *richtext.Attach
 				p.RichText(r.X+16, y+5, r.W-32, ui.Span{Text: locales.QueryAndMoreOpenSearch(), Size: 12, Color: cl.Muted})
 				break
 			}
-			where := h.page.Coll.Name
+			where := collDisplayName(h.page.Coll)
 			if crumb := Parents(h.page); crumb != "" {
 				where += " › " + crumb
 			}

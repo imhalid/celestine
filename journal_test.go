@@ -179,3 +179,78 @@ func TestJournalDayKeptAcrossZones(t *testing.T) {
 		t.Fatal("the next day took the page")
 	}
 }
+
+// A journal with a default name ("Günlük" or "Journal", e.g. synced from a phone in another language)
+// displays in the window's language without rewriting collection.json; a custom name stays as it is.
+func TestJournalDisplayNameFollowsLanguage(t *testing.T) {
+	a, tt := newTestApp(t, "x\n")
+	c, err := a.lib.NewCollection("Günlük")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Journal, c.Icon = true, "calendar"
+	if err := c.Save(); err != nil {
+		t.Fatal(err)
+	}
+	withLang(t, "en")
+	a.openCollection(c)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if got := collDisplayName(c); got != "Journal" {
+		t.Fatalf("English display name = %q, want Journal", got)
+	}
+	if a.paneTitle() != "Journal" || a.pane().collName != "Journal" {
+		t.Fatalf("pane in English: title=%q collName=%q", a.paneTitle(), a.pane().collName)
+	}
+	if !tt.HasText("Journal") {
+		t.Fatalf("sidebar/view does not show Journal in English: %v", tt.Texts())
+	}
+	if c.Name != "Günlük" {
+		t.Fatalf("collection.json name was mutated to %q", c.Name)
+	}
+
+	withLang(t, "tr")
+	tt.Frame()
+	if got := collDisplayName(c); got != "Günlük" {
+		t.Fatalf("Turkish display name = %q, want Günlük", got)
+	}
+	if a.paneTitle() != "Günlük" || a.pane().collName != "Günlük" {
+		t.Fatalf("pane in Turkish: title=%q collName=%q", a.paneTitle(), a.pane().collName)
+	}
+
+	// A custom name is preserved verbatim in both languages.
+	if err := c.Rename("My Diary"); err != nil {
+		t.Fatal(err)
+	}
+	withLang(t, "en")
+	if got := collDisplayName(c); got != "My Diary" {
+		t.Fatalf("custom name in English = %q, want My Diary", got)
+	}
+	withLang(t, "tr")
+	if got := collDisplayName(c); got != "My Diary" {
+		t.Fatalf("custom name in Turkish = %q, want My Diary", got)
+	}
+}
+
+// When sync leaves two collections marked Journal, journalColl prefers the one with the most pages.
+func TestJournalCollPrefersNonEmpty(t *testing.T) {
+	a, _ := newTestApp(t, "x\n")
+	empty, err := a.lib.NewCollection("Journal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty.Journal = true
+	real, err := a.lib.NewCollection("Günlük")
+	if err != nil {
+		t.Fatal(err)
+	}
+	real.Journal = true
+	real.Creating = true
+	if _, err := real.NewPage(nil, "2026-11-28"); err != nil {
+		t.Fatal(err)
+	}
+	real.Creating = false
+	if got := a.journalColl(); got != real {
+		t.Fatalf("journalColl = %q, want %q", got.Name, real.Name)
+	}
+}

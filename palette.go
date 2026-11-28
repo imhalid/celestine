@@ -126,12 +126,13 @@ func (a *app) commands() []palItem {
 		ctxFrom = len(out)
 	}
 	if c := a.currentColl(); c != nil {
+		cname := collDisplayName(c)
 		if !c.Dynamic() {
-			it := cmd(newPageLabel(c)+": "+c.Name, "⌘N", iconPlus, func() { a.newPage(c, nil) })
+			it := cmd(newPageLabel(c)+": "+cname, "⌘N", iconPlus, func() { a.newPage(c, nil) })
 			it.coll = c
 			out = append(out, it)
 		}
-		cs := cmd("collectionSettings: "+c.Name, "", iconSettings, func() { a.openCollSettings(c, 0) })
+		cs := cmd("collectionSettings: "+cname, "", iconSettings, func() { a.openCollSettings(c, 0) })
 		cs.coll = c
 		out = append(out, cs)
 		if !c.Dynamic() && !c.Journal {
@@ -333,10 +334,11 @@ func (a *app) places() []palItem {
 	var out []palItem
 	for _, c := range a.lib.Collections {
 		c := c
-		out = append(out, palItem{title: c.Name, sub: locales.PaletteCollection(), glyph: iconStack, to: place{"coll", c.Dir}, run: func() { a.goTo(place{"coll", c.Dir}) }})
+		cname := collDisplayName(c)
+		out = append(out, palItem{title: cname, sub: locales.PaletteCollection(), glyph: iconStack, to: place{"coll", c.Dir}, run: func() { a.goTo(place{"coll", c.Dir}) }})
 		for _, p := range c.All() {
 			p := p
-			sub := c.Name
+			sub := cname
 			if crumb := Parents(p); crumb != "" {
 				sub += " › " + crumb
 			}
@@ -481,7 +483,7 @@ func (a *app) paletteItems(q string) []palItem {
 				continue
 			}
 			h := h
-			sub := h.page.Coll.Name
+			sub := collDisplayName(h.page.Coll)
 			if crumb := Parents(h.page); crumb != "" {
 				sub += " › " + crumb
 			}

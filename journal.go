@@ -213,23 +213,51 @@ func (a *app) stampDays(c *Collection) {
 // dayTitle is the title of a page of day d in collection c.
 func dayTitle(c *Collection, d time.Time) string { return formatDay(c.JournalFormat, d) }
 
+// isDefaultJournalName reports whether name is the journal's default name in any of the window's languages.
+func isDefaultJournalName(name string) bool {
+	return strings.EqualFold(name, journalName) || strings.EqualFold(name, "Günlük")
+}
+
+// collDisplayName is the name of collection c shown in the window: a journal with a default name ("Journal" or
+// "Günlük") follows the window's language so a library synced from another device speaks the chosen language
+// without rewriting collection.json; a custom name stays as it is.
+func collDisplayName(c *Collection) string {
+	if c == nil {
+		return ""
+	}
+	if c.Journal && isDefaultJournalName(c.Name) {
+		return locales.CommonJournal()
+	}
+	return c.Name
+}
+
+// collSearchName is the folded name by which collection c can be matched in search: a default-named journal
+// matches both "Journal" and "Günlük" regardless of which name is stored on disk.
+func collSearchName(c *Collection) string {
+	if c == nil {
+		return ""
+	}
+	if c.Journal && isDefaultJournalName(c.Name) {
+		return foldText(journalName) + " " + foldText("Günlük")
+	}
+	return foldText(c.Name)
+}
+
 // journal is the journal's collection, made if the library has none: the one
 // marked so, or, in a library from before, the one called Günlük.
 func (a *app) journal() (*Collection, error) {
-	for _, c := range a.lib.Collections {
-		if c.Journal {
-			if !a.daysStamped {
-				a.daysStamped = true
-				a.stampDays(c)
-			}
-			return c, nil
-		}
-	}
-	for _, c := range a.lib.Collections {
-		if strings.EqualFold(c.Name, journalName) || strings.EqualFold(c.Name, "Günlük") { // or a library of before
+	if c := a.journalColl(); c != nil {
+		if !c.Journal {
 			c.Journal, c.SubPages = true, false
-			return c, c.Save()
+			if err := c.Save(); err != nil {
+				return c, err
+			}
 		}
+		if !a.daysStamped {
+			a.daysStamped = true
+			a.stampDays(c)
+		}
+		return c, nil
 	}
 	c, err := a.lib.NewCollection(journalName)
 	if err != nil {
@@ -292,9 +320,22 @@ func (a *app) journalDay(p *Page) bool {
 func (a *app) sayLocked() { a.say(toastWarn, locales.JournalPastDayLocked()) }
 
 // journalColl is the journal's collection if the library has one, and makes none: what is drawn each frame asks it.
+// When sync left more than one collection marked Journal, it prefers the one with the most pages.
 func (a *app) journalColl() *Collection {
+	var best *Collection
 	for _, c := range a.lib.Collections {
-		if c.Journal || strings.EqualFold(c.Name, journalName) || strings.EqualFold(c.Name, "Günlük") {
+		if !c.Journal {
+			continue
+		}
+		if best == nil || len(c.All()) > len(best.All()) {
+			best = c
+		}
+	}
+	if best != nil {
+		return best
+	}
+	for _, c := range a.lib.Collections {
+		if isDefaultJournalName(c.Name) {
 			return c
 		}
 	}

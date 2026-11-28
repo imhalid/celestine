@@ -3639,6 +3639,16 @@ func (msgs Messages) CommonJellyEffect() string {
 	return Catalog.Format(msgs.locale, "common_jellyEffect", nil)
 }
 
+// CommonJournal says "Journal"
+// in the language the app shows.
+func CommonJournal() string { return In(i18n.Locale()).CommonJournal() }
+
+// CommonJournal says "Journal"
+// in the language of msgs.
+func (msgs Messages) CommonJournal() string {
+	return Catalog.Format(msgs.locale, "common_journal", nil)
+}
+
 // CommonKind says "Type"
 // in the language the app shows.
 func CommonKind() string { return In(i18n.Locale()).CommonKind() }

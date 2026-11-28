@@ -78,7 +78,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 			in.AutoFocus()
 			hits := pagesTitled(a.lib, *query, p, 8)
 			for _, h := range hits {
-				if a.quietButton(c.Key("prop-page-hit:"+h.Dir), iconPage, h.Title+"  ·  "+h.Coll.Name) || in.Submitted() && h == hits[0] {
+				if a.quietButton(c.Key("prop-page-hit:"+h.Dir), iconPage, h.Title+"  ·  "+collDisplayName(h.Coll)) || in.Submitted() && h == hits[0] {
 					a.setValue(p, pr.ID, h.Path())
 					*open = false
 					break

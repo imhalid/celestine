@@ -134,7 +134,7 @@ func (a *app) collectionMenu(coll *Collection) []menuItem {
 	out := []menuItem{
 		{title: "common_open", glyph: iconStack, run: func() { a.openCollection(coll) }},
 		{title: "openInASidePane", glyph: iconPanel, run: func() { a.openInSide(place{"coll", coll.Dir}) }},
-		{title: "common_rename", glyph: iconEdit, run: func() { a.startRename(coll, coll.Name) }},
+		{title: "common_rename", glyph: iconEdit, run: func() { a.startRename(coll, collDisplayName(coll)) }},
 		{title: newPageLabel(coll), glyph: iconPlus, run: func() { a.newPage(coll, nil) }},
 		{title: "settings2", glyph: iconSettings, run: func() { a.openCollSettings(coll, 0) }},
 		{title: map[bool]string{true: locales.CommandsChangeBanner(), false: locales.CommandsAddBanner()}[coll.Banner != ""], glyph: iconCover, run: func() { a.pickBanner(coll) }},

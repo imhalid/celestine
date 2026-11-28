@@ -215,7 +215,7 @@ func (a *app) noteWords(p *Page, n int) {
 		if d.Colls == nil {
 			d.Colls = map[string]int{}
 		}
-		d.Colls[p.Coll.Name] += n
+		d.Colls[collDisplayName(p.Coll)] += n
 		if d.Pages == nil {
 			d.Pages = map[string]int{}
 		}
@@ -541,7 +541,7 @@ func (a *app) libraryStats() libStats {
 			e := a.links.pages[p]
 			if e != nil {
 				s.Words += e.words
-				sizes[p.Title+" · "+c.Name] = e.words
+				sizes[p.Title+" · "+collDisplayName(c)] = e.words
 				if e.empty {
 					s.Empty = append(s.Empty, p)
 				}

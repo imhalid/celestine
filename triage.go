@@ -120,7 +120,7 @@ func (a *app) triageView(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	keys := !tr.tagging // a tag being typed takes the letters
 	key := func(k ui.Key) bool { return keys && c.Shortcut(0, k) }
-	ryugo.Dialog(c.Key("triage"), &tr.open, ryugo.DialogOptions{Title: locales.TriageTitle(tr.coll.Name, tr.at+1, len(tr.pages)), Width: 560}, func() {
+	ryugo.Dialog(c.Key("triage"), &tr.open, ryugo.DialogOptions{Title: locales.TriageTitle(collDisplayName(tr.coll), tr.at+1, len(tr.pages)), Width: 560}, func() {
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
 			ui.Text(c, p.Title).FontSize(20).FontWeight(680).TextColor(cl.Text).Wrap()
 			preview := strings.TrimSpace(snippetText(p))

@@ -30,7 +30,7 @@ func (a *app) openCollectionIn(pn *paneState, c *Collection) {
 	if pn == a.pane() {
 		a.flush()
 	}
-	pn.coll, pn.collName, pn.search, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = c, c.Name, "", false, "", false, false, false
+	pn.coll, pn.collName, pn.search, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = c, collDisplayName(c), "", false, "", false, false, false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.bulkClear(pn)
 	pn.calMonth = time.Time{} // this month, until the calendar goes elsewhere
@@ -80,6 +80,9 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 								a.openCollSettings(coll, 0)
 							}
 						})
+						if coll.Journal && isDefaultJournalName(coll.Name) && isDefaultJournalName(pn.collName) {
+							pn.collName = collDisplayName(coll)
+						}
 						c.Key("coll-name:" + coll.Dir)
 						name := ui.TextInputBase(c, &pn.collName).Label(locales.ViewsCollectionName()).FontSize(32).FontWeight(720).Padding(2, 0, 6, 0)
 						a.fieldMenu(name, &pn.collName, fieldOpts{oneLine: true, more: func() []menuItem { return a.collectionMenu(coll) }, changed: func() {

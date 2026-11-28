@@ -172,7 +172,7 @@ func (a *app) bulkMoveMenu(pn *paneState, pages []*Page) []menuItem {
 		if co.Dynamic() || co.Journal {
 			continue
 		}
-		out = append(out, menuItem{title: co.Name, glyph: collGlyph(co), run: func() { a.later(func() { a.bulkMove(pn, pages, co) }) }})
+		out = append(out, menuItem{title: collDisplayName(co), glyph: collGlyph(co), run: func() { a.later(func() { a.bulkMove(pn, pages, co) }) }})
 	}
 	return out
 }

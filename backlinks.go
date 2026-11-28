@@ -227,7 +227,7 @@ func (a *app) backlinksView(c *ui.Context, pn *paneState, p *Page) {
 				ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Icon(c, iconPage).Width(15).Height(15).TextColor(cl.Muted)
 					ui.Text(c, q.Title).FontSize(14).TextColor(cl.Text).MaxLines(1).Shrink(1)
-					ui.Text(c, q.Coll.Name).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1)
+					ui.Text(c, collDisplayName(q.Coll)).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1)
 				})
 				if segs := a.linkContext(q, p); len(segs) > 0 {
 					ui.RichText(c, contextSpans(segs, 12.5, cl.Muted, cl.Text, cl.Accent.Alpha(0.18))...).Padding(0, 0, 0, 25).MaxLines(2)

@@ -394,7 +394,7 @@ func (a *app) propDialog(c *ui.Context) {
 				})
 			}
 			if e.id != "" && e.page == nil { // the collection's: every page of it has it, and its settings take it away
-				ui.Text(c, locales.PropsCollectionsProperty(e.coll.Name)).FontSize(ryugo.FsSm).TextColor(cl.Muted)
+				ui.Text(c, locales.PropsCollectionsProperty(collDisplayName(e.coll))).FontSize(ryugo.FsSm).TextColor(cl.Muted)
 			}
 			if e.err != "" {
 				ui.Text(c, e.err).FontSize(ryugo.FsSm).TextColor(cl.Up)

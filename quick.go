@@ -139,7 +139,7 @@ func (a *app) captureAsPage(text string) (string, error) {
 	}
 	a.linksStale()
 	a.noticePage = p
-	return locales.QuickPageAdded(title, c.Name), nil
+	return locales.QuickPageAdded(title, collDisplayName(c)), nil
 }
 
 // view is the panel.
@@ -199,12 +199,12 @@ func (q *quickNote) view(c *ui.Context) {
 func (q *quickNote) where() string {
 	if q.mode == quickPage {
 		if c := q.a.quickCollection(); c != nil {
-			return "→ " + c.Name
+			return "→ " + collDisplayName(c)
 		}
 		return ""
 	}
 	if c := q.a.journalColl(); c != nil {
-		return locales.QuickTarget(c.Name)
+		return locales.QuickTarget(collDisplayName(c))
 	}
 	return ""
 }

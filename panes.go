@@ -396,7 +396,7 @@ func (a *app) paneTitleOf(pn *paneState) string {
 	case pn.searchOpen:
 		return locales.CommonSearch()
 	case pn.coll != nil:
-		return pn.coll.Name
+		return collDisplayName(pn.coll)
 	case pn.page != nil && !a.noPageOf(pn):
 		if pn.page.Title != "" {
 			return pn.page.Title

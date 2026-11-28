@@ -246,7 +246,7 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 						ui.Icon(c, iconPage).Width(17).Height(17).TextColor(t.TextMuted)
 						ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 							ui.Text(c, q.Title).FontSize(15).FontWeight(600).MaxLines(1)
-							where := q.Coll.Name
+							where := collDisplayName(q.Coll)
 							if crumb := Parents(q); crumb != "" {
 								where += " › " + crumb
 							}

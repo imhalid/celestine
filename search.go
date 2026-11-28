@@ -186,7 +186,7 @@ func (a *app) findPages(q string, limit int, snips bool) []searchHit {
 	}
 	var out []searchHit
 	for _, c := range a.lib.Collections {
-		cname := foldText(c.Name)
+		cname := collSearchName(c)
 		okColl := true
 		for _, w := range pq.colls {
 			okColl = okColl && strings.Contains(cname, w)
@@ -295,7 +295,7 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							ui.Icon(c, iconPage).Width(16).Height(16).TextColor(cl.Muted)
 							ui.Text(c, h.page.Title).FontSize(15).FontWeight(620).MaxLines(1).Shrink(1)
-							where := h.page.Coll.Name
+							where := collDisplayName(h.page.Coll)
 							if crumb := Parents(h.page); crumb != "" {
 								where += " › " + crumb
 							}

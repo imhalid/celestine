@@ -47,6 +47,10 @@ func (a *app) openCollSettings(c *Collection, tab int) {
 	*cs = collSettings{open: true, coll: c, tab: tab, orig: c.ConfigJSON()}
 	cs.draft.SetConfig(cs.orig)
 	cs.draft.Dir = c.Dir
+	if c.Journal && isDefaultJournalName(c.Name) {
+		cs.draft.Name = collDisplayName(c)
+		cs.orig = cs.draft.ConfigJSON()
+	}
 }
 
 // endCollSettings closes the panel: kept if saved, else as it was. The
@@ -65,7 +69,7 @@ func (a *app) saveCollSettings() {
 		return
 	}
 	if a.pane().coll == cs.coll {
-		a.pane().collName = cs.coll.Name
+		a.pane().collName = collDisplayName(cs.coll)
 	}
 	if cs.coll.Journal && formatOrDefault(cs.coll.JournalFormat) != formatOrDefault(oldFormat) {
 		a.retitleJournal(cs.coll) // every day by the new format
@@ -82,7 +86,7 @@ func (a *app) collSettingsView(c *ui.Context) {
 	if !cs.open && !cs.closed { // closed by Vazgeç, Esc or the scrim: as it was, once asked when it changed (#217)
 		if !cs.saved && !cs.discard && cs.changed() {
 			cs.open = true
-			a.ask(locales.CollectionDiscardChanges(), locales.CollectionDiscardChangesNote(cs.coll.Name), locales.CollectionDiscard(), func() {
+			a.ask(locales.CollectionDiscardChanges(), locales.CollectionDiscardChangesNote(collDisplayName(cs.coll)), locales.CollectionDiscard(), func() {
 				a.cs.open, a.cs.discard = false, true
 			})
 		} else {
@@ -393,7 +397,7 @@ func (a *app) sharedProps(name string) []sharedProp {
 				continue
 			}
 			seen[k] = true
-			out = append(out, sharedProp{p, c.Name})
+			out = append(out, sharedProp{p, collDisplayName(c)})
 		}
 	}
 	if len(out) > 5 {

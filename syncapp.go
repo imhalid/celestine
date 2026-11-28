@@ -914,8 +914,9 @@ func (a *app) settingsSync(c *ui.Context) {
 		}
 		rows2 = append(rows2, func() {
 			now := on
-			settingRow(c, co.Name, "", func() {
-				ryugo.Switch(c.Key("sync-coll:"+co.Dir), &now, ryugo.SwitchOptions{}).Label(locales.SyncCollectionLabel(co.Name))
+			cname := collDisplayName(co)
+			settingRow(c, cname, "", func() {
+				ryugo.Switch(c.Key("sync-coll:"+co.Dir), &now, ryugo.SwitchOptions{}).Label(locales.SyncCollectionLabel(cname))
 			})
 			if now != on {
 				var out []string

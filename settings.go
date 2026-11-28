@@ -1080,7 +1080,7 @@ func (a *app) settingsMCPAccess(c *ui.Context) {
 		ui.Text(c, locales.SettingsWhatAgentsMayDo()).FontSize(ryugo.FsSm).TextColor(ryugo.From(c).Colors.Muted).Wrap()
 	}}
 	for _, coll := range a.lib.Collections {
-		rows = append(rows, row(filepath.Base(coll.Dir), coll.Name))
+		rows = append(rows, row(filepath.Base(coll.Dir), collDisplayName(coll)))
 	}
 	rows = append(rows, row("*", locales.SettingsTheOthersNewOnes()))
 	settingGroup(c, "set-mcp-access", rows...)

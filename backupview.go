@@ -132,7 +132,7 @@ func (v *backupView) view(c *ui.Context) {
 			ryugo.Input(c.Key("bv-q"), &v.query, ryugo.InputOptions{Label: locales.BackupSearch(), Placeholder: locales.BackupSearch(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}).Width(220)
 			opts := []ryugo.Option[string]{{Value: "", Label: locales.BackupAllCollections()}}
 			for _, co := range v.lib.Collections {
-				opts = append(opts, ryugo.Option[string]{Value: co.Dir, Label: co.Name})
+				opts = append(opts, ryugo.Option[string]{Value: co.Dir, Label: collDisplayName(co)})
 			}
 			ryugo.Select(c.Key("bv-coll"), &v.coll, opts, ryugo.SelectOptions{Label: locales.Collection(), Size: ryugo.Sm}).Width(170)
 			ui.Spacer(c)
@@ -254,7 +254,7 @@ func (v *backupView) pages(c *ui.Context, cl ryugo.Colors) {
 		if len(shown) == 0 {
 			continue
 		}
-		ui.Text(c, coll.Name).FontSize(11.5).FontWeight(650).TextColor(cl.Muted).Padding(10, 8, 4, 8).MaxLines(1)
+		ui.Text(c, collDisplayName(coll)).FontSize(11.5).FontWeight(650).TextColor(cl.Muted).Padding(10, 8, 4, 8).MaxLines(1)
 		for _, p := range shown {
 			on := p == v.page
 			title := p.Title

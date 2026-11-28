@@ -46,9 +46,9 @@ func (a *app) dropFile(f string, overText bool) {
 		a.linksStale()
 		a.open(p)
 		if st.Pictures > 0 {
-			a.say(toastOK, locales.PageAddedToWithPictures(p.Title, c.Name, st.Pictures))
+			a.say(toastOK, locales.PageAddedToWithPictures(p.Title, collDisplayName(c), st.Pictures))
 		} else {
-			a.say(toastOK, locales.PageAddedTo(p.Title, c.Name))
+			a.say(toastOK, locales.PageAddedTo(p.Title, collDisplayName(c)))
 		}
 	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg":
 		switch {

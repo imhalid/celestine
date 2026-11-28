@@ -183,7 +183,7 @@ func (a *app) panelLinks(c *ui.Context, cl ryugo.Colors, p *Page) {
 				if segs := a.linkContext(q, p); len(segs) > 0 {
 					ui.RichText(c, contextSpans(segs, 11.5, cl.Muted, cl.Text, cl.Accent.Alpha(0.18))...).MaxLines(3)
 				} else {
-					ui.Text(c, q.Coll.Name).FontSize(11.5).TextColor(cl.Muted).MaxLines(1)
+					ui.Text(c, collDisplayName(q.Coll)).FontSize(11.5).TextColor(cl.Muted).MaxLines(1)
 				}
 			})
 			if row.Clicked() {
@@ -196,7 +196,7 @@ func (a *app) panelLinks(c *ui.Context, cl ryugo.Colors, p *Page) {
 func (a *app) panelInfo(c *ui.Context, cl ryugo.Colors, p *Page) {
 	words, chars := a.docStats()
 	rows := [][2]string{
-		{locales.PanesInfoCollection(), p.Coll.Name},
+		{locales.PanesInfoCollection(), collDisplayName(p.Coll)},
 		{locales.PanesInfoCreated(), shortDate(p.Created)},
 		{locales.PanesInfoModified(), ago(p.Modified, a.clock())},
 		{locales.PanesInfoWords(), strconv.Itoa(words)},

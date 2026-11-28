@@ -817,7 +817,7 @@ func (a *app) tasksView(c *ui.Context, pn *paneState) {
 				opts := []ryugo.Option[string]{{Value: "", Label: locales.TasksAllCollections()}}
 				for _, co := range a.lib.Collections {
 					if colls[co] > 0 {
-						opts = append(opts, ryugo.Option[string]{Value: co.Dir, Label: co.Name + "  ·  " + strconv.Itoa(colls[co])})
+						opts = append(opts, ryugo.Option[string]{Value: co.Dir, Label: collDisplayName(co) + "  ·  " + strconv.Itoa(colls[co])})
 					}
 				}
 				ui.Box(c.Key("task-coll-wrap")).Width(176).Children(func() {
@@ -1061,7 +1061,7 @@ func (a *app) taskHead(c *ui.Context, cl ryugo.Colors, pn *paneState, r taskList
 		fold.Children(func() { ui.Icon(c, iconChevron).Width(13).Height(13).TextColor(cl.Muted).Rotate(angle) })
 		ui.Icon(c, iconPage).Width(15).Height(15).TextColor(cl.Muted).Margin(0, 4, 0, 2)
 		ui.Text(c, p.Title).FontSize(13.5).FontWeight(650).TextColor(cl.Text).MaxLines(1).Shrink(1)
-		ui.Text(c, p.Coll.Name).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1).Margin(0, 0, 0, 8)
+		ui.Text(c, collDisplayName(p.Coll)).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1).Margin(0, 0, 0, 8)
 		ui.Text(c, strconv.Itoa(r.n)).FontSize(12).TextColor(cl.Muted).FontFeatures("tnum")
 		open := 0
 		for _, k := range r.tasks {
