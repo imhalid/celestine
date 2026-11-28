@@ -539,10 +539,13 @@ func TestTopLeftChromeSharesTheBarsMiddle(t *testing.T) {
 		t.Fatal("sidebar button not found")
 	}
 	set, _ := tt.Find(locales.CommonSettings())
-	title, ok := tt.Find(a.paneTitleOf(a.pane()))
+	// The pane column itself carries the pane title as a RoleRegion label for assistive technology (#362); find the
+	// bar's own RoleText title inside it (#666).
+	titleInfo, ok := tt.AccessByRole(ui.RoleText, a.paneTitleOf(a.pane()))
 	if !ok {
 		t.Fatal("the pane bar's title not found")
 	}
+	title := titleInfo.Bounds
 	if mid := btn.Y + btn.H/2; math.Abs(float64(mid-chromeMid)) > 0.5 || math.Abs(float64(title.Y+title.H/2-chromeMid)) > 1 {
 		t.Fatalf("button middle %v, title middle %v, want both %v", mid, title.Y+title.H/2, chromeMid)
 	}
