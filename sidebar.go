@@ -51,8 +51,9 @@ var (
 // branch is the column of a collection's or a page's children: clipped as
 // it unfolds and folds, but not while rows are dragged out of it and in. The
 // clip reaches a little past its sides and its foot, so that the open row's
-// shadow is not cut off at them, and only its square corners left showing.
-func (a *app) branch(c *ui.Context) ui.Element {
+// shadow is not cut off at them, and only its square corners left showing. A
+// fine vertical guide under the parent's chevron ties nested rows together.
+func (a *app) branch(c *ui.Context, depth int) ui.Element {
 	e := ui.Column(c)
 	if a.drag.settle {
 		e.Transition(branchStill)
@@ -62,6 +63,13 @@ func (a *app) branch(c *ui.Context) ui.Element {
 	if !a.moving() {
 		e.ClipInset(-2, -12, -10, -12, 0)
 	}
+	lineX := 4 + float32(depth)*indentW + 7.5
+	guide := a.sidePal.guideLine
+	e.Draw(func(p *ui.Painter, r ui.Rect) {
+		if r.H > 8 {
+			p.Fill(ui.Rect{X: r.X + lineX, Y: r.Y + 2, W: 1, H: r.H - 6}, guide, 0.5)
+		}
+	})
 	return e
 }
 
@@ -254,53 +262,111 @@ type rowSpec struct {
 	stuck      bool              // and it is held there now, over its pages
 }
 
-// rowState is how a row of the sidebar stands: at rest, under the pointer, or the one open.
+// rowState is how a row of the sidebar stands: at rest, under the pointer, pressed, or the one open.
 type rowState int
 
 const (
 	rowRest rowState = iota
 	rowHover
+	rowPress
 	rowOpen
+	rowOpenHover
 )
 
-// sidePalette caches sidebar row colors once per sidebar frame so treeRow and revealButton do not run OKLCH color
-// mixing on every row of every frame.
+// sidePalette caches sidebar row colors and OKLCH gradients once per sidebar frame so treeRow, chevron and
+// revealButton do not run OKLCH color mixing on every row of every frame.
 type sidePalette struct {
-	dark          bool
-	text, accent  ui.Color
-	none          ui.Color
-	restText      ui.Color
-	restIcon      ui.Color
-	hoverBg       ui.Color
-	hoverIcon     ui.Color
-	openBg        ui.Color
-	openBorder    ui.LinearGradient
-	revealInk     ui.Color
-	revealHoverBg ui.Color
-	revealClear   ui.Color
+	dark            bool
+	text, accent    ui.Color
+	none            ui.Color
+	restText        ui.Color
+	restCollText    ui.Color
+	restIcon        ui.Color
+	chevRest        ui.Color
+	chevActive      ui.Color
+	hoverBg         ui.Color
+	hoverBorder     ui.Color
+	hoverIcon       ui.Color
+	pressBg         ui.Color
+	pressBorder     ui.Color
+	openBg          ui.Color
+	openGrad        ui.LinearGradient
+	openHoverGrad   ui.LinearGradient
+	openBorder      ui.LinearGradient
+	openHoverBorder ui.LinearGradient
+	openInset       ui.Color
+	openGlow        ui.Color
+	guideLine       ui.Color
+	stuckBg         ui.Color
+	stuckHoverBg    ui.Color
+	stuckBorder     ui.Color
+	stuckShade      float32
+	revealInk       ui.Color
+	revealHoverBg   ui.Color
+	revealHoverRim  ui.Color
+	revealClear     ui.Color
 }
 
 func makeSidePalette(t *ui.Theme, accent ui.Color) sidePalette {
 	p := sidePalette{
-		dark:          t.Dark,
-		text:          t.Text,
-		accent:        accent,
-		none:          t.Text.Alpha(0),
-		restText:      ryugo.Mix(t.TextMuted, t.Text, 0.6),
-		restIcon:      ryugo.Mix(t.TextMuted, t.Text, 0.75),
-		hoverIcon:     ryugo.Mix(t.TextMuted, t.Text, 0.85),
-		revealInk:     ryugo.Mix(t.TextMuted, t.Text, 0.7),
-		revealHoverBg: accent.Alpha(0.14),
-		revealClear:   accent.Alpha(0),
+		dark:         t.Dark,
+		text:         t.Text,
+		accent:       accent,
+		none:         t.Text.Alpha(0),
+		restText:     ryugo.Mix(t.TextMuted, t.Text, 0.56),
+		restCollText: ryugo.Mix(t.TextMuted, t.Text, 0.76),
+		restIcon:     ryugo.Mix(t.TextMuted, t.Text, 0.58),
+		chevRest:     t.TextMuted.Alpha(0.75),
+		chevActive:   ryugo.Mix(t.TextMuted, t.Text, 0.72),
+		revealInk:    ryugo.Mix(t.TextMuted, t.Text, 0.72),
+		revealClear:  accent.Alpha(0),
 	}
 	if t.Dark {
-		p.hoverBg = accent.Alpha(0.12)
-		p.openBg = ryugo.Mix(ryugo.Mix(t.Surface.Alpha(1), t.Text, 0.06), accent, 0.14)
-		p.openBorder = ui.LinearGradient{From: ui.RGBA(255, 255, 255, 0.10), To: ui.RGBA(255, 255, 255, 0.025), Angle: 180}
+		base := ryugo.Mix(t.Surface.Alpha(1), t.Text, 0.09)
+		openTop := ryugo.Mix(base, accent, 0.24)
+		openBot := ryugo.Mix(t.Surface.Alpha(1), accent, 0.13)
+		rimTop := ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.38)
+		p.hoverIcon = ryugo.Mix(t.Text, accent, 0.48)
+		p.hoverBg = ryugo.Mix(t.Text, accent, 0.34).Alpha(0.08)
+		p.hoverBorder = ui.RGBA(255, 255, 255, 0.05)
+		p.pressBg = ryugo.Mix(t.Text, accent, 0.45).Alpha(0.14)
+		p.pressBorder = accent.Alpha(0.24)
+		p.openBg = openTop
+		p.openGrad = ryugo.InOklch(ui.LinearGradient{Angle: 180, From: openTop, To: openBot})
+		p.openHoverGrad = ryugo.InOklch(ui.LinearGradient{Angle: 180, From: ryugo.Mix(openTop, t.Text, 0.05), To: ryugo.Mix(openBot, accent, 0.06)})
+		p.openBorder = ui.LinearGradient{From: rimTop.Alpha(0.26), To: ui.RGBA(255, 255, 255, 0.055), Angle: 180}
+		p.openHoverBorder = ui.LinearGradient{From: rimTop.Alpha(0.36), To: ui.RGBA(255, 255, 255, 0.09), Angle: 180}
+		p.openInset = ui.RGBA(255, 255, 255, 0.10)
+		p.openGlow = accent.Alpha(0.24)
+		p.guideLine = t.Text.Alpha(0.08)
+		p.stuckBg = ryugo.Mix(t.Surface.Alpha(1), t.Text, 0.06)
+		p.stuckHoverBg = ryugo.Mix(p.stuckBg, accent, 0.14)
+		p.stuckBorder = ui.RGBA(255, 255, 255, 0.08)
+		p.stuckShade = 0.26
+		p.revealHoverBg = accent.Alpha(0.18)
+		p.revealHoverRim = accent.Alpha(0.22)
 	} else {
-		p.hoverBg = accent.Alpha(0.07)
-		p.openBg = ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.07)
-		p.openBorder = ui.LinearGradient{From: accent.Alpha(0.10), To: accent.Alpha(0.18), Angle: 180}
+		openTop := ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.025)
+		openBot := ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.09)
+		p.hoverIcon = ryugo.Mix(t.Text, accent, 0.42)
+		p.hoverBg = ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.10).Alpha(0.46)
+		p.hoverBorder = accent.Alpha(0.09)
+		p.pressBg = ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.16).Alpha(0.72)
+		p.pressBorder = accent.Alpha(0.20)
+		p.openBg = openTop
+		p.openGrad = ryugo.InOklch(ui.LinearGradient{Angle: 180, From: openTop, To: openBot})
+		p.openHoverGrad = ryugo.InOklch(ui.LinearGradient{Angle: 180, From: ui.RGB(255, 255, 255), To: ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.125)})
+		p.openBorder = ui.LinearGradient{From: accent.Alpha(0.16), To: accent.Alpha(0.28), Angle: 180}
+		p.openHoverBorder = ui.LinearGradient{From: accent.Alpha(0.24), To: accent.Alpha(0.38), Angle: 180}
+		p.openInset = ui.RGBA(255, 255, 255, 0.85)
+		p.openGlow = accent.Alpha(0.10)
+		p.guideLine = t.Text.Alpha(0.07)
+		p.stuckBg = ryugo.Mix(t.Surface.Alpha(1), ui.RGB(255, 255, 255), 0.65)
+		p.stuckHoverBg = ryugo.Mix(p.stuckBg, accent, 0.09)
+		p.stuckBorder = accent.Alpha(0.14)
+		p.stuckShade = 0.07
+		p.revealHoverBg = accent.Alpha(0.13)
+		p.revealHoverRim = accent.Alpha(0.18)
 	}
 	return p
 }
@@ -309,43 +375,60 @@ func makeSidePalette(t *ui.Theme, accent ui.Color) sidePalette {
 func (a *app) sideRowLook(r ui.Element, st rowState) (text, icon ui.Color) {
 	p := &a.sidePal
 	switch st {
-	case rowOpen:
+	case rowOpen, rowOpenHover:
+		grad, rim := p.openGrad, p.openBorder
+		if st == rowOpenHover {
+			grad, rim = p.openHoverGrad, p.openHoverBorder
+		}
+		r.Background(p.openBg).LinearGradient(grad).
+			Border(1, p.none).BorderLinearGradient(rim).
+			InsetShadow(0, 1, 0, 0, p.openInset)
 		if p.dark {
-			r.Background(p.openBg).
-				Border(1, p.none).BorderLinearGradient(p.openBorder).
-				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.05)).
-				Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.14)).Shadow(0, 3, 8, 0, ui.RGBA(0, 0, 0, 0.10))
+			r.Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.22)).Shadow(0, 4, 12, -2, ui.RGBA(0, 0, 0, 0.18))
 		} else {
-			r.Background(p.openBg).
-				Border(1, p.none).BorderLinearGradient(p.openBorder).
-				Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.025)).Shadow(0, 3, 8, 0, ui.RGBA(0, 0, 0, 0.025))
+			r.Shadow(0, 1, 2, 0, p.openGlow).Shadow(0, 3, 10, -2, ui.RGBA(0, 0, 0, 0.055))
 		}
 		return p.text, p.accent
+	case rowPress:
+		r.Background(p.pressBg).Border(1, p.pressBorder)
+		return p.text, p.accent
 	case rowHover:
-		r.Background(p.hoverBg).Border(1, p.none)
+		r.Background(p.hoverBg).Border(1, p.hoverBorder)
+		if !p.dark {
+			r.Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.025))
+		}
 		return p.text, p.hoverIcon
 	}
 	r.Background(p.none).Border(1, p.none)
 	return p.restText, p.restIcon
 }
 
+// selIndicator draws the leading accent pill on the selected sidebar row, springing in and out as selection moves.
+func (a *app) selIndicator(c *ui.Context, key string, selected bool) {
+	bar := ui.Box(c.Key("sel:" + key)).Absolute().Left(3).Top(0).Bottom(0).Width(3).
+		AlignItems(ui.Center).Justify(ui.Center).PassThrough()
+	k := bar.AnimateTo("on", b2f(selected), springTurn)
+	if k <= 0.01 {
+		return
+	}
+	bar.Children(func() {
+		ui.Box(c).Width(3).Height(13 * k).Radius(2).Background(a.sidePal.accent.Alpha(k))
+	})
+}
+
 // stuckRowLook gives a collection's row held at the top of the tree, over its pages, a ground of its own, so that
 // the rows scrolling under it do not show through: a chip a step off the sidebar with a soft shadow under it. The
 // open row keeps its own chip, which is opaque already.
-func stuckRowLook(c *ui.Context, r ui.Element, st rowState) {
-	if st == rowOpen {
+func (a *app) stuckRowLook(r ui.Element, st rowState) {
+	if st == rowOpen || st == rowOpenHover {
 		return
 	}
-	t := c.Theme()
-	ground := ryugo.Mix(t.Surface.Alpha(1), ui.RGB(255, 255, 255), 0.55)
-	shade := float32(0.06)
-	if t.Dark {
-		ground, shade = ryugo.Mix(t.Surface.Alpha(1), t.Text, 0.05), 0.22
+	p := &a.sidePal
+	ground := p.stuckBg
+	if st == rowHover || st == rowPress {
+		ground = p.stuckHoverBg
 	}
-	if st == rowHover {
-		ground = ryugo.Mix(ground, ryugo.From(c).Colors.Accent, map[bool]float32{false: 0.07, true: 0.12}[t.Dark])
-	}
-	r.Background(ground).Shadow(0, 2, 6, 0, ui.RGBA(0, 0, 0, shade))
+	r.Background(ground).Border(1, p.stuckBorder).Shadow(0, 2, 8, -1, ui.RGBA(0, 0, 0, p.stuckShade))
 }
 
 // treeRow is a row of the tree: its chevron, icon and name - a field when
@@ -354,8 +437,8 @@ func stuckRowLook(c *ui.Context, r ui.Element, st rowState) {
 func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 	t := c.Theme()
 	c.Key(s.key)
-	r := ui.Row(c).Height(rowH).Padding(0, 6, 0, 4+float32(s.depth)*indentW).Gap(5).Radius(rad(7)).AlignItems(ui.Center).
-		Label(s.label).Role(ui.RoleButton).Focusable().FocusRing(false)
+	r := ui.Row(c).Height(rowH-2).Margin(1, 0).Padding(0, 6, 0, 4+float32(s.depth)*indentW).Gap(5).Radius(rad(8)).AlignItems(ui.Center).
+		Label(s.label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Focusable().FocusRing(false)
 	a.contextOn(r, s.menu)
 	if a.treeFocus != nil && a.treeFocus == s.item { // the arrow keys came here
 		r.Focus()
@@ -389,23 +472,31 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 	}
 	st := rowRest
 	switch {
+	case s.selected && hover:
+		st = rowOpenHover
 	case s.selected:
 		st = rowOpen
+	case hover && r.Pressed():
+		st = rowPress
 	case hover:
 		st = rowHover
 	}
 	textC, iconC := a.sideRowLook(r, st)
+	if st == rowRest && s.strong {
+		textC = a.sidePal.restCollText
+	}
 	if s.sticky {
 		r.Sticky().Top(0)
 	}
 	if s.stuck {
-		stuckRowLook(c, r, st)
+		a.stuckRowLook(r, st)
 	}
 	if renaming {
 		r.Background(a.pageBg).Border(1, t.Accent)
 	}
 	r.Children(func() {
-		chev = a.chevron(c, s.has, s.open)
+		a.selIndicator(c, s.key, s.selected && !renaming)
+		chev = a.chevron(c, s.has, s.open, st != rowRest)
 		if s.tint != nil { // a collection's own color
 			iconC = *s.tint
 		}
@@ -416,10 +507,12 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 		}
 		tx := ui.Text(c, s.name).FontSize(14).MaxLines(1).TruncateMiddle().Grow(1).MinWidth(0).TextColor(textC)
 		switch {
+		case s.strong && s.selected:
+			tx.FontWeight(640)
 		case s.strong: // a collection: a heading of the tree
 			tx.FontWeight(600)
-		case st == rowOpen:
-			tx.FontWeight(540)
+		case s.selected:
+			tx.FontWeight(560)
 		}
 		n := 0 // the buttons at the row's end
 		if s.pin != nil {
@@ -493,7 +586,7 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 		case *Page:
 			a.startRename(x, x.Title)
 		case *Collection:
-			a.startRename(x, x.Name)
+			a.startRename(x, collDisplayName(x))
 		}
 	}
 	return clicked && !chev && !add && !renaming && !pinHit, chev, add
@@ -543,7 +636,7 @@ func (a *app) commitRename() {
 	case *Collection:
 		err = x.Rename(name)
 		if x == a.pane().coll {
-			a.pane().collName = name
+			a.pane().collName = collDisplayName(x)
 		}
 	}
 	if err != nil {
@@ -552,10 +645,14 @@ func (a *app) commitRename() {
 }
 
 func (a *app) collectionRow(c *ui.Context, coll *Collection) {
-	tint := collTint(c, coll)
+	var tint *ui.Color
+	if col, ok := colorOf(ryugo.From(c), coll.Color); ok {
+		tint = &col
+	}
+	name := collDisplayName(coll)
 	sticky := coll.Open && len(coll.Pages) > 0 && !a.moving() && !a.cdrag.active
 	top, n := float32(len(a.rows))*rowH, float32(collRows(coll))*rowH // where its rows lie in the tree
-	row, chev, add := a.treeRow(c, rowSpec{key: "coll:" + coll.Dir, sticky: sticky, stuck: sticky && a.treeTop > top+0.5 && a.treeTop < top+n, label: locales.CommonCollectionLabel(coll.Name), glyph: collGlyph(coll), tint: &tint, name: coll.Name,
+	row, chev, add := a.treeRow(c, rowSpec{key: "coll:" + coll.Dir, sticky: sticky, stuck: sticky && a.treeTop > top+0.5 && a.treeTop < top+n, label: locales.CommonCollectionLabel(name), glyph: collGlyph(coll), tint: tint, name: name,
 		strong: true, selected: coll == a.pane().coll, has: len(coll.Pages) > 0, open: coll.Open, plus: !coll.Dynamic(), item: coll,
 		pin: func() { a.pinCollection(coll, !coll.Pinned) }, pinned: coll.Pinned,
 		menu: func() []menuItem { return a.collectionMenu(coll) }})
@@ -583,7 +680,7 @@ func (a *app) pageRow(c *ui.Context, p *Page) {
 	}
 	c.Key("kids:" + p.Dir)
 	if p.Open && len(p.Children) > 0 {
-		a.branch(c).Children(func() { a.pageRows(c, p.Children) })
+		a.branch(c, p.Depth()+1).Children(func() { a.pageRows(c, p.Children) })
 	}
 }
 
@@ -636,7 +733,7 @@ func (a *app) collectionRows(c *ui.Context) {
 			a.collectionRow(c, coll)
 			c.Key("coll-kids:" + coll.Dir)
 			if coll.Open && len(coll.Pages) > 0 {
-				a.branch(c).Children(func() { a.pageRows(c, coll.Pages) })
+				a.branch(c, 0).Children(func() { a.pageRows(c, coll.Pages) })
 			}
 		})
 	}
@@ -822,20 +919,31 @@ func (a *app) trashCollection(c *Collection) {
 
 // chevron opens and closes a row, turning a quarter on a spring; it keeps
 // its room when there is nothing below the row.
-func (a *app) chevron(c *ui.Context, has, open bool) bool {
-	t := c.Theme()
-	b := ui.Box(c).Width(16).Height(16).Radius(rad(4)).AlignItems(ui.Center).Justify(ui.Center)
+func (a *app) chevron(c *ui.Context, has, open, active bool) bool {
+	p := &a.sidePal
+	b := ui.Box(c).Width(16).Height(16).Radius(rad(5)).AlignItems(ui.Center).Justify(ui.Center).
+		Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	turn := float32(0)
 	if open {
 		turn = 90
 	}
 	angle := b.AnimateTo("turn", turn, springTurn)
-	if has && b.Hovered() {
-		b.Background(t.SurfacePressed)
+	ink := p.chevRest
+	if active {
+		ink = p.chevActive
+	}
+	if has {
+		b.Cursor(ui.CursorPointer)
+		if b.Hovered() {
+			b.Background(p.revealHoverBg).Border(1, p.revealHoverRim)
+			ink = p.accent
+		} else {
+			b.Background(p.revealClear).Border(1, p.revealClear)
+		}
 	}
 	b.Children(func() {
 		if has {
-			ui.Icon(c, iconChevron).Width(13).Height(13).TextColor(t.TextMuted).Rotate(angle)
+			ui.Icon(c, iconChevron).Width(13).Height(13).TextColor(ink).Rotate(angle)
 		}
 	})
 	return has && b.Clicked()
@@ -845,16 +953,18 @@ func (a *app) chevron(c *ui.Context, has, open bool) bool {
 func (a *app) iconButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	t := c.Theme()
 	b := ui.Box(c).Width(touchSize(26)).Height(touchSize(26)).Radius(rad(7)).AlignItems(ui.Center).Justify(ui.Center).
-		Label(label).Role(ui.RoleButton).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
+		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	if !phone { // a finger has no hover to show a tooltip with
 		ryugo.Tooltip(c, b, label)
 	}
+	ink := t.TextMuted
 	if b.Hovered() {
 		b.Background(t.SurfaceHover)
+		ink = t.Text
 	} else {
 		b.Background(t.SurfaceHover.Alpha(0))
 	}
-	b.Children(func() { ui.Icon(c, glyph).Width(17).Height(17).TextColor(t.TextMuted) })
+	b.Children(func() { ui.Icon(c, glyph).Width(17).Height(17).TextColor(ink) })
 	return b.Clicked()
 }
 
@@ -878,12 +988,14 @@ func (a *app) barIcon(c *ui.Context, glyph *ui.SVG, label string) bool {
 	b := ui.Box(c).Width(barBtnW).Height(barBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).
 		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	ryugo.Tooltip(c, b, label)
+	ink := t.TextMuted
 	if b.Hovered() {
 		b.Background(t.SurfaceHover)
+		ink = t.Text
 	} else {
 		b.Background(t.SurfaceHover.Alpha(0))
 	}
-	b.Children(func() { ui.Icon(c, glyph).Width(barGlyph).Height(barGlyph).TextColor(t.TextMuted) })
+	b.Children(func() { ui.Icon(c, glyph).Width(barGlyph).Height(barGlyph).TextColor(ink) })
 	return b.Clicked()
 }
 
@@ -900,10 +1012,10 @@ func (a *app) revealButton(c *ui.Context, glyph *ui.SVG, label string, shown boo
 		b.Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 		ink := p.revealInk
 		if b.Hovered() {
-			b.Background(p.revealHoverBg)
+			b.Background(p.revealHoverBg).Border(1, p.revealHoverRim)
 			ink = p.accent
 		} else {
-			b.Background(p.revealClear)
+			b.Background(p.revealClear).Border(1, p.revealClear)
 		}
 		b.Children(func() { ui.Icon(c, glyph).Width(16).Height(16).TextColor(ink) })
 	}
@@ -970,7 +1082,7 @@ func (a *app) collDrag(r ui.Element, coll *Collection) {
 			y := b.Y + py
 			cd.pos = ui.Point{X: b.X + px, Y: y}
 			cd.before = nil
-			if cd.dock = a.carryDock(place{"coll", coll.Dir}, coll.Name, collGlyph(coll), cd.pos); cd.dock {
+			if cd.dock = a.carryDock(place{"coll", coll.Dir}, collDisplayName(coll), collGlyph(coll), cd.pos); cd.dock {
 				break // over the panes: the Dock's, not the list's
 			}
 			for _, g := range a.lib.Collections {

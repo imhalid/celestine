@@ -589,3 +589,47 @@ func TestBlockDragShots(t *testing.T) {
 	}
 	tt.Release(x0+80, y1)
 }
+
+// TestSidebarShots draws the sidebar in light and dark appearance with selected and hovered rows: run with SIDEBAR=dir.
+func TestSidebarShots(t *testing.T) {
+	dir := os.Getenv("SIDEBAR")
+	if dir == "" {
+		t.Skip()
+	}
+	withLang(t, "en")
+	lib, err := OpenLibrary(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := seed(lib); err != nil {
+		t.Fatal(err)
+	}
+	notes := lib.Collections[0]
+	for _, title := range []string{"Project roadmap", "Reading list"} {
+		p, _ := notes.NewPage(nil, title)
+		notes.NewPage(p, "Sub-note: "+title)
+	}
+	j, _ := lib.NewCollection("Günlük")
+	j.Journal, j.Icon, j.Open = true, "calendar", true
+	j.Creating = true
+	j.NewPage(nil, "2026-11-28")
+	j.Creating = false
+	j.Save()
+
+	a := newApp(lib)
+	a.pane().doc.SetSelection(40, 40)
+	tt := ui.NewTester(a.view, 1180, 820)
+	tt.Advance(500 * time.Millisecond)
+	hoverRow, _ := tt.Find("Page: Project roadmap")
+	tt.Move(hoverRow.X+hoverRow.W/2, hoverRow.Y+hoverRow.H/2)
+	tt.Advance(400 * time.Millisecond)
+	save := func(name string) {
+		f, _ := os.Create(dir + "/" + name + ".png")
+		png.Encode(f, tt.Image())
+		f.Close()
+	}
+	save("sidebar-light")
+	tt.SetDark(true)
+	tt.Advance(500 * time.Millisecond)
+	save("sidebar-dark")
+}

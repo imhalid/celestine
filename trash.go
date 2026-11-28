@@ -97,13 +97,18 @@ func (a *app) trashRow(c *ui.Context) {
 	ui.Box(c.Key("nav-divider")).Height(1).Background(t.Border.Alpha(0.6)).Margin(0, 12, 0, 12)
 	ui.Row(c.Key("trash-row")).Padding(6, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
 		a.tasksRow(c)
-		r := ui.Row(c.Key("trash-btn")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8, 0, 8).Gap(7).Radius(rad(7)).AlignItems(ui.Center).
-			Label(locales.CommonTrash()).Role(ui.RoleButton).Transition(rowMove)
-		st := navRowState(a.pane().trashOpen, r.Hovered())
+		r := ui.Row(c.Key("trash-btn")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8, 0, 8).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
+			Label(locales.CommonTrash()).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(rowMove)
+		open := a.pane().trashOpen
+		st := navRowState(open, r.Hovered(), r.Pressed())
 		textC, iconC := a.sideRowLook(r, st)
 		r.Children(func() {
+			a.selIndicator(c, "nav-trash", open)
 			ui.Icon(c, iconTrash).Width(15).Height(15).TextColor(iconC)
-			ui.Text(c, locales.CommonTrash()).FontSize(14).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
+			tx := ui.Text(c, locales.CommonTrash()).FontSize(14).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
+			if open {
+				tx.FontWeight(560)
+			}
 			if n := len(a.trashItems); n > 0 {
 				ryugo.Badge(c, strconv.Itoa(n), ryugo.ToneNeutral)
 			}
@@ -218,10 +223,14 @@ func (a *app) trashItemRow(c *ui.Context, item *TrashItem, now time.Time) {
 // tasksRow is the task view's button, beside the trash's, with how many tasks are late
 // or due today: thousands open say nothing, a day's say what is to be done.
 // navRowState is the state of a row of the sidebar that opens a screen (Tasks, Trash): open while it shows.
-func navRowState(open, hovered bool) rowState {
+func navRowState(open, hovered, pressed bool) rowState {
 	switch {
+	case open && hovered:
+		return rowOpenHover
 	case open:
 		return rowOpen
+	case hovered && pressed:
+		return rowPress
 	case hovered:
 		return rowHover
 	}
@@ -241,13 +250,18 @@ func (a *app) tasksRow(c *ui.Context) {
 		}
 	}
 	{
-		r := ui.Row(c.Key("tasks-row")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8).Gap(7).Radius(rad(7)).AlignItems(ui.Center).
-			Label(locales.CommonTasks()).Role(ui.RoleButton).Transition(rowMove)
-		st := navRowState(a.pane().tasksOpen, r.Hovered())
+		r := ui.Row(c.Key("tasks-row")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
+			Label(locales.CommonTasks()).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(rowMove)
+		open := a.pane().tasksOpen
+		st := navRowState(open, r.Hovered(), r.Pressed())
 		textC, iconC := a.sideRowLook(r, st)
 		r.Children(func() {
+			a.selIndicator(c, "nav-tasks", open)
 			ui.Icon(c, iconTask).Width(15).Height(15).TextColor(iconC)
-			ui.Text(c, locales.CommonTasks()).FontSize(14).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
+			tx := ui.Text(c, locales.CommonTasks()).FontSize(14).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
+			if open {
+				tx.FontWeight(560)
+			}
 			switch {
 			case late > 0:
 				ryugo.Badge(c.Key("due-badge"), strconv.Itoa(late+today), ryugo.ToneUp)
