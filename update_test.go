@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1324,5 +1325,72 @@ func TestInstallAppRollbackOutsideBundle(t *testing.T) {
 	updateProved(mark, "v3.0.0")
 	if _, err := os.Stat(app + ".failed"); !os.IsNotExist(err) {
 		t.Fatal("updateProved did not clean up .failed backup")
+	}
+}
+
+// TestMacBundleRelaunchReusesDockTile checks that relaunching from a macOS .app bundle schedules a detached helper
+// that waits for the current PID to exit and opens the bundle without -n so the Dock reuses the existing icon (#673).
+func TestMacBundleRelaunchReusesDockTile(t *testing.T) {
+	t.Setenv("APPIMAGE", "")
+	oldBundle, oldQuit := macBundlePath, appQuit
+	defer func() {
+		macBundlePath, appQuit = oldBundle, oldQuit
+		relaunchCancel()
+	}()
+	macBundlePath = func() string { return "/Applications/Celestine.app" }
+	quitCalled := false
+	appQuit = func() { quitCalled = true }
+
+	a, _ := newTestApp(t, "x\n")
+	a.relaunch("--library", "/tmp/my notes")
+	if !quitCalled {
+		t.Fatal("relaunch did not quit the current instance")
+	}
+	if relaunchBundle.path != "/Applications/Celestine.app" || !slices.Equal(relaunchBundle.args, []string{"--library", "/tmp/my notes"}) {
+		t.Fatalf("relaunchBundle = %+v", relaunchBundle)
+	}
+	relaunchCancel()
+	if relaunchBundle.path != "" || relaunchBundle.args != nil {
+		t.Fatalf("relaunchCancel did not clear relaunchBundle: %+v", relaunchBundle)
+	}
+
+	// Synthetic macOS -psn_* arguments are stripped when inheriting os.Args.
+	if got := filterMacRelaunchArgs([]string{"-psn_0_12345", "/tmp/lib"}); !slices.Equal(got, []string{"/tmp/lib"}) {
+		t.Fatalf("filterMacRelaunchArgs = %q", got)
+	}
+
+	if runtime.GOOS == "windows" {
+		return
+	}
+	// Run the actual helper script with /usr/bin/open replaced by printf against an already-exited PID.
+	exited := exec.Command("/bin/sh", "-c", "exit 0")
+	if err := exited.Run(); err != nil {
+		t.Fatal(err)
+	}
+	script := strings.ReplaceAll(macBundleRelaunchScript, "exec /usr/bin/open", `printf '%s\0'`)
+	script = strings.ReplaceAll(script, "sleep 0.1", ":")
+	for _, tc := range []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{"no args", nil, []string{"/Applications/Celestine.app"}},
+		{"with args", []string{"--library", "/tmp/my notes"}, []string{"/Applications/Celestine.app", "--args", "--library", "/tmp/my notes"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			argv := append([]string{"-c", script, "celestine-relaunch", strconv.Itoa(exited.Process.Pid), "/Applications/Celestine.app"}, tc.args...)
+			out, err := exec.Command("/bin/sh", argv...).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			parts := strings.Split(string(out), "\x00")
+			got := parts[:len(parts)-1]
+			if slices.Contains(got, "-n") {
+				t.Fatalf("open invoked with -n (would spawn a second Dock icon): %q", got)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("open args = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
