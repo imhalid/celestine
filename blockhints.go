@@ -3,8 +3,14 @@ package main
 import (
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/egoist/mygo/ui/richtext"
+)
+
+var (
+	cmdAccelOnce sync.Once
+	cmdAccelMap  map[string]string
 )
 
 // The status bar's hints while a page is open are those of where the caret is (#270): the formats of a selection,
@@ -17,12 +23,15 @@ func (a *app) cmdKey(title string) string {
 	if k, ok := a.settings.Keys[title]; ok {
 		return accelLabel(k)
 	}
-	for _, cmd := range appCommands() {
-		if cmd.title == title {
-			return accelLabel(cmd.accel)
+	cmdAccelOnce.Do(func() {
+		cmdAccelMap = map[string]string{}
+		for _, cmd := range appCommands() {
+			if _, exists := cmdAccelMap[cmd.title]; !exists {
+				cmdAccelMap[cmd.title] = accelLabel(cmd.accel)
+			}
 		}
-	}
-	return ""
+	})
+	return cmdAccelMap[title]
 }
 
 // keyPair is two keys that differ in their last sign, as one: ⇧⌘↑ and ⇧⌘↓ are ⇧⌘↑↓.

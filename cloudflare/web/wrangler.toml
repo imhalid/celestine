@@ -1,0 +1,7 @@
+name = "celestine-web"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[r2_buckets]]
+binding = "WEB"
+bucket_name = "celestine-web"

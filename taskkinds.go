@@ -10,7 +10,6 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/library"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // Kinds of task: a task can be a star, important, a question, in progress or an error, each with its own
@@ -142,13 +141,16 @@ type taskFx struct {
 	seen  map[int]bool // checked, by the paragraph's start
 	flips map[int]taskTurn
 	bits  []confettiBit
-	// striking are the tasks just checked whose line is being drawn through them, by paragraph (from 0): richtext's
-	// strike is held back and the text fades to muted as the line passes (editorSpans, drawStrike); ver changes
-	// while they draw, so that the editor asks for their spans again
-	striking map[int]time.Time
-	strikeK  map[int]float32 // how far each one's line is, as last drawn
-	ver      int
-	pick     taskPick // the picker of a task's status (taskstyle.go)
+	// striking are the tasks just checked whose line is being drawn through them, by paragraph (from 0); struck holds
+	// those whose sweep finished so drawStrike keeps painting the full line without ever bumping SpansVersion (which
+	// would invalidate the whole document's layout cache and break partial redraw).
+	strikeDoc  *richtext.Document
+	strikeN    int
+	strikeVer  uint64
+	strikeSeen map[int]bool
+	striking   map[int]time.Time
+	struck     map[int]bool
+	pick       taskPick // the picker of a task's status (taskstyle.go)
 }
 
 type taskTurn struct {
@@ -187,6 +189,60 @@ func (a *app) taskBoxAt(pn *paneState, b richtext.ParagraphBox, st richtext.Para
 	return ui.Rect{X: x, Y: y, W: box, H: box}, true
 }
 
+// trackTasks detects checkbox toggles before EditorBase builds so strikeSpans can suppress richtext's built-in
+// strikethrough on that single changed paragraph without ever bumping SpansVersion for the whole document.
+func (a *app) trackTasks(pn *paneState, now time.Time) {
+	if pn == nil || pn.doc == nil {
+		return
+	}
+	fx := &a.tasks
+	ver := pn.doc.Version()
+	if fx.strikeDoc == pn.doc && fx.strikeVer == ver {
+		return
+	}
+	text := pn.doc.Text()
+	n := text.Len()
+	same := fx.strikeDoc == pn.doc && fx.strikeN == n && fx.strikeSeen != nil
+	pt := a.paraTableOf(pn, text)
+	if !same {
+		fx.strikeDoc, fx.strikeN = pn.doc, n
+		clear(fx.striking)
+		clear(fx.struck)
+		if fx.strikeSeen == nil {
+			fx.strikeSeen = map[int]bool{}
+		} else {
+			clear(fx.strikeSeen)
+		}
+		for i, para := range pt.paras {
+			if para.Style.List == richtext.Tasks {
+				fx.strikeSeen[i] = para.Style.Checked
+			}
+		}
+		fx.strikeVer = ver
+		return
+	}
+	for i, para := range pt.paras {
+		if para.Style.List != richtext.Tasks {
+			continue
+		}
+		was, had := fx.strikeSeen[i]
+		if had && was != para.Style.Checked {
+			if para.Style.Checked {
+				if fx.striking == nil {
+					fx.striking = map[int]time.Time{}
+				}
+				fx.striking[i] = now
+				delete(fx.struck, i)
+			} else {
+				delete(fx.striking, i)
+				delete(fx.struck, i)
+			}
+		}
+		fx.strikeSeen[i] = para.Style.Checked
+	}
+	fx.strikeVer = ver
+}
+
 // drawTasks draws every task's box in view where richtext's would be (it paints none: ownMarker), turning those just
 // checked or unchecked.
 func (a *app) drawTasks(pn *paneState, p *ui.Painter, r ui.Rect) {
@@ -223,28 +279,25 @@ func (a *app) drawTasks(pn *paneState, p *ui.Painter, r ui.Rect) {
 				if !a.settings.TaskNoFX {
 					a.burstConfetti(float64(box.X+box.W/2), float64(box.Y+box.H/2), face, now)
 				}
-				if fx.striking == nil {
-					fx.striking = map[int]time.Time{}
-				}
-				fx.striking[b.Index] = now
-			} else {
-				delete(fx.striking, b.Index)
 			}
 		}
 		if t0, ok := fx.striking[b.Index]; ok {
 			if k := float32(now.Sub(t0)) / float32(taskStrike); k < 1 && st.Checked {
 				busy = true
-				fx.ver++
-				if fx.strikeK == nil {
-					fx.strikeK = map[int]float32{}
-				}
-				fx.strikeK[b.Index] = max(k, 0)
 				a.drawStrike(pn, p, r, b, k)
+			} else if st.Checked {
+				delete(fx.striking, b.Index)
+				if fx.struck == nil {
+					fx.struck = map[int]bool{}
+				}
+				fx.struck[b.Index] = true
+				a.drawStrike(pn, p, r, b, 1)
 			} else {
 				delete(fx.striking, b.Index)
-				delete(fx.strikeK, b.Index)
-				fx.ver++ // richtext's strike, back for good
+				delete(fx.struck, b.Index)
 			}
+		} else if fx.struck[b.Index] && st.Checked {
+			a.drawStrike(pn, p, r, b, 1)
 		}
 		fx.seen[b.Start] = st.Checked
 		if tint := face.spec().tint; !a.settings.TaskNoTint && !st.Checked && tint.A > 0 { // the row in its status's color, fading (#597)
@@ -266,19 +319,26 @@ func (a *app) drawTasks(pn *paneState, p *ui.Painter, r ui.Rect) {
 				back = first != turn.checked
 			}
 		}
-		w := box.W * (1 + grow)
-		h := box.H * (1 + grow) * max(sy, 0.04)
-		at := ui.Rect{X: box.X + (box.W-w)/2, Y: box.Y + (box.H-h)/2, W: w, H: h}
-		if back {
-			a.drawFaceBack(p, at, face, now)
+		// Keep box at its constant size and apply the flip's grow/squash via Transform so every path and clip mask
+		// inside drawShell/drawGlyph stays cached across animation frames.
+		drawBox := func() {
+			if back {
+				a.drawFaceBack(p, box, face, now)
+			} else {
+				a.drawFace(p, box, face, now)
+				if face.id == "" || face.id == "blocked" {
+					drawTaskPart(p, box, a.subtasksOf(pn).count[b.Index], color) // as far as its subtasks are done (subtasks.go)
+				}
+			}
+		}
+		if grow != 0 || sy < 0.999 {
+			cx, cy := box.X+box.W/2, box.Y+box.H/2
+			p.Transform(ui.Scaling(1+grow, (1+grow)*max(sy, 0.04)), cx, cy, drawBox)
 		} else {
-			a.drawFace(p, at, face, now)
-			if face.id == "" || face.id == "blocked" {
-				drawTaskPart(p, at, a.subtasksOf(pn).count[b.Index], color) // as far as its subtasks are done (subtasks.go)
-			}
-			if face.id != "" && face.id != "canceled" && a.faceClock(now) >= 0 {
-				moving = true
-			}
+			drawBox()
+		}
+		if !back && face.id != "" && face.id != "canceled" && a.faceClock(now) >= 0 {
+			moving = true
 		}
 	}
 	if moving { // the ambient motions: a slow pace is enough for them
@@ -315,13 +375,14 @@ func (a *app) drawStrike(pn *paneState, p *ui.Painter, r ui.Rect, b richtext.Par
 	}
 }
 
-// strikeSpans is the spans of a task done whose line is still being drawn (drawStrike): no strike of richtext's yet,
-// and the text fading from its color to the muted one as the line passes; false when it is not being drawn.
+// strikeSpans suppresses richtext's built-in strikethrough for a checked task whose animated strike is drawn by
+// drawStrike (both while sweeping and after finishing until the paragraph changes).
 func (a *app) strikeSpans(p int, st richtext.ParagraphStyle, spans []ui.Span) ([]ui.Span, bool) {
-	if _, ok := a.tasks.striking[p]; !ok || !st.Checked || a.theme == nil {
+	_, striking := a.tasks.striking[p]
+	if (!striking && !a.tasks.struck[p]) || !st.Checked || a.theme == nil {
 		return spans, false
 	}
-	ink := ryugo.Mix(a.theme.Text, a.theme.Muted, min(1, a.tasks.strikeK[p]))
+	ink := a.theme.Muted
 	for i := range spans {
 		spans[i].Strikethrough = false
 		spans[i].Color = ink
@@ -379,9 +440,12 @@ func (a *app) drawConfetti(p *ui.Painter) {
 		w, h := f32(b.w*(0.45+0.55*spin)), f32(b.h)
 		col := b.color.Alpha(f32(alpha))
 		switch b.shape {
-		case 1: // a star
-			r := f32(b.w) * 0.8
-			drawGlyph(p, &glyphSpark, ui.Rect{X: f32(x) - r, Y: f32(y) - r, W: 2 * r, H: 2 * r}, paint{from: col})
+		case 1: // a star (fixed base size + Transform scale so all bits share one cached glyph mask)
+			const base = 10
+			sc := f32(b.w) * 1.6 / base
+			p.Transform(ui.Scaling(sc, sc), f32(x), f32(y), func() {
+				drawGlyph(p, &glyphSpark, ui.Rect{X: f32(x) - base/2, Y: f32(y) - base/2, W: base, H: base}, paint{from: col})
+			})
 		case 2: // a glint
 			d := f32(b.h) * 1.3
 			p.Fill(ui.Rect{X: f32(x) - d/2, Y: f32(y) - d/2, W: d, H: d}, col, d/2)

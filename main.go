@@ -1080,7 +1080,7 @@ func (a *app) view(c *ui.Context) {
 	}()
 	if frameMeterOn || a.meter.hud.Load() {
 		t0 := time.Now()
-		defer func() { a.meter.mu.Lock(); a.meterView(time.Since(t0)); a.meter.mu.Unlock() }()
+		defer func() { a.meter.mu.Lock(); a.meterView(t0, time.Since(t0)); a.meter.mu.Unlock() }()
 	}
 	a.viewFrame(c)
 }
@@ -1121,6 +1121,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	pn := a.pane()
 	if pn.doc != nil {
 		a.track(c)
+		a.trackTasks(pn, c.Now())
 	}
 
 	a.pageBg = a.bg(c)

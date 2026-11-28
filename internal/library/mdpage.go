@@ -1211,13 +1211,15 @@ func InCode(l string, i int) bool {
 	return code
 }
 
+var tokCheckReplacer = strings.NewReplacer(string(tokCheck), "[ ]", string(tokChecked), "[x]")
+
 // checksBare writes the tasks in the running text of s bare: in code, where nothing is escaped.
 func checksBare(s string) string {
 	s = strings.ReplaceAll(s, string(tokTaskEnd), textnorm.InlineTaskEnd)
 	if !strings.ContainsAny(s, "\uE002\uE003") {
 		return s
 	}
-	return strings.NewReplacer(string(tokCheck), "[ ]", string(tokChecked), "[x]").Replace(s)
+	return tokCheckReplacer.Replace(s)
 }
 
 var (

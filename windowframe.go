@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"image"
+	"image/color"
 	"math"
 	"runtime"
 
@@ -84,10 +86,11 @@ func (a *app) framed() bool {
 }
 
 // frameGround is the frame's ground: a gradient from top through mid and low to bottom, and a tint toward the
-// right over it, with the OKLCH gradients pre-baked once per theme change.
+// right over it, baked once per theme change into a small bilinearly-sampled GPU bitmap so full-window redraws
+// sample one texture instead of running two full-screen multi-stop gradient shaders.
 type frameGround struct {
 	top, mid, low, bottom, tint ui.Color
-	baseGrad, tintGrad          ui.LinearGradient
+	bmp                         *ui.Bitmap
 }
 
 // frameGroundCached returns frameGroundOf(c, page), cached on a.wframe until page, accent, or dark changes.
@@ -136,11 +139,42 @@ func frameGroundOf(c *ui.Context, page ui.Color) frameGround {
 		bottom: at(-lift/3, 0.1, 34),
 		tint:   at(lift, 0.45, -18).Alpha(0.1),
 	}
-	clear := g.tint
-	clear.A = 0
-	g.baseGrad = ryugo.InOklch(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: g.top}, {Color: g.mid, At: 0.38}, {Color: g.low, At: 0.7}, {Color: g.bottom, At: 1}}})
-	g.tintGrad = ryugo.InOklch(ui.LinearGradient{From: clear, To: g.tint, Angle: 90, Start: 0.35, End: 1})
+	// Bake the two-layer OKLCH gradient once per theme change into a 64x64 RGBA bitmap: GPU bilinear filtering
+	// interpolates smooth low-frequency gradients identically while avoiding two full-screen gradient passes.
+	const gw, gh = 64, 64
+	img := image.NewRGBA(image.Rect(0, 0, gw, gh))
+	lerpStop := func(v float64) (dl, chroma, turn float64) {
+		switch {
+		case v <= 0.38:
+			u := v / 0.38
+			return lift + (lift/3-lift)*u, 0.3 + (0.19-0.3)*u, 10 * u
+		case v <= 0.70:
+			u := (v - 0.38) / 0.32
+			return lift/3*(1-u), 0.19 + (0.13-0.19)*u, 10 + 12*u
+		default:
+			u := (v - 0.70) / 0.30
+			return (-lift/3)*u, 0.13 + (0.1-0.13)*u, 22 + 12*u
+		}
+	}
+	tintBase := at(lift, 0.45, -18)
+	for y := 0; y < gh; y++ {
+		dl, ch, tr := lerpStop(float64(y) / float64(gh-1))
+		base := at(dl, ch, tr)
+		for x := 0; x < gw; x++ {
+			u := float64(x) / float64(gw-1)
+			c := base
+			if u > 0.35 {
+				a := ((u - 0.35) / 0.65) * 0.1
+				c = ui.RGB(
+					uint8(math.Round(float64(base.R)*(1-a)+float64(tintBase.R)*a)),
+					uint8(math.Round(float64(base.G)*(1-a)+float64(tintBase.G)*a)),
+					uint8(math.Round(float64(base.B)*(1-a)+float64(tintBase.B)*a)),
+				)
+			}
+			img.SetRGBA(x, y, color.RGBA{R: c.R, G: c.G, B: c.B, A: 255})
+		}
+	}
+	g.bmp = ui.NewBitmap(img)
 	return g
 }
 
@@ -150,11 +184,11 @@ const (
 	frameStepLight = 0.11
 )
 
-// paint paints the ground over r: one gradient blended in OKLCH, top at the top, mid at 38%, low at 70% and bottom at
-// the foot, and the tint from clear at 35% of the width to itself at the right.
+// paint paints the pre-baked OKLCH ground bitmap stretched across r.
 func (g frameGround) paint(p *ui.Painter, r ui.Rect) {
-	p.FillGradient(r, g.baseGrad, 0)
-	p.FillGradient(r, g.tintGrad, 0)
+	if g.bmp != nil {
+		p.ImageRegion(g.bmp, ui.Rect{}, r, ui.ImageOptions{})
+	}
 }
 
 // frameCard gives el the look of a card on the frame's ground: its fill, lit faintly from the top and fading to
@@ -168,12 +202,15 @@ func frameCard(c *ui.Context, el ui.Element, fill ui.Color, radius, lift float32
 		sheen, rim, shade = 0.05, t.Text.Alpha(0.09), 0.32
 	}
 	a := float32(fill.A) / 255
-	top := ryugo.Mix(fill.Alpha(1), t.Text, sheen).Alpha(a)
+	sheenColor := t.Text.Alpha(sheen * a)
 	el.Radius(radius).Border(1, rim).
 		Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, min(1, shade*0.6*lift))).
 		Shadow(0, 6*lift, 22*lift, -4, ui.RGBA(0, 0, 0, min(1, shade*lift))).
 		Draw(func(p *ui.Painter, r ui.Rect) {
-			p.FillGradient(r, ui.LinearGradient{From: top, To: fill, Angle: 180, End: 0.45}, radius)
+			p.Fill(r, fill, radius)
+			if h := min(r.H*0.45, 180); h > 0 && sheenColor.A > 0 {
+				p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, ui.LinearGradient{From: sheenColor, To: sheenColor.Alpha(0), Angle: 180}, radius)
+			}
 		})
 }
 

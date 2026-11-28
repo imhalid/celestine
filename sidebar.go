@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
@@ -405,6 +406,40 @@ func (a *app) sideRowLook(r ui.Element, st rowState) (text, icon ui.Color) {
 	return p.restText, p.restIcon
 }
 
+// sidebarLabelCache avoids allocating a map[string]any and parsing ICU templates on every visible sidebar row on every
+// frame (locales.CommonPageLabel / SidebarAddLabel / etc. are hot in treeRow). Templates are re-derived if the active
+// locale changes.
+type labelTemplate struct {
+	locale         string
+	prefix, suffix string
+}
+
+func (t *labelTemplate) format(build func(string) string, arg string) string {
+	loc := i18n.Locale()
+	if t.locale != loc {
+		const sep = "\x00"
+		s := build(sep)
+		if before, after, ok := strings.Cut(s, sep); ok {
+			t.prefix, t.suffix = before, after
+		} else {
+			t.prefix, t.suffix = s, ""
+		}
+		t.locale = loc
+	}
+	if t.suffix == "" {
+		return t.prefix + arg
+	}
+	return t.prefix + arg + t.suffix
+}
+
+var (
+	lblPage      labelTemplate
+	lblColl      labelTemplate
+	lblAdd       labelTemplate
+	lblPin       labelTemplate
+	lblUnpin     labelTemplate
+)
+
 // selIndicator draws the leading accent pill on the selected sidebar row, springing in and out as selection moves.
 func (a *app) selIndicator(c *ui.Context, key string, selected bool) {
 	bar := ui.Box(c.Key("sel:" + key)).Absolute().Left(3).Top(0).Bottom(0).Width(3).
@@ -545,7 +580,7 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 			if s.pin != nil { // pinned: its pin shows and takes it off; not: it shows as the row is hovered
 				c.Key("pin:" + s.key)
 				if s.pinned {
-					b := ui.Box(c).Width(rowBtn).Height(rowBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(locales.SidebarUnpinLabel(s.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					b := ui.Box(c).Width(rowBtn).Height(rowBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(lblUnpin.format(locales.SidebarUnpinLabel, s.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 					if b.Hovered() {
 						b.Background(t.SurfacePressed)
 					}
@@ -554,13 +589,13 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 						pinHit = true
 						a.later(s.pin)
 					}
-				} else if a.revealButton(c, iconPin, locales.SidebarPinLabel(s.name), hover) {
+				} else if a.revealButton(c, iconPin, lblPin.format(locales.SidebarPinLabel, s.name), hover) {
 					pinHit = true
 					a.later(s.pin)
 				}
 			}
 			if s.plus {
-				add = a.revealButton(c, iconPlus, locales.SidebarAddLabel(s.name), hover)
+				add = a.revealButton(c, iconPlus, lblAdd.format(locales.SidebarAddLabel, s.name), hover)
 			}
 		})
 	})
@@ -652,7 +687,7 @@ func (a *app) collectionRow(c *ui.Context, coll *Collection) {
 	name := collDisplayName(coll)
 	sticky := coll.Open && len(coll.Pages) > 0 && !a.moving() && !a.cdrag.active
 	top, n := float32(len(a.rows))*rowH, float32(collRows(coll))*rowH // where its rows lie in the tree
-	row, chev, add := a.treeRow(c, rowSpec{key: "coll:" + coll.Dir, sticky: sticky, stuck: sticky && a.treeTop > top+0.5 && a.treeTop < top+n, label: locales.CommonCollectionLabel(name), glyph: collGlyph(coll), tint: tint, name: name,
+	row, chev, add := a.treeRow(c, rowSpec{key: "coll:" + coll.Dir, sticky: sticky, stuck: sticky && a.treeTop > top+0.5 && a.treeTop < top+n, label: lblColl.format(locales.CommonCollectionLabel, name), glyph: collGlyph(coll), tint: tint, name: name,
 		strong: true, selected: coll == a.pane().coll, has: len(coll.Pages) > 0, open: coll.Open, plus: !coll.Dynamic(), item: coll,
 		pin: func() { a.pinCollection(coll, !coll.Pinned) }, pinned: coll.Pinned,
 		menu: func() []menuItem { return a.collectionMenu(coll) }})
@@ -668,7 +703,7 @@ func (a *app) collectionRow(c *ui.Context, coll *Collection) {
 }
 
 func (a *app) pageRow(c *ui.Context, p *Page) {
-	row, chev, add := a.treeRow(c, rowSpec{key: "page:" + p.Dir, label: locales.CommonPageLabel(p.Title), depth: p.Depth() + 1, glyph: iconPage, name: p.Title,
+	row, chev, add := a.treeRow(c, rowSpec{key: "page:" + p.Dir, label: lblPage.format(locales.CommonPageLabel, p.Title), depth: p.Depth() + 1, glyph: iconPage, name: p.Title,
 		selected: p == a.pane().page && !a.noPage(), has: len(p.Children) > 0, open: p.Open, plus: p.Coll.SubPages, item: p,
 		menu: func() []menuItem { return a.pageMenu(p, true) }})
 	switch {

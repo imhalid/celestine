@@ -32,14 +32,19 @@ type frameMeter struct {
 	ring  [hudFrames]hudFrame
 	n     int           // the frames kept in all; the latest is ring[(n-1)%hudFrames]
 	built time.Duration // how long the view built since the last paint took, 0 when none was
-	last  time.Time     // when the last paint was
+	bAt   time.Time     // wall time when the current view build began
+	last  time.Time     // painter clock when the last paint finished
+	lastW time.Time     // wall time when the last paint finished
 	heap  hudHeap
 }
 
-// meterView counts a view that took d.
-func (a *app) meterView(d time.Duration) {
+// meterView counts a view that started at t0 and took d.
+func (a *app) meterView(t0 time.Time, d time.Duration) {
 	m := &a.meter
 	if m.hud.Load() {
+		if m.bAt.IsZero() {
+			m.bAt = t0
+		}
 		m.built += d
 	}
 	if !frameMeterOn {
@@ -102,11 +107,12 @@ func (a *app) frameMeterView(c *ui.Context) {
 // long its view took to build.
 
 const (
-	hudFrames = 120                    // the frames the card keeps, as many bars
-	hudSpan   = 2 * time.Second        // the frames the averages and the worst are of
-	hudIdle   = 250 * time.Millisecond // a pause between paints longer than this is rest, not a slow frame
-	hudSlow   = 33 * time.Millisecond  // a frame slower than this missed at least one of a 60 Hz display's
-	hudW      = 300                    // the card's width
+	hudFrames   = 120                    // the frames the card keeps, as many bars
+	hudSpan     = 2 * time.Second        // the frames the averages and the worst are of
+	hudIdle     = 250 * time.Millisecond // a pause between paints longer than this is rest, not a slow frame
+	hudEventGap = 25 * time.Millisecond  // idle wait (> 1 vsync) before an event-driven build: exclude user-pause time from frame gap
+	hudSlow     = 40 * time.Millisecond  // slower than a 30 Hz ambient frame (33.3 ms + jitter) or 2+ dropped 60 Hz frames
+	hudW        = 300                    // the card's width
 )
 
 // hudFrame is a paint of the window: when it was, how long after the paint before (0 after a rest), and how long
@@ -127,15 +133,20 @@ var debugOnStart = os.Getenv("CELESTINE_DEBUG") == "1"
 
 // keep notes a paint at now, under m.mu.
 func (m *frameMeter) keep(now time.Time) {
+	wall := time.Now()
 	f := hudFrame{at: now, build: m.built}
-	if !m.last.IsZero() {
+	if !m.bAt.IsZero() && !m.lastW.IsZero() && m.bAt.Sub(m.lastW) > hudEventGap {
+		// On-demand frame woken after sitting idle (e.g. typing or key-repeat): measure actual build+paint work rather
+		// than the human pause since the previous event.
+		f.gap = max(wall.Sub(m.bAt), m.built)
+	} else if !m.last.IsZero() {
 		if d := now.Sub(m.last); d <= hudIdle {
 			f.gap = d
 		}
 	}
 	m.ring[m.n%hudFrames] = f
 	m.n++
-	m.last, m.built = now, 0
+	m.last, m.lastW, m.built, m.bAt = now, wall, 0, time.Time{}
 }
 
 // toggleDebug turns the debug mode on or off.
@@ -146,7 +157,7 @@ func (a *app) toggleDebug() {
 func (a *app) setDebug(on bool) {
 	m := &a.meter
 	m.mu.Lock()
-	m.n, m.built, m.last = 0, 0, time.Time{}
+	m.n, m.built, m.last, m.lastW, m.bAt = 0, 0, time.Time{}, time.Time{}, time.Time{}
 	m.mu.Unlock()
 	m.hud.Store(on)
 }

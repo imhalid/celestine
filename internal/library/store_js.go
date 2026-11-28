@@ -43,6 +43,7 @@ type Store struct {
 	before string
 	// writeErr is what the last write said, or nil (WriteError).
 	writeErr   error
+	saveTimer  *time.Timer
 	retryTimer *time.Timer
 	// Writes counts the changes to the files and folders, as the Store of a file has it (store_sql.go).
 	Writes atomic.Uint64
@@ -194,18 +195,32 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// persist notes that the library changed: it is written a moment later, once for all the changes of the moment.
+// persist notes that the library changed: debounced so rapid typing or task animations never trigger a synchronous
+// full-library JSON marshal mid-frame; visibilitychange/pagehide/Close still flush immediately.
 func (s *Store) persist() {
-	if s.readOnly || s.hold > 0 || s.dirty {
+	if s.readOnly || s.hold > 0 {
 		return
 	}
 	s.dirty = true
-	time.AfterFunc(300*time.Millisecond, func() { s.mu.Lock(); s.flushLocked(); s.mu.Unlock() })
+	if s.saveTimer != nil {
+		s.saveTimer.Reset(time.Second)
+		return
+	}
+	s.saveTimer = time.AfterFunc(time.Second, func() {
+		s.mu.Lock()
+		s.saveTimer = nil
+		s.flushLocked()
+		s.mu.Unlock()
+	})
 }
 
 // flushLocked writes the library to the browser's storage now (s.mu is held). A write that fails leaves the library
 // to be written again, and says so through WriteError (#238).
 func (s *Store) flushLocked() {
+	if s.saveTimer != nil {
+		s.saveTimer.Stop()
+		s.saveTimer = nil
+	}
 	if s.readOnly || !s.dirty {
 		return
 	}

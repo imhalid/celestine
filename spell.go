@@ -384,22 +384,50 @@ func (a *app) spellUnload() {
 }
 
 // spellKey says what the spell checker's underlines in pn show, for the editor to ask for the spans again when it
-// changes: its checks, and the caret, whose word is not underlined while it is typed. 0 while it is off.
+// changes: its checks, focus, and whether the caret sits at the end of a flagged word (which hides that word's
+// underline while it is edited). Avoiding raw caret offset here prevents invalidating every paragraph's layout cache
+// on every keystroke or arrow move. 0 while it is off.
 func (a *app) spellKey(pn *paneState) int {
 	eng := a.spellOn()
 	s := &a.spellEng
 	s.mu.Lock()
 	gen := s.gen
-	s.mu.Unlock()
 	if eng == nil || pn.doc == nil {
+		s.mu.Unlock()
 		return gen & 0xff
 	}
-	_, c := pn.doc.Selection()
+	suppressed := 0
 	foc := 0
 	if pn.focused {
 		foc = 1
+		_, c := pn.doc.Selection()
+		t := pn.doc.Text()
+		ps, pe := t.ParagraphRange(c)
+		if !t.ParagraphStyleAt(ps).CodeBlock && pe > ps {
+			pt := a.paraTableOf(pn, t)
+			if p := a.paraIndex(pn, t, ps); p >= 0 && p < len(pt.paras) {
+				if r, ok := s.checks[spellText(pt.paras[p])]; ok && (len(r.Fixes) > 0 || len(r.Flags) > 0) {
+					caret := c - ps
+					for _, f := range r.Fixes {
+						if f.To == caret {
+							suppressed = (p+1)*1024 + f.To + 1
+							break
+						}
+					}
+					if suppressed == 0 {
+						for _, f := range r.Flags {
+							if f.To == caret {
+								suppressed = (p+1)*1024 + f.To + 1
+								break
+							}
+						}
+					}
+				}
+			}
+		}
 	}
-	return (gen&0x7ff)*262147 + (c%131071)*2 + foc + 1
+	s.mu.Unlock()
+	return (gen&0x7ff)*262147 + (suppressed%131071)*2 + foc + 1
 }
 
 // spellText is the text of paragraph para as it is checked: inline code and objects as spaces, the same length in

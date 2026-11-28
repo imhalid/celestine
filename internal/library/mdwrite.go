@@ -267,6 +267,11 @@ func canFlank(s string, at, n int, c byte, left bool) bool {
 
 func isMarkdownPunct(r rune) bool { return unicode.IsPunct(r) || unicode.IsSymbol(r) }
 
+var (
+	leadSpaceReplacer = strings.NewReplacer(" ", "&#32;", "\t", "&#9;")
+	linkAngleReplacer = strings.NewReplacer("<", "%3C", ">", "%3E")
+)
+
 // renderRuns writes runs, the marks of html in HTML, and says where the delimiters of the others are.
 func renderRuns(runs []Run, html map[delimKey]bool) (string, []delim) {
 	var b strings.Builder
@@ -320,7 +325,9 @@ func renderRuns(runs []Run, html map[delimKey]bool) (string, []delim) {
 		closeTo(k)
 		if first {
 			// Spaces at the start would make a block of code.
-			lead = strings.NewReplacer(" ", "&#32;", "\t", "&#9;").Replace(pending + lead)
+			if pending != "" || lead != "" {
+				lead = leadSpaceReplacer.Replace(pending + lead)
+			}
 			pending = ""
 		}
 		b.WriteString(pending + lead)
@@ -517,7 +524,7 @@ func markdownURL(u string) string {
 		u = b.String()
 	}
 	if strings.ContainsAny(u, " ()<>") {
-		return "<" + strings.NewReplacer("<", "%3C", ">", "%3E").Replace(u) + ">"
+		return "<" + linkAngleReplacer.Replace(u) + ">"
 	}
 	return u
 }

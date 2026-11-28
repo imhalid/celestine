@@ -54,3 +54,39 @@ func TestDebugMode(t *testing.T) {
 		t.Fatal("the debug card stays after the debug mode is off")
 	}
 }
+
+// TestFrameMeterIdleAndAmbient verifies that discrete user-paced key events (typing, key-repeat at sidebar edge) and
+// 30 Hz ambient task animations are not misreported as slow frames, while genuine frame stalls still are.
+func TestFrameMeterIdleAndAmbient(t *testing.T) {
+	var m frameMeter
+	m.hud.Store(true)
+	t0 := time.Unix(1000, 0)
+
+	// 1. First paint at t0
+	m.keep(t0)
+
+	// 2. Simulate user pressing Down/typing after 130ms of idle wait; actual build+paint took 2ms.
+	m.lastW = time.Now().Add(-130 * time.Millisecond)
+	m.bAt = time.Now().Add(-2 * time.Millisecond)
+	m.built = 2 * time.Millisecond
+	m.keep(t0.Add(130 * time.Millisecond))
+	if s := m.stats(); s.slow != 0 || s.gapWorst >= hudSlow {
+		t.Fatalf("idle-woken fast frame counted as slow: %+v", s)
+	}
+
+	// 3. Simulate 30 Hz ambient animation frames (33.33ms apart) after a rest: must not count as slow.
+	t1 := t0.Add(500 * time.Millisecond)
+	m.keep(t1)
+	for i := 1; i <= 5; i++ {
+		m.keep(t1.Add(time.Duration(i) * (time.Second / 30)))
+	}
+	if s := m.stats(); s.slow != 0 {
+		t.Fatalf("30 Hz ambient frames counted as slow: %+v", s)
+	}
+
+	// 4. Genuine 75ms stall during continuous animation: must count as slow.
+	m.keep(t1.Add(5*(time.Second/30) + 75*time.Millisecond))
+	if s := m.stats(); s.slow != 1 {
+		t.Fatalf("genuine 75ms stall not counted as slow: %+v", s)
+	}
+}
