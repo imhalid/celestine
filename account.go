@@ -399,17 +399,27 @@ func (a *app) acctManage(c *ui.Context) {
 				ui.Text(c, locales.AccountLoadingDevices()).FontSize(ryugo.FsSm).TextColor(cl.Muted)
 				return
 			}
-			ui.Column(c).Gap(8).FillWidth().Children(func() {
-				ui.Text(c, locales.AccountComputersSignedThisAccount()).FontSize(15).FontWeight(620).TextColor(cl.Text)
+			ui.Column(c).Gap(10).FillWidth().Children(func() {
+				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+					iconBadge(c, "acct-dev-badge", iconDevice, ui.Hex("#1FA9B8"), 28, 0.45)
+					ui.Text(c, locales.AccountComputersSignedThisAccount()).FontSize(15).FontWeight(640).TextColor(cl.Text)
+				})
 				for _, d := range a.ac.me.Devices {
 					d := d
-					ui.Row(c.Key("acct-dev:" + d.ID)).Gap(10).AlignItems(ui.Center).FillWidth().Children(func() {
+					row := ui.Row(c.Key("acct-dev:"+d.ID)).Gap(12).Padding(9, 12).Radius(rad(11)).AlignItems(ui.Center).FillWidth().
+						Background(cl.Fill.Alpha(0.45)).Border(1, map[bool]ui.Color{true: cl.Accent.Alpha(0.28), false: cl.Text.Alpha(0.06)}[d.Current])
+					row.Children(func() {
+						ui.Box(c).Size(30, 30).Radius(rad(8)).Background(map[bool]ui.Color{true: cl.Accent.Alpha(0.14), false: cl.Fill}[d.Current]).
+							AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Children(func() {
+							ui.Icon(c, iconDevice).Width(16).Height(16).TextColor(map[bool]ui.Color{true: cl.Accent, false: cl.Muted}[d.Current])
+						})
 						if d.Current { // this one's name can be changed here (#161)
 							a.deviceNameField(c, d.Name)
+							ui.Spacer(c)
 						} else {
-							ui.Text(c, d.Name).FontSize(13).TextColor(cl.Text).Grow(1)
+							ui.Text(c, d.Name).FontSize(13.5).FontWeight(560).TextColor(cl.Text).Grow(1)
 						}
-						ui.Text(c, time.Unix(d.Seen, 0).Format("2006-01-02 15:04")).FontSize(ryugo.FsSm).TextColor(cl.Muted)
+						ui.Text(c, time.Unix(d.Seen, 0).Format("2006-01-02 15:04")).FontSize(ryugo.FsSm).TextColor(cl.Muted).Shrink(0)
 						if !d.Current && btn("acct-devrm:"+d.ID, locales.AccountRemove(), ryugo.ButtonOptions{Size: ryugo.Sm}) {
 							cl, token := newAcctClient(a.acctServer()), s.SyncToken
 							a.acctRun(func(*acctClient) error { return cl.RemoveDevice(token, d.ID) }, func() { a.ac.meAt = time.Time{} })
@@ -420,7 +430,11 @@ func (a *app) acctManage(c *ui.Context) {
 		},
 		func() {
 			settingRow(c, locales.AccountDeleteAccount(), locales.AccountTheAccountEveryFile(), func() {
-				if btn("acct-del-open", map[bool]string{true: locales.CommonCancel(), false: locales.AccountDelete()}[a.ac.confirm], ryugo.ButtonOptions{Size: ryugo.Sm}) {
+				opts := ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft}
+				if a.ac.confirm {
+					opts = ryugo.ButtonOptions{Size: ryugo.Sm}
+				}
+				if btn("acct-del-open", map[bool]string{true: locales.CommonCancel(), false: locales.AccountDelete()}[a.ac.confirm], opts) {
 					a.ac.confirm, a.ac.err = !a.ac.confirm, ""
 				}
 			})

@@ -2,6 +2,7 @@ package main
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -110,8 +111,9 @@ func (a *app) stats() writingStats {
 
 var iconPen = icon(`<path d="M14.5 5.5 18.5 9.5 9 19H5v-4z"/><path d="m12.5 7.5 4 4M4 21h16"/>`)
 
-// writingChart draws the last thirty days as bars.
+// writingChart draws the last thirty days as OKLCH gradient bars inside an elevated card with subtle reference lines.
 func (a *app) writingChart(c *ui.Context, cl ryugo.Colors, s writingStats) {
+	t := ryugo.From(c)
 	hi := 1
 	for _, n := range s.last {
 		hi = max(hi, n)
@@ -119,32 +121,63 @@ func (a *app) writingChart(c *ui.Context, cl ryugo.Colors, s writingStats) {
 	goal := a.settings.WriteGoal
 	hi = max(hi, goal)
 	now := startOfDay(a.clock())
-	box := ui.Box(c.Key("chart")).FillWidth().Height(150).Label(locales.EditorWordsWrittenLast30())
-	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		const gap = 3
-		w := (r.W - gap*29) / 30
-		plot := r.H - 22
-		if goal > 0 { // the goal's line
-			y := r.Y + plot*(1-float32(goal)/float32(hi))
-			p.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: 1}, cl.Down.Alpha(0.55), 0)
-		}
-		for i, n := range s.last {
-			x := r.X + float32(i)*(w+gap)
-			h := max(plot*float32(n)/float32(hi), map[bool]float32{true: 3, false: 0}[n > 0])
-			col := cl.Accent.Alpha(0.55)
-			if i == 29 {
-				col = cl.Accent
+	todayTop := ryugo.Mix(cl.Accent, ui.RGB(255, 255, 255), map[bool]float32{true: 0.16, false: 0.10}[t.Dark])
+	todayGrad := ryugo.InOklch(ui.LinearGradient{Angle: 180, From: todayTop, To: cl.Accent})
+	pastGrad := ryugo.InOklch(ui.LinearGradient{Angle: 180, From: cl.Accent.Alpha(0.72), To: cl.Accent.Alpha(0.32)})
+	gridCol := cl.Text.Alpha(map[bool]float32{true: 0.07, false: 0.06}[t.Dark])
+	card := ui.Column(c.Key("chart-card")).FillWidth().Padding(16, 18).Gap(8)
+	elevatedCard(c, card, rad(16))
+	card.Children(func() {
+		box := ui.Box(c.Key("chart")).FillWidth().Height(168).Label(locales.EditorWordsWrittenLast30())
+		box.Draw(func(p *ui.Painter, r ui.Rect) {
+			const gap = 4
+			left := float32(36)
+			plotW := r.W - left
+			w := max(float32(3), (plotW-gap*29)/30)
+			plot := r.H - 24
+			// subtle 0%, 50%, 100% horizontal reference lines with scale ticks
+			for _, lv := range []struct {
+				frac float32
+				val  int
+			}{{0, hi}, {0.5, hi / 2}, {1, 0}} {
+				y := r.Y + plot*lv.frac
+				p.Fill(ui.Rect{X: r.X + left, Y: y, W: plotW, H: 1}, gridCol, 0)
+				if lv.val > 0 || lv.frac == 1 {
+					sp := ui.Span{Text: strconv.Itoa(lv.val), Size: 10.5, Color: cl.Muted}
+					tw, _ := p.MeasureText(0, sp)
+					ly := max(r.Y, y-6)
+					if lv.frac == 1 {
+						ly = y - 10
+					}
+					p.RichText(r.X+max(0, left-tw-8), ly, tw+2, sp)
+				}
 			}
-			if n == 0 {
-				col = cl.Fill
-				h = 3
+			if goal > 0 { // the goal's reference line
+				y := r.Y + plot*(1-float32(goal)/float32(hi))
+				p.Fill(ui.Rect{X: r.X + left, Y: y, W: plotW, H: 1.5}, cl.Down.Alpha(0.55), 1)
 			}
-			p.Fill(ui.Rect{X: x, Y: r.Y + plot - h, W: w, H: h}, col, rad(min(3, w/2)))
-			if d := now.AddDate(0, 0, i-29); i%7 == 1 || i == 29 {
-				sp := ui.Span{Text: dayMonth(d), Size: 11, Color: cl.Muted}
-				tw, _ := p.MeasureText(0, sp)
-				p.RichText(min(max(x+w/2-tw/2, r.X), r.X+r.W-tw), r.Y+plot+6, tw+2, sp)
+			for i, n := range s.last {
+				x := r.X + left + float32(i)*(w+gap)
+				h := max(plot*float32(n)/float32(hi), map[bool]float32{true: 4, false: 0}[n > 0])
+				br := rad(min(4, w/2))
+				switch {
+				case n == 0:
+					p.Fill(ui.Rect{X: x, Y: r.Y + plot - 3, W: w, H: 3}, cl.Fill, rad(1.5))
+				case i == 29:
+					p.FillGradient(ui.Rect{X: x, Y: r.Y + plot - h, W: w, H: h}, todayGrad, br)
+				default:
+					p.FillGradient(ui.Rect{X: x, Y: r.Y + plot - h, W: w, H: h}, pastGrad, br)
+				}
+				if d := now.AddDate(0, 0, i-29); i%7 == 1 || i == 29 {
+					col := cl.Muted
+					if i == 29 {
+						col = cl.Text2
+					}
+					sp := ui.Span{Text: dayMonth(d), Size: 11, Color: col}
+					tw, _ := p.MeasureText(0, sp)
+					p.RichText(min(max(x+w/2-tw/2, r.X+left), r.X+r.W-tw), r.Y+plot+7, tw+2, sp)
+				}
 			}
-		}
+		})
 	})
 }

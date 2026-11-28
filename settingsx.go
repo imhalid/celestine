@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -331,13 +332,23 @@ var settingsModes = []struct{ id, name string }{{"changed", "changed"}, {"profil
 func (a *app) settingsSearch(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	q := a.setSearch
-	in := ui.TextInputBase(c.Key("set-search"), &q).Label(locales.SettingsSearchSettings()).Placeholder(locales.SettingsSearchSettings2()).PlaceholderColor(cl.Muted).
-		FontSize(13).Padding(7, 11).Radius(rad(9)).FillWidth().FocusRing(false)
-	fieldLook(in, cl, in.Focused()) // a well of its own, and a border of the accent while it has the focus (#410, #491)
-	a.fieldMenu(in, &q, fieldOpts{oneLine: true, changed: func() { a.setSearch = q }})
-	if phone {
-		in.Padding(10, 12)
-	}
+	wrap := ui.Row(c.Key("set-search-wrap")).FillWidth().AlignItems(ui.Center).Gap(7).Padding(0, 10).Radius(rad(10))
+	var in ui.Element
+	var focused bool
+	wrap.Children(func() {
+		ic := ui.Icon(c, iconSearch).Width(14).Height(14).TextColor(cl.Muted)
+		in = ui.TextInputBase(c.Key("set-search"), &q).Label(locales.SettingsSearchSettings()).Placeholder(locales.SettingsSearchSettings2()).PlaceholderColor(cl.Muted).
+			FontSize(13).Padding(7, 0).Grow(1).MinWidth(0).FocusRing(false)
+		if phone {
+			in.Padding(10, 0)
+		}
+		a.fieldMenu(in, &q, fieldOpts{oneLine: true, changed: func() { a.setSearch = q }})
+		focused = in.Focused()
+		if focused {
+			ic.TextColor(cl.Accent)
+		}
+	})
+	fieldLook(wrap, cl, focused)
 	if in.Changed() {
 		if a.setSlash { // the text of the / that focused it comes after the key: not a search
 			q = strings.TrimSuffix(q, "/")
@@ -350,15 +361,34 @@ func (a *app) settingsSearch(c *ui.Context) {
 	}
 }
 
-// settingsModesRow is the buttons of the settings' own pages: a page open is lit, and closed by its button.
+// settingsModesRow is the buttons of the settings' own pages inside a segmented pill tray.
 func (a *app) settingsModesRow(c *ui.Context) {
-	cl := ryugo.From(c).Colors
+	t := ryugo.From(c)
+	cl := t.Colors
 	for _, m := range settingsModes {
 		m := m
 		on := a.setMode == m.id
-		b := ui.Row(c.Key("set-mode:"+m.id)).Padding(6, 12).Radius(rad(8)).Background(map[bool]ui.Color{true: cl.Accent.Alpha(0.2), false: cl.Fill}[on]).
-			Label(msg(m.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-		b.Children(func() { ui.Text(c, msg(m.name)).FontSize(12.5).TextColor(cl.Text) })
+		b := ui.Row(c.Key("set-mode:"+m.id)).Padding(5, 12).Radius(rad(7)).AlignItems(ui.Center).
+			Label(msg(m.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer).
+			Transition(ui.ElementTransition{Duration: 140 * time.Millisecond, Colors: true})
+		switch {
+		case on:
+			if t.Dark {
+				b.Background(ryugo.Mix(cl.Card, cl.Accent, 0.24)).Border(1, cl.Accent.Alpha(0.45)).
+					Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.25))
+			} else {
+				b.Background(ui.RGB(255, 255, 255)).Border(1, cl.Accent.Alpha(0.28)).
+					Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.06))
+			}
+		case b.Hovered():
+			b.Background(cl.Fill).Border(1, cl.Text.Alpha(0.05))
+		default:
+			b.Background(cl.Text.Alpha(0)).Border(1, cl.Text.Alpha(0))
+		}
+		b.Children(func() {
+			ui.Text(c, msg(m.name)).FontSize(12.5).FontWeight(map[bool]int{true: 620, false: 520}[on]).
+				TextColor(map[bool]ui.Color{true: cl.Text, false: cl.Text2}[on])
+		})
 		if b.Clicked() {
 			a.setMode = map[bool]string{true: "", false: m.id}[on]
 			a.setSearch = ""

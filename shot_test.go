@@ -633,3 +633,92 @@ func TestSidebarShots(t *testing.T) {
 	tt.Advance(500 * time.Millisecond)
 	save("sidebar-dark")
 }
+
+// TestScreensShots draws Settings, Statistics, and Profile in light and dark appearance: run with SCREENS=dir.
+func TestScreensShots(t *testing.T) {
+	dir := os.Getenv("SCREENS")
+	if dir == "" {
+		t.Skip()
+	}
+	withLang(t, "en")
+	lib, err := OpenLibrary(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := seed(lib); err != nil {
+		t.Fatal(err)
+	}
+	notes := lib.Collections[0]
+	p1, _ := notes.NewPage(nil, "Architecture notes")
+	p2, _ := notes.NewPage(nil, "Reading list")
+	a := newApp(lib)
+	now := time.Date(2026, 11, 28, 15, 30, 0, 0, time.Local)
+	a.clock = func() time.Time { return now }
+	a.settings.WriteGoal = 500
+	a.settings.Writing = map[string]int{
+		"2026-11-28": 440, "2026-11-27": 530, "2026-11-26": 280, "2026-11-25": 610, "2026-11-24": 190,
+		"2026-11-22": 340, "2026-11-21": 480, "2026-11-19": 720, "2026-11-18": 250, "2026-11-15": 410,
+		"2026-11-12": 580, "2026-11-10": 160, "2026-11-08": 390, "2026-11-05": 520, "2026-11-02": 300,
+		"2026-10-28": 460, "2026-10-20": 620, "2026-10-11": 280, "2026-09-25": 510, "2026-09-12": 340,
+	}
+	a.usage = &usageData{
+		Days: map[string]*dayUse{
+			"2026-11-28": {Hours: [24]int{9: 140, 14: 240, 15: 60}, Active: 2400, Opened: 9, Created: 2, Searches: 4, Colls: map[string]int{"Notes": 440}, Pages: map[string]int{p1.Dir: 310, p2.Dir: 130}},
+			"2026-11-27": {Hours: [24]int{10: 320, 21: 210}, Active: 3100, Opened: 12, Created: 1, Colls: map[string]int{"Notes": 530}, Pages: map[string]int{p1.Dir: 530}},
+			"2026-11-26": {Hours: [24]int{11: 280}, Active: 1900, Opened: 7, Colls: map[string]int{"Notes": 280}},
+			"2026-11-25": {Hours: [24]int{15: 610}, Active: 4200, Opened: 15, Colls: map[string]int{"Notes": 610}},
+			"2026-11-24": {Hours: [24]int{9: 190}, Active: 1200, Opened: 5, Colls: map[string]int{"Notes": 190}},
+		},
+		Sessions: []session{
+			{Secs: 1620, Words: 440},
+			{Secs: 2100, Words: 530},
+		},
+		Cmds:  map[string]int{"common_tasks": 14, "common_search": 9, "newPage": 7},
+		Opens: map[string]int{p1.Dir: 11, p2.Dir: 6},
+	}
+	a.settings.AccountUser, a.settings.SyncToken, a.ac.meAt = "halid@celestine.app", "tok", now
+	a.sy.tried = now
+	a.sy.status = "Synced just now"
+	a.sy.result = "12 pages up to date"
+	a.settings.SyncMode, a.settings.SyncURL = "server", "https://sync.celestine.app"
+	a.settings.SyncKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	a.ac.me = &AcctMe{
+		Username: "halid@celestine.app",
+		Bytes:    48 << 20,
+		Quota:    200 << 20,
+		Devices: []DeviceInfo{
+			{ID: "mac1", Name: "MacBook Pro", Seen: now.Unix(), Current: true},
+			{ID: "and1", Name: "Pixel 9 Pro", Seen: now.Add(-18 * time.Minute).Unix()},
+			{ID: "lin1", Name: "Fedora Workstation", Seen: now.Add(-4 * time.Hour).Unix()},
+		},
+	}
+
+	tt := ui.NewTester(a.view, 1240, 860)
+	save := func(name string) {
+		f, _ := os.Create(dir + "/" + name + ".png")
+		png.Encode(f, tt.Image())
+		f.Close()
+	}
+	for _, mode := range []struct {
+		name string
+		dark bool
+	}{{"light", false}, {"dark", true}} {
+		tt.SetDark(mode.dark)
+		a.openSettingsIn(a.pane())
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		save("settings-" + mode.name)
+
+		a.openStatsIn(a.pane())
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		tt.Frame()
+		tt.Advance(200 * time.Millisecond)
+		save("stats-" + mode.name)
+
+		a.openProfileIn(a.pane())
+		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
+		save("profile-" + mode.name)
+	}
+}

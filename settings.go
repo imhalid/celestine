@@ -172,16 +172,82 @@ func (a *app) settingsScreen(c *ui.Context, pn *paneState) {
 	})
 }
 
-// settingsHead is the head of the section shown: its name and what it holds, and the settings' own pages (Changed,
-// Profiles, Shortcuts, File) at its end (#605). It has no ‹ ›: the sidebar goes to a section, and ⌘[ ⌘] still go
-// through the ones shown before (#629).
+// elevatedCard gives a card on Settings, Statistics, or Profile a tactile top-lit OKLCH sheen, crisp hairline border,
+// inner specular highlight, and gentle layered ambient shadow in both light and dark appearances.
+func elevatedCard(c *ui.Context, el ui.Element, radius float32) {
+	t := ryugo.From(c)
+	cl := t.Colors
+	base := groupBg(cl)
+	el.Radius(radius)
+	if t.Dark {
+		top := ryugo.Mix(base, cl.Text, 0.032)
+		el.Background(base).
+			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: base})).
+			Border(1, ui.RGBA(255, 255, 255, 0.085)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.06)).
+			Shadow(0, 2, 6, 0, ui.RGBA(0, 0, 0, 0.22)).
+			Shadow(0, 8, 22, -6, ui.RGBA(0, 0, 0, 0.18))
+	} else {
+		top := ryugo.Mix(ui.RGB(255, 255, 255), base, 0.35)
+		el.Background(base).
+			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: base})).
+			Border(1, cl.WellBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.85)).
+			Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.03)).
+			Shadow(0, 4, 14, -4, ui.RGBA(0, 0, 0, 0.04))
+	}
+}
+
+// accentHeroCard gives a featured banner or summary card a soft wash of tint in OKLCH with a matching border and glow.
+func accentHeroCard(c *ui.Context, el ui.Element, tint ui.Color, radius float32) {
+	t := ryugo.From(c)
+	cl := t.Colors
+	base := groupBg(cl)
+	el.Radius(radius)
+	if t.Dark {
+		top := ryugo.Mix(base, tint, 0.16)
+		bot := ryugo.Mix(base, tint, 0.05)
+		el.Background(bot).
+			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 155, From: top, To: bot})).
+			Border(1, tint.Alpha(0.28)).
+			InsetShadow(0, 1, 0, 0, ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.4).Alpha(0.14)).
+			Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.24)).
+			Shadow(0, 10, 26, -8, tint.Alpha(0.18))
+	} else {
+		top := ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.08)
+		bot := ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.025)
+		el.Background(bot).
+			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 155, From: top, To: bot})).
+			Border(1, tint.Alpha(0.22)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.9)).
+			Shadow(0, 1, 3, 0, tint.Alpha(0.08)).
+			Shadow(0, 6, 18, -6, ui.RGBA(0, 0, 0, 0.05))
+	}
+}
+
+// iconBadge draws a rounded square icon badge in col with top-lit OKLCH sheen and optional glow.
+func iconBadge(c *ui.Context, key string, glyph *ui.SVG, col ui.Color, size, glow float32) {
+	b := ui.Box(c.Key(key)).Size(size, size).Shrink(0).Radius(rad(size*0.28)).Justify(ui.Center).AlignItems(ui.Center).
+		LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: ryugo.Mix(col, ui.Hex("#ffffff"), 0.24), To: col})).
+		Border(0.5, col.Alpha(0.65)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.35))
+	if glow > 0.01 {
+		b.Shadow(0, 2, 8*glow, -1, col.Alpha(0.45*glow))
+	}
+	b.Children(func() { ui.Icon(c, glyph).Width(size * 0.58).Height(size * 0.58).TextColor(ui.Hex("#ffffff")) })
+}
+
+// settingsHead is the head of the section shown: its colored icon badge, name and what it holds, and the settings' own
+// pages (Changed, Profiles, Shortcuts, File) in a segmented pill bar (#605).
 func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 	cl := ryugo.From(c).Colors
 	sec := settingsSections[min(pn.settingsTab, len(settingsSections)-1)]
 	title, blurb := msg(sec.name), msg(sec.blurb)
+	badgeGlyph, badgeCol := sec.glyph, ui.Hex(sec.color)
 	switch {
 	case strings.TrimSpace(a.setSearch) != "":
 		title, blurb = locales.SettingsSearchSettings(), a.setSearch
+		badgeGlyph, badgeCol = iconSearch, cl.Accent
 	case a.setMode != "":
 		for _, m := range settingsModes {
 			if m.id == a.setMode {
@@ -189,17 +255,24 @@ func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 			}
 		}
 		blurb = ""
+		badgeGlyph, badgeCol = iconSettings, cl.Accent
 	}
-	ui.Column(c.Key("set-head:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(10).Padding(2, 0, 14, 0).Shrink(0).Children(func() {
-		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+	ui.Column(c.Key("set-head:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(12).Padding(4, 0, 14, 0).Shrink(0).Children(func() {
+		ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Center).Children(func() {
+			if !phone {
+				iconBadge(c, "head-badge:"+title, badgeGlyph, badgeCol, 40, 0.85)
+			}
 			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, title).FontSize(map[bool]float32{true: 22, false: 26}[phone]).FontWeight(720).TextColor(cl.Text).MaxLines(1)
+				ui.Text(c, title).FontSize(map[bool]float32{true: 22, false: 25}[phone]).FontWeight(740).TextColor(cl.Text).MaxLines(1)
 				if blurb != "" {
-					ui.Text(c, blurb).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(2)
+					ui.Text(c, blurb).FontSize(13).TextColor(cl.Muted).MaxLines(2)
 				}
 			})
 		})
-		ui.Row(c.Key("set-modes")).Gap(6).Wrap().Children(func() { a.settingsModesRow(c) })
+		ui.Row(c.Key("set-modes")).Padding(3).Gap(2).Radius(rad(10)).Background(cl.Well).Border(1, cl.WellBorder).Wrap().AlignSelf(ui.Start).Children(func() {
+			a.settingsModesRow(c)
+		})
+		ui.Box(c.Key("set-head-rule")).FillWidth().Height(1).Background(cl.Text.Alpha(0.07))
 	})
 }
 
@@ -229,62 +302,76 @@ func (a *app) settingsChips(c *ui.Context, pn *paneState) {
 	})
 }
 
-// settingsNav is the settings' sidebar: the search over everything, a word of how the library and the app stand, and
-// the sections, each with a badge of its own color (#605); the one chosen glows - the accent in a gentle gradient,
-// as a button is - and the others come up as the pointer does.
+// settingsNav is the settings' left navigation rail: search at the top, colored section rows in the middle, and a
+// quiet version & sync status footer at the bottom (#605).
 func (a *app) settingsNav(c *ui.Context, pn *paneState) {
 	t := ryugo.From(c)
 	cl := t.Colors
-	ui.Column(c.Key("set-nav")).Width(220).Padding(4, 0, 12, 0).Gap(2).Shrink(0).Children(func() {
+	rail := ui.Column(c.Key("set-nav")).Width(232).Padding(10).Margin(0, 0, 12, 0).Gap(3).Shrink(0)
+	elevatedCard(c, rail, rad(16))
+	rail.Children(func() {
 		ui.Box(c.Key("set-nav-search")).FillWidth().Padding(0, 0, 8, 0).Children(func() { a.settingsSearch(c) })
-		a.settingsStanding(c)
 		for i, s := range settingsSections {
 			sel := pn.settingsTab == i && strings.TrimSpace(a.setSearch) == "" && a.setMode == "" // none over a search or a list
-			e := ui.Row(c.Key("snav:"+s.name)).FillWidth().Height(36).Padding(0, 8).Gap(10).Radius(rad(9)).AlignItems(ui.Center).
+			col := ui.Hex(s.color)
+			e := ui.Row(c.Key("snav:"+s.name)).FillWidth().Height(36).Padding(0, 10).Gap(10).Radius(rad(10)).AlignItems(ui.Center).
 				Label(msg(s.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 			on := e.AnimateTo("on", b2f(sel), selSpring)
 			hov := e.AnimateTo("hov", b2f(e.Hovered() && !sel), fadeQuick)
-			if on > 0.01 {
-				e.LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180,
-					From: ryugo.Mix(cl.Card, cl.Accent, 0.22*on), To: ryugo.Mix(cl.Card, cl.Accent, 0.12*on)})).Border(1, cl.Accent.Alpha(0.38*on))
-			} else if hov > 0.01 {
-				e.Background(cl.Fill.Alpha(hov))
+			switch {
+			case on > 0.01:
+				if t.Dark {
+					e.LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180,
+						From: ryugo.Mix(cl.Card, col, 0.22*on), To: ryugo.Mix(cl.Card, col, 0.11*on)})).
+						Border(1, col.Alpha(0.36*on)).
+						InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08*on)).
+						Shadow(0, 1, 4, 0, ui.RGBA(0, 0, 0, 0.18*on))
+				} else {
+					e.LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180,
+						From: ui.RGB(255, 255, 255), To: ryugo.Mix(ui.RGB(255, 255, 255), col, 0.10*on)})).
+						Border(1, col.Alpha(0.28*on)).
+						Shadow(0, 1, 3, 0, col.Alpha(0.10*on))
+				}
+			case hov > 0.01:
+				e.Background(cl.Fill.Alpha(hov)).Border(1, cl.Text.Alpha(0.06*hov))
+			default:
+				e.Border(1, cl.Text.Alpha(0))
 			}
-			e.Translate(2*on, 0)
 			a.kbMark(e, "snav:"+s.name, true, func() { a.settingsGoIn(pn, i) })
 			e.Children(func() {
+				if on > 0.02 {
+					ui.Box(c.Key("snav-pill:" + s.name)).Absolute().Left(3).Top(0).Bottom(0).Width(3).AlignItems(ui.Center).Justify(ui.Center).PassThrough().Children(func() {
+						ui.Box(c).Width(3).Height(14 * on).Radius(2).Background(col.Alpha(on))
+					})
+				}
 				sectionBadge(c, s, 24, on)
-				ui.Text(c, msg(s.name)).FontSize(13.5).FontWeight(int(540 + 120*on)).TextColor(ryugo.Mix(cl.Text2, cl.Text, on)).Grow(1).MaxLines(1)
+				ui.Text(c, msg(s.name)).FontSize(13.5).FontWeight(int(530 + 130*on)).TextColor(ryugo.Mix(cl.Text2, cl.Text, max(on, hov*0.8))).Grow(1).MaxLines(1)
 			})
 			if e.Clicked() {
 				a.settingsGoIn(pn, i)
 			}
 		}
+		ui.Spacer(c)
+		ui.Box(c.Key("set-nav-sep")).FillWidth().Height(1).Margin(6, 4, 6, 4).Background(cl.Text.Alpha(0.07))
+		a.settingsStanding(c)
 	})
 }
 
 // sectionBadge is a section's icon in a rounded square of its color, white on it, lit a little more when chosen (on).
 func sectionBadge(c *ui.Context, s settingsSection, size, on float32) {
-	col := ui.Hex(s.color)
-	b := ui.Box(c.Key("badge:"+s.name)).Size(size, size).Shrink(0).Radius(rad(size*0.28)).Justify(ui.Center).AlignItems(ui.Center).
-		LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: ryugo.Mix(col, ui.Hex("#ffffff"), 0.22), To: col})).
-		Border(0.5, col.Alpha(0.6))
-	if on > 0.01 {
-		b.Shadow(0, 1, 6*on, 0, col.Alpha(0.55*on))
-	}
-	b.Children(func() { ui.Icon(c, s.glyph).Width(size * 0.62).Height(size * 0.62).TextColor(ui.Hex("#ffffff")) })
+	iconBadge(c, "badge:"+s.name, s.glyph, ui.Hex(s.color), size, on)
 }
 
-// settingsStanding is a word at the top of the settings' sidebar of how things stand: the version of the app, and the
-// synchronization's state when it is on, each with a dot of its color.
+// settingsStanding is a quiet status footer at the bottom of the settings rail: the version of the app, and the
+// synchronization's state when it is on, each with a glowing dot of its color.
 func (a *app) settingsStanding(c *ui.Context) {
 	cl := ryugo.From(c).Colors
-	ui.Column(c.Key("set-standing")).FillWidth().Gap(5).Padding(8, 10).Margin(0, 0, 8, 0).Radius(rad(10)).Background(cl.Fill.Alpha(0.6)).
+	ui.Column(c.Key("set-standing")).FillWidth().Gap(6).Padding(6, 8).Radius(rad(10)).Background(cl.Fill.Alpha(0.45)).
 		Children(func() {
 			line := func(key string, dot ui.Color, text string) {
 				ui.Row(c.Key(key)).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Box(c).Size(8, 8).Radius(4).Background(dot).Shrink(0)
-					ui.Text(c, text).FontSize(12).TextColor(cl.Text2).MaxLines(1).Shrink(1)
+					ui.Box(c).Size(7, 7).Radius(4).Background(dot).Shadow(0, 0, 5, 0, dot.Alpha(0.55)).Shrink(0)
+					ui.Text(c, text).FontSize(12).FontWeight(520).TextColor(cl.Text2).MaxLines(1).Shrink(1)
 				})
 			}
 			ver := locales.SettingsVersionLine(version)
@@ -336,16 +423,17 @@ func (a *app) settingsStep(pn *paneState, dir int) bool {
 	return true
 }
 
-// settingGroup is a card of settings, a line between them.
+// settingGroup is an elevated card of settings, a soft inset hairline between its rows.
 func settingGroup(c *ui.Context, key string, rows ...func()) {
 	cl := ryugo.From(c).Colors
-	ui.Column(c.Key(key)).FillWidth().Radius(rad(16)).Background(groupBg(cl)).Border(1, cl.WellBorder).Children(func() {
+	card := ui.Column(c.Key(key)).FillWidth()
+	elevatedCard(c, card, rad(16))
+	card.Children(func() {
 		for i, r := range rows {
 			if i > 0 {
-				// a line between two rows, inset as the rows are, of the text's color: the hairline is lost on a dark well
-				ui.Box(c.Key(key+"-d"+strconv.Itoa(i))).Height(1).Margin(0, 18).AlignSelf(ui.Stretch).Background(cl.Text.Alpha(0.09))
+				ui.Box(c.Key(key+"-d"+strconv.Itoa(i))).Height(1).Margin(0, 20).AlignSelf(ui.Stretch).Background(cl.Text.Alpha(0.08))
 			}
-			ui.Column(c.Key(key+"-r"+strconv.Itoa(i))).FillWidth().Padding(14, 18).Children(r)
+			ui.Column(c.Key(key+"-r"+strconv.Itoa(i))).FillWidth().Padding(15, 20).Children(r)
 		}
 	})
 }
