@@ -31,8 +31,13 @@ func ReadHTML(s string) Doc {
 	b.node(root, marks{})
 	b.flush()
 	paras := b.paras
-	// Leading and trailing empty paragraphs are the document's margins.
-	for len(paras) > 1 && len(paras[len(paras)-1].R) == 0 {
+	// Leading and trailing empty paragraphs are the document's margins, but for the lines of a block of code and the
+	// items of a list, as Markdown keeps them.
+	for len(paras) > 1 {
+		last := paras[len(paras)-1]
+		if len(last.R) > 0 || (last.S != nil && (last.S.CodeBlock || last.S.List != ListNone)) {
+			break
+		}
 		paras = paras[:len(paras)-1]
 	}
 	return paras
@@ -53,8 +58,14 @@ type htmlBuilder struct {
 	space   bool // after whitespace, which collapses into one space
 	br      bool // after a <br>, until the next flush: a <br> last in a block starts no line
 	lists   []int
+	items   []openItem
 	style   ParaStyle
 	pre     int
+}
+
+type openItem struct {
+	depth int
+	done  bool
 }
 
 // flush ends the paragraph being built.
@@ -80,12 +91,25 @@ func (b *htmlBuilder) flush() {
 	}
 	b.paras = append(b.paras, p)
 	b.cur, b.started, b.space = Para{}, false, true
+	b.firstDone()
+}
+
+// firstDone ends the first paragraph of the innermost item, if it is in the innermost list: what the item holds after
+// it is under it.
+func (b *htmlBuilder) firstDone() {
+	if n := len(b.items); n > 0 && b.items[n-1].depth == len(b.lists) {
+		b.items[n-1].done = true
+	}
 }
 
 // begin starts a paragraph of the style, unless one is being built.
 func (b *htmlBuilder) begin() {
 	if !b.started {
 		st := b.style
+		if n := len(b.items); n > 0 && b.items[n-1].done && b.items[n-1].depth == len(b.lists) {
+			// After an item's first paragraph, what it holds is under it, as Markdown reads it.
+			st.List, st.Checked, st.Indent = ListNone, false, len(b.lists)
+		}
 		b.cur = Para{S: &st}
 		b.started = true
 	}
@@ -197,6 +221,8 @@ func (b *htmlBuilder) node(n *xhtml.Node, a marks) {
 		a.l = safeLink(attr(n, "href"))
 	case atom.Ul, atom.Ol:
 		b.flush()
+		// A list first in an item, which has no line of its own, ends its first paragraph too.
+		b.firstDone()
 		kind := ListBullets
 		if n.DataAtom == atom.Ol {
 			kind = ListNumbers
@@ -217,6 +243,8 @@ func (b *htmlBuilder) node(n *xhtml.Node, a marks) {
 		}
 		b.style = ParaStyle{List: kind, Indent: max(len(b.lists)-1, 0), Align: saved.Align, Quote: saved.Quote, QuoteDepth: saved.QuoteDepth}
 		block = true
+		b.items = append(b.items, openItem{depth: len(b.lists)})
+		defer func() { b.items = b.items[:len(b.items)-1] }()
 	case atom.P, atom.Div, atom.Section, atom.Article, atom.Header, atom.Footer, atom.Main, atom.Aside, atom.Nav,
 		atom.Figure, atom.Figcaption, atom.Tr, atom.Dt, atom.Dd, atom.Address, atom.Center:
 		b.flush()
@@ -252,12 +280,17 @@ func (b *htmlBuilder) node(n *xhtml.Node, a marks) {
 			b.style.Align = alignEnd
 		}
 	}
+	paras := len(b.paras)
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		b.node(c, a)
 	}
 	if block {
 		if n.DataAtom == atom.P && !b.started && !b.br && b.pre == 0 {
 			// An empty paragraph shows as one; <p><br></p> as one too.
+			b.begin()
+		}
+		if n.DataAtom == atom.Li && !b.started && len(b.paras) == paras {
+			// An empty item too, but not one holding only a list.
 			b.begin()
 		}
 		b.flush()

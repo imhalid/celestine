@@ -170,3 +170,52 @@ func TestInlineTaskEnd(t *testing.T) {
 		t.Fatalf("plain: %q", p)
 	}
 }
+
+// Children of a list item (continuation paragraphs, fenced code, quotations, including inside a quoted list or after
+// an empty item) are written indented inside the item, matching MyGo's richtext Markdown writer (#667).
+func TestWriteMarkdownListItemChildren(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "para and code under bullet",
+			in:   "- item\n\n  second para\n\n  ```\n  code\n  ```",
+			want: "- item\n\n  second para\n\n  ```\n  code\n  ```",
+		},
+		{
+			name: "code first in empty bullet",
+			in:   "- ```\n  code first\n  ```",
+			want: "- \n  ```\n  code first\n  ```",
+		},
+		{
+			name: "numbered item continuation keeps numbering",
+			in:   "1. first\n\n   under first\n\n2. second",
+			want: "1. first\n\n   under first\n\n2. second",
+		},
+		{
+			name: "quoted list item keeps quotation on blank line",
+			in:   "> - quoted\n>\n>   under quoted",
+			want: "> - quoted\n>\n>   under quoted",
+		},
+		{
+			name: "bare task item round-trips as task",
+			in:   "- [ ]\n- [x]",
+			want: "- [ ] \n- [x] ",
+		},
+		{
+			name: "setext heading inside list item is heading not list",
+			in:   "* 0\n  -",
+			want: "## 0",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ReadMarkdown(tc.in).WriteMarkdown()
+			if got != tc.want {
+				t.Fatalf("WriteMarkdown(%q):\ngot  %q\nwant %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}

@@ -16,9 +16,11 @@ import (
 // WriteMarkdown is the document as Markdown.
 func (d Doc) WriteMarkdown() string {
 	var b strings.Builder
-	// numbers counts the items of the numbered lists open, by level.
-	var numbers []int
-	prevList := false
+	// numbers counts the items of the numbered lists open, by level, and cols has the columns where the text of their
+	// latest items starts, in the quotation listQuote (#667).
+	var numbers, cols []int
+	listQuote := ""
+	prevList, prevEmpty := false, false
 	styleOf := func(p Para) ParaStyle {
 		if p.S == nil {
 			return ParaStyle{}
@@ -28,18 +30,38 @@ func (d Doc) WriteMarkdown() string {
 	for i := 0; i < len(d); i++ {
 		p := d[i]
 		st := styleOf(p)
-		if i > 0 && !(st.List != ListNone && prevList) {
-			b.WriteString("\n\n")
-		} else if i > 0 {
-			b.WriteByte('\n')
-		}
-		prevList = st.List != ListNone
-		if st.List == ListNone {
-			numbers = numbers[:0]
-		}
 		quote := ""
 		if st.Quote {
 			quote = strings.Repeat("> ", quoteDepth(st))
+		}
+		under := ""
+		if st.List == ListNone {
+			// Indented under an item, at the column of its text, which keeps it in the item, a quotation in it too;
+			// not under one, not at all: four spaces would make it code.
+			k := 0
+			if strings.HasPrefix(quote, listQuote) {
+				k = min(st.Indent, len(cols))
+			}
+			numbers, cols = numbers[:min(k, len(numbers))], cols[:k]
+			if k > 0 {
+				under = strings.Repeat(" ", cols[k-1])
+			}
+		}
+		switch {
+		case i > 0 && under != "" && (st.CodeBlock || len(quote) > len(listQuote)) && prevList && prevEmpty:
+			// An item that starts with code or a quotation: a blank line would end the empty item before it.
+			b.WriteByte('\n')
+		case i > 0 && under != "" && listQuote != "":
+			// The line between goes on with the item's quotation, which a blank line would end, and the item with it.
+			b.WriteString("\n" + strings.TrimRight(listQuote, " ") + "\n")
+		case i > 0 && !(st.List != ListNone && prevList):
+			b.WriteString("\n\n")
+		case i > 0:
+			b.WriteByte('\n')
+		}
+		prevList, prevEmpty = st.List != ListNone, len(p.R) == 0
+		if under != "" {
+			quote = listQuote + under + quote[len(listQuote):]
 		}
 		switch {
 		case st.CodeBlock:
@@ -63,12 +85,21 @@ func (d Doc) WriteMarkdown() string {
 			for len(numbers) <= level {
 				numbers = append(numbers, 0)
 			}
+			if quote != listQuote {
+				cols, listQuote = cols[:0], quote
+			}
+			for cols = cols[:min(level, len(cols))]; len(cols) < level; {
+				cols = append(cols, 4*(len(cols)+1))
+			}
+			cols = append(cols, 4*level+2) // "- ", whose [ ] of a task is text
 			numbers = numbers[:level+1]
 			b.WriteString(quote + strings.Repeat("    ", level))
 			switch st.List {
 			case ListNumbers:
 				numbers[level]++
-				b.WriteString(strconv.Itoa(numbers[level]) + ". ")
+				n := strconv.Itoa(numbers[level])
+				b.WriteString(n + ". ")
+				cols[level] += len(n)
 			case ListTasks:
 				if st.Checked {
 					b.WriteString("- [x] ")
@@ -84,11 +115,12 @@ func (d Doc) WriteMarkdown() string {
 			b.WriteString(quote)
 		}
 		if st.Heading > 0 {
-			// A heading's closing #s are not its text: escape them.
+			// A heading's closing #s are not its text: escape them, unless a backslash already does, as before a
+			// heading of #s alone.
 			var h strings.Builder
 			writeMarkdownRuns(&h, p.R)
 			s := h.String()
-			if k := len(strings.TrimRight(s, "#")); k < len(s) {
+			if k := len(strings.TrimRight(s, "#")); k < len(s) && (k-len(strings.TrimRight(s[:k], "\\")))%2 == 0 {
 				s = s[:k] + "\\" + s[k:]
 			}
 			b.WriteString(s)
