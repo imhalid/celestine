@@ -65,7 +65,7 @@ func TestWelcome(t *testing.T) {
 func TestWelcomeAgainFromSettings(t *testing.T) {
 	a := welcomeApp(t)
 	a.wel.on, a.settings.WelcomeDone = false, true
-	tt := ui.NewTester(a.view, 900, 4200) // tall: the button is low on the page
+	tt := ui.NewTester(a.view, 900, 6000) // tall: the button is low on the page
 	a.openSettings()
 	a.pane().settingsTab = tabAppearance
 	tt.Frame()
@@ -87,7 +87,7 @@ func TestWelcomeAgainFromSettings(t *testing.T) {
 func TestWelcomeLooks(t *testing.T) {
 	a := welcomeApp(t)
 	a.wel.on = false
-	tt := ui.NewTester(a.view, 900, 4200)
+	tt := ui.NewTester(a.view, 900, 6000)
 	a.openSettings()
 	a.pane().settingsTab = tabAppearance
 	tt.Frame()
