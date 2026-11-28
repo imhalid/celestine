@@ -72,7 +72,7 @@ func (g *marine) shift(dy float32) { g.gibs.shift(dy); g.prev.Y += dy }
 func (g *marine) draw(p *ui.Painter, f caretFrame, k kick) {
 	tn, dt, _, _ := g.step(p, f, k)
 	box := boxOf(f)
-	g.rate += (float64(k.wrote)/dt - g.rate) * math.Min(1, dt*4)
+	g.rate = stepRate(g.rate, dt, k.wrote, 4)
 	switch {
 	case g.rate > 6 && g.fast < 0:
 		g.fast = tn

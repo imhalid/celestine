@@ -34,7 +34,7 @@ func (g *robot) draw(p *ui.Painter, f caretFrame, k kick) {
 	}
 	if k.erased > 0 {
 		if tn-g.oops > 500 {
-			g.bang = append(g.bang, mote{x: float64(box.X + box.W/2), y: float64(box.Y) - h*0.6, vy: -20, t0: tn, life: 700, size: h * 0.6})
+			g.bang.push(mote{x: float64(box.X + box.W/2), y: float64(box.Y) - h*0.6, vy: -20, t0: tn, life: 700, size: h * 0.6}, 24)
 		}
 		g.oops = tn
 	}

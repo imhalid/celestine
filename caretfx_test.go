@@ -138,3 +138,13 @@ func TestCaretStyleFollowsText(t *testing.T) {
 		}
 	}
 }
+
+// stepRate is frame-rate invariant and ignores pastes so typing speed carets do not spike.
+func TestStepRateGuardsPasteAndMicroDT(t *testing.T) {
+	if r := stepRate(0, 0.001, 1, 4); r > 5 {
+		t.Errorf("micro-dt spiked rate to %v", r)
+	}
+	if r := stepRate(0, 0.016, 40, 4); r != 0 {
+		t.Errorf("paste spiked rate to %v, want 0", r)
+	}
+}

@@ -28,21 +28,21 @@ func TestGazeWant(t *testing.T) {
 	}
 }
 
-// Kawaii, a caret with a face, looks right while it writes and left once Backspace erases, easing between.
+// moodFace, a caret with a face, looks right while it writes and left once Backspace erases, easing between.
 func TestCaretLooksTheWayItGoes(t *testing.T) {
 	a, tt := newTestApp(t, "")
 	tt.SetSize(700, 420)
 	a.setCaret(func() caretKind {
 		for k := caretKind(0); k < caretCount(); k++ {
-			if caretName(k) == "Kawaii" {
+			if caretName(k) == "moodFace" {
 				return k
 			}
 		}
-		t.Fatal("no Kawaii")
+		t.Fatal("no moodFace")
 		return 0
 	}())
 	tt.Frame()
-	g := a.fxNamed("Kawaii").(*kawaii)
+	g := a.fxNamed("moodFace").(*moodFace)
 	typeEach(tt, "merhaba")
 	tt.Advance(400 * time.Millisecond)
 	if g.gaze() < 0.8 {

@@ -59,9 +59,6 @@ func init() {
 		// the writing itself (caretfx_mood.go)
 		{"moodFace", func() caretFX { return newMoodFace() }},
 		{"punctuation", func() caretFX { return newPunct() }},
-		// cute (caretfx_cute.go)
-		{"Kawaii", func() caretFX { return newKawaii() }},
-		{"UwU", func() caretFX { return newUwu() }},
 		// the words (caretfx_repeat.go)
 		{"echo", func() caretFX { return newRepeats() }},
 		// moving the letters (caretfx_letters.go)

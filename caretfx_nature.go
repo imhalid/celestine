@@ -45,8 +45,8 @@ func (g *plant) draw(p *ui.Painter, f caretFrame, k kick) {
 	}
 	for i := 0; i < k.erased && len(g.leaves) > 0; i++ { // a leaf falls
 		g.leaves = g.leaves[:len(g.leaves)-1]
-		g.falls = append(g.falls, mote{x: float64(box.X + box.W/2), y: float64(box.Y) - h*0.2*float64(len(g.leaves)+1), vx: 18, vy: 10,
-			spin: 3, t0: tn, life: 1200, size: h * 0.28, grav: 40, col: leaf})
+		g.falls.push(mote{x: float64(box.X + box.W/2), y: float64(box.Y) - h*0.2*float64(len(g.leaves)+1), vx: 18, vy: 10,
+			spin: 3, t0: tn, life: 1200, size: h * 0.28, grav: 40, col: leaf}, 64)
 	}
 	// the stem grows as tall as its leaves, from the top of the caret
 	cx := box.X + box.W/2

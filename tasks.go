@@ -448,6 +448,11 @@ func (a *app) applyToggle(j taskToggle) {
 		return
 	}
 	if err := p.Save(j.saved); err != nil {
+		for _, pn := range a.ps.states {
+			if pn.taskLeaving != nil {
+				delete(pn.taskLeaving, taskKey(j.t))
+			}
+		}
 		a.fail(err)
 		a.linksStale()
 		return
@@ -539,6 +544,10 @@ func prepareClose(p *Page, ts []taskItem, r pageRead, now time.Time) taskToggle 
 // closeTasks ticks off the open tasks of ts, page p's: the list shows them done at once, the page is written away
 // from the window, after any toggle before (#505).
 func (a *app) closeTasks(p *Page, ts []taskItem) {
+	if a.pageLocked(p) {
+		a.sayLocked()
+		return
+	}
 	if p == a.pane().page {
 		a.flush()
 	}
@@ -611,6 +620,10 @@ func (a *app) toggleTask(t taskItem) {
 // and written away from the window, one toggle after another, so that a page of thousands of tasks does not hold
 // the window (#504).
 func (a *app) toggleTaskSoon(t taskItem) {
+	if a.pageLocked(t.page) {
+		a.sayLocked()
+		return
+	}
 	if t.page == a.pane().page {
 		a.flush()
 	}
@@ -1069,7 +1082,7 @@ func (a *app) taskHead(c *ui.Context, cl ryugo.Colors, pn *paneState, r taskList
 				open++
 			}
 		}
-		if open > 1 { // every open task shown under it, ticked off at once (#505)
+		if open > 1 && !a.pageLocked(p) { // every open task shown under it, ticked off at once (#505)
 			all := ui.Row(c.Key("tgh-all")).Height(24).Padding(0, 8).Gap(5).Radius(rad(6)).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 				Role(ui.RoleButton).Label(locales.TasksCloseAllLabel(p.Title))
 			if all.Hovered() {
@@ -1127,7 +1140,8 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 		row.Background(cl.Fill.Alpha(0.5))
 	}
 	row.Children(func() {
-		on := k.done || leave >= 0
+		wasOn := k.done || leave >= 0
+		on := wasOn
 		face := a.faceOfTask(k.kind, k.text)
 		if k.inl > 0 { // inline tasks keep the plain open/done box, matching drawCheckChip on the page
 			face = taskFace{slot: -1, color: ui.Hex(taskDone)}
@@ -1161,7 +1175,11 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 		if body.Clicked() {
 			a.openTaskIn(pn, k)
 		}
-		if on != k.done {
+		if on != wasOn {
+			if a.pageLocked(k.page) {
+				a.sayLocked()
+				return
+			}
 			if on && pn.taskFilter == 0 && !stillNow() { // done in the open ones: it goes out, not at once
 				if pn.taskLeaving == nil {
 					pn.taskLeaving = map[string]time.Time{}

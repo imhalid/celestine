@@ -42,14 +42,14 @@ func (g *wind) draw(p *ui.Painter, f caretFrame, k kick) {
 	tn, dt, _, _ := g.step(p, f, k)
 	box := boxOf(f)
 	h := float64(box.H)
-	g.rate += (float64(k.wrote)/dt - g.rate) * math.Min(1, dt*2.5)
+	g.rate = stepRate(g.rate, dt, k.wrote, 2.5)
 	blow := clamp01((g.rate - 3) / 8)
 	if strings.Contains(k.typed, "\n") && was.H > 0 { // a gust sweeps the line just ended
 		g.gust, g.gustX, g.gustY = tn, float64(was.X), float64(was.Y+was.H/2)
 	}
 	grey := ui.Hex("#94a3b8")
 	if blow > 0.05 && rnd() < blow*0.3 { // streaks of wind
-		g.lines = append(g.lines, mote{x: float64(box.X) - rnd()*h*6, y: float64(box.Y) + rnd()*h, vx: 260 + rnd()*120, t0: tn, life: 450, size: h * (0.8 + rnd()), col: grey})
+		g.lines.push(mote{x: float64(box.X) - rnd()*h*6, y: float64(box.Y) + rnd()*h, vx: 260 + rnd()*120, t0: tn, life: 450, size: h * (0.8 + rnd()), col: grey}, 64)
 	}
 	g.lines.stepDraw(p, tn, dt, func(m *mote, age float64) {
 		l := &ui.Path{}

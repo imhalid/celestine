@@ -73,6 +73,27 @@ type mote struct {
 
 type motes []mote
 
+// stepRate updates a typing-rate tracker (chars/s) in a frame-rate invariant way: decays smoothly by dt and adds
+// a bounded impulse per typed rune, ignoring pastes (wrote > 4) so neither micro-dt frames nor pastes spike rate.
+func stepRate(rate, dt float64, wrote int, k float64) float64 {
+	rate *= math.Exp(-dt * k)
+	if wrote > 0 && wrote <= 4 {
+		rate = math.Min(25, rate+float64(wrote)*k)
+	}
+	if rate < 0.01 {
+		return 0
+	}
+	return rate
+}
+
+// push appends m to ms and keeps at most limit newest motes so fast typing or bursts never grow unbounded.
+func (ms *motes) push(m mote, limit int) {
+	*ms = append(*ms, m)
+	if limit > 0 && len(*ms) > limit {
+		*ms = (*ms)[len(*ms)-limit:]
+	}
+}
+
 // stepDraw moves the motes to tn, draws each with draw, and keeps the ones still alive.
 func (ms *motes) stepDraw(p *ui.Painter, tn, dt float64, draw func(m *mote, age float64)) {
 	out := (*ms)[:0]
@@ -122,7 +143,7 @@ func (g *pet) draw(p *ui.Painter, f caretFrame, k kick) {
 		g.total += k.wrote
 		if g.total/100 > was { // a hundred letters: hearts
 			for i := 0; i < 4; i++ {
-				g.hearts = append(g.hearts, mote{x: float64(box.X + box.W/2), y: float64(box.Y), vx: (rnd() - 0.5) * 50, vy: -50 - rnd()*30, t0: tn, life: 1300, size: float64(box.H) * 0.4})
+				g.hearts.push(mote{x: float64(box.X + box.W/2), y: float64(box.Y), vx: (rnd() - 0.5) * 50, vy: -50 - rnd()*30, t0: tn, life: 1300, size: float64(box.H) * 0.4}, 48)
 			}
 		}
 	}
@@ -130,11 +151,15 @@ func (g *pet) draw(p *ui.Painter, f caretFrame, k kick) {
 		g.fed = math.Max(0, g.fed-dt*4)
 	}
 	well := g.fed / 400
-	grow := f32(1 + 0.45*well)
+	grow := f32(1 + 0.32*well)
 	g.bob += dt * (1.5 + 3*well)
 	bob := f32(math.Sin(g.bob)) * box.H * 0.05
 	w, h := box.W*grow, box.H*grow
-	b := ui.Rect{X: box.X + box.W/2 - w/2, Y: box.Y + box.H - h + bob, W: w, H: h}
+	x0 := box.X // anchored at box.X so a well-fed pet never overlaps the letter just typed
+	if f.bounds.W > w && x0+w > f.bounds.X+f.bounds.W {
+		x0 = f.bounds.X + f.bounds.W - w
+	}
+	b := ui.Rect{X: x0, Y: box.Y + box.H - h + bob, W: w, H: h}
 	col := hsl(300-120*well, 0.35+0.5*well, 0.62)
 	fr := f
 	fr.jelly = nil

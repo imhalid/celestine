@@ -40,7 +40,7 @@ func (g *neon) draw(p *ui.Painter, f caretFrame, k kick) {
 		g.off, g.dark = tn, 60+rnd()*160
 		g.next = tn + 2500 + rnd()*5000
 		for i := 0; i < 3; i++ {
-			g.buzz = append(g.buzz, mote{x: float64(box.X+box.W) + 2, y: float64(box.Y) + rnd()*h, vx: 30 + rnd()*20, vy: (rnd() - 0.5) * 20, t0: tn + g.dark, life: 350, size: h * 0.3})
+			g.buzz.push(mote{x: float64(box.X+box.W) + 2, y: float64(box.Y) + rnd()*h, vx: 30 + rnd()*20, vy: (rnd() - 0.5) * 20, t0: tn + g.dark, life: 350, size: h * 0.3}, 48)
 		}
 	}
 	lit := 1.0

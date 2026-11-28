@@ -52,7 +52,10 @@ func (g *moodFace) shift(dy float32) { g.prev.Y += dy }
 func (g *moodFace) feel(m int, tn float64) { g.mood, g.since = m, tn }
 
 func (g *moodFace) draw(p *ui.Painter, f caretFrame, k kick) {
-	tn, _, _, _ := g.step(p, f, k)
+	tn, _, moved, _ := g.step(p, f, k)
+	if moved && k.wrote == 0 && k.erased == 0 {
+		g.word = g.word[:0]
+	}
 	box := boxOf(f)
 	for _, r := range k.typed {
 		switch {
@@ -200,8 +203,8 @@ func (g *punct) draw(p *ui.Painter, f caretFrame, k kick) {
 			for i := 0; i < 12; i++ {
 				a := float64(i) / 12 * 2 * math.Pi
 				sp := 110 + rnd()*60
-				g.burst = append(g.burst, mote{x: cx, y: cy, vx: math.Cos(a) * sp, vy: math.Sin(a) * sp, t0: tn, life: 420, size: 1.6 + rnd(),
-					col: hsl(rnd()*360, 0.9, 0.6)})
+				g.burst.push(mote{x: cx, y: cy, vx: math.Cos(a) * sp, vy: math.Sin(a) * sp, t0: tn, life: 420, size: 1.6 + rnd(),
+					col: hsl(rnd()*360, 0.9, 0.6)}, 120)
 			}
 		}
 	}

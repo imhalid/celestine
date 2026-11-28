@@ -95,6 +95,17 @@ func (a *app) toastOf(kind toastKind, text, action string, fn func()) {
 	if fn != nil {
 		stay = toastStayA
 	}
+	// Deduplicate identical active toasts without a custom action callback so repeated warnings refresh instead of flooding.
+	if fn == nil {
+		for _, cur := range a.toasts.items {
+			if !cur.closing && cur.goneAt.IsZero() && cur.kind == kind && cur.text == text && cur.action == action && cur.fn == nil {
+				if !cur.at.IsZero() {
+					cur.until = cur.at.Add(time.Duration(stay * float64(time.Second)))
+				}
+				return
+			}
+		}
+	}
 	a.toasts.next++
 	a.toasts.items = append(a.toasts.items, &toastItem{id: a.toasts.next, kind: kind, text: text, action: action, fn: fn, stay: stay})
 	for n, i := len(a.toasts.items), 0; n-i > toastMax; i++ { // too many: the oldest go

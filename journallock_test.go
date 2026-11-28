@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/locales"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -219,5 +220,43 @@ func TestJournalLockBypassesClosed(t *testing.T) {
 	a.extractToPage()
 	if len(a.lib.Collections[0].All()) != pagesBefore {
 		t.Fatal("extractToPage created an orphan page from a locked day")
+	}
+}
+
+// Clicking a locked past day's task on the Tasks screen must show one warning toast, never enter a leaving/toast loop.
+func TestTasksScreenLockedPastDayNoToastLoop(t *testing.T) {
+	a, tt := newTestApp(t, "x\n")
+	now := time.Date(2026, 11, 26, 10, 0, 0, 0, time.Local)
+	a.clock = func() time.Time { return now }
+	tt.SetSize(1000, 700)
+	j, err := a.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	past, err := a.makeDay(j, now.AddDate(0, 0, -1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := past.SaveText("- [ ] dünkü iş\n"); err != nil {
+		t.Fatal(err)
+	}
+	a.openTasks()
+	tt.Frame()
+	if err := tt.Click(locales.TasksTaskLabel("dünkü iş")); err != nil {
+		t.Fatalf("click locked task: %v", err)
+	}
+	for i := 0; i < 10; i++ {
+		tt.Advance(50 * time.Millisecond)
+	}
+	a.toggling.Wait()
+	tt.Frame()
+	if got := len(a.toasts.items); got != 1 {
+		t.Fatalf("expected 1 locked warning toast, got %d", got)
+	}
+	if len(a.pane().taskLeaving) != 0 {
+		t.Fatalf("locked task entered taskLeaving: %+v", a.pane().taskLeaving)
+	}
+	if text, _ := past.Text(); !strings.Contains(text, "- [ ] dünkü iş") {
+		t.Fatalf("locked past day task was mutated: %q", text)
 	}
 }
