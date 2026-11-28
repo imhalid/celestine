@@ -225,10 +225,12 @@ func (a *app) sidebar(c *ui.Context) float32 {
 					a.drag.x -= 8 // the rows start inside the padding
 					a.well(c, tree)
 					a.treeVirtual = a.treeCensus().rows >= treeVirtualFrom && !a.moving()
-					if b := a.bars[a.ps.paneKey(nil)+"/sidebar:133"]; b != nil { // where the tree is scrolled, last frame
+					a.rowsLast = append(a.rowsLast[:0], a.rows...)
+					a.treeStepped = false
+					a.treeStepNav(c)
+					if b := a.bars[a.ps.paneKey(nil)+"/sidebar:133"]; b != nil { // where the tree is scrolled, after any step
 						a.treeTop, a.treeView = b.st.Y, b.view
 					}
-					a.rowsLast = append(a.rowsLast[:0], a.rows...)
 					a.rows = a.rows[:0]
 					a.rowsBuilt = 0
 					tree.Children(func() { a.collectionRows(c) })
@@ -443,6 +445,7 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 	if a.treeFocus != nil && a.treeFocus == s.item { // the arrow keys came here
 		r.Focus()
 		a.treeFocus = nil
+		a.treeHeld = true
 	}
 	if r.Focused() && s.item != nil && !(a.renaming == s.item) {
 		a.treeHeld = true
@@ -568,9 +571,6 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 		a.kbMark(r, "tree:"+x.Dir, false, func() { a.openCollection(x) })
 	}
 	clicked := r.Clicked()
-	if clicked {
-		a.treeNav = false // a click is not the keys: the page it opens takes the focus
-	}
 	if clicked && a.drag.dropped > 0 { // the press was a drag, not a click
 		clicked = false
 	}
@@ -662,6 +662,7 @@ func (a *app) collectionRow(c *ui.Context, coll *Collection) {
 	case chev:
 		coll.Open = !coll.Open
 	case row:
+		a.treeNav, a.treeHeld, a.treeFocus = true, true, any(coll)
 		a.openCollection(coll)
 	}
 }
@@ -676,6 +677,7 @@ func (a *app) pageRow(c *ui.Context, p *Page) {
 	case chev:
 		p.Open = !p.Open
 	case row:
+		a.treeNav, a.treeHeld, a.treeFocus = true, true, any(p)
 		a.open(p)
 	}
 	c.Key("kids:" + p.Dir)
@@ -1148,41 +1150,138 @@ func (a *app) collDragView(c *ui.Context) {
 
 // ---- the keys in the tree
 
-// treeKeys moves through the tree with the arrows, from the row focused: ↑ ↓
-// to the page or collection before or after, opening it; → opens a branch,
-// ← folds it, or goes up to what holds it.
-func (a *app) treeKeys(r ui.Element, item any) {
-	idx := -1
-	for i, e := range a.rowsLast {
-		if (e.page != nil && any(e.page) == item) || (e.coll != nil && any(e.coll) == item) {
-			idx = i
+// treeStepNav handles ↑ / ↓ / Enter before the sidebar rows are built so stepping across notes (never collections)
+// opens the target note, scrolls it into view, and moves focus in the same frame with zero lag (#672).
+func (a *app) treeStepNav(c *ui.Context) {
+	pn := a.pane()
+	if !a.treeNav || a.sidebarClosed || a.renaming != nil || a.modal() || a.ctx.open || a.tm.open || a.kb.normal || c.FocusTakesText() {
+		return
+	}
+	if pn.tasksOpen || pn.trashOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen {
+		return
+	}
+	switch {
+	case c.Shortcut(0, ui.KeyDown):
+		a.treeStepped = true
+		a.stepNote(1)
+	case c.Shortcut(0, ui.KeyUp):
+		a.treeStepped = true
+		a.stepNote(-1)
+	case c.Shortcut(0, ui.KeyEnter):
+		if pn.page != nil && !a.noPage() {
+			a.treeStepped = true
+			a.treeNav, a.treeHeld, a.treeFocus = false, false, nil
+			pn.refocus = true
 		}
 	}
-	go_ := func(i int) {
-		if i < 0 || i >= len(a.rowsLast) {
+}
+
+// treeCurrent returns the currently focused or open tree item for arrow navigation.
+func (a *app) treeCurrent() any {
+	if a.treeFocus != nil {
+		return a.treeFocus
+	}
+	pn := a.pane()
+	if pn.page != nil && !a.noPage() {
+		return any(pn.page)
+	}
+	if pn.coll != nil {
+		return any(pn.coll)
+	}
+	return nil
+}
+
+// stepNote moves to the next (dir > 0) or previous (dir < 0) visible page in the sidebar, skipping collections,
+// opens it immediately, keeps sidebar focus, and scrolls it into view.
+func (a *app) stepNote(dir int) {
+	a.stepNoteFrom(a.treeCurrent(), dir)
+}
+
+func (a *app) stepNoteFrom(item any, dir int) {
+	if len(a.rowsLast) == 0 || dir == 0 {
+		return
+	}
+	idx := -1
+	if item != nil {
+		for i, e := range a.rowsLast {
+			if (e.page != nil && any(e.page) == item) || (e.coll != nil && any(e.coll) == item) {
+				idx = i
+				break
+			}
+		}
+	}
+	if idx < 0 {
+		if dir > 0 {
+			idx = -1
+		} else {
+			idx = len(a.rowsLast)
+		}
+	}
+	for j := idx + dir; j >= 0 && j < len(a.rowsLast); j += dir {
+		if p := a.rowsLast[j].page; p != nil {
+			a.treeNav, a.treeHeld, a.treeFocus = true, true, any(p)
+			a.scrollTreeRowIntoView(j)
+			a.open(p)
 			return
 		}
-		e := a.rowsLast[i]
-		a.treeNav = true
-		if e.page != nil {
-			a.open(e.page)
-			a.treeFocus = any(e.page)
-		} else {
-			a.openCollection(e.coll)
-			a.treeFocus = any(e.coll)
+	}
+}
+
+// scrollTreeRowIntoView keeps row j comfortably visible in the sidebar scroll viewport, clear of any sticky
+// collection header at the top.
+func (a *app) scrollTreeRowIntoView(j int) {
+	b := a.bars[a.ps.paneKey(nil)+"/sidebar:133"]
+	if b == nil || b.view <= 0 {
+		return
+	}
+	top := float32(j) * rowH
+	bot := top + rowH
+	if top < b.st.Y+rowH { // keep one row of room for a sticky collection header
+		b.st.Y = max(0, top-rowH)
+	} else if bot > b.st.Y+b.view-8 {
+		b.st.Y = bot - b.view + 8
+	}
+}
+
+// treeKeys moves through the tree with the arrows, from the row focused: ↑ ↓
+// step strictly across notes (skipping collections); → opens a branch or steps
+// into its first child note; ← folds a branch or steps up to its parent note;
+// Enter moves focus into the open note's editor.
+func (a *app) treeKeys(r ui.Element, item any) {
+	if !a.treeStepped {
+		switch {
+		case r.Shortcut(0, ui.KeyDown):
+			a.treeStepped = true
+			a.stepNoteFrom(item, 1)
+			return
+		case r.Shortcut(0, ui.KeyUp):
+			a.treeStepped = true
+			a.stepNoteFrom(item, -1)
+			return
+		case r.Shortcut(0, ui.KeyEnter):
+			if p, ok := item.(*Page); ok {
+				a.treeStepped = true
+				a.treeNav, a.treeHeld, a.treeFocus = false, false, nil
+				a.open(p)
+				a.pane().refocus = true
+				return
+			}
 		}
 	}
 	switch {
-	case r.Shortcut(0, ui.KeyDown):
-		go_(idx + 1)
-	case r.Shortcut(0, ui.KeyUp):
-		go_(idx - 1)
 	case r.Shortcut(0, ui.KeyRight):
 		switch x := item.(type) {
 		case *Collection:
 			x.Open = true
 		case *Page:
-			x.Open = len(x.Children) > 0 || x.Open
+			if len(x.Children) > 0 {
+				if !x.Open {
+					x.Open = true
+				} else {
+					a.treeNav, a.treeHeld, a.treeFocus = true, true, any(x.Children[0])
+					a.open(x.Children[0])
+				}
+			}
 		}
 	case r.Shortcut(0, ui.KeyLeft):
 		switch x := item.(type) {
@@ -1193,11 +1292,8 @@ func (a *app) treeKeys(r ui.Element, item any) {
 			case x.Open && len(x.Children) > 0:
 				x.Open = false
 			case x.Parent != nil:
-				a.treeNav, a.treeFocus = true, any(x.Parent)
+				a.treeNav, a.treeHeld, a.treeFocus = true, true, any(x.Parent)
 				a.open(x.Parent)
-			default:
-				a.treeNav, a.treeFocus = true, any(x.Coll)
-				a.openCollection(x.Coll)
 			}
 		}
 	}

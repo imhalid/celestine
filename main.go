@@ -273,6 +273,7 @@ type app struct {
 	treeFocus     any             // the row the arrow keys moved to, to take the focus
 	treeNav       bool            // the focus is kept in the tree as the page opens: the arrow keys are in use
 	treeHeld      bool            // a row has the focus in this frame
+	treeStepped   bool            // Up/Down/Enter already handled at the sidebar level this frame
 	treeSigSeen   uint64
 	treeKeptAt    time.Time // when what is open in the tree was last looked at (keepTree)
 	cdrag         collDragState
@@ -940,8 +941,10 @@ func (a *app) openIn(pn *paneState, p *Page) {
 	a.jellied.reset()
 	a.sleep.wake()
 	pn.editorR, pn.caretPara, pn.edH = ui.Rect{}, -1, 0
-	a.linksStale()
-	a.links.built = time.Time{} // asked for at once for the page opened
+	if a.links.stale || a.links.into == nil || a.links.gen != a.libLinkGen() {
+		a.linksStale()
+		a.links.built = time.Time{} // asked for at once for the page opened
+	}
 }
 
 // docFor is the text of page p, read from its file the first time and kept: a page shown in two panes is the one text.
@@ -955,7 +958,7 @@ func (a *app) docFor(p *Page) *richtext.Document {
 		p.Unreadable = "" // read again: what it says now
 		if err != nil {   // shown read-only and never saved over, and its pictures kept (#125, #126)
 			p.Unreadable = err.Error()
-		} else {
+		} else if !a.treeNav { // skip synchronous directory sweep while rapidly stepping through notes
 			a.sweepPictures(p, body)
 		}
 		doc = richtext.NewDocument(a.parsePage(p, body))
@@ -1257,8 +1260,8 @@ func (a *app) viewFrame(c *ui.Context) {
 		pn.cellEd.open = false
 	}
 	a.lightboxView(c)
-	a.timeMachineView(c) // the page's history, over everything (timemachine.go)
-	if !a.treeHeld {     // the focus is not in the tree: no more arrow keys
+	a.timeMachineView(c)                   // the page's history, over everything (timemachine.go)
+	if !a.treeHeld && a.treeFocus == nil { // the focus is not in the tree: no more arrow keys
 		a.treeNav = false
 	}
 	a.treeHeld = false

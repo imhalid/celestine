@@ -378,3 +378,95 @@ func TestTreeKept(t *testing.T) {
 		t.Fatalf("not kept at once: %v", a.settings.TreeOpen)
 	}
 }
+
+// TestSidebarArrowKeysNotesOnly: clicking a note in the sidebar keeps sidebar navigation active, Up/Down step
+// instantaneously across notes only (skipping collections) without forcing backlinks rebuilds, and Enter moves focus
+// into the open note's editor (#672).
+func TestSidebarArrowKeysNotesOnly(t *testing.T) {
+	a, tt := newTestApp(t, "First\n")
+	c1 := a.pane().page.Coll
+	a1 := a.pane().page
+	a2, err := c1.NewPage(nil, "AlphaTwo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2, err := a.lib.NewCollection("SecondColl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2.Open = true
+	b1, err := c2.NewPage(nil, "BetaOne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b2, err := c2.NewPage(nil, "BetaTwo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	// Click a DIFFERENT page (AlphaTwo) and immediately press Down: must skip SecondColl and land on BetaOne.
+	if err := tt.Click("Sayfa: AlphaTwo"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.pane().page != a2 || !a.treeNav {
+		t.Fatalf("after clicking AlphaTwo: page=%v treeNav=%v", a.pane().page, a.treeNav)
+	}
+	// Ensure backlinks index is built once for the test pages, then verify arrow browsing never rebuilds it.
+	a.linksTo(a2, a.clock(), true)
+	builtAt := a.links.built
+	if builtAt.IsZero() {
+		t.Fatal("backlinks index did not build")
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if a.pane().page != b1 || a.pane().coll != nil {
+		t.Fatalf("↓ across collection: page=%v coll=%v, want BetaOne", a.pane().page, a.pane().coll)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if a.pane().page != b2 {
+		t.Fatalf("↓ to last note: page=%v, want BetaTwo", a.pane().page)
+	}
+	// Down at the end stays on BetaTwo.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if a.pane().page != b2 {
+		t.Fatalf("↓ past end: page=%v, want BetaTwo", a.pane().page)
+	}
+	// Up twice skips SecondColl and returns to AlphaTwo, then Up to a1, and Up again stays on a1 (never Coll1).
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if a.pane().page != b1 {
+		t.Fatalf("↑ to BetaOne: page=%v", a.pane().page)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if a.pane().page != a2 || a.pane().coll != nil {
+		t.Fatalf("↑ across collection: page=%v coll=%v, want AlphaTwo", a.pane().page, a.pane().coll)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if a.pane().page != a1 {
+		t.Fatalf("↑ to first note: page=%v, want %v", a.pane().page, a1.Title)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if a.pane().page != a1 || a.pane().coll != nil {
+		t.Fatalf("↑ past first note: page=%v coll=%v, want %v", a.pane().page, a.pane().coll, a1.Title)
+	}
+	if !a.links.built.Equal(builtAt) {
+		t.Fatalf("browsing notes with arrow keys invalidated backlinks index: was %v now %v", builtAt, a.links.built)
+	}
+
+	// Enter moves focus out of the tree and into the editor.
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.treeNav {
+		t.Fatal("Enter did not leave tree navigation")
+	}
+	if !a.pane().focused {
+		t.Fatal("Enter did not focus the open note's editor")
+	}
+}

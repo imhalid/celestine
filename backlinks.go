@@ -30,6 +30,7 @@ type linkIndex struct {
 	pages      map[*Page]*pageIdx  // what was read of each page, kept while its file is as it was
 	plain      map[*Page]*plainIdx // the text of a page, plain, for the search (search.go), made when asked for
 	built      time.Time
+	gen        uint64 // library generation (PagesGen + SavesGen) when the index was last built
 	stale      bool
 	warm       []*Page // the pages being read the first time, over a few frames (warmLinks), and how far it is
 	warmAt     int
@@ -43,6 +44,9 @@ type linkIndex struct {
 // linksStale says the pages changed since the index was made.
 func (a *app) linksStale() { a.links.stale, a.px.dirty = true, true }
 
+// libLinkGen is a generation counter for page and collection changes in the library.
+func (a *app) libLinkGen() uint64 { return PagesGen.Load() + SavesGen.Load() }
+
 // linksTo are the pages that link to p, the title first.
 func (a *app) linksTo(p *Page, now time.Time, force bool) []*Page {
 	l := &a.links
@@ -54,7 +58,7 @@ func (a *app) linksTo(p *Page, now time.Time, force bool) []*Page {
 	}
 	if l.into == nil || (l.stale && (force || now.Sub(l.built) > 4*time.Second)) {
 		l.into, l.tags, l.tagNames, l.tasks = map[string][]*Page{}, map[string][]*Page{}, map[string]string{}, nil
-		l.stale, l.built = false, now
+		l.stale, l.built, l.gen = false, now, a.libLinkGen()
 		l.sorted = nil
 		kept := map[*Page]*pageIdx{}
 		for _, c := range a.lib.Collections {
