@@ -53,7 +53,7 @@ func (a *app) hints() []hint {
 		return []hint{{"f", "letterLabels"}, {"i", "write2"}, {"j k", "move2"}, {"Space", "commands3"}, {"?", "allShortcuts"}}
 	case a.pane().settingsOpen:
 		return []hint{{"/", "searchSettings2"}, {"Esc", "back3"}}
-	case a.pane().statsScreen, a.pane().profileScreen, a.pane().trashOpen, a.pane().tasksOpen, a.pane().searchOpen, a.pane().tag != "":
+	case a.pane().statsScreen, a.pane().profileScreen, a.pane().trashOpen, a.pane().filesOpen, a.pane().tasksOpen, a.pane().searchOpen, a.pane().tag != "":
 		return []hint{{"Esc", "back3"}}
 	case a.pane().coll != nil:
 		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "sidebar3"}}

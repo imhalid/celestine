@@ -300,6 +300,7 @@ func (a *app) openTasksIn(pn *paneState) {
 		a.flush()
 	}
 	pn.tasksOpen, pn.tag, pn.coll, pn.trashOpen, pn.searchOpen, pn.settingsOpen = true, "", nil, false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.links.taskRank, a.links.sorted = nil, nil // the pages as they are now, the changed last first
 	a.linksStale()

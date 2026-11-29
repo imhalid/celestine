@@ -70,6 +70,7 @@ func appCommands() []appCmd {
 			}
 		}},
 		{title: "common_trash", menu: "file", sep: true, glyph: iconTrash, run: (*app).openTrash},
+		{title: "files_title", menu: "file", glyph: iconFolder, run: (*app).openFiles},
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
 
 		{title: "toggleTheSidebar", accel: "cmd+\\", menu: "view", glyph: iconSidebar, run: (*app).toggleSidebar},

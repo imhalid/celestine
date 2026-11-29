@@ -156,6 +156,7 @@ func (a *app) openTagIn(pn *paneState, key string) {
 		a.flush()
 	}
 	pn.tag, pn.coll, pn.trashOpen, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = key, nil, false, false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.visitIn(pn)
 }
@@ -165,7 +166,7 @@ func (a *app) openTagIn(pn *paneState, key string) {
 func (a *app) noPage() bool { return a.noPageOf(a.pane()) }
 
 func (a *app) noPageOf(pn *paneState) bool {
-	return pn.coll != nil || pn.trashOpen || pn.tag != "" || pn.tasksOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen
+	return pn.coll != nil || pn.trashOpen || pn.filesOpen || pn.tag != "" || pn.tasksOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen
 }
 
 // tagList is every tag of the library, the most used first.

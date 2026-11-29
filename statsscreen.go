@@ -26,6 +26,7 @@ func (a *app) openStatsIn(pn *paneState) {
 		a.flush()
 	}
 	pn.statsScreen, pn.profileScreen, pn.settingsOpen, pn.coll, pn.tag, pn.trashOpen, pn.tasksOpen, pn.searchOpen = true, false, false, nil, "", false, false, false
+	pn.filesOpen = false
 	a.statCache = libStats{}
 	a.statCacheAt = time.Time{}
 	a.statLoading = false

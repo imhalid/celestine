@@ -46,6 +46,7 @@ func (a *app) openTrashIn(pn *paneState) {
 		a.flush()
 	}
 	pn.trashOpen, pn.coll, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = true, nil, "", false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.purgeTrash()
 	a.loadTrash()
@@ -60,6 +61,7 @@ func (a *app) restore(item *TrashItem) {
 		return
 	}
 	a.loadTrash()
+	a.loadVault() // the vault's files come back to it
 	if a.pane().trashOpen {
 		a.say(toastOK, locales.TrashRestored(item.Title))
 		return
@@ -84,8 +86,8 @@ func (a *app) restoreOutOf(item *TrashItem, p *Page) {
 	a.say(toastOK, locales.TrashRestored(p.Title))
 }
 
-// trashRow is the foot of the sidebar, under its list: the tasks and the trash side by side, each with how much is in
-// it. It stays at the bottom, as short as the list is (#489).
+// trashRow is the foot of the sidebar, under its list: the files on a line of their own (#674), then the tasks and the
+// trash side by side, each with how much is in it. It stays at the bottom, as short as the list is (#489).
 func (a *app) trashRow(c *ui.Context) {
 	t := c.Theme()
 	if a.trashItems == nil {
@@ -95,7 +97,8 @@ func (a *app) trashRow(c *ui.Context) {
 		}
 	}
 	ui.Box(c.Key("nav-divider")).Height(1).Background(t.Border.Alpha(0.6)).Margin(0, 12, 0, 12)
-	ui.Row(c.Key("trash-row")).Padding(6, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
+	ui.Row(c.Key("files-line")).Padding(6, 8, 0, 8).AlignItems(ui.Center).Children(func() { a.filesRow(c) })
+	ui.Row(c.Key("trash-row")).Padding(2, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
 		a.tasksRow(c)
 		r := ui.Row(c.Key("trash-btn")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8, 0, 8).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
 			Label(locales.CommonTrash()).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(rowMove)
@@ -159,6 +162,8 @@ func (a *app) trashItemRow(c *ui.Context, item *TrashItem, now time.Time) {
 			glyph = iconStack
 		} else if item.Kind == "files" {
 			glyph = iconAttach
+		} else if item.Kind == "vault" {
+			glyph = iconFile
 		}
 		ui.Icon(c, glyph).Width(17).Height(17).TextColor(t.TextMuted)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
@@ -168,6 +173,11 @@ func (a *app) trashItemRow(c *ui.Context, item *TrashItem, now time.Time) {
 				from = item.Where
 				if from == "" {
 					from = "page"
+				}
+			} else if item.Kind == "vault" { // a file of the vault: Files, and its group
+				from = locales.FilesTitle()
+				if item.Where != "" {
+					from += " › " + item.Where
 				}
 			} else if item.Kind == "files" && item.Where != "" { // a page's files: the page they were taken from
 				from = item.Where

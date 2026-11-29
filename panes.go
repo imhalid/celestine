@@ -39,6 +39,7 @@ type paneState struct {
 	editAt        time.Time
 	dirty         bool
 	trashOpen     bool // the trash is shown, instead of a page
+	filesOpen     bool // the vault's files are shown (vault.go)
 	tasksOpen     bool // the task view is shown (tasks.go)
 	searchOpen    bool // the search over the whole library is shown (search.go)
 	searchQ       string
@@ -389,6 +390,8 @@ func (a *app) paneTitleOf(pn *paneState) string {
 		return locales.CommonProfile()
 	case pn.trashOpen:
 		return locales.CommonTrash()
+	case pn.filesOpen:
+		return locales.FilesTitle()
 	case pn.tag != "":
 		return "#" + pn.tag
 	case pn.tasksOpen:
@@ -420,6 +423,8 @@ func (a *app) paneGlyphOf(pn *paneState) *ui.SVG {
 		return iconUser
 	case pn.trashOpen:
 		return iconTrash
+	case pn.filesOpen:
+		return iconFolder
 	case pn.tag != "":
 		return iconTag
 	case pn.tasksOpen:
@@ -512,7 +517,7 @@ func (a *app) paneColumn(c *ui.Context, th *richtext.Theme, pn *paneState, i, n 
 		// the page scrolls over the whole width, its bar at the window's edge:
 		// the margins are inside it
 		padX := pageMargin()
-		if !pn.trashOpen && pn.tag == "" && !pn.tasksOpen && !pn.searchOpen && !pn.settingsOpen && !pn.statsScreen && !pn.profileScreen && (pn.coll != nil || pn.page != nil) {
+		if !pn.trashOpen && !pn.filesOpen && pn.tag == "" && !pn.tasksOpen && !pn.searchOpen && !pn.settingsOpen && !pn.statsScreen && !pn.profileScreen && (pn.coll != nil || pn.page != nil) {
 			padX = 0
 		}
 		topPad := float32(pageTop - barH + 8)
@@ -525,7 +530,7 @@ func (a *app) paneColumn(c *ui.Context, th *richtext.Theme, pn *paneState, i, n 
 		// a page and a collection scroll as a whole, from under the header, with their room above the title in
 		// the scroll: a cover begins right under the header
 		pn.barInset, pn.topSpace = 0, 0
-		if !pn.trashOpen && pn.tag == "" && !pn.tasksOpen && !pn.searchOpen && !pn.settingsOpen && !pn.statsScreen && !pn.profileScreen && (pn.coll != nil || pn.page != nil) {
+		if !pn.trashOpen && !pn.filesOpen && pn.tag == "" && !pn.tasksOpen && !pn.searchOpen && !pn.settingsOpen && !pn.statsScreen && !pn.profileScreen && (pn.coll != nil || pn.page != nil) {
 			pn.topSpace, topPad = topPad, 0
 		}
 		pn.headDragR = ui.Rect{}
@@ -553,6 +558,11 @@ func (a *app) paneColumn(c *ui.Context, th *richtext.Theme, pn *paneState, i, n 
 			if pn.trashOpen {
 				pn.focused = false
 				a.trashView(c, pn)
+				return
+			}
+			if pn.filesOpen {
+				pn.focused = false
+				a.filesView(c, pn)
 				return
 			}
 			if pn.tag != "" {
@@ -636,6 +646,7 @@ func (a *app) paneCommands(cmd func(title, keys string, glyph *ui.SVG, run func(
 		cmd("panes_settingsBeside", "", iconSettings, func() { a.openInSide(place{kind: "settings"}) }),
 		cmd("panes_tasksBeside", "", iconTask, func() { a.openInSide(place{kind: "tasks"}) }),
 		cmd("panes_trashBeside", "", iconTrash, func() { a.openInSide(place{kind: "trash"}) }),
+		cmd("panes_filesBeside", "", iconFolder, func() { a.openInSide(place{kind: "files"}) }),
 	}
 }
 

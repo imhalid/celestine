@@ -97,6 +97,7 @@ func (a *app) openSettingsIn(pn *paneState) {
 		a.flush()
 	}
 	pn.settingsOpen, pn.coll, pn.tag, pn.trashOpen, pn.tasksOpen, pn.searchOpen = true, nil, "", false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.visitIn(pn)
 }

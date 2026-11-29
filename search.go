@@ -230,6 +230,7 @@ func (a *app) openSearchIn(pn *paneState, q string) {
 	}
 	pn.searchOpen, pn.searchQ, pn.searchFocus = true, q, true
 	pn.tag, pn.coll, pn.trashOpen, pn.tasksOpen, pn.settingsOpen = "", nil, false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.linksStale()
 	a.visitIn(pn)

@@ -433,11 +433,11 @@ func (t *labelTemplate) format(build func(string) string, arg string) string {
 }
 
 var (
-	lblPage      labelTemplate
-	lblColl      labelTemplate
-	lblAdd       labelTemplate
-	lblPin       labelTemplate
-	lblUnpin     labelTemplate
+	lblPage  labelTemplate
+	lblColl  labelTemplate
+	lblAdd   labelTemplate
+	lblPin   labelTemplate
+	lblUnpin labelTemplate
 )
 
 // selIndicator draws the leading accent pill on the selected sidebar row, springing in and out as selection moves.
@@ -1192,7 +1192,7 @@ func (a *app) treeStepNav(c *ui.Context) {
 	if !a.treeNav || a.sidebarClosed || a.renaming != nil || a.modal() || a.ctx.open || a.tm.open || a.kb.normal || c.FocusTakesText() {
 		return
 	}
-	if pn.tasksOpen || pn.trashOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen {
+	if pn.tasksOpen || pn.trashOpen || pn.filesOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen {
 		return
 	}
 	switch {

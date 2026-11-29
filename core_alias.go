@@ -171,6 +171,8 @@ const TrashDays = library.TrashDays
 const TrashDir = library.TrashDir
 
 type TrashItem = library.TrashItem
+type VaultEntry = library.VaultEntry
+type VaultGroup = library.VaultGroup
 
 const TrashNote = library.TrashNote
 

@@ -61,6 +61,9 @@ func (a *app) paneBar(c *ui.Context, col ui.Element, pn *paneState, i int, h flo
 		// all the time
 		title := a.paneTitleOf(pn)
 		show := float32(1)
+		if pn.filesOpen { // the Files screen: the sidebar's line says it, and its groups' column stands where a title would
+			show = 0
+		}
 		if (pn.page != nil && !a.noPageOf(pn)) || pn.coll != nil {
 			if pn.headH == 0 || pn.pageScroll.Y < pn.headH-8 { // its own height not known yet: it is in sight
 				show = 0

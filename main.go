@@ -246,6 +246,7 @@ type app struct {
 	quickKeyDraft string     // the key being typed in the settings
 	quickKeyErr   string
 	tagRen        tagRename          // the dialog to rename a tag (tags.go)
+	vault         vaultState         // the vault's screen: its files and groups, its table, its card and dialogs (vault.go)
 	vhist         histView           // the dialog of a page's versions (historyui.go)
 	tm            timeMachine        // the page's history as a stack and a timeline (timemachine.go)
 	tmSide        tmSideState        // what the timeline in the sidebar shows, while it is there and as it fades (tmside.go)
@@ -616,9 +617,9 @@ func main() {
 			}
 		})
 	}
-	mygo.App.OnQuit(relaunchAtQuit)                                                // an AppImage or macOS .app started again, as the app goes (relaunch.go)
-	mygo.App.OnQuitCanceled(relaunchCancel)                                        // a canceled quit drops any pending relaunch
-	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {                                  // what is written and not saved goes to its file before the app goes
+	mygo.App.OnQuit(relaunchAtQuit)               // an AppImage or macOS .app started again, as the app goes (relaunch.go)
+	mygo.App.OnQuitCanceled(relaunchCancel)       // a canceled quit drops any pending relaunch
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { // what is written and not saved goes to its file before the app goes
 		if a.quick != nil {
 			a.quick.leaving = true
 		}
@@ -931,6 +932,7 @@ func (a *app) open(p *Page) { a.openIn(a.pane(), p) }
 func (a *app) openIn(pn *paneState, p *Page) {
 	defer a.visitIn(pn)
 	pn.coll, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = nil, false, "", false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	if p == pn.page {
 		return
@@ -1276,6 +1278,10 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.collSettingsView(c)
 	a.propDialog(c)
 	a.tagRenameView(c)
+	a.vaultCardView(c) // under the dialogs it opens, which stack over it
+	a.vaultEditView(c)
+	a.vaultGroupEditView(c)
+	a.vaultMoveView(c)
 	a.historyView(c)
 	a.crashView(c)
 	a.frameMeterView(c)

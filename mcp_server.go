@@ -629,8 +629,9 @@ var mcpCommandCats = map[string]bool{"page": true, "collection": true, "panes": 
 // title says, and cannot be turned to anything else.
 var mcpCommandsAlso = []string{"common_syncNow", "common_backUpNow", "shortcutsAndHelp", "whatsNewInThisVersion"}
 
-// mcpCommandsDeny are commands in allowed groups that an agent must never run (e.g. reading the user's clipboard, #172).
-var mcpCommandsDeny = map[string]bool{"pasteATableCsv": true}
+// mcpCommandsDeny are commands in allowed groups that an agent must never run (e.g. reading the user's clipboard, #172),
+// and the vault's screen, which is the user's alone, whatever group it is put in (#674).
+var mcpCommandsDeny = map[string]bool{"pasteATableCsv": true, "files_title": true, "panes_filesBeside": true}
 
 // mcpMayRun says whether an agent may run the command it. A page thrown away can be put back from the
 // trash; a restore of a backup, the settings put back to their start, a file chosen in a dialog, the place

@@ -18220,3 +18220,557 @@ func AccountThisComputerName() string { return In(i18n.Locale()).AccountThisComp
 func (msgs Messages) AccountThisComputerName() string {
 	return Catalog.Format(msgs.locale, "account_thisComputerName", nil)
 }
+
+// PanesFilesBeside says "Open beside: Files"
+// in the language the app shows.
+func PanesFilesBeside() string { return In(i18n.Locale()).PanesFilesBeside() }
+
+// PanesFilesBeside says "Open beside: Files"
+// in the language of msgs.
+func (msgs Messages) PanesFilesBeside() string {
+	return Catalog.Format(msgs.locale, "panes_filesBeside", nil)
+}
+
+// FilesTitle says "Files"
+// in the language the app shows.
+func FilesTitle() string { return In(i18n.Locale()).FilesTitle() }
+
+// FilesTitle says "Files"
+// in the language of msgs.
+func (msgs Messages) FilesTitle() string {
+	return Catalog.Format(msgs.locale, "files_title", nil)
+}
+
+// FilesEmpty says "No files yet"
+// in the language the app shows.
+func FilesEmpty() string { return In(i18n.Locale()).FilesEmpty() }
+
+// FilesEmpty says "No files yet"
+// in the language of msgs.
+func (msgs Messages) FilesEmpty() string {
+	return Catalog.Format(msgs.locale, "files_empty", nil)
+}
+
+// FilesEmptyHint says "Upload a file, or drop one here. Up to 50 MB each."
+// in the language the app shows.
+func FilesEmptyHint() string { return In(i18n.Locale()).FilesEmptyHint() }
+
+// FilesEmptyHint says "Upload a file, or drop one here. Up to 50 MB each."
+// in the language of msgs.
+func (msgs Messages) FilesEmptyHint() string {
+	return Catalog.Format(msgs.locale, "files_emptyHint", nil)
+}
+
+// FilesUpload says "Upload"
+// in the language the app shows.
+func FilesUpload() string { return In(i18n.Locale()).FilesUpload() }
+
+// FilesUpload says "Upload"
+// in the language of msgs.
+func (msgs Messages) FilesUpload() string {
+	return Catalog.Format(msgs.locale, "files_upload", nil)
+}
+
+// FilesUploadFiles says "Upload files"
+// in the language the app shows.
+func FilesUploadFiles() string { return In(i18n.Locale()).FilesUploadFiles() }
+
+// FilesUploadFiles says "Upload files"
+// in the language of msgs.
+func (msgs Messages) FilesUploadFiles() string {
+	return Catalog.Format(msgs.locale, "files_uploadFiles", nil)
+}
+
+// FilesDownload says "Download {name}"
+// in the language the app shows.
+func FilesDownload(name string) string { return In(i18n.Locale()).FilesDownload(name) }
+
+// FilesDownload says "Download {name}"
+// in the language of msgs.
+func (msgs Messages) FilesDownload(name string) string {
+	return Catalog.Format(msgs.locale, "files_download", map[string]any{"name": name})
+}
+
+// FilesDownloadShort says "Download"
+// in the language the app shows.
+func FilesDownloadShort() string { return In(i18n.Locale()).FilesDownloadShort() }
+
+// FilesDownloadShort says "Download"
+// in the language of msgs.
+func (msgs Messages) FilesDownloadShort() string {
+	return Catalog.Format(msgs.locale, "files_downloadShort", nil)
+}
+
+// FilesEditShort says "Edit"
+// in the language the app shows.
+func FilesEditShort() string { return In(i18n.Locale()).FilesEditShort() }
+
+// FilesEditShort says "Edit"
+// in the language of msgs.
+func (msgs Messages) FilesEditShort() string {
+	return Catalog.Format(msgs.locale, "files_editShort", nil)
+}
+
+// FilesShowInfo says "Show info"
+// in the language the app shows.
+func FilesShowInfo() string { return In(i18n.Locale()).FilesShowInfo() }
+
+// FilesShowInfo says "Show info"
+// in the language of msgs.
+func (msgs Messages) FilesShowInfo() string {
+	return Catalog.Format(msgs.locale, "files_showInfo", nil)
+}
+
+// FilesAdded says "{count, plural, one {Added “{name}”} other {Added # files}}"
+// in the language the app shows.
+func FilesAdded(count int, name string) string { return In(i18n.Locale()).FilesAdded(count, name) }
+
+// FilesAdded says "{count, plural, one {Added “{name}”} other {Added # files}}"
+// in the language of msgs.
+func (msgs Messages) FilesAdded(count int, name string) string {
+	return Catalog.Format(msgs.locale, "files_added", map[string]any{"count": count, "name": name})
+}
+
+// FilesBadName says "“{name}” can't be a file's name"
+// in the language the app shows.
+func FilesBadName(name string) string { return In(i18n.Locale()).FilesBadName(name) }
+
+// FilesBadName says "“{name}” can't be a file's name"
+// in the language of msgs.
+func (msgs Messages) FilesBadName(name string) string {
+	return Catalog.Format(msgs.locale, "files_badName", map[string]any{"name": name})
+}
+
+// FilesColName says "Name"
+// in the language the app shows.
+func FilesColName() string { return In(i18n.Locale()).FilesColName() }
+
+// FilesColName says "Name"
+// in the language of msgs.
+func (msgs Messages) FilesColName() string {
+	return Catalog.Format(msgs.locale, "files_colName", nil)
+}
+
+// FilesColNote says "Description"
+// in the language the app shows.
+func FilesColNote() string { return In(i18n.Locale()).FilesColNote() }
+
+// FilesColNote says "Description"
+// in the language of msgs.
+func (msgs Messages) FilesColNote() string {
+	return Catalog.Format(msgs.locale, "files_colNote", nil)
+}
+
+// FilesColTags says "Tags"
+// in the language the app shows.
+func FilesColTags() string { return In(i18n.Locale()).FilesColTags() }
+
+// FilesColTags says "Tags"
+// in the language of msgs.
+func (msgs Messages) FilesColTags() string {
+	return Catalog.Format(msgs.locale, "files_colTags", nil)
+}
+
+// FilesColType says "Type"
+// in the language the app shows.
+func FilesColType() string { return In(i18n.Locale()).FilesColType() }
+
+// FilesColType says "Type"
+// in the language of msgs.
+func (msgs Messages) FilesColType() string {
+	return Catalog.Format(msgs.locale, "files_colType", nil)
+}
+
+// FilesColSize says "Size"
+// in the language the app shows.
+func FilesColSize() string { return In(i18n.Locale()).FilesColSize() }
+
+// FilesColSize says "Size"
+// in the language of msgs.
+func (msgs Messages) FilesColSize() string {
+	return Catalog.Format(msgs.locale, "files_colSize", nil)
+}
+
+// FilesColModified says "Modified"
+// in the language the app shows.
+func FilesColModified() string { return In(i18n.Locale()).FilesColModified() }
+
+// FilesColModified says "Modified"
+// in the language of msgs.
+func (msgs Messages) FilesColModified() string {
+	return Catalog.Format(msgs.locale, "files_colModified", nil)
+}
+
+// FilesAddedLabel says "Added"
+// in the language the app shows.
+func FilesAddedLabel() string { return In(i18n.Locale()).FilesAddedLabel() }
+
+// FilesAddedLabel says "Added"
+// in the language of msgs.
+func (msgs Messages) FilesAddedLabel() string {
+	return Catalog.Format(msgs.locale, "files_addedLabel", nil)
+}
+
+// FilesNoGroup says "No group"
+// in the language the app shows.
+func FilesNoGroup() string { return In(i18n.Locale()).FilesNoGroup() }
+
+// FilesNoGroup says "No group"
+// in the language of msgs.
+func (msgs Messages) FilesNoGroup() string {
+	return Catalog.Format(msgs.locale, "files_noGroup", nil)
+}
+
+// FilesAllFiles says "All files"
+// in the language the app shows.
+func FilesAllFiles() string { return In(i18n.Locale()).FilesAllFiles() }
+
+// FilesAllFiles says "All files"
+// in the language of msgs.
+func (msgs Messages) FilesAllFiles() string {
+	return Catalog.Format(msgs.locale, "files_allFiles", nil)
+}
+
+// FilesGroupsTitle says "Groups"
+// in the language the app shows.
+func FilesGroupsTitle() string { return In(i18n.Locale()).FilesGroupsTitle() }
+
+// FilesGroupsTitle says "Groups"
+// in the language of msgs.
+func (msgs Messages) FilesGroupsTitle() string {
+	return Catalog.Format(msgs.locale, "files_groupsTitle", nil)
+}
+
+// FilesNewGroup says "New group"
+// in the language the app shows.
+func FilesNewGroup() string { return In(i18n.Locale()).FilesNewGroup() }
+
+// FilesNewGroup says "New group"
+// in the language of msgs.
+func (msgs Messages) FilesNewGroup() string {
+	return Catalog.Format(msgs.locale, "files_newGroup", nil)
+}
+
+// FilesEditGroup says "Edit group"
+// in the language the app shows.
+func FilesEditGroup() string { return In(i18n.Locale()).FilesEditGroup() }
+
+// FilesEditGroup says "Edit group"
+// in the language of msgs.
+func (msgs Messages) FilesEditGroup() string {
+	return Catalog.Format(msgs.locale, "files_editGroup", nil)
+}
+
+// FilesDeleteGroup says "Delete group"
+// in the language the app shows.
+func FilesDeleteGroup() string { return In(i18n.Locale()).FilesDeleteGroup() }
+
+// FilesDeleteGroup says "Delete group"
+// in the language of msgs.
+func (msgs Messages) FilesDeleteGroup() string {
+	return Catalog.Format(msgs.locale, "files_deleteGroup", nil)
+}
+
+// FilesDeleteGroupConfirm says "The group “{group}” will be deleted. Its files stay, in no group."
+// in the language the app shows.
+func FilesDeleteGroupConfirm(group string) string {
+	return In(i18n.Locale()).FilesDeleteGroupConfirm(group)
+}
+
+// FilesDeleteGroupConfirm says "The group “{group}” will be deleted. Its files stay, in no group."
+// in the language of msgs.
+func (msgs Messages) FilesDeleteGroupConfirm(group string) string {
+	return Catalog.Format(msgs.locale, "files_deleteGroupConfirm", map[string]any{"group": group})
+}
+
+// FilesGroupExists says "A group named “{group}” is already there"
+// in the language the app shows.
+func FilesGroupExists(group string) string { return In(i18n.Locale()).FilesGroupExists(group) }
+
+// FilesGroupExists says "A group named “{group}” is already there"
+// in the language of msgs.
+func (msgs Messages) FilesGroupExists(group string) string {
+	return Catalog.Format(msgs.locale, "files_groupExists", map[string]any{"group": group})
+}
+
+// FilesGroupNeedsName says "A group needs a name"
+// in the language the app shows.
+func FilesGroupNeedsName() string { return In(i18n.Locale()).FilesGroupNeedsName() }
+
+// FilesGroupNeedsName says "A group needs a name"
+// in the language of msgs.
+func (msgs Messages) FilesGroupNeedsName() string {
+	return Catalog.Format(msgs.locale, "files_groupNeedsName", nil)
+}
+
+// FilesAddGroupNote says "Add a description"
+// in the language the app shows.
+func FilesAddGroupNote() string { return In(i18n.Locale()).FilesAddGroupNote() }
+
+// FilesAddGroupNote says "Add a description"
+// in the language of msgs.
+func (msgs Messages) FilesAddGroupNote() string {
+	return Catalog.Format(msgs.locale, "files_addGroupNote", nil)
+}
+
+// FilesGroupNotePlaceholder says "What this group is for"
+// in the language the app shows.
+func FilesGroupNotePlaceholder() string { return In(i18n.Locale()).FilesGroupNotePlaceholder() }
+
+// FilesGroupNotePlaceholder says "What this group is for"
+// in the language of msgs.
+func (msgs Messages) FilesGroupNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "files_groupNotePlaceholder", nil)
+}
+
+// FilesEditTitle says "Edit file"
+// in the language the app shows.
+func FilesEditTitle() string { return In(i18n.Locale()).FilesEditTitle() }
+
+// FilesEditTitle says "Edit file"
+// in the language of msgs.
+func (msgs Messages) FilesEditTitle() string {
+	return Catalog.Format(msgs.locale, "files_editTitle", nil)
+}
+
+// FilesGroupLabel says "Group"
+// in the language the app shows.
+func FilesGroupLabel() string { return In(i18n.Locale()).FilesGroupLabel() }
+
+// FilesGroupLabel says "Group"
+// in the language of msgs.
+func (msgs Messages) FilesGroupLabel() string {
+	return Catalog.Format(msgs.locale, "files_groupLabel", nil)
+}
+
+// FilesGroupPlaceholder says "e.g. Servers"
+// in the language the app shows.
+func FilesGroupPlaceholder() string { return In(i18n.Locale()).FilesGroupPlaceholder() }
+
+// FilesGroupPlaceholder says "e.g. Servers"
+// in the language of msgs.
+func (msgs Messages) FilesGroupPlaceholder() string {
+	return Catalog.Format(msgs.locale, "files_groupPlaceholder", nil)
+}
+
+// FilesNotePlaceholder says "What it is for"
+// in the language the app shows.
+func FilesNotePlaceholder() string { return In(i18n.Locale()).FilesNotePlaceholder() }
+
+// FilesNotePlaceholder says "What it is for"
+// in the language of msgs.
+func (msgs Messages) FilesNotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "files_notePlaceholder", nil)
+}
+
+// FilesTagsPlaceholder says "Add a tag"
+// in the language the app shows.
+func FilesTagsPlaceholder() string { return In(i18n.Locale()).FilesTagsPlaceholder() }
+
+// FilesTagsPlaceholder says "Add a tag"
+// in the language of msgs.
+func (msgs Messages) FilesTagsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "files_tagsPlaceholder", nil)
+}
+
+// FilesFilter says "Filter files"
+// in the language the app shows.
+func FilesFilter() string { return In(i18n.Locale()).FilesFilter() }
+
+// FilesFilter says "Filter files"
+// in the language of msgs.
+func (msgs Messages) FilesFilter() string {
+	return Catalog.Format(msgs.locale, "files_filter", nil)
+}
+
+// FilesNoMatch says "No file matches “{query}”"
+// in the language the app shows.
+func FilesNoMatch(query string) string { return In(i18n.Locale()).FilesNoMatch(query) }
+
+// FilesNoMatch says "No file matches “{query}”"
+// in the language of msgs.
+func (msgs Messages) FilesNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "files_noMatch", map[string]any{"query": query})
+}
+
+// FilesDropHere says "Drop to add"
+// in the language the app shows.
+func FilesDropHere() string { return In(i18n.Locale()).FilesDropHere() }
+
+// FilesDropHere says "Drop to add"
+// in the language of msgs.
+func (msgs Messages) FilesDropHere() string {
+	return Catalog.Format(msgs.locale, "files_dropHere", nil)
+}
+
+// FilesMoveTo says "Move to group"
+// in the language the app shows.
+func FilesMoveTo() string { return In(i18n.Locale()).FilesMoveTo() }
+
+// FilesMoveTo says "Move to group"
+// in the language of msgs.
+func (msgs Messages) FilesMoveTo() string {
+	return Catalog.Format(msgs.locale, "files_moveTo", nil)
+}
+
+// FilesMoved says "{count, plural, one {Moved “{name}” to {group}} other {Moved # files to {group}}}"
+// in the language the app shows.
+func FilesMoved(count int, name string, group string) string {
+	return In(i18n.Locale()).FilesMoved(count, name, group)
+}
+
+// FilesMoved says "{count, plural, one {Moved “{name}” to {group}} other {Moved # files to {group}}}"
+// in the language of msgs.
+func (msgs Messages) FilesMoved(count int, name string, group string) string {
+	return Catalog.Format(msgs.locale, "files_moved", map[string]any{"count": count, "name": name, "group": group})
+}
+
+// FilesTrashed says "{count, plural, one {Moved “{name}” to the trash} other {Moved # files to the trash}}"
+// in the language the app shows.
+func FilesTrashed(count int, name string) string { return In(i18n.Locale()).FilesTrashed(count, name) }
+
+// FilesTrashed says "{count, plural, one {Moved “{name}” to the trash} other {Moved # files to the trash}}"
+// in the language of msgs.
+func (msgs Messages) FilesTrashed(count int, name string) string {
+	return Catalog.Format(msgs.locale, "files_trashed", map[string]any{"count": count, "name": name})
+}
+
+// FilesPreview says "Preview"
+// in the language the app shows.
+func FilesPreview() string { return In(i18n.Locale()).FilesPreview() }
+
+// FilesPreview says "Preview"
+// in the language of msgs.
+func (msgs Messages) FilesPreview() string {
+	return Catalog.Format(msgs.locale, "files_preview", nil)
+}
+
+// FilesNoPreview says "No preview for this kind of file"
+// in the language the app shows.
+func FilesNoPreview() string { return In(i18n.Locale()).FilesNoPreview() }
+
+// FilesNoPreview says "No preview for this kind of file"
+// in the language of msgs.
+func (msgs Messages) FilesNoPreview() string {
+	return Catalog.Format(msgs.locale, "files_noPreview", nil)
+}
+
+// FilesSecretHidden says "This looks like a secret, such as a private key. It stays hidden until you show it."
+// in the language the app shows.
+func FilesSecretHidden() string { return In(i18n.Locale()).FilesSecretHidden() }
+
+// FilesSecretHidden says "This looks like a secret, such as a private key. It stays hidden until you show it."
+// in the language of msgs.
+func (msgs Messages) FilesSecretHidden() string {
+	return Catalog.Format(msgs.locale, "files_secretHidden", nil)
+}
+
+// FilesShow says "Show"
+// in the language the app shows.
+func FilesShow() string { return In(i18n.Locale()).FilesShow() }
+
+// FilesShow says "Show"
+// in the language of msgs.
+func (msgs Messages) FilesShow() string {
+	return Catalog.Format(msgs.locale, "files_show", nil)
+}
+
+// FilesHide says "Hide"
+// in the language the app shows.
+func FilesHide() string { return In(i18n.Locale()).FilesHide() }
+
+// FilesHide says "Hide"
+// in the language of msgs.
+func (msgs Messages) FilesHide() string {
+	return Catalog.Format(msgs.locale, "files_hide", nil)
+}
+
+// FilesPreviewCut says "Only the first {size} is shown"
+// in the language the app shows.
+func FilesPreviewCut(size string) string { return In(i18n.Locale()).FilesPreviewCut(size) }
+
+// FilesPreviewCut says "Only the first {size} is shown"
+// in the language of msgs.
+func (msgs Messages) FilesPreviewCut(size string) string {
+	return Catalog.Format(msgs.locale, "files_previewCut", map[string]any{"size": size})
+}
+
+// FilesKindKey says "Key"
+// in the language the app shows.
+func FilesKindKey() string { return In(i18n.Locale()).FilesKindKey() }
+
+// FilesKindKey says "Key"
+// in the language of msgs.
+func (msgs Messages) FilesKindKey() string {
+	return Catalog.Format(msgs.locale, "files_kindKey", nil)
+}
+
+// FilesKindScript says "Script"
+// in the language the app shows.
+func FilesKindScript() string { return In(i18n.Locale()).FilesKindScript() }
+
+// FilesKindScript says "Script"
+// in the language of msgs.
+func (msgs Messages) FilesKindScript() string {
+	return Catalog.Format(msgs.locale, "files_kindScript", nil)
+}
+
+// FilesKindConfig says "Config"
+// in the language the app shows.
+func FilesKindConfig() string { return In(i18n.Locale()).FilesKindConfig() }
+
+// FilesKindConfig says "Config"
+// in the language of msgs.
+func (msgs Messages) FilesKindConfig() string {
+	return Catalog.Format(msgs.locale, "files_kindConfig", nil)
+}
+
+// FilesKindImage says "Image"
+// in the language the app shows.
+func FilesKindImage() string { return In(i18n.Locale()).FilesKindImage() }
+
+// FilesKindImage says "Image"
+// in the language of msgs.
+func (msgs Messages) FilesKindImage() string {
+	return Catalog.Format(msgs.locale, "files_kindImage", nil)
+}
+
+// FilesKindDoc says "Document"
+// in the language the app shows.
+func FilesKindDoc() string { return In(i18n.Locale()).FilesKindDoc() }
+
+// FilesKindDoc says "Document"
+// in the language of msgs.
+func (msgs Messages) FilesKindDoc() string {
+	return Catalog.Format(msgs.locale, "files_kindDoc", nil)
+}
+
+// FilesKindData says "Data"
+// in the language the app shows.
+func FilesKindData() string { return In(i18n.Locale()).FilesKindData() }
+
+// FilesKindData says "Data"
+// in the language of msgs.
+func (msgs Messages) FilesKindData() string {
+	return Catalog.Format(msgs.locale, "files_kindData", nil)
+}
+
+// FilesKindArchive says "Archive"
+// in the language the app shows.
+func FilesKindArchive() string { return In(i18n.Locale()).FilesKindArchive() }
+
+// FilesKindArchive says "Archive"
+// in the language of msgs.
+func (msgs Messages) FilesKindArchive() string {
+	return Catalog.Format(msgs.locale, "files_kindArchive", nil)
+}
+
+// FilesKindOther says "File"
+// in the language the app shows.
+func FilesKindOther() string { return In(i18n.Locale()).FilesKindOther() }
+
+// FilesKindOther says "File"
+// in the language of msgs.
+func (msgs Messages) FilesKindOther() string {
+	return Catalog.Format(msgs.locale, "files_kindOther", nil)
+}

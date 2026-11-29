@@ -31,6 +31,7 @@ func (a *app) openCollectionIn(pn *paneState, c *Collection) {
 		a.flush()
 	}
 	pn.coll, pn.collName, pn.search, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = c, collDisplayName(c), "", false, "", false, false, false
+	pn.filesOpen = false
 	pn.statsScreen, pn.profileScreen = false, false
 	a.bulkClear(pn)
 	pn.calMonth = time.Time{} // this month, until the calendar goes elsewhere

@@ -33,6 +33,7 @@ func (a *app) openProfileIn(pn *paneState) {
 		a.flush()
 	}
 	pn.profileScreen, pn.statsScreen, pn.settingsOpen, pn.coll, pn.tag, pn.trashOpen, pn.tasksOpen, pn.searchOpen = true, false, false, nil, "", false, false, false
+	pn.filesOpen = false
 	a.ac.meAt = time.Time{} // the server is asked again: the quota and the computers are what they are now
 	a.ac.err = ""
 	a.visitIn(pn)

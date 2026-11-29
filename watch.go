@@ -394,6 +394,7 @@ func (a *app) reloadLibrary() {
 	a.renaming = nil
 	a.prop.open = false
 	a.loadTrash()
+	a.loadVault()
 	if pn := a.pane(); pn.page == nil && activePageDir != "" && !a.noPage() { // the open page is gone: its collection, or the first
 		for _, c := range a.lib.Collections {
 			a.openCollection(c)
