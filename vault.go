@@ -39,19 +39,43 @@ const vaultNone = "\x00none"
 // vaultGroupsW is the width of the column of groups.
 const vaultGroupsW = 210
 
-// vaultState is what the Files screen keeps: the vault as last read, the filter typed, the group shown, the table's
-// sort and choice, and the info card and the dialogs.
+// vaultState is what the Files screen keeps: the vault as last read, and the info card and the dialogs. What a
+// pane shows of it is the pane's own (vaultView).
 type vaultState struct {
 	entries []VaultEntry
 	groups  []VaultGroup
 	loaded  bool
-	query   string
-	scope   string // the group shown: "" every file, vaultNone those of no group, else a group's name
-	table   ryugo.TableState
 	card    vaultCard
 	ed      vaultEdit
 	ged     vaultGroupEdit
 	move    vaultMove
+}
+
+// vaultView is what a pane showing the Files screen shows of it: the filter typed, the group shown, and its table's
+// sort, columns, files chosen and scroll. Each pane has its own, so that two panes side by side show two groups, and
+// a table is never bound to two panes' controls.
+type vaultView struct {
+	query string
+	scope string // the group shown: "" every file, vaultNone those of no group, else a group's name
+	table ryugo.TableState
+}
+
+// vaultViews are the views of the panes, whether they show the Files screen or not.
+func (a *app) vaultViews() []*vaultView {
+	out := make([]*vaultView, 0, len(a.ps.states))
+	for _, pn := range a.ps.states {
+		out = append(out, &pn.files)
+	}
+	return out
+}
+
+// unchooseVault lets go of the files ids in every pane's table.
+func (a *app) unchooseVault(ids []string) {
+	for _, fv := range a.vaultViews() {
+		for _, id := range ids {
+			delete(fv.table.Selected, id)
+		}
+	}
 }
 
 // vaultEdit is the dialog that edits a file of the vault: its name, group, description and tags.
@@ -67,6 +91,7 @@ type vaultGroupEdit struct {
 	was  string
 	g    VaultGroup
 	err  string
+	from *vaultView // the pane's view it was opened from, which shows a group made new
 }
 
 // vaultMove is the dialog that moves the files ids into a group.
@@ -84,15 +109,17 @@ type vaultDrag struct{ ids []string }
 func (a *app) loadVault() {
 	v := &a.vault
 	v.entries, v.groups, v.loaded = a.lib.Vault(), a.lib.VaultGroups(), true
-	if s := v.scope; s != "" && s != vaultNone && !slices.ContainsFunc(v.groups, func(g VaultGroup) bool { return g.Name == s }) {
-		v.scope = ""
-	}
 	has := func(id string) bool {
 		return slices.ContainsFunc(v.entries, func(e VaultEntry) bool { return e.ID == id })
 	}
-	for k := range v.table.Selected {
-		if id, _ := k.(string); !has(id) {
-			delete(v.table.Selected, k)
+	for _, fv := range a.vaultViews() {
+		if s := fv.scope; s != "" && s != vaultNone && !slices.ContainsFunc(v.groups, func(g VaultGroup) bool { return g.Name == s }) {
+			fv.scope = ""
+		}
+		for k := range fv.table.Selected {
+			if id, _ := k.(string); !has(id) {
+				delete(fv.table.Selected, k)
+			}
 		}
 	}
 	if v.card.open && !has(v.card.id) {
@@ -146,20 +173,20 @@ func (a *app) filesRow(c *ui.Context) {
 	}
 }
 
-// vaultScopeGroup is the group new files go into on the screen as it is: the group shown, or none.
-func (a *app) vaultScopeGroup() string {
-	if s := a.vault.scope; s != vaultNone {
+// vaultScopeGroup is the group new files go into on the screen of fv: the group shown, or none.
+func vaultScopeGroup(fv *vaultView) string {
+	if s := fv.scope; s != vaultNone {
 		return s
 	}
 	return ""
 }
 
-// vaultShown are the files the table shows: those of the group shown that match the filter.
-func (a *app) vaultShown() []VaultEntry {
-	q := strings.ToLower(strings.TrimSpace(a.vault.query))
+// vaultShown are the files the table of fv shows: those of the group shown that match the filter.
+func (a *app) vaultShown(fv *vaultView) []VaultEntry {
+	q := strings.ToLower(strings.TrimSpace(fv.query))
 	var out []VaultEntry
 	for _, v := range a.vault.entries {
-		switch s := a.vault.scope; {
+		switch s := fv.scope; {
 		case s == vaultNone && v.Group != "", s != "" && s != vaultNone && v.Group != s:
 			continue
 		}
@@ -185,28 +212,29 @@ func vaultMatches(v VaultEntry, q string) bool {
 // over them. Files dropped on the files' side go into the group shown.
 func (a *app) filesView(c *ui.Context, pn *paneState) {
 	t := c.Theme()
+	fv := &pn.files
 	ui.Row(c.Key("files-screen")).Fill().Gap(14).AlignItems(ui.Start).Children(func() {
-		a.vaultGroupsList(c)
+		a.vaultGroupsList(c, fv)
 		main := ui.Column(c.Key("files-main")).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Gap(10).Radius(rad(10))
 		if files := main.DroppedFiles(); len(files) > 0 {
-			a.dropToVault(files, a.vaultScopeGroup())
+			a.dropToVault(files, vaultScopeGroup(fv))
 		}
 		over := main.FileDragOver()
 		if over {
 			main.Background(t.Accent.Alpha(0.06)).Border(1, t.Accent.Alpha(0.4))
 		}
 		w := main.LayoutBounds().W
-		a.vaultFitColumns(w)
+		a.vaultFitColumns(fv, w)
 		main.Children(func() {
-			a.vaultToolbar(c, over, w)
-			if s := a.vault.scope; s != "" && s != vaultNone {
+			a.vaultToolbar(c, fv, over, w)
+			if s := fv.scope; s != "" && s != vaultNone {
 				a.vaultGroupHead(c, s)
 			}
 			if len(a.vault.entries) == 0 {
-				a.emptyState(c, iconFolder, locales.FilesEmpty(), locales.FilesEmptyHint(), locales.FilesUploadFiles(), func() { a.pickVaultFiles(a.vaultScopeGroup()) })
+				a.emptyState(c, iconFolder, locales.FilesEmpty(), locales.FilesEmptyHint(), locales.FilesUploadFiles(), func() { a.pickVaultFiles(vaultScopeGroup(fv)) })
 				return
 			}
-			a.vaultTable(c)
+			a.vaultTable(c, fv)
 		})
 	})
 }
@@ -214,7 +242,7 @@ func (a *app) filesView(c *ui.Context, pn *paneState) {
 // vaultToolbar is the line over the table, w wide (0 before it is laid out): the filter, and the Upload button;
 // while files are dragged over the screen, what dropping them does. While files are chosen, the line is theirs: how
 // many, Clear, and their actions, which are their icons alone (named by a tooltip) on a narrow line.
-func (a *app) vaultToolbar(c *ui.Context, over bool, w float32) {
+func (a *app) vaultToolbar(c *ui.Context, fv *vaultView, over bool, w float32) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
 	compact := w > 0 && w < 640
@@ -227,10 +255,10 @@ func (a *app) vaultToolbar(c *ui.Context, over bool, w float32) {
 			}
 			return b.Clicked()
 		}
-		if ids := a.vaultChosen(); len(ids) > 0 {
+		if ids := vaultChosen(a.vault.entries, fv); len(ids) > 0 {
 			ui.Text(c, fmt.Sprintf(locales.ViewsSelectedFormat(), len(ids))).FontSize(12.5).FontWeight(600).TextColor(t.Text).FontFeatures("tnum").NoWrap().Shrink(0)
 			if ryugo.Button(c.Key("sel-clear"), locales.ViewsClear(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-				a.vault.table.Selected = nil
+				fv.table.Selected = nil
 			}
 			ui.Spacer(c)
 			if act("sel-move", locales.FilesMoveTo(), iconFolder, cl.C3) {
@@ -245,26 +273,26 @@ func (a *app) vaultToolbar(c *ui.Context, over bool, w float32) {
 			return
 		}
 		ui.Box(c.Key("vault-filter")).Width(280).MinWidth(120).Shrink(1).Radius(rad(9)).Border(1, t.Border).Children(func() {
-			a.fieldMenu(ryugo.Input(c.Key("files-filter"), &a.vault.query, ryugo.InputOptions{Label: locales.FilesFilter(), Placeholder: locales.FilesFilter(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &a.vault.query, fieldOpts{oneLine: true})
+			a.fieldMenu(ryugo.Input(c.Key("files-filter"), &fv.query, ryugo.InputOptions{Label: locales.FilesFilter(), Placeholder: locales.FilesFilter(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &fv.query, fieldOpts{oneLine: true})
 		})
 		ui.Spacer(c)
 		if over && !compact {
 			ui.Text(c, locales.FilesDropHere()).FontSize(12.5).FontWeight(600).TextColor(cl.Accent).MaxLines(1)
 		}
 		if ryugo.Button(c.Key("files-upload"), locales.FilesUpload(), ryugo.ButtonOptions{Icon: iconUpload, Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Shrink(0).Clicked() {
-			a.pickVaultFiles(a.vaultScopeGroup())
+			a.pickVaultFiles(vaultScopeGroup(fv))
 		}
 	})
 }
 
-// vaultChosen are the files chosen in the table, in the vault's order.
-func (a *app) vaultChosen() []string {
-	sel := a.vault.table.Selected
+// vaultChosen are the files chosen in the table of fv, in the order of entries, the vault's.
+func vaultChosen(entries []VaultEntry, fv *vaultView) []string {
+	sel := fv.table.Selected
 	if len(sel) == 0 {
 		return nil
 	}
 	var ids []string
-	for _, e := range a.vault.entries {
+	for _, e := range entries {
 		if sel[e.ID] {
 			ids = append(ids, e.ID)
 		}
@@ -304,7 +332,7 @@ func (a *app) vaultGroupHead(c *ui.Context, name string) {
 
 // vaultGroupsList is the column of groups: every file, each group, the files of none, and the button that makes a
 // group.
-func (a *app) vaultGroupsList(c *ui.Context) {
+func (a *app) vaultGroupsList(c *ui.Context, fv *vaultView) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
 	count := func(group string) int {
@@ -318,14 +346,15 @@ func (a *app) vaultGroupsList(c *ui.Context) {
 	}
 	ui.Column(c.Key("vault-groups")).Width(vaultGroupsW).Shrink(0).Gap(2).Children(func() {
 		ui.Text(c, locales.FilesGroupsTitle()).FontSize(11.5).FontWeight(650).TextColor(t.TextMuted).Padding(6, 8, 6, 8)
-		a.vaultGroupItem(c, "", locales.FilesAllFiles(), iconStack, cl.Accent, count(""))
+		a.vaultGroupItem(c, fv, "", locales.FilesAllFiles(), iconStack, cl.Accent, count(""))
 		for _, g := range a.vault.groups {
-			a.vaultGroupItem(c, g.Name, g.Name, iconFolder, cl.C3, count(g.Name))
+			a.vaultGroupItem(c, fv, g.Name, g.Name, iconFolder, cl.C3, count(g.Name))
 		}
-		a.vaultGroupItem(c, vaultNone, locales.FilesNoGroup(), iconFile, cl.Muted, count(vaultNone))
+		a.vaultGroupItem(c, fv, vaultNone, locales.FilesNoGroup(), iconFile, cl.Muted, count(vaultNone))
 		ui.Box(c).Height(6)
 		if ryugo.Button(c.Key("vault-new-group"), locales.FilesNewGroup(), ryugo.ButtonOptions{Icon: iconPlus, Size: ryugo.Sm, Color: cl.Accent}).Clicked() {
 			a.editVaultGroup(VaultGroup{})
+			a.vault.ged.from = fv
 		}
 	})
 }
@@ -333,7 +362,7 @@ func (a *app) vaultGroupsList(c *ui.Context) {
 // vaultGroupItem is a line of the groups' column: scope, named label, with its glyph in color and its count. A click
 // shows its files. A group, and the files of none, take files dragged from the table, and files dropped from
 // outside; every file's line takes those into no group.
-func (a *app) vaultGroupItem(c *ui.Context, scope, label string, glyph *ui.SVG, color ui.Color, n int) {
+func (a *app) vaultGroupItem(c *ui.Context, fv *vaultView, scope, label string, glyph *ui.SVG, color ui.Color, n int) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
 	r := ui.Row(c.Key("vault-scope:"+scope)).Height(30).Padding(0, 8).Gap(8).Radius(rad(7)).AlignItems(ui.Center).
@@ -353,7 +382,7 @@ func (a *app) vaultGroupItem(c *ui.Context, scope, label string, glyph *ui.SVG, 
 		a.dropToVault(files, group)
 	}
 	over = over || r.FileDragOver()
-	chosen := a.vault.scope == scope
+	chosen := fv.scope == scope
 	switch {
 	case over:
 		r.Background(cl.Accent.Alpha(0.22)).Border(1, cl.Accent)
@@ -373,9 +402,9 @@ func (a *app) vaultGroupItem(c *ui.Context, scope, label string, glyph *ui.SVG, 
 		}
 		ui.Text(c, fmt.Sprint(n)).FontSize(12).TextColor(t.TextMuted).FontFeatures("tnum")
 	})
-	if r.Clicked() && a.vault.scope != scope {
-		a.vault.scope = scope
-		a.vault.table.Selected = nil // what was chosen is out of sight
+	if r.Clicked() && fv.scope != scope {
+		fv.scope = scope
+		fv.table.Selected = nil // what was chosen is out of sight
 	}
 }
 
@@ -400,7 +429,7 @@ var (
 
 // vaultFitColumns leaves out of the table, for a width w (0 for one not laid out yet), the columns it has no room
 // for, so that it never scrolls sideways: a table scrolled sideways moves its groups' headings off their start.
-func (a *app) vaultFitColumns(w float32) {
+func (a *app) vaultFitColumns(fv *vaultView, w float32) {
 	hidden := map[string]bool{}
 	if w > 0 {
 		need := float32(0)
@@ -415,16 +444,16 @@ func (a *app) vaultFitColumns(w float32) {
 			need -= vaultColumnsW[id]
 		}
 	}
-	a.vault.table.Hidden = hidden
+	fv.table.Hidden = hidden
 }
 
 // vaultTable is the table of the files shown: grouped by group when every file is shown, sorted by a header, chosen
 // by their boxes; a click opens a file's card, and a file dragged onto a group moves into it (the files chosen with
 // it, when it is one of them).
-func (a *app) vaultTable(c *ui.Context) {
+func (a *app) vaultTable(c *ui.Context, fv *vaultView) {
 	t := c.Theme()
 	now := a.clock()
-	rows := a.vaultShown()
+	rows := a.vaultShown(fv)
 	cols := []ryugo.Column[VaultEntry]{
 		{ID: "name", Title: locales.FilesColName(), MinWidth: vaultColumnsW["name"], Sortable: true, Value: func(v VaultEntry) any { return strings.ToLower(v.Name) },
 			Cell: func(c *ui.Context, v VaultEntry) {
@@ -455,13 +484,13 @@ func (a *app) vaultTable(c *ui.Context) {
 		Size:             ryugo.Sm, // the compact rows, whose height vaultTableH counts with
 		Open:             func(v VaultEntry) { a.openVaultCard(v) },
 		Row: func(row ui.Element, v VaultEntry) {
-			row.Drag(a.vaultDragOf(v))
+			row.Drag(a.vaultDragOf(fv, v))
 			a.contextOn(row, func() []menuItem { return a.vaultMenu(v) })
 			a.kbMark(row, "v:"+v.ID, true, func() { a.openVaultCard(v) })
 		},
-		Empty: ryugo.EmptyStateOptions{Icon: iconSearch, Title: locales.FilesNoMatch(strings.TrimSpace(a.vault.query))},
+		Empty: ryugo.EmptyStateOptions{Icon: iconSearch, Title: locales.FilesNoMatch(strings.TrimSpace(fv.query))},
 	}
-	if a.vault.scope == "" { // every file: by group, the files of none last
+	if fv.scope == "" { // every file: by group, the files of none last
 		o.Group = func(v VaultEntry) string { return v.Group }
 		o.GroupLabel = func(key string, _ []VaultEntry) string {
 			if key == "" {
@@ -470,14 +499,14 @@ func (a *app) vaultTable(c *ui.Context) {
 			return key
 		}
 	}
-	o.Height = a.vaultTableH(rows, o.Group != nil)
-	ryugo.Table(c.Key("vault-table"), &a.vault.table, cols, rows, o).Shrink(1).MinHeight(0)
+	o.Height = vaultTableH(fv, rows, o.Group != nil)
+	ryugo.Table(c.Key("vault-table"), &fv.table, cols, rows, o).Shrink(1).MinHeight(0)
 }
 
 // vaultTableH is the height of the table of rows: its header, its groups' headings when grouped, and the rows of the
 // groups open, so that it ends under its last row rather than at the window's foot; a taller one than the room
 // there shrinks to it, and scrolls. With no row, it has the room of its empty state.
-func (a *app) vaultTableH(rows []VaultEntry, grouped bool) float32 {
+func vaultTableH(fv *vaultView, rows []VaultEntry, grouped bool) float32 {
 	const head, row = 32, 34 // ryugo's table at its small size
 	if len(rows) == 0 {
 		return head + 220
@@ -492,7 +521,7 @@ func (a *app) vaultTableH(rows []VaultEntry, grouped bool) float32 {
 			seen[v.Group] = true
 			h += head
 		}
-		if !a.vault.table.Collapsed[v.Group] {
+		if !fv.table.Collapsed[v.Group] {
 			h += row
 		}
 	}
@@ -511,19 +540,13 @@ func vaultTagPills(c *ui.Context, tags []string) {
 	})
 }
 
-// vaultDragOf is what dragging the file v moves: the files chosen, when it is one of them, else it alone.
-func (a *app) vaultDragOf(v VaultEntry) vaultDrag {
-	sel := a.vault.table.Selected
-	if !sel[v.ID] || len(sel) < 2 {
-		return vaultDrag{ids: []string{v.ID}}
+// vaultDragOf is what dragging the file v from the table of fv moves: the files chosen, when it is one of them, else
+// it alone.
+func (a *app) vaultDragOf(fv *vaultView, v VaultEntry) vaultDrag {
+	if ids := vaultChosen(a.vault.entries, fv); len(ids) > 1 && fv.table.Selected[v.ID] {
+		return vaultDrag{ids: ids}
 	}
-	var ids []string
-	for _, e := range a.vault.entries {
-		if sel[e.ID] {
-			ids = append(ids, e.ID)
-		}
-	}
-	return vaultDrag{ids: ids}
+	return vaultDrag{ids: []string{v.ID}}
 }
 
 // vaultMenu is the right-click menu of a file of the vault.
@@ -747,7 +770,7 @@ func (a *app) moveVaultEntries(ids []string, group string) {
 		a.fail(err)
 		return
 	}
-	a.vault.table.Selected = nil
+	a.unchooseVault(ids)
 	a.loadVault()
 	to := group
 	if to == "" {
@@ -797,7 +820,7 @@ func (a *app) trashVaultEntries(ids []string) {
 		}
 		last, n = item, n+1
 	}
-	a.vault.table.Selected = nil
+	a.unchooseVault(ids)
 	a.loadVault()
 	a.loadTrash()
 	switch {
@@ -949,8 +972,13 @@ func (a *app) applyVaultGroupEdit() {
 		e.err = err.Error()
 		return
 	}
-	if e.was == "" || a.vault.scope == e.was {
-		a.vault.scope = name
+	for _, fv := range a.vaultViews() { // a group renamed goes on being shown where it was
+		if e.was != "" && fv.scope == e.was {
+			fv.scope = name
+		}
+	}
+	if e.was == "" && e.from != nil { // a group made new is shown where it was made
+		e.from.scope = name
 	}
 	*e = vaultGroupEdit{}
 	a.loadVault()

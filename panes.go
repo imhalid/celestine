@@ -38,10 +38,11 @@ type paneState struct {
 	prevText      richtext.Text // the text before the last edit, for what was erased
 	editAt        time.Time
 	dirty         bool
-	trashOpen     bool // the trash is shown, instead of a page
-	filesOpen     bool // the vault's files are shown (vault.go)
-	tasksOpen     bool // the task view is shown (tasks.go)
-	searchOpen    bool // the search over the whole library is shown (search.go)
+	trashOpen     bool      // the trash is shown, instead of a page
+	filesOpen     bool      // the vault's files are shown (vault.go)
+	files         vaultView // what it shows of them: its group, filter and table (vault.go)
+	tasksOpen     bool      // the task view is shown (tasks.go)
+	searchOpen    bool      // the search over the whole library is shown (search.go)
 	searchQ       string
 	searchFocus   bool
 	taskDue       int                  // 0 any day, 1 today, 2 this week, 3 late

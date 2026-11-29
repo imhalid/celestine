@@ -119,8 +119,8 @@ func TestVaultScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(300 * time.Millisecond)
-	if a.vault.ged.open || a.vault.scope != "Servers" || !tt.HasText("SSH keys of the boxes") {
-		t.Fatalf("the new group: scope %q, %v", a.vault.scope, tt.Texts())
+	if a.vault.ged.open || a.pane().files.scope != "Servers" || !tt.HasText("SSH keys of the boxes") {
+		t.Fatalf("the new group: scope %q, %v", a.pane().files.scope, tt.Texts())
 	}
 
 	// every file again; the key dragged from the table onto the group moves into it
@@ -143,7 +143,7 @@ func TestVaultScreen(t *testing.T) {
 	}
 	// the toolbar's line swaps Upload for the actions of the files chosen, at its own height, the table staying put
 	tx, ty := center(t, tt, locales.FilesColName())
-	a.vault.table.Selected = ids
+	a.pane().files.table.Selected = ids
 	tt.Advance(400 * time.Millisecond)
 	if _, ok := tt.Find(locales.FilesUpload()); ok || !tt.HasText(locales.FilesMoveTo()) {
 		t.Fatalf("the files chosen: %v", tt.Texts())
@@ -168,7 +168,7 @@ func TestVaultScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(100 * time.Millisecond)
-	if s := a.vault.table.Sort; len(s) == 0 || s[0].Column != "size" {
+	if s := a.pane().files.table.Sort; len(s) == 0 || s[0].Column != "size" {
 		t.Fatalf("the sort: %+v", s)
 	}
 
@@ -290,7 +290,7 @@ func TestVaultSmallWindow(t *testing.T) {
 	x, y := center(t, tt, locales.FilesEmpty())
 	tt.DropFiles(x, y, tempFile(t, "notes.txt", text), tempFile(t, "release.jks", "\x00bin"))
 	got := waitVault(t, a, tt, 2)
-	a.vault.table.Selected = map[any]bool{got[0].ID: true, got[1].ID: true}
+	a.pane().files.table.Selected = map[any]bool{got[0].ID: true, got[1].ID: true}
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
 	for _, s := range []string{locales.FilesMoveTo(), locales.FilesDownloadShort(), msg("moveToTrash")} {
@@ -298,7 +298,7 @@ func TestVaultSmallWindow(t *testing.T) {
 			t.Fatalf("%q off the window: %+v %v", s, r, ok)
 		}
 	}
-	a.vault.table.Selected = nil
+	a.pane().files.table.Selected = nil
 	a.openVaultCard(got[0])
 	tt.Frame()
 	tt.Advance(600 * time.Millisecond)
@@ -307,5 +307,38 @@ func TestVaultSmallWindow(t *testing.T) {
 	}
 	if r, ok := tt.Find(locales.FilesEditShort()); !ok || r.Y+r.H > h {
 		t.Fatalf("the card's Edit off the window: %+v %v", r, ok)
+	}
+}
+
+// The Files screen beside itself (#674): each pane has its own table, group and files chosen, so that a second
+// pane opened beside the first builds (one table bound to two panes broke the window) and shows a group of its own.
+func TestVaultBesideItself(t *testing.T) {
+	a, tt := newWideTestApp(t)
+	a.openFiles()
+	tt.Frame()
+	tt.Advance(200 * time.Millisecond)
+	x, y := center(t, tt, locales.FilesEmpty())
+	tt.DropFiles(x, y, tempFile(t, "a.txt", "hi"), tempFile(t, "b.sh", "echo"))
+	got := waitVault(t, a, tt, 2)
+	first := a.pane()
+	first.files.table.Selected = map[any]bool{got[0].ID: true}
+	a.openInSide(place{kind: "files"})
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if a.crashOpen || tt.HasText("Handle bound to two controls") {
+		t.Fatalf("the second Files pane broke the window: %v", tt.Texts())
+	}
+	second := a.pane()
+	if second == first || !second.filesOpen || len(second.files.table.Selected) != 0 {
+		t.Fatalf("the second pane: %+v", second.files)
+	}
+	n := 0
+	for _, s := range tt.Texts() {
+		if s == locales.FilesAllFiles() {
+			n++
+		}
+	}
+	if n < 4 { // each pane's item, as its label and its text
+		t.Fatalf("both panes show the screen: %v", tt.Texts())
 	}
 }
