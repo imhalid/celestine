@@ -12,8 +12,8 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// A new version comes as a small card at the top right, as a toast does, unfolding from the top down behind a lit
-// edge (updPanelShader): the new version, a line, and update now or later (#379). Later closes it, and a second later
+// A new version comes as a notice hanging from the middle of the window's top edge, coming down as a notch and
+// opening into a panel (#681): the new version, a line, and update now or later (#379). Later closes it, and a second later
 // a chip opens from the left in its place in the header's right end: glossy, in the accent's gradient as a button is, a light running
 // over it now and then. A click on the chip updates where it is: it turns green, and a light runs along it while the
 // version comes in. The dialog of "what's new", after an update, stays a dialog (updateui.go).
@@ -300,50 +300,117 @@ func LayerEffect(pos vec2) vec4 {
 }
 `)
 
-// updateCard is the card of a waiting version, at the window's top right, as a toast is: its title, a line under it,
-// and what to do. It unfolds from the top down behind a lit edge (updPanelShader) when it opens. While the version
-// comes in, a bar fills with it and says how far; once it is in place, the card is ready: green, and restart.
+// updateCard is the notice of a waiting version (#681): one dark surface hanging from the middle of the window's top
+// edge, its shoulders curving into the edge. It comes down out of the edge as a small notch with the update's mark and
+// its title, then opens on a spring into a panel with a line and what to do; put away, it closes back into the notch
+// and goes up into the edge, as it came. While the version comes in, a bar fills with it and says how far; once it is
+// in place, the mark is green, and restart.
 func (a *app) updateCard(c *ui.Context) {
-	if !a.updPanelOpen() {
-		a.updPanelAt = time.Time{}
+	open := a.updPanelOpen()
+	if !open && (a.updPanelAt.IsZero() || a.updDrop < 0.005) {
+		a.updPanelAt, a.updDrop = time.Time{}, 0
 		return
 	}
-	if a.updPanelAt.IsZero() {
+	start := open && a.updPanelAt.IsZero() // it was not drawn: it starts up in the edge, closed
+	if start {
 		a.updPanelAt = c.Now()
 	}
-	k := float32(min(c.Now().Sub(a.updPanelAt).Seconds()/updUnfold.Seconds(), 1))
-	k = 1 - (1-k)*(1-k)*(1-k) // out of the edge quickly, settling slowly
-	if fx.still {             // reduced motion: it is there at once
-		k = 1
-	}
-	if k < 1 {
-		c.AnimationFrame()
-	}
-	cl := ryugo.From(c).Colors
-	r := rad(12)
+	st := a.updState
 	ui.Overlay(c, func() {
-		top := a.contentTop(c) + 12
-		if a.wframe.on { // under the frame's top edge, over the card of the panes
-			top = frameTopH + 10
+		n := ui.Column(c.Key("upd-notice")).Absolute().Top(0).Left(0).Right(0).AlignItems(ui.Center).PassThrough()
+		// it comes down, then opens; it closes, then goes up: each waits for the other to be nearly done
+		if start {
+			n.Jump("drop", 0)
+			n.Jump("open", 0)
 		}
-		card := ui.Column(c.Key("upd-card")).Absolute().Right(16).Top(top).Width(updCardW).
-			// a faint tint and a light border of the accent: a notice, set apart from the content under it (#398)
-			Radius(r).Background(ryugo.Mix(cl.Card, cl.Accent, 0.06)).Border(1, cl.Accent.Alpha(0.28)).Clip().Role(ui.RoleDialog).Label(a.updTitle(a.updState)).
-			Shadow(0, 2, 6, 0, black.Alpha(0.10)) // small and plain: inside what the unfolding effect draws, no colored glow
-		if k < 1 {
-			card.Disabled(true).DimDisabled(false)
-			if updShaders && shadersOn() {
-				card.Effect(updPanelShader.Effect(shader.Options{
-					Uniforms:        map[string]any{"Open": k, "Radius": r, "Time": float32(c.Now().Sub(a.updPanelAt).Seconds()), "Tone": cl.Accent},
-					MaxSampleOffset: ui.Point{X: 8, Y: 8},
-				}))
-			} else {
-				card.Opacity(k)
-			}
+		e := n.AnimateTo("open", b2f(open && a.updDrop > 0.85), updSpringOpen)
+		drop := n.AnimateTo("drop", b2f(open || e > 0.12), updSpringDrop)
+		if fx.still {
+			e, drop = b2f(open), b2f(open)
 		}
-		card.Children(func() { a.updCardBody(c, cl, a.updState, "upd-card") })
-		a.updCardStay(c, card, k)
+		a.updDrop = max(drop, 0)
+		if open || drop > 0.005 {
+			c.AnimationFrame()
+		}
+		n.Children(func() { a.updNotice(c, st, drop, max(e, 0)) })
 	})
+}
+
+// The notice's springs: down out of the edge with a little give, and open slower, settling softly.
+var (
+	updSpringDrop = ui.Animation{Spring: ui.SpringOptions{Duration: 420 * time.Millisecond, Bounce: 0.18}}
+	updSpringOpen = ui.Animation{Spring: ui.SpringOptions{Duration: 520 * time.Millisecond, Bounce: 0.1}}
+)
+
+// The notice's measures: closed, a notch updNotchW by updNotchH; open, a panel updCardW wide; its shoulders' width
+// (the curve from the window's edge into its sides) and its foot's corners' radius, closed and open.
+const (
+	updNotchW        = 232
+	updNotchH        = 38
+	updNotchShoulder = 12
+	updNotchR        = 16
+	updOpenR         = 22
+)
+
+// updInk is the notice's surface, the same in light and in dark: near black, a little blue.
+var updInk = ui.Hex("#0d0f16")
+
+// updNotice is the notice as it is drawn: drop is how far down out of the window's edge it is, e how far open, from
+// the notch (0) to the panel (1).
+func (a *app) updNotice(c *ui.Context, st updateState, drop, e float32) {
+	cl := ryugo.From(c).Colors
+	s := float32(updNotchShoulder)
+	w := updNotchW + (updCardW-updNotchW)*min(e, 1.04)
+	rr := updNotchR + (updOpenR-updNotchR)*min(e, 1)
+	n := ui.Column(c.Key("upd-card")).Width(w+2*s).Padding(0, s, 0, s).Role(ui.RoleDialog).Label(a.updTitle(st)).
+		Translate(0, -(1-drop)*(updNotchH+12))
+	glow := ryugo.Mix(updInk, cl.Accent, 0.5)
+	n.Draw(func(p *ui.Painter, b ui.Rect) {
+		body := ui.Rect{X: b.X + s, Y: b.Y, W: b.W - 2*s, H: b.H}
+		for i, al := range []float32{0.05, 0.05, 0.04, 0.03} { // a soft shadow under it, in layers widening down
+			d := float32(i+1) * 3
+			p.Fill(ui.Rect{X: body.X - d/2, Y: body.Y + d, W: body.W + d, H: body.H}, black.Alpha(al*drop), rr+d/2)
+		}
+		path := updNotchPath(b, s, rr)
+		p.FillPath(path, updInk)
+		// the accent, faintly, as a light from under the window's edge at its middle
+		p.Clip(body, rr, func() {
+			p.FillRadialGradient(ui.Rect{X: body.X, Y: body.Y - body.H*0.4, W: body.W, H: body.H * 1.2}, ryugo.RadialInOklch(ui.RadialGradient{
+				Center: ui.Point{X: 0.5, Y: 0.2}, Radius: body.W * 0.55,
+				Stops: []ui.GradientStop{{Color: glow.Alpha(0.55), At: 0}, {Color: glow.Alpha(0), At: 1}}}), 0)
+		})
+		p.StrokePath(path, 1, white.Alpha(0.09)) // a faint rim, so it stands off a dark ground too
+	})
+	n.Children(func() {
+		ui.Row(c).FillWidth().Height(updNotchH).Gap(9).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			a.updMark(c, cl, st, "upd-notch")
+			ui.Text(c, a.updTitle(st)).FontSize(13.5).FontWeight(600).TextColor(white).NoWrap()
+		})
+		if e <= 0.01 {
+			return
+		}
+		// what it says and what can be done, its height and its sight opening with it
+		in := min(max((e-0.25)/0.75, 0), 1)
+		ui.Column(c.Key("upd-body")).FillWidth().MaxHeight(130*min(e, 1)).Clip().Opacity(in).Translate(0, (1-in)*-6).
+			Disabled(e < 0.9).DimDisabled(false).Children(func() { a.updCardBody(c, cl, st, "upd-card") })
+	})
+	a.updCardStay(c, n, e)
+}
+
+// updNotchPath is the notice's outline in b: along the window's edge at its top, down into its sides through concave
+// shoulders s wide, and round at its foot's corners, of radius rr.
+func updNotchPath(b ui.Rect, s, rr float32) *ui.Path {
+	x0, x1, y0, y1 := b.X, b.X+b.W, b.Y, b.Y+b.H
+	k := float32(0.5523) // a quarter circle's handles
+	return (&ui.Path{}).MoveTo(x0, y0).
+		CubeTo(x0+s*k, y0, x0+s, y0+s*(1-k), x0+s, y0+s).
+		LineTo(x0+s, y1-rr).
+		CubeTo(x0+s, y1-rr*(1-k), x0+s+rr*(1-k), y1, x0+s+rr, y1).
+		LineTo(x1-s-rr, y1).
+		CubeTo(x1-s-rr*(1-k), y1, x1-s, y1-rr*(1-k), x1-s, y1-rr).
+		LineTo(x1-s, y0+s).
+		CubeTo(x1-s, y0+s*(1-k), x1-s*k, y0, x1, y0).
+		Close()
 }
 
 // updStay is how long the card of a waiting version stays once open, with the pointer off it, before it goes to the
@@ -357,7 +424,7 @@ func (a *app) updCardStay(c *ui.Context, card ui.Element, k float32) {
 	if card.Hovered() {
 		a.updHeldAt = c.Now()
 	}
-	if k < 1 || a.updState != updIdle {
+	if k < 0.98 || a.updState != updIdle {
 		return
 	}
 	from := a.updPanelAt.Add(updUnfold)
@@ -375,26 +442,27 @@ func (a *app) updCardStay(c *ui.Context, card ui.Element, k float32) {
 // updCardW is the card's width: a notice, small.
 const updCardW = 264
 
-// updCardBody is what the card holds, as it is in state st: its mark and a title that says it all, with no version or
-// date (#400), and what can be done. Later is how it is put away. key names its elements.
+// updCardBody is what the notice holds open, under its title, as it is in state st: a line (that the library is safe,
+// or why it failed) and what can be done, in white on its dark surface; the mark and the title are the notch's
+// (#681), with no version or date (#400). Later is how it is put away. key names its elements.
 func (a *app) updCardBody(c *ui.Context, cl ryugo.Colors, st updateState, key string) {
-	ui.Row(c).FillWidth().Gap(9).AlignItems(ui.Center).Padding(10, 12, 0, 10).Children(func() {
-		a.updMark(c, cl, st, key)
-		ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, a.updTitle(st)).FontSize(13).FontWeight(650).TextColor(cl.Text).Wrap()
-			if a.updErr != "" && st != updDownloading && st != updReady {
-				ui.Text(c, a.updErr).FontSize(11.5).TextColor(cl.Muted).Wrap()
-			}
-		})
-	})
-	ui.Row(c).FillWidth().Padding(8, 10, 10, 10).Children(func() { // as tall in each state, so the card does not move
-		ui.Row(c).Grow(1).Height(26).Gap(6).AlignItems(ui.Center).Justify(ui.End).Children(func() {
-			a.updCardActions(c, cl, st, key)
+	line := locales.UpdateSafety()
+	if a.updErr != "" && st != updDownloading && st != updReady {
+		line = a.updErr
+	}
+	ui.Row(c).FillWidth().Padding(0, 14).Children(func() { ui.Box(c).Grow(1).Height(1).Background(white.Alpha(0.08)) })
+	ui.Text(c, line).FontSize(12.5).LineHeight(1.45).TextColor(white.Alpha(0.66)).Wrap().Padding(10, 16, 0, 16)
+	// the bar's well and its words in the surface's colors
+	dark := cl
+	dark.Well, dark.Text2 = white.Alpha(0.12), white.Alpha(0.75)
+	ui.Row(c).FillWidth().Padding(12, 12, 12, 12).Children(func() {
+		ui.Row(c).Grow(1).Height(30).Gap(6).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+			a.updCardActions(c, dark, st, key) // as tall in each state, so the notice does not move
 		})
 	})
 }
 
-// updUnfold is how long the card takes to open: long enough that its lit edge is seen running down.
+// updUnfold is about how long the notice takes to come down and open: its stay (updStay) counts from then.
 var updUnfold = 900 * time.Millisecond
 
 // updMark is the card's mark: a round badge, glossy as the chip, with the update's sign; green with the restart's once
@@ -439,20 +507,37 @@ func (a *app) updCardActions(c *ui.Context, cl ryugo.Colors, st updateState, key
 	case updDownloading:
 		a.updBar(c, cl, key)
 	case updReady:
-		if ryugo.Button(c.Key(key+"-restart"), locales.UpdateRestart(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
-			a.restartApp()
-		}
-		if ryugo.Button(c.Key(key+"-later2"), locales.UpdateLater(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
+		if updButton(c, key+"-later2", locales.UpdateLater(), ui.Color{}) {
 			a.updOpen = false
 		}
-	default:
-		if ryugo.Button(c.Key(key+"-now"), locales.UpdateUpdateNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
-			a.startUpdate()
+		if updButton(c, key+"-restart", locales.UpdateRestart(), updGreen600) {
+			a.restartApp()
 		}
-		if ryugo.Button(c.Key(key+"-later"), locales.UpdateLater(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
+	default:
+		if updButton(c, key+"-later", locales.UpdateLater(), ui.Color{}) {
 			a.updOpen = false // the chip opens in its place
 		}
+		if updButton(c, key+"-now", locales.UpdateUpdateNow(), cl.Accent) {
+			a.startUpdate()
+		}
 	}
+}
+
+// updButton is a button of the notice, a pill on its dark surface: filled with fill, lit faintly at its top, or,
+// with no fill, a glassy white; its label in white. It reports whether it was clicked.
+func updButton(c *ui.Context, key, label string, fill ui.Color) bool {
+	b := ui.Row(c.Key(key)).Height(30).Padding(0, 14).Radius(15).AlignItems(ui.Center).
+		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	hot := b.AnimateTo("hot", b2f(b.Hovered())*(1-0.5*b2f(b.Pressed())), ui.Animation{Duration: 140 * time.Millisecond, NonMotion: true})
+	if fill.A == 0 {
+		b.Background(white.Alpha(0.08+0.06*hot)).Border(1, white.Alpha(0.1))
+	} else {
+		top := fill.Mix(white, 0.16+0.08*hot)
+		b.LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: fill})).Border(1, white.Alpha(0.14)).
+			Shadow(0, 2, 8, -2, fill.Alpha(0.5))
+	}
+	b.Children(func() { ui.Text(c, label).FontSize(12.5).FontWeight(600).TextColor(white).NoWrap() })
+	return b.Clicked()
 }
 
 // updBar is the card's bar while the version comes in: a well, as Ryugo's Progress has, filling on a spring, deep in
@@ -493,58 +578,3 @@ func (a *app) updBar(c *ui.Context, cl ryugo.Colors, key string) {
 	}
 	ui.Text(c, pct).FontSize(12).FontWeight(600).TextColor(cl.Text2).FontFeatures("tnum").Width(36).TextAlign(ui.End).NoWrap()
 }
-
-// updPanelShader unfolds the card from the top down as Open goes from 0 to 1: above a wavering edge it is there,
-// lit a moment as if just uncovered; below, nothing. The edge is a thin white line in a glow of the accent, with a few
-// sparks thrown off it; at Open 1 the panel is as it is.
-var updPanelShader = shader.MustCompile(`package main
-
-var Open float
-var Radius float
-var Time float
-var Tone vec4
-
-func hash(p vec2) float {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
-}
-
-func noise(x float) float {
-	i := floor(x)
-	f := fract(x)
-	u := f * f * (3 - 2*f)
-	return mix(hash(vec2(i, 0)), hash(vec2(i+1, 0)), u)
-}
-
-func band(d float, w float) float {
-	t := d / w
-	return exp(-t * t)
-}
-
-func LayerEffect(pos vec2) vec4 {
-	sz := rectSize()
-	tone := Tone.rgb
-	waver := (noise(pos.x/14+Time*2.5)-0.5)*16 + (noise(pos.x/5-Time*4.0)-0.5)*5
-	edge := -30 + (sz.y+60)*Open + waver
-	y := pos.y
-
-	shown := smoothstep(edge+2, edge-16, y) // above the edge
-	col := layerSample(pos) * shown
-
-	// just uncovered, the panel is lit, fading up from the edge
-	above := max(edge-y, 0)
-	lit := exp(-above/70) * shown * (1 - smoothstep(0.85, 1.0, Open))
-	col.rgb += (col.rgb*0.45 + tone*0.25) * lit * col.a
-
-	// the edge: a thin white line in the accent's glow, across the panel
-	d := y - edge
-	live := 1 - smoothstep(0.88, 1.0, Open)
-	light := (vec3(1)*band(d, 2.0) + mix(tone, vec3(1), 0.35)*band(d, 14)*0.6 + tone*band(d+20, 50)*0.2) * live
-
-	// sparks along the edge, thrown up behind it
-	cell := floor(vec2(pos.x, y-edge) / vec2(7, 9))
-	sp := step(0.94, hash(cell+floor(Time*14))) * band(d+12, 16) * live
-	light += mix(tone, vec3(1), 0.6) * sp
-
-	return col + vec4(light, max(max(light.r, light.g), light.b))*0.9
-}
-`)

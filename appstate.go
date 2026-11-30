@@ -39,6 +39,7 @@ type updateRuntime struct {
 	updChipAt  time.Time   // when the chip began to unfold: its light's passes are timed from it (updatepanel.go)
 	updPanelAt time.Time   // when the update card began to open
 	updHeldAt  time.Time   // when the pointer was last on the update card: it stays updStay from then (updatepanel.go)
+	updDrop    float32     // how far the notice is down from the window's edge, as last drawn: it is drawn till it is up
 	updEase    updEase     // the chip's fill as it is drawn, following the download smoothly
 	updProg    updProgress // how far the download is
 	updRel     *Release    // the newer version found

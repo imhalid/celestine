@@ -745,7 +745,8 @@ func TestCheckUpdateSettings(t *testing.T) {
 	if a.updRel == nil || !a.updOpen || !tt.HasText(locales.UpdateNewUpdate()) {
 		t.Fatalf("not shown: %v", tt.Texts())
 	}
-	// the card at the top right says it, with update now and later; no chip while it is open (updatepanel.go)
+	// the notice at the top says it and opens, with update now and later; no chip while it is open (updatepanel.go)
+	tt.Advance(time.Second)
 	for _, want := range []string{locales.UpdateUpdateNow(), locales.UpdateLater()} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %v", want, tt.Texts())
@@ -754,7 +755,6 @@ func TestCheckUpdateSettings(t *testing.T) {
 	if tt.HasText(locales.UpdateBadge()) {
 		t.Errorf("a chip beside the card: %v", tt.Texts())
 	}
-	tt.Advance(time.Second) // the card unfolds first
 	if err := tt.Click(locales.UpdateLater()); err != nil {
 		t.Fatal(err)
 	}
@@ -1392,5 +1392,40 @@ func TestMacBundleRelaunchReusesDockTile(t *testing.T) {
 				t.Fatalf("open args = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// TestUpdateNotch (#681): a waiting version's notice hangs from the middle of the window's top edge, the title in its
+// notch and what to do under it once it opened; put away, it goes back up into the edge, smoothly, and is gone.
+func TestUpdateNotch(t *testing.T) {
+	a, tt := newTestApp(t, "x\n")
+	a.updRel, a.updOpen = &Release{Version: "v9.0.0"}, true
+	tt.Frame()
+	if tt.HasText(locales.UpdateUpdateNow()) {
+		t.Errorf("the notice is open at once")
+	}
+	tt.Advance(updUnfold + 300*time.Millisecond)
+	notice, ok := tt.Find(locales.UpdateNewUpdate())
+	if !ok {
+		t.Fatalf("no notice: %v", tt.Texts())
+	}
+	w := float32(tt.Image().Bounds().Dx())
+	if mid := notice.X + notice.W/2; notice.Y != 0 || mid < w/2-2 || mid > w/2+2 {
+		t.Errorf("the notice is at %v, not hanging from the middle of the top edge of a window %v wide", notice, w)
+	}
+	now, ok := tt.Find(locales.UpdateUpdateNow())
+	if !ok || now.Y < updNotchH || now.Y+now.H > notice.Y+notice.H {
+		t.Errorf("update now is at %v, not in the notice %v under its title", now, notice)
+	}
+	if err := tt.Click(locales.UpdateLater()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText(locales.UpdateNewUpdate()) {
+		t.Errorf("the notice is gone at once, not closing")
+	}
+	tt.Advance(1500 * time.Millisecond)
+	if tt.HasText(locales.UpdateNewUpdate()) {
+		t.Errorf("the notice is still there: %v", tt.Texts())
 	}
 }
