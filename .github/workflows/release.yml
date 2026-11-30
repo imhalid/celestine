@@ -281,3 +281,27 @@ jobs:
           if [ "$CHANNEL" != beta ]; then
             aws s3 cp install.sh s3://celestine-releases/install.sh --endpoint-url "$EP" --content-type "text/plain; charset=utf-8" --cache-control "public, max-age=300"
           fi
+      - name: prune old versions on R2
+        if: env.SIGNED == 'true' && env.R2 == 'true'
+        continue-on-error: true # the release is out by now: a version left behind is only space, gone at the next one
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          EP="https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          # each version's builds are about 210 MB, and only what the manifests name is downloaded; every build is on
+          # its GitHub release too. The two newest stay, and whatever update.json or beta.json names (#683)
+          versions=$(aws s3 ls s3://celestine-releases/ --endpoint-url "$EP" | awk '$1 == "PRE" { sub("/$", "", $2); print $2 }' | grep '^v[0-9]' | sort -V)
+          keep=" $(echo "$versions" | tail -n 2 | tr '\n' ' ')"
+          for m in update.json beta.json; do
+            named=$(aws s3 cp "s3://celestine-releases/$m" - --endpoint-url "$EP" | jq -r '.version // empty')
+            [ -n "$named" ] || { echo "$m names no version: nothing is pruned"; exit 0; }
+            keep="$keep $named "
+          done
+          for v in $versions; do
+            case "$keep" in *" $v "*) continue ;; esac
+            echo "pruning $v"
+            aws s3 rm "s3://celestine-releases/$v/" --recursive --endpoint-url "$EP" --only-show-errors
+          done
