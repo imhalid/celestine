@@ -684,7 +684,7 @@ func (a *app) paletteView(c *ui.Context) {
 				fill = 0.74
 			}
 			panel.Material(glass.Glass{Clarity: 0.4})
-			frameCard(c, panel, cl.Card.Alpha(fill), rad(ryugo.RadiusPop), 2)
+			a.frameCard(c, panel, cl.Card.Alpha(fill), rad(ryugo.RadiusPop), 2)
 			line = c.Theme().Text.Alpha(0.08)
 		} else {
 			backdrop.Justify(ui.Start).Padding(70, 16, 16, 16).Background(cl.Scrim.Alpha(0.35))

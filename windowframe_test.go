@@ -553,3 +553,36 @@ func TestTopLeftChromeSharesTheBarsMiddle(t *testing.T) {
 		t.Fatalf("the title is %v after the last button, want at least %v", gap, paneBarAfterButtons)
 	}
 }
+
+// TestDefaultThemeGroundIsFlat (#679): in the default theme the frame's ground is one color, a step off the page's
+// lightness, darker in light and lighter in dark; another theme keeps its gradient.
+func TestDefaultThemeGroundIsFlat(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		page := ui.Hex("#ffffff")
+		if dark {
+			page = ui.Hex("#151517")
+		}
+		g := frameGroundFlat(dark, page)
+		if g.top != g.bottom || g.mid != g.low || g.top != g.mid || g.tint.A != 0 {
+			t.Errorf("dark %v: the flat ground is not one color: %+v", dark, g)
+		}
+		if l, l0 := luma(g.top), luma(page); dark && l <= l0 || !dark && l >= l0 {
+			t.Errorf("dark %v: the ground %v is not a step off the page %v", dark, g.top, page)
+		}
+	}
+	a, tt := newTestApp(t, "x\n")
+	tt.Frame()
+	if g := a.wframe.ground; !a.wframe.key.flat || g.top != g.bottom {
+		t.Errorf("the default theme's ground is not flat: %+v", g)
+	}
+	// and the editor's card has no sheen: its color at the top is the one further down
+	img := tt.Image()
+	if top, low := img.At(850, 80), img.At(850, 900); top != low {
+		t.Errorf("the default theme's editor card is not flat: %v at the top, %v below", top, low)
+	}
+	a.setAppTheme(1)
+	tt.Frame()
+	if g := a.wframe.ground; a.wframe.key.flat || g.top == g.bottom {
+		t.Errorf("another theme's ground lost its gradient: %+v", g)
+	}
+}

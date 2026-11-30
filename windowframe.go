@@ -75,7 +75,7 @@ type frameState struct {
 
 type frameGroundKey struct {
 	page, accent ui.Color
-	dark         bool
+	dark, flat   bool
 }
 
 // framed reports whether this frame of the window draws the frame: everywhere except on a phone, where
@@ -93,16 +93,42 @@ type frameGround struct {
 	bmp                         *ui.Bitmap
 }
 
-// frameGroundCached returns frameGroundOf(c, page), cached on a.wframe until page, accent, or dark changes.
+// frameGroundCached returns the frame's ground around cards of the page's color page, cached on a.wframe until page,
+// accent, dark or the theme's flatness changes: flat (frameGroundFlat) in the default theme, a trial of a ground
+// without the gradient (#679), and the gradient (frameGroundOf) in the others.
 func (a *app) frameGroundCached(c *ui.Context, page ui.Color) frameGround {
 	t := c.Theme()
-	k := frameGroundKey{page: page, accent: t.Accent, dark: t.Dark}
+	flat := a.flatGround()
+	k := frameGroundKey{page: page, accent: t.Accent, dark: t.Dark, flat: flat}
 	if a.wframe.hasKey && a.wframe.key == k {
 		return a.wframe.ground
 	}
 	g := frameGroundOf(c, page)
+	if flat {
+		g = frameGroundFlat(t.Dark, page)
+	}
 	a.wframe.key, a.wframe.hasKey, a.wframe.ground = k, true, g
 	return g
+}
+
+// flatGround reports whether the theme in use paints the window without gradients, its ground and its cards each of
+// one color: the default theme, a trial (#679).
+func (a *app) flatGround() bool { return a.appTheme().light.bg == "" }
+
+// frameGroundFlat is a ground of one color: the page's own hue and chroma, its lightness the step off the page's the
+// gradient takes (frameStepDark, frameStepLight), so the page's card shows on it as it does on the gradient (#679).
+// Its tint is clear, so a wallpaper under it takes none either.
+func frameGroundFlat(dark bool, page ui.Color) frameGround {
+	l, ch, h := ryugo.OklchOf(page)
+	if dark {
+		l += frameStepDark
+	} else {
+		l -= frameStepLight
+	}
+	col := ui.Oklch(float32(l), float32(ch), float32(h))
+	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	img.SetRGBA(0, 0, color.RGBA{R: col.R, G: col.G, B: col.B, A: 255})
+	return frameGround{top: col, mid: col, low: col, bottom: col, tint: col.Alpha(0), bmp: ui.NewBitmap(img)}
 }
 
 // frameGroundOf is the frame's ground in c's theme, around cards of the page's color page, so that it goes with the
@@ -150,10 +176,10 @@ func frameGroundOf(c *ui.Context, page ui.Color) frameGround {
 			return lift + (lift/3-lift)*u, 0.3 + (0.19-0.3)*u, 10 * u
 		case v <= 0.70:
 			u := (v - 0.38) / 0.32
-			return lift/3*(1-u), 0.19 + (0.13-0.19)*u, 10 + 12*u
+			return lift / 3 * (1 - u), 0.19 + (0.13-0.19)*u, 10 + 12*u
 		default:
 			u := (v - 0.70) / 0.30
-			return (-lift/3)*u, 0.13 + (0.1-0.13)*u, 22 + 12*u
+			return (-lift / 3) * u, 0.13 + (0.1-0.13)*u, 22 + 12*u
 		}
 	}
 	tintBase := at(lift, 0.45, -18)
@@ -195,14 +221,18 @@ func (g frameGround) paint(p *ui.Painter, r ui.Rect) {
 // itself a little way down (a sheen), a rim a step toward the text, and a soft shadow, two layers, a tight one under
 // the edge and a wide one beneath; lift is how much it stands off, 1 for a card in the frame, more for one floating
 // over another. fill may be translucent, as the sidebar's, to let the ground's tint through.
-func frameCard(c *ui.Context, el ui.Element, fill ui.Color, radius, lift float32) {
+// In a flat theme (flatGround) the card has no sheen: one color, as its ground is (#679).
+func (a *app) frameCard(c *ui.Context, el ui.Element, fill ui.Color, radius, lift float32) {
 	t := c.Theme()
 	sheen, rim, shade := float32(0.022), t.Text.Alpha(0.08), float32(0.08) // light: a white card would take a gray band at its top (#491)
 	if t.Dark {
 		sheen, rim, shade = 0.05, t.Text.Alpha(0.09), 0.32
 	}
-	a := float32(fill.A) / 255
-	sheenColor := t.Text.Alpha(sheen * a)
+	if a.flatGround() {
+		sheen = 0
+	}
+	op := float32(fill.A) / 255
+	sheenColor := t.Text.Alpha(sheen * op)
 	el.Radius(radius).Border(1, rim).
 		Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, min(1, shade*0.6*lift))).
 		Shadow(0, 6*lift, 22*lift, -4, ui.RGBA(0, 0, 0, min(1, shade*lift))).

@@ -106,7 +106,7 @@ func (a *app) sidePanel(c *ui.Context) {
 	}
 	card := ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(mat).
 		Clip().Label(locales.CommonSidePanel())
-	frameCard(c, card, cl.Card.Alpha(panelAlpha), rad(ryugo.RadiusControl+4), 1.6)
+	a.frameCard(c, card, cl.Card.Alpha(panelAlpha), rad(ryugo.RadiusControl+4), 1.6)
 	card.Transition(panelFloat)
 	card.Children(func() {
 		defer a.edgeGrip(c, "panel-grip", false, full, &a.settings.PanelWidth, &a.edge.panel, card) // over the content

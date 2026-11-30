@@ -459,7 +459,7 @@ func (a *app) panesView(c *ui.Context, th *richtext.Theme) {
 			if a.glassLive(c) {
 				cardBg = cardBg.Alpha(glassOpacity(c, 0.50))
 			}
-			frameCard(c, el, cardBg, a.cardR(), 1)
+			a.frameCard(c, el, cardBg, a.cardR(), 1)
 			el.Clip()
 		}
 		el.Children(func() {
