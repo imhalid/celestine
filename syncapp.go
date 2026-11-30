@@ -412,6 +412,7 @@ func (a *app) syncNow() {
 					a.checkDisk()
 					a.reloadLibrary()
 				}
+				a.tidyJournals(res)
 				// told only when something came, or clashed: what was sent is not news, and passes run a moment
 				// after every pause in the typing
 				if res.Pulled+res.Removed+res.Merged+len(res.Conflicts) > 0 {
@@ -563,6 +564,26 @@ func (a *app) seedAfterSync(res SyncResult) {
 	}
 	if p, err := seedWelcome(a.lib); err == nil {
 		a.open(p)
+	}
+}
+
+// tidyJournals leaves the library one journal after a complete pass (#684): the journal this device made before
+// its first pass brought the account's goes to the trash when it is empty, and the next pass takes it from the
+// account too. Only after a pass that left nothing behind, when the files here are the account's and every
+// device makes the same choice (Library.TidyJournals).
+func (a *app) tidyJournals(res SyncResult) {
+	if res.Waiting || len(res.Errors) > 0 || res.Held > 0 {
+		return
+	}
+	trashed, err := a.lib.TidyJournals()
+	if err != nil {
+		a.fail(err)
+	}
+	if len(trashed) > 0 { // a pane showing the one trashed lets it go, as when a pass takes a collection away
+		a.reloadLibrary()
+		if a.trashItems != nil {
+			a.loadTrash()
+		}
 	}
 }
 
