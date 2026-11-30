@@ -149,28 +149,12 @@ func (a *app) openFilesIn(pn *paneState) {
 	a.visitIn(pn)
 }
 
-// filesRow is the vault's button at the foot of the sidebar, on a line of its own over the tasks' and the trash's.
+// filesRow is the vault's button at the foot of the sidebar, the first of the line of icons (footButton).
 func (a *app) filesRow(c *ui.Context) {
 	if !a.vault.loaded {
 		a.loadVault()
 	}
-	r := ui.Row(c.Key("files-row")).Grow(1).Basis(0).MinWidth(0).Height(rowH).Padding(0, 8).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
-		Label(locales.FilesTitle()).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(rowMove)
-	open := a.pane().filesOpen
-	st := navRowState(open, r.Hovered(), r.Pressed())
-	textC, iconC := a.sideRowLook(r, st)
-	r.Children(func() {
-		a.selIndicator(c, "nav-files", open)
-		ui.Icon(c, iconFolder).Width(15).Height(15).TextColor(iconC)
-		tx := ui.Text(c, locales.FilesTitle()).FontSize(14).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
-		if open {
-			tx.FontWeight(560)
-		}
-	})
-	a.kbMark(r, "nav:files", false, a.openFiles)
-	if r.Clicked() {
-		a.openFiles()
-	}
+	a.footButton(c, "files", locales.FilesTitle(), iconFolder, a.pane().filesOpen, ui.Color{}, nil, a.openFiles)
 }
 
 // vaultScopeGroup is the group new files go into on the screen of fv: the group shown, or none.

@@ -586,3 +586,24 @@ func TestDefaultThemeGroundIsFlat(t *testing.T) {
 		t.Errorf("another theme's ground lost its gradient: %+v", g)
 	}
 }
+
+// TestSidebarFootIcons (#680): the sidebar's foot is a line of icons, Files, Tasks and Trash, none with its name;
+// the one that is open shows its name and takes the room left.
+func TestSidebarFootIcons(t *testing.T) {
+	a, tt := newTestApp(t, "x\n")
+	tt.Frame()
+	for _, s := range []string{locales.FilesTitle(), locales.CommonTasks(), locales.CommonTrash()} {
+		if r, ok := tt.Find(s); !ok || r.W != rowH {
+			t.Errorf("%s's button is %v, not an icon %v wide", s, r, rowH)
+		}
+	}
+	a.openTasks()
+	tt.Frame()
+	tt.Advance(time.Second)
+	if r, ok := tt.Find(locales.CommonTasks()); !ok || r.W <= 2*rowH {
+		t.Errorf("the open Tasks button is %v, not wide with its name", r)
+	}
+	if r, ok := tt.Find(locales.CommonTrash()); !ok || r.W != rowH {
+		t.Errorf("Trash beside the open Tasks is %v, not an icon", r)
+	}
+}
