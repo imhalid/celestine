@@ -116,6 +116,32 @@ func dayOf(p *Page) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.Local)
 }
 
+// newerDay orders two pages of a journal by their days, the newer first, and two of one day by when they were made,
+// the newer first.
+func newerDay(x, y *Page) int {
+	if n := dayOf(y).Compare(dayOf(x)); n != 0 {
+		return n
+	}
+	return y.Created.Compare(x.Created)
+}
+
+// sortJournals puts the days of every journal in the library in date order, newest first, whatever order they were
+// made or synced in: the sidebar lists them so (#685). The pages are sorted where they are kept, so the tree, its
+// arrow keys and its rows agree; and only when the pages changed (PagesGen), as a journal of years is not walked at
+// every frame. Other collections keep their own order. It is called with the lock held.
+func (a *app) sortJournals() {
+	gen := PagesGen.Load()
+	if a.daysSorted == gen && a.daysSortedLib == a.lib {
+		return
+	}
+	a.daysSorted, a.daysSortedLib = gen, a.lib
+	for _, c := range a.lib.Collections {
+		if c.Journal && !slices.IsSortedFunc(c.Pages, newerDay) {
+			slices.SortStableFunc(c.Pages, newerDay)
+		}
+	}
+}
+
 // stampJob is a page of the journal to keep its day in: the page, its file and its day, as they were when the days
 // were asked for.
 type stampJob struct {

@@ -242,6 +242,11 @@ type app struct {
 	storeErr     string             // the library store's last write error, as shown
 	trashed      *TrashItem         // just thrown away: a toast offers it back
 
+	// The journal's days in the sidebar (#685).
+	daysSorted    uint64    // PagesGen when the journals' days were last put in date order (sortJournals)
+	daysSortedLib *Library  // and the library they were in
+	treeToday     time.Time // the day the tree's rows were drawn on, to light up the journal's page of it
+
 	quick         *quickNote // the panel for a note, over everything (quick.go)
 	quickKeyDraft string     // the key being typed in the settings
 	quickKeyErr   string

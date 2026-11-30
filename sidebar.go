@@ -263,6 +263,7 @@ type rowSpec struct {
 	menu       func() []menuItem // what a right click offers
 	sticky     bool              // a collection's row, which stays at the top while its pages scroll under it
 	stuck      bool              // and it is held there now, over its pages
+	today      bool              // the journal's page of today, which stands out (#685)
 }
 
 // rowState is how a row of the sidebar stands: at rest, under the pointer, pressed, or the one open.
@@ -308,6 +309,10 @@ type sidePalette struct {
 	revealHoverBg   ui.Color
 	revealHoverRim  ui.Color
 	revealClear     ui.Color
+	todayBg         ui.Color
+	todayBorder     ui.Color
+	todayText       ui.Color
+	todayGlow       ui.Color
 }
 
 func makeSidePalette(t *ui.Theme, accent ui.Color) sidePalette {
@@ -348,6 +353,10 @@ func makeSidePalette(t *ui.Theme, accent ui.Color) sidePalette {
 		p.stuckShade = 0.26
 		p.revealHoverBg = accent.Alpha(0.18)
 		p.revealHoverRim = accent.Alpha(0.22)
+		p.todayBg = accent.Alpha(0.11)
+		p.todayBorder = accent.Alpha(0.22)
+		p.todayText = ryugo.Mix(t.Text, accent, 0.32)
+		p.todayGlow = accent.Alpha(0.20)
 	} else {
 		openTop := ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.025)
 		openBot := ryugo.Mix(ui.RGB(255, 255, 255), accent, 0.09)
@@ -370,6 +379,10 @@ func makeSidePalette(t *ui.Theme, accent ui.Color) sidePalette {
 		p.stuckShade = 0.07
 		p.revealHoverBg = accent.Alpha(0.13)
 		p.revealHoverRim = accent.Alpha(0.18)
+		p.todayBg = accent.Alpha(0.08)
+		p.todayBorder = accent.Alpha(0.20)
+		p.todayText = ryugo.Mix(t.Text, accent, 0.48)
+		p.todayGlow = accent.Alpha(0.12)
 	}
 	return p
 }
@@ -453,6 +466,14 @@ func (a *app) selIndicator(c *ui.Context, key string, selected bool) {
 	})
 }
 
+// todayRowLook gives the journal's page of today, at rest, a soft accent ground and glow, so the day stands out among
+// the others while it is not the one open (#685), and returns its words' and its icon's colors.
+func (a *app) todayRowLook(r ui.Element) (text, icon ui.Color) {
+	p := &a.sidePal
+	r.Background(p.todayBg).Border(1, p.todayBorder).Shadow(0, 0, 10, -3, p.todayGlow)
+	return p.todayText, p.accent
+}
+
 // stuckRowLook gives a collection's row held at the top of the tree, over its pages, a ground of its own, so that
 // the rows scrolling under it do not show through: a chip a step off the sidebar with a soft shadow under it. The
 // open row keeps its own chip, which is opaque already.
@@ -523,6 +544,12 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 	if st == rowRest && s.strong {
 		textC = a.sidePal.restCollText
 	}
+	switch {
+	case s.today && st == rowRest:
+		textC, iconC = a.todayRowLook(r)
+	case s.today && (st == rowHover || st == rowPress):
+		iconC = a.sidePal.accent
+	}
 	if s.sticky {
 		r.Sticky().Top(0)
 	}
@@ -549,7 +576,7 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 			tx.FontWeight(640)
 		case s.strong: // a collection: a heading of the tree
 			tx.FontWeight(600)
-		case s.selected:
+		case s.selected, s.today:
 			tx.FontWeight(560)
 		}
 		n := 0 // the buttons at the row's end
@@ -705,7 +732,8 @@ func (a *app) collectionRow(c *ui.Context, coll *Collection) {
 func (a *app) pageRow(c *ui.Context, p *Page) {
 	row, chev, add := a.treeRow(c, rowSpec{key: "page:" + p.Dir, label: lblPage.format(locales.CommonPageLabel, p.Title), depth: p.Depth() + 1, glyph: iconPage, name: p.Title,
 		selected: p == a.pane().page && !a.noPage(), has: len(p.Children) > 0, open: p.Open, plus: p.Coll.SubPages, item: p,
-		menu: func() []menuItem { return a.pageMenu(p, true) }})
+		today: p.Coll.Journal && p.Parent == nil && sameDay(dayOf(p), a.treeToday),
+		menu:  func() []menuItem { return a.pageMenu(p, true) }})
 	switch {
 	case add:
 		a.newPage(p.Coll, p)
@@ -734,6 +762,16 @@ const (
 // collectionRows builds the rows of the collections, with their open pages, and gaps for those far from view: a
 // library of thousands of collections built a row for each at every frame, most of a frame's time (#581).
 func (a *app) collectionRows(c *ui.Context) {
+	a.sortJournals()
+	now := a.clock().In(time.Local)
+	a.treeToday = startOfDay(now)
+	for _, coll := range a.lib.Collections {
+		if coll.Journal && coll.Open {
+			// drawn again as the date changes, so the highlight moves to the new day in a window left alone (#685)
+			c.After(a.treeToday.AddDate(0, 0, 1).Sub(now) + time.Second)
+			break
+		}
+	}
 	gap, gapKey := 0, ""
 	flush := func() {
 		if gap > 0 {

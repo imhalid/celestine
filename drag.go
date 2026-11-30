@@ -230,9 +230,10 @@ func (a *app) aimTree() {
 		return
 	}
 	// the journal holds days and a dynamic collection a query's pages: a page of another collection is not
-	// dropped in them, as the Move menu does not offer them (#482)
+	// dropped in them, as the Move menu does not offer them (#482); nor is a day moved among the journal's, which
+	// are in date order (#685)
 	defer func() {
-		if t := d.target; t != nil && t.coll != d.page.Coll && (t.coll.Journal || t.coll.Dynamic()) {
+		if t := d.target; t != nil && (t.coll.Journal || t.coll != d.page.Coll && t.coll.Dynamic()) {
 			d.target = nil
 		}
 	}()
