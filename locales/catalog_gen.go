@@ -6765,6 +6765,22 @@ func (msgs Messages) JournalDayTasks(count int) string {
 	return Catalog.Format(msgs.locale, "journal_dayTasks", map[string]any{"count": count})
 }
 
+// JournalDayOverdue says "{count, plural, one {# overdue task} other {# overdue tasks}}"
+// in the language the app shows.
+//
+// The heading of the open tasks whose day has passed, under today’s page
+// of the journal.
+func JournalDayOverdue(count int) string { return In(i18n.Locale()).JournalDayOverdue(count) }
+
+// JournalDayOverdue says "{count, plural, one {# overdue task} other {# overdue tasks}}"
+// in the language of msgs.
+//
+// The heading of the open tasks whose day has passed, under today’s page
+// of the journal.
+func (msgs Messages) JournalDayOverdue(count int) string {
+	return Catalog.Format(msgs.locale, "journal_dayOverdue", map[string]any{"count": count})
+}
+
 // JournalOnThisDay says "On this day"
 // in the language the app shows.
 //

@@ -666,6 +666,7 @@
   "journal_dayExtras": "Günün altında görevler ve önceki yıllar",
   "journal_dayExtrasHelp": "Günlükteki bir gün, o güne ait görevleri (bugünse gecikenleri de) ve önceki yıllarda aynı günün sayfalarını gösterir.",
   "journal_dayTasks": "{count, plural, one {Bu güne ait # görev} other {Bu güne ait # görev}}",
+  "journal_dayOverdue": "{count, plural, one {Gecikmiş # görev} other {Gecikmiş # görev}}",
   "journal_onThisDay": "Önceki yıllarda bu gün",
   "journal_viewCalendar": "Takvim",
   "journal_viewList": "Liste",

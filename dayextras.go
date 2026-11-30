@@ -10,29 +10,33 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// Under a day of the journal (#552): the tasks due that day, tickable where they are, with today's overdue ones
-// beside today's; and the pages of the journal for the same day in earlier years. The daily review in one place.
+// Under a day of the journal (#552): the tasks due that day, tickable where they are, and under today's the overdue
+// ones, under a heading of their own (#687); and the pages of the journal for the same day in earlier years. The daily review in one place.
 // Each is folded by its heading, which the settings keep; the settings turn both off.
 
-// dayFoldTasks and dayFoldYears are the sections under a day, as the settings keep them folded.
+// dayFoldTasks, dayFoldOverdue and dayFoldYears are the sections under a day, as the settings keep them folded.
 const (
-	dayFoldTasks = "tasks"
-	dayFoldYears = "years"
+	dayFoldTasks   = "tasks"
+	dayFoldOverdue = "overdue"
+	dayFoldYears   = "years"
 )
 
-// dayTasks are the tasks of other pages due on day: and when day is today, the open ones due before it.
-func dayTasks(all []taskItem, p *Page, day, today time.Time) []taskItem {
-	var out []taskItem
+// dayTasks are the tasks of other pages due on day; and when day is today, overdue are the open ones due before
+// it, but for those of a locked page, a past day of the journal, which cannot be ticked off anywhere (#687).
+func dayTasks(all []taskItem, p *Page, day, today time.Time) (due, overdue []taskItem) {
 	for _, k := range all {
 		if k.page == p || k.due.IsZero() {
 			continue
 		}
-		due := time.Date(k.due.Year(), k.due.Month(), k.due.Day(), 0, 0, 0, 0, time.Local) // the day it names, here
-		if due.Equal(day) || day.Equal(today) && !k.done && due.Before(day) {
-			out = append(out, k)
+		d := time.Date(k.due.Year(), k.due.Month(), k.due.Day(), 0, 0, 0, 0, time.Local) // the day it names, here
+		switch {
+		case d.Equal(day):
+			due = append(due, k)
+		case day.Equal(today) && !k.done && d.Before(day) && (k.page == nil || k.page.Locked == ""):
+			overdue = append(overdue, k)
 		}
 	}
-	return out
+	return due, overdue
 }
 
 // onThisDay are the pages of journal c for the month and day of day in earlier years, the latest first.
@@ -54,9 +58,9 @@ func (a *app) dayExtras(c *ui.Context, pn *paneState, p *Page) {
 		return
 	}
 	day, today := dayOf(p), startOfDay(a.clock().In(time.Local))
-	tasks := dayTasks(a.allTasks(false), p, day, today)
+	tasks, overdue := dayTasks(a.allTasks(false), p, day, today)
 	years := onThisDay(p.Coll, day)
-	if len(tasks) == 0 && len(years) == 0 {
+	if len(tasks) == 0 && len(overdue) == 0 && len(years) == 0 {
 		return
 	}
 	cl := ryugo.From(c).Colors
@@ -65,6 +69,11 @@ func (a *app) dayExtras(c *ui.Context, pn *paneState, p *Page) {
 		ui.Box(c.Key("day-line")).FillWidth().Height(1).Background(cl.Hairline).Margin(0, 0, 10, 0)
 		if len(tasks) > 0 && a.daySection(c, dayFoldTasks, locales.JournalDayTasks(len(tasks))) {
 			for _, k := range tasks {
+				a.taskRow(c, cl, pn, k)
+			}
+		}
+		if len(overdue) > 0 && a.daySection(c, dayFoldOverdue, locales.JournalDayOverdue(len(overdue))) {
+			for _, k := range overdue {
 				a.taskRow(c, cl, pn, k)
 			}
 		}

@@ -744,6 +744,8 @@
   "journal_dayExtrasHelp": "A day of the journal shows the tasks due that day, today’s overdue ones too, and its pages of the same day in earlier years.",
   "journal_dayTasks": "{count, plural, one {# task for this day} other {# tasks for this day}}",
   "@journal_dayTasks": {"description": "The heading of the tasks due on a day, under its page of the journal.", "placeholders": {"count": {"type": "int"}}},
+  "journal_dayOverdue": "{count, plural, one {# overdue task} other {# overdue tasks}}",
+  "@journal_dayOverdue": {"description": "The heading of the open tasks whose day has passed, under today’s page of the journal.", "placeholders": {"count": {"type": "int"}}},
   "journal_onThisDay": "On this day",
   "@journal_onThisDay": {"description": "The heading of the journal’s pages of the same month and day in earlier years, under a day’s page."},
   "journal_viewCalendar": "Calendar",

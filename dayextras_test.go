@@ -8,8 +8,8 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// TestDayExtras: under today's page of the journal, the tasks of other pages due today and those overdue, which
-// tick where they are, and the journal's pages of the same day in earlier years, which open; a section folds by its
+// TestDayExtras: under today's page of the journal, the tasks of other pages due today and, under a heading of their
+// own, those overdue (#687), but for one of a locked past day, which cannot be ticked; they tick where they are, and the journal's pages of the same day in earlier years, which open; a section folds by its
 // heading, and the settings turn both off; a page not of the journal shows none (#552).
 func TestDayExtras(t *testing.T) {
 	a, tt := newTestApp(t, "Metin\n")
@@ -19,6 +19,14 @@ func TestDayExtras(t *testing.T) {
 	journalDays(t, a, now, "2024-11-09", "2025-11-09", "2025-11-10", "2026-11-09")
 	if err := notes.SaveText("- [ ] due today [[2026-11-09]]\n- [ ] late [[2026-11-01]]\n- [ ] later [[2026-12-01]]\n- [x] done late [[2026-11-02]]\n"); err != nil {
 		t.Fatal(err)
+	}
+	for _, q := range a.journalColl().All() { // a past day's open task: locked with its day, never listed
+		if q.Title == "2025-11-10" {
+			q.Locked = ""
+			if err := q.SaveText("- [ ] stuck in the past [[2026-11-03]]\n"); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	a.linksStale()
 	a.links.built = time.Time{}
@@ -34,6 +42,12 @@ func TestDayExtras(t *testing.T) {
 	}
 	if tt.HasText("later") || tt.HasText("done late") || tt.HasText(locales.CommonLinkLabel("2025-11-10")) {
 		t.Fatalf("a task of another day, a done one, or a page of another day: %v", tt.Texts())
+	}
+	if !tt.HasText(locales.JournalDayTasks(1)) || !tt.HasText(locales.JournalDayOverdue(1)) {
+		t.Fatalf("today's and the overdue ones not under their own headings: %v", tt.Texts())
+	}
+	if tt.HasText("stuck in the past") {
+		t.Fatalf("a locked past day's task listed as overdue: %v", tt.Texts())
 	}
 	// it ticks where it is
 	if err := tt.Click(locales.TasksTaskLabel("due today")); err != nil {
