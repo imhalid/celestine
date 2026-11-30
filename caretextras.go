@@ -296,13 +296,13 @@ type tinted interface{ tint(dark bool) ui.Color }
 
 func (g *speedDemon) tint(bool) ui.Color { return heatColor(0.75) }
 func (g *mario) tint(dark bool) ui.Color { cap, _ := marioColors(dark); return cap }
-func (g *plant) tint(bool) ui.Color     { return ui.Hex("#22c55e") }
-func (g *fireflies) tint(bool) ui.Color { return ui.Hex("#eab308") }
-func (g *neon) tint(bool) ui.Color      { return ui.Hex("#ff3ea5") }
-func (g *jellyLine) tint(bool) ui.Color { return ui.Hex("#f472b6") }
-func (g *punct) tint(bool) ui.Color     { return ui.Hex("#8b5cf6") }
-func (g *robot) tint(bool) ui.Color     { return ui.Hex("#22d3ee") }
-func (g *pet) tint(bool) ui.Color       { return hsl(300-120*(g.fed/400), 0.55, 0.62) }
+func (g *plant) tint(bool) ui.Color      { return ui.Hex("#22c55e") }
+func (g *fireflies) tint(bool) ui.Color  { return ui.Hex("#eab308") }
+func (g *neon) tint(bool) ui.Color       { return ui.Hex("#ff3ea5") }
+func (g *jellyLine) tint(bool) ui.Color  { return ui.Hex("#f472b6") }
+func (g *punct) tint(bool) ui.Color      { return ui.Hex("#8b5cf6") }
+func (g *robot) tint(bool) ui.Color      { return ui.Hex("#22d3ee") }
+func (g *pet) tint(bool) ui.Color        { return hsl(300-120*(g.fed/400), 0.55, 0.62) }
 
 // caretTint is the color of caret kind: what is drawn with it, the z's of its sleep, is in it.
 func caretTint(p *ui.Painter, kind caretKind, fx caretFX) ui.Color {

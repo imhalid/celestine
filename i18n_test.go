@@ -414,12 +414,13 @@ func TestNoLiteralWords(t *testing.T) {
 // turkishData are the files whose Turkish literals are data, not words shown: what the user types and the app reads
 // (the query and the tasks' syntax, a table's "hayır", :set's names, the commands' Turkish search words), names a
 // file has on disk (a backup's kind, a conflict's copy), the Worker's errors said through T, legacy names read from
-// old settings and libraries, and the agents' help, which names the query's Turkish words.
+// old settings and libraries, the agents' help, which names the query's Turkish words, and the words that tell a
+// secret in a file the Files card shows (vaultcard.go).
 var turkishData = map[string]bool{
 	"account.go": true, "autocover.go": true, "backup.go": true, "caretfx.go": true, "cmdreg.go": true, "i18n.go": true,
 	"importmd.go": true, "journal.go": true, "kb.go": true, "mcp_help.go": true, "mcp_server.go": true, "palette.go": true,
 	"searchquery.go": true, "syncapp.go": true, "tablemodel.go": true, "tasks.go": true, "templates.go": true,
-	"update.go": true, "watch.go": true,
+	"update.go": true, "vaultcard.go": true, "watch.go": true,
 }
 
 // No word of Turkish is written in the code outside the catalogs but as data (turkishData): the English window shows
