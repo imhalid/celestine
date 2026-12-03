@@ -12,13 +12,13 @@ func TestReducedMotionCaret(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.ReduceMotion = true
 	a.openSettings()
-	a.pane().settingsTab = 1
+	a.pane().settingsTab = tabEditor
 	tt.Frame()
 	tt.Frame()
 	if tt.HasText(msg(caretName(caretSlime))) {
 		t.Fatalf("the caret card: %v", tt.Texts())
 	}
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	tt.Frame()
 	if !tt.HasText(locales.SettingsReduceMotion()) || tt.HasText(locales.SettingsShaderEffects()) || tt.HasText(locales.CommonPressWaves()) {
 		t.Fatalf("the motion's switches: %v", tt.Texts())

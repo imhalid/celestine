@@ -635,11 +635,11 @@ func TestSettingsScreen(t *testing.T) {
 		t.Fatalf("not in the history: %+v", a.here())
 	}
 	// a section chosen
-	if err := tt.Click("MCP"); err != nil {
+	if err := tt.Click(msg("settings_advanced")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(400 * time.Millisecond)
-	if a.pane().settingsTab != tabMCP {
+	if a.pane().settingsTab != tabAdvanced {
 		t.Fatalf("tab %d", a.pane().settingsTab)
 	}
 	// Esc goes back to the page

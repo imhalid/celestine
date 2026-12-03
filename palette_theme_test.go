@@ -99,7 +99,7 @@ func TestAppThemeWellAlphaAndSurface(t *testing.T) {
 	tt.SetSize(1180, 760)
 	a.setAppTheme(1) // midnight
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	tt.Advance(500 * time.Millisecond)
 
 	save := func(name string) {
@@ -119,7 +119,7 @@ func TestAppThemeWellAlphaAndSurface(t *testing.T) {
 
 	for _, dark := range []bool{false, true} {
 		tt.SetDark(dark)
-		a.pane().settingsTab = 0 // Appearance / theme picker + well groups
+		a.pane().settingsTab = tabAppearance // Appearance / theme picker + well groups
 		tt.Advance(400 * time.Millisecond)
 		label := map[bool]string{false: "light", true: "dark"}[dark]
 		save("settings-" + label)

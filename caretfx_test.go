@@ -43,7 +43,7 @@ func TestCaretTiles(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	tt.SetSize(1000, 700)
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 1
+	a.pane().settingsTab = tabEditor
 	tt.Advance(900 * time.Millisecond)
 	for k := caretKind(0); k < caretCount(); k++ {
 		if !tt.HasText(msg(caretName(k))) { // shown in the window's language: Line is Çizgi

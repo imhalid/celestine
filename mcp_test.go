@@ -192,7 +192,7 @@ func TestSettingsDialog(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(500 * time.Millisecond)
-	a.pane().settingsTab = tabMCP
+	a.pane().settingsTab = tabAdvanced
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	if err := tt.Click("MCP sunucusunu aç"); err != nil {
@@ -497,7 +497,7 @@ func TestMCPSettingsSwitchReflectsExternalServer(t *testing.T) {
 	}
 
 	a.openSettings()
-	a.pane().settingsTab = tabMCP
+	a.pane().settingsTab = tabAdvanced
 	tt.Frame()
 	sw, ok := tt.AccessByRole(ui.RoleSwitch, locales.SettingsTurnMcpServer())
 	if !ok {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,9 +66,21 @@ func TestEnglishUI(t *testing.T) {
 	a.openSettings()
 	tt.Frame()
 	tt.Advance(100 * time.Millisecond)
-	for _, want := range []string{"Appearance", "Editor", "Typeface", "Status bar", "Library", "Sync", "Updates", "Theme"} {
-		if !tt.HasText(want) {
-			t.Errorf("no %q: %v", want, tt.Texts())
+	for tab, wants := range map[int][]string{
+		tabGeneral:    {"General", "Appearance", "Editor", "Library", "Sync", "Advanced", "Language", "Status bar"},
+		tabAppearance: {"Theme", "Typeface"},
+		tabAdvanced:   {"MCP", "Updates"},
+	} {
+		if runtime.GOOS == "js" && tab == tabAdvanced {
+			continue
+		}
+		a.pane().settingsTab = tab
+		tt.SetSize(1000, 6000)
+		tt.Frame()
+		for _, want := range wants {
+			if !tt.HasText(want) {
+				t.Errorf("tab %d: no %q: %v", tab, want, tt.Texts())
+			}
 		}
 	}
 	titles := map[string]bool{}

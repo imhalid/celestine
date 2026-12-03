@@ -86,7 +86,7 @@ func TestSettingsInEnglish(t *testing.T) {
 		a.pane().settingsTab = tab
 		look(msg(settingsSections[tab].name))
 	}
-	a.pane().settingsTab = tabMCP
+	a.pane().settingsTab = tabAdvanced
 	a.settings.Port = 0
 	a.setMCP(true)
 	defer a.setMCP(false)

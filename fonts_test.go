@@ -117,9 +117,10 @@ func TestFontList(t *testing.T) {
 // The settings page of typefaces draws, with its lists open, and passing over a row shows it.
 func TestFontSettingsPage(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
+	tt.SetSize(1000, 6000) // tall: the typefaces are under the appearance's other cards
 	waitFonts(t, a)
 	a.openSettings()
-	a.pane().settingsTab = tabFonts
+	a.pane().settingsTab = tabAppearance
 	a.fonts.open = [3]bool{true, true, true}
 	tt.Frame()
 	tt.Advance(100 * time.Millisecond)

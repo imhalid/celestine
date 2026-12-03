@@ -194,7 +194,7 @@ func TestAppTheme(t *testing.T) {
 		}
 	}
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	tt.Advance(900 * time.Millisecond)
 	if !tt.HasText("Renk teması") {
 		t.Fatalf("no picker: %v", tt.Texts())

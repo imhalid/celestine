@@ -31,7 +31,7 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 	tt := ui.NewTester(a.view, 1200, 1100)
 	tt.Advance(300 * time.Millisecond)
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 5
+	a.pane().settingsTab = tabLibrary
 	tt.Advance(900 * time.Millisecond)
 	texts := tt.Texts()
 	from, to := slices.Index(texts, msg("theFilesAndWhereTheyAre")), len(texts)

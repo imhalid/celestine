@@ -25,38 +25,33 @@ type settingsSection struct {
 var (
 	iconTheme   = icon(`<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15Z" fill="currentColor"/>`)
 	iconEditing = icon(`<path d="M5 6.5h14M5 11h9M5 15.5h12M5 20h6"/>`)
-	iconBar     = icon(`<rect x="4" y="15" width="16" height="4.5" rx="1.8"/><path d="M7.5 17.2h3M14 17.2h2.5"/><path d="M4 8.5h16M4 5h10" opacity=".55"/>`)
 	iconPlug    = icon(`<path d="M9 4v5M15 4v5M6.5 9h11v2.5a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>`)
 	iconSync    = icon(`<path d="M5 9a7 7 0 0 1 12-3l2 2M19 15a7 7 0 0 1-12 3l-2-2M19 4v4h-4M5 20v-4h4"/>`)
 	iconUpdate  = icon(`<path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14"/>`)
 	iconRestart = icon(`<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/>`)
-	iconFont    = icon(`<path d="M5 19 11 5h2l6 14M7.5 14h9"/>`)
 	iconLibrary = icon(`<path d="M4.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l1.8 2H18a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z"/>`)
 )
 
 // the tabs of the settings, by their place in settingsSections
 const (
-	tabAppearance = iota
+	tabGeneral = iota
+	tabAppearance
 	tabEditor
-	tabFonts
-	tabStatus
-	tabMCP
 	tabLibrary
 	tabSync
-	tabUpdate
-	tabSounds
+	tabAdvanced
 )
 
+// settingsSections are the sections of the settings, a few with more than one part: General the language, the
+// notifications and the status bar; Appearance the window's look and the typefaces; Advanced the MCP server and the
+// updates (#692).
 var settingsSections = []settingsSection{
-	{"common_appearance", "themeAndThePagesWidth", iconTheme, "#A55EEA"},
+	{"settings_general", "settings_generalBlurb", iconSettings, "#6B7A90"},
+	{"common_appearance", "settings_appearanceBlurb", iconTheme, "#A55EEA"},
 	{"editor", "textLineSpacingAndCaret", iconEditing, "#2F80ED"},
-	{"typeface", "theTypefacesOfTheAppThe", iconFont, "#F2683A"},
-	{"statusBar", "whatIsShownAtTheBottom", iconBar, "#6B7A90"},
-	{"mcp", "agentsConnectingToTheLibrary", iconPlug, "#1FA9B8"},
 	{"common_library", "theFilesAndWhereTheyAre", iconLibrary, "#2FB36B"},
 	{"sync4", "matchingOtherComputersEncryption", iconSync, "#5B5BD6"},
-	{"updates", "newVersionsAndReleaseNotes", iconUpdate, "#E8456B"},
-	{"common_sounds", "sounds_blurb", iconSound, "#F59E0B"},
+	{"settings_advanced", "settings_advancedBlurb", iconPlug, "#1FA9B8"},
 }
 
 // selSpring is the list's choice settling, and a tile picked.
@@ -124,22 +119,21 @@ func (a *app) settingsScreen(c *ui.Context, pn *paneState) {
 			a.scrolledPane(c, pn, "set-scroll", nil, ui.Scroll(c.Key("set-scroll")).Grow(1).MinHeight(0), func() {
 				ui.Column(c.Key("set-body:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(18).Padding(0, 4, 40, 0).Children(func() {
 					switch pn.settingsTab {
-					case 0:
+					case tabGeneral:
+						a.settingsGeneral(c)
+					case tabAppearance:
 						a.settingsAppearance(c)
-					case 1:
-						a.settingsEditor(c)
-					case tabFonts:
+						settingsPart(c, "typeface")
 						a.settingsFonts(c)
-					case tabStatus:
-						a.settingsStatus(c)
-					case tabMCP:
-						a.settingsMCP(c)
+					case tabEditor:
+						a.settingsEditor(c)
 					case tabSync:
 						a.settingsSync(c)
-					case tabUpdate:
+					case tabAdvanced:
+						settingsPart(c, "mcp")
+						a.settingsMCP(c)
+						settingsPart(c, "updates")
 						a.settingsUpdate(c)
-					case tabSounds:
-						a.settingsSounds(c)
 					default:
 						a.settingsLibrary(c)
 					}
@@ -238,9 +232,10 @@ func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 }
 
 // settingsTabVisible reports whether settings section i applies on the current platform.
-// Browsers cannot run an MCP server or self-update a binary (the service worker updates the web app).
+// Browsers cannot run an MCP server or self-update a binary (the service worker updates the web app): Advanced holds
+// nothing else.
 func settingsTabVisible(i int) bool {
-	if runtime.GOOS == "js" && (i == tabMCP || i == tabUpdate) {
+	if runtime.GOOS == "js" && i == tabAdvanced {
 		return false
 	}
 	return true
@@ -608,13 +603,18 @@ func (a *app) settingsAppearance(c *ui.Context) {
 			a.setGlass(glassOn)
 		}
 	}
-	settingGroup(c, "set-welcome", func() {
-		settingRow(c, locales.SettingsWelcomeScreen(), locales.SettingsShowsFirstRunsWelcome(), func() {
-			if ryugo.Button(c.Key("set-welcome-go"), locales.CommonRestart(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-				a.welcomeAgain()
-			}
-		})
-	})
+}
+
+// settingsPart is the name of a part of a section that holds more than one (the typefaces under the appearance), over
+// its cards.
+func settingsPart(c *ui.Context, name string) {
+	cl := ryugo.From(c).Colors
+	ui.Text(c.Key("set-part:"+name), msg(name)).FontSize(17).FontWeight(680).TextColor(cl.Text).Margin(14, 0, 0, 4).Role(ui.RoleHeading)
+}
+
+// settingsGeneral is the settings' first section: the language, the system's notifications, the status bar and the
+// welcome shown again.
+func (a *app) settingsGeneral(c *ui.Context) {
 	settingGroup(c, "set-lang", func() {
 		settingRow(c, locales.CommonLanguage(), locales.SettingsTheLanguageInterfaceMenus(), func() {
 			was := a.settings.Lang
@@ -627,6 +627,16 @@ func (a *app) settingsAppearance(c *ui.Context) {
 				a.settings.Lang = lang
 				setLang(lang)
 				a.saveSettings()
+			}
+		})
+	})
+	a.settingsNotify(c)
+	settingsPart(c, "statusBar")
+	a.settingsStatus(c)
+	settingGroup(c, "set-welcome", func() {
+		settingRow(c, locales.SettingsWelcomeScreen(), locales.SettingsShowsFirstRunsWelcome(), func() {
+			if ryugo.Button(c.Key("set-welcome-go"), locales.CommonRestart(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				a.welcomeAgain()
 			}
 		})
 	})
@@ -728,8 +738,8 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 	}
 }
 
-// settingsSounds keeps only system notifications.
-func (a *app) settingsSounds(c *ui.Context) {
+// settingsNotify is the switch of the system's notifications.
+func (a *app) settingsNotify(c *ui.Context) {
 	note := a.settings.Notify == notifyOn // the system's notifications (notify.go): turned on, the system may ask too
 	settingGroup(c, "set-notify", func() {
 		settingRow(c, locales.NotifyName(), locales.NotifySub(), func() {

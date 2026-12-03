@@ -60,13 +60,13 @@ func TestWelcome(t *testing.T) {
 	}
 }
 
-// The settings start the welcome again: the button is in the appearance, it closes the settings, and the welcome is up from its start.
+// The settings start the welcome again: the button is in General, it closes the settings, and the welcome is up from its start.
 func TestWelcomeAgainFromSettings(t *testing.T) {
 	a := welcomeApp(t)
 	a.wel.on, a.settings.WelcomeDone = false, true
 	tt := ui.NewTester(a.view, 900, 6000) // tall: the button is low on the page
 	a.openSettings()
-	a.pane().settingsTab = tabAppearance
+	a.pane().settingsTab = tabGeneral
 	tt.Frame()
 	tt.Advance(100 * time.Millisecond)
 	if err := tt.Click("Yeniden başlat"); err != nil {

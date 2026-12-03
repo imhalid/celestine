@@ -29,7 +29,6 @@ var cmdCategory = map[string]string{
 	"common_autosave":            "filesAndSync",
 	"common_back":                "common_go",
 	"common_backUpNow":           "filesAndSync",
-	"common_caretSleep":          "common_appearance",
 	"common_colorTheme":          "common_appearance",
 	"icon_appIcon":               "common_appearance",
 	"tasks_look":                 "common_appearance",

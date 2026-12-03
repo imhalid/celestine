@@ -395,16 +395,6 @@ func (msgs Messages) AgentChangesUndone(count int) string {
 	return Catalog.Format(msgs.locale, "agent_changesUndone", map[string]any{"count": count})
 }
 
-// AgentsConnectingToTheLibrary says "Agents that connect to your library"
-// in the language the app shows.
-func AgentsConnectingToTheLibrary() string { return In(i18n.Locale()).AgentsConnectingToTheLibrary() }
-
-// AgentsConnectingToTheLibrary says "Agents that connect to your library"
-// in the language of msgs.
-func (msgs Messages) AgentsConnectingToTheLibrary() string {
-	return Catalog.Format(msgs.locale, "agentsConnectingToTheLibrary", nil)
-}
-
 // Amber says "Amber"
 // in the language the app shows.
 func Amber() string { return In(i18n.Locale()).Amber() }
@@ -2283,16 +2273,6 @@ func (msgs Messages) CommonCancel2() string {
 	return Catalog.Format(msgs.locale, "common_cancel2", nil)
 }
 
-// CommonCaretSleep says "Caret sleep"
-// in the language the app shows.
-func CommonCaretSleep() string { return In(i18n.Locale()).CommonCaretSleep() }
-
-// CommonCaretSleep says "Caret sleep"
-// in the language of msgs.
-func (msgs Messages) CommonCaretSleep() string {
-	return Catalog.Format(msgs.locale, "common_caretSleep", nil)
-}
-
 // CommonChange says "Change"
 // in the language the app shows.
 func CommonChange() string { return In(i18n.Locale()).CommonChange() }
@@ -3135,16 +3115,6 @@ func CommonSidePanel() string { return In(i18n.Locale()).CommonSidePanel() }
 // in the language of msgs.
 func (msgs Messages) CommonSidePanel() string {
 	return Catalog.Format(msgs.locale, "common_sidePanel", nil)
-}
-
-// CommonSounds says "Sounds"
-// in the language the app shows.
-func CommonSounds() string { return In(i18n.Locale()).CommonSounds() }
-
-// CommonSounds says "Sounds"
-// in the language of msgs.
-func (msgs Messages) CommonSounds() string {
-	return Catalog.Format(msgs.locale, "common_sounds", nil)
 }
 
 // CommonSpaces says " spaces"
@@ -5065,16 +5035,6 @@ func NewPaneThisScreen() string { return In(i18n.Locale()).NewPaneThisScreen() }
 // in the language of msgs.
 func (msgs Messages) NewPaneThisScreen() string {
 	return Catalog.Format(msgs.locale, "newPaneThisScreen", nil)
-}
-
-// NewVersionsAndReleaseNotes says "New versions and release notes"
-// in the language the app shows.
-func NewVersionsAndReleaseNotes() string { return In(i18n.Locale()).NewVersionsAndReleaseNotes() }
-
-// NewVersionsAndReleaseNotes says "New versions and release notes"
-// in the language of msgs.
-func (msgs Messages) NewVersionsAndReleaseNotes() string {
-	return Catalog.Format(msgs.locale, "newVersionsAndReleaseNotes", nil)
 }
 
 // Next says "next"
@@ -7461,11 +7421,11 @@ func (msgs Messages) SettingsShowsFirstRunsWelcome() string {
 	return Catalog.Format(msgs.locale, "settings_showsFirstRunsWelcome", nil)
 }
 
-// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Mizan shows your typing speed; the others are presets that come as they are. It goes to …"
+// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Line is a plain bar; Back-man bites the letters you erase; Speed demon throws sparks as …"
 // in the language the app shows.
 func SettingsSlimeStretchesAsYou() string { return In(i18n.Locale()).SettingsSlimeStretchesAsYou() }
 
-// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Mizan shows your typing speed; the others are presets that come as they are. It goes to …"
+// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Line is a plain bar; Back-man bites the letters you erase; Speed demon throws sparks as …"
 // in the language of msgs.
 func (msgs Messages) SettingsSlimeStretchesAsYou() string {
 	return Catalog.Format(msgs.locale, "settings_slimeStretchesAsYou", nil)
@@ -8399,16 +8359,6 @@ func SpellCredits() string { return In(i18n.Locale()).SpellCredits() }
 // in the language of msgs.
 func (msgs Messages) SpellCredits() string {
 	return Catalog.Format(msgs.locale, "spell_credits", nil)
-}
-
-// SoundsBlurb says "Notification chimes and cinematic startup music"
-// in the language the app shows.
-func SoundsBlurb() string { return In(i18n.Locale()).SoundsBlurb() }
-
-// SoundsBlurb says "Notification chimes and cinematic startup music"
-// in the language of msgs.
-func (msgs Messages) SoundsBlurb() string {
-	return Catalog.Format(msgs.locale, "sounds_blurb", nil)
 }
 
 // StatusBar says "Status bar"
@@ -10087,26 +10037,6 @@ func (msgs Messages) TheTrashIsEmpty() string {
 	return Catalog.Format(msgs.locale, "theTrashIsEmpty", nil)
 }
 
-// TheTypefacesOfTheAppThe says "Typefaces for the app, text and code"
-// in the language the app shows.
-func TheTypefacesOfTheAppThe() string { return In(i18n.Locale()).TheTypefacesOfTheAppThe() }
-
-// TheTypefacesOfTheAppThe says "Typefaces for the app, text and code"
-// in the language of msgs.
-func (msgs Messages) TheTypefacesOfTheAppThe() string {
-	return Catalog.Format(msgs.locale, "theTypefacesOfTheAppThe", nil)
-}
-
-// ThemeAndThePagesWidth says "Theme and page width"
-// in the language the app shows.
-func ThemeAndThePagesWidth() string { return In(i18n.Locale()).ThemeAndThePagesWidth() }
-
-// ThemeAndThePagesWidth says "Theme and page width"
-// in the language of msgs.
-func (msgs Messages) ThemeAndThePagesWidth() string {
-	return Catalog.Format(msgs.locale, "themeAndThePagesWidth", nil)
-}
-
 // ThemesScrollBar says "Scroll bar"
 // in the language the app shows.
 func ThemesScrollBar() string { return In(i18n.Locale()).ThemesScrollBar() }
@@ -11399,16 +11329,6 @@ func (msgs Messages) WelcomeStart() string {
 	return Catalog.Format(msgs.locale, "welcome_start", nil)
 }
 
-// WhatIsShownAtTheBottom says "What's shown at the bottom"
-// in the language the app shows.
-func WhatIsShownAtTheBottom() string { return In(i18n.Locale()).WhatIsShownAtTheBottom() }
-
-// WhatIsShownAtTheBottom says "What's shown at the bottom"
-// in the language of msgs.
-func (msgs Messages) WhatIsShownAtTheBottom() string {
-	return Catalog.Format(msgs.locale, "whatIsShownAtTheBottom", nil)
-}
-
 // WhatsNewInThisVersion says "What's new in this version"
 // in the language the app shows.
 func WhatsNewInThisVersion() string { return In(i18n.Locale()).WhatsNewInThisVersion() }
@@ -11635,6 +11555,56 @@ func SettingsNeedsRestart() string { return In(i18n.Locale()).SettingsNeedsResta
 // in the language of msgs.
 func (msgs Messages) SettingsNeedsRestart() string {
 	return Catalog.Format(msgs.locale, "settings_needsRestart", nil)
+}
+
+// SettingsGeneral says "General"
+// in the language the app shows.
+func SettingsGeneral() string { return In(i18n.Locale()).SettingsGeneral() }
+
+// SettingsGeneral says "General"
+// in the language of msgs.
+func (msgs Messages) SettingsGeneral() string {
+	return Catalog.Format(msgs.locale, "settings_general", nil)
+}
+
+// SettingsGeneralBlurb says "Language, notifications and the status bar"
+// in the language the app shows.
+func SettingsGeneralBlurb() string { return In(i18n.Locale()).SettingsGeneralBlurb() }
+
+// SettingsGeneralBlurb says "Language, notifications and the status bar"
+// in the language of msgs.
+func (msgs Messages) SettingsGeneralBlurb() string {
+	return Catalog.Format(msgs.locale, "settings_generalBlurb", nil)
+}
+
+// SettingsAppearanceBlurb says "Theme, typefaces and the look of the window"
+// in the language the app shows.
+func SettingsAppearanceBlurb() string { return In(i18n.Locale()).SettingsAppearanceBlurb() }
+
+// SettingsAppearanceBlurb says "Theme, typefaces and the look of the window"
+// in the language of msgs.
+func (msgs Messages) SettingsAppearanceBlurb() string {
+	return Catalog.Format(msgs.locale, "settings_appearanceBlurb", nil)
+}
+
+// SettingsAdvanced says "Advanced"
+// in the language the app shows.
+func SettingsAdvanced() string { return In(i18n.Locale()).SettingsAdvanced() }
+
+// SettingsAdvanced says "Advanced"
+// in the language of msgs.
+func (msgs Messages) SettingsAdvanced() string {
+	return Catalog.Format(msgs.locale, "settings_advanced", nil)
+}
+
+// SettingsAdvancedBlurb says "Agents that connect to your library, and new versions"
+// in the language the app shows.
+func SettingsAdvancedBlurb() string { return In(i18n.Locale()).SettingsAdvancedBlurb() }
+
+// SettingsAdvancedBlurb says "Agents that connect to your library, and new versions"
+// in the language of msgs.
+func (msgs Messages) SettingsAdvancedBlurb() string {
+	return Catalog.Format(msgs.locale, "settings_advancedBlurb", nil)
 }
 
 // CommonInvalidAttachmentName says "Invalid attachment name: {name}"

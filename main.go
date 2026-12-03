@@ -1,7 +1,7 @@
 // celestine: a block editor on MyGo's rich text editor, over a library of
 // collections and pages kept as plain Markdown files (library.go). The
 // Markdown you type turns into structure as you type it and is never seen.
-// The caret is ours: Slime or Mizan.
+// The caret is ours: Slime, or one of the presets of caretfx.go.
 //
 // Run with: go run . [library folder]   (default: ./kitaplik)
 package main
@@ -55,7 +55,7 @@ const welcome = `Here you **don't see Markdown's marks**: what you type turns in
 
 > Each page is a folder in the library, with page.json in it: the app's own format.
 
-⌘⇧M changes the caret: Slime or Mizan.
+⌘⇧M changes the caret: Slime, Line, Back-man or Speed demon.
 `
 
 const (
@@ -1498,7 +1498,7 @@ func (a *app) editorHeight(pn *paneState) float32 {
 }
 
 // track notes what the user did since the last frame: letters written (for
-// Mizan's pace), any other edit, and that the file needs saving.
+// the caret's kick), any other edit, and that the file needs saving.
 func (a *app) track(c *ui.Context) {
 	pn := a.pane()
 	v := pn.doc.Version()
@@ -1803,7 +1803,7 @@ func (a *app) status(c *ui.Context) {
 				ui.Text(c, locales.Mcp()).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted)
 			})
 			if m.Clicked() {
-				a.openSettingsAt(tabMCP)
+				a.openSettingsAt(tabAdvanced)
 			}
 		}
 		a.agentStatus(c)

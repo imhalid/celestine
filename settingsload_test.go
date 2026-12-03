@@ -46,7 +46,7 @@ func TestPressWavesSetting(t *testing.T) {
 	}
 	a.sidebarClosed = true // room for the rows' switches beside their titles, past the settings' own sidebar (#605)
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	tt.Advance(900 * time.Millisecond)
 	title, ok := tt.Find(msg("common_pressWaves"))
 	if !ok {
@@ -85,7 +85,7 @@ func TestSidebarOnGround(t *testing.T) {
 	}
 	a.sidebarClosed = true
 	a.pane().show(screenSettings)
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	tt.Advance(900 * time.Millisecond)
 	if _, ok := tt.Find("Sidebar background"); ok {
 		t.Fatal("a Sidebar background row")

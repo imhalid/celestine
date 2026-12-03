@@ -224,7 +224,7 @@ func TestGlassSyncAndToggle(t *testing.T) {
 
 	// Settings shows the Liquid Glass restart badge only on darwin, Glass turned on since the window was made (#497).
 	a.settings.Glass, a.glassAtLaunch = true, false
-	a.pane().settingsTab = 0
+	a.pane().settingsTab = tabAppearance
 	a.openSettings()
 	tt.SetSize(900, 1400)
 	tt.Advance(200 * time.Millisecond)
