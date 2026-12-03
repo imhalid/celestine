@@ -82,12 +82,12 @@ folders (`kitaplar/dune`); text is Markdown. What an agent does shows in the win
 | `fonts.go`, `appthemes.go`, `themebutton.go`, `codecolors.go`, `radius.go`, `motion.go`, `winzoom.go` | Typefaces, window zoom (⌘+, ⌘−, ⌘0), color themes, theme switcher button, syntax highlighting colors, corner radii, and reduced-motion helpers |
 | `fontsbuiltin.go` | Embedded default typefaces (Geist and Departure Mono) |
 | `crash.go` | Crash log persistence and recovery notice on next start |
-| `backup.go` | Automatic and manual library backups, pruning, restore at next start, and zip export |
+| `internal/backup/`, `internal/backup/backup.go`, `backup.go` | Library backups (#696): `internal/backup` takes, lists, prunes and restores them and knows nothing of the window (its restore errors are `RestoreError`s the app says in its words); `backup.go` is the app's side: when they are taken, the restore planned from the palette, their settings, and zip export |
 | `update.go`, `update_other.go`, `update_windows.go`, `relaunch.go`, `updateui.go`, `version.go` | Signed release manifest verification (SHA-256 + Ed25519), atomic install/rollback, settings update UI, and version info |
 | `internal/library/sync.go`, `syncapp.go`, `netsync.go`, `account.go`, `internal/account/account.go` | Three-way sync (folder or server), end-to-end encryption, conflict copies, tombstones, background sync, and account sign-in |
 | `internal/library/merge.go`, `internal/library/syncbase.go` | Block-by-block three-way merge from last synced base |
 | `internal/library/journal.go` | Single journal calendar view and post-sync journal deduplication |
-| `internal/library/appdir.go` | App folder name (`AppName`) |
+| `internal/library/appdir.go` | App folder name (`AppName`), and making the app's own folders private (`HardenPrivateDir`) |
 | `internal/library/format.go` | Library format version checking and migration |
 | `internal/library/linkmeta.go`, `internal/library/linkguard.go`, `internal/library/linkguard_js.go`, `linkcards.go` | Web link metadata/favicons/hover cards with SSRF guard |
 | `keychain.go`, `keychain_os.go`, `keychain_file.go`, `keychain_js.go` | Secret storage for sync/MCP tokens |

@@ -248,7 +248,7 @@ func (a *app) saveSettings() {
 		return
 	}
 	os.MkdirAll(filepath.Dir(a.settingsFile), 0o700)
-	hardenPrivateDir(filepath.Dir(a.settingsFile))
+	HardenPrivateDir(filepath.Dir(a.settingsFile))
 	if err := WriteFilePrivate(a.settingsFile, data); err != nil {
 		a.fail(err)
 	}

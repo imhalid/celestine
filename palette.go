@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/internal/textnorm"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
@@ -209,7 +210,7 @@ func (a *app) commands() []palItem {
 		defer func() { a.settings.Theme, a.settings.AppTheme, a.caretKind = now.theme, now.appTheme, now.caret }()
 	}
 	out = append(out, a.settingCmds(cmd)...)
-	for i, b := range backups(a.backupDirOf()) { // a backup to go back to, the newest first
+	for i, b := range backup.List(a.backupDirOf()) { // a backup to go back to, the newest first
 		if i >= 10 {
 			break
 		}

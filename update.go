@@ -885,7 +885,7 @@ func (a *app) startUpdate() {
 			}
 			if m := updateMark(); m != "" {
 				_ = os.MkdirAll(filepath.Dir(m), 0o700)
-				hardenPrivateDir(filepath.Dir(m))
+				HardenPrivateDir(filepath.Dir(m))
 				_ = os.WriteFile(m, []byte(rel.Version+"\n"+target+"\n"+old+"\n"), 0o600)
 				_ = os.Chmod(m, 0o600)
 			}

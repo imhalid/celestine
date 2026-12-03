@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -20,11 +21,11 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 	lib, _ := OpenLibraryIn(st, StoreRoot)
 	seed(lib)
 	for i, label := range []string{"", "elle", "içe aktarma"} {
-		if _, err := backupTo(st, backupDir(), label, time.Date(2026, 11, 9, 10, i, 0, 0, time.Local)); err != nil {
+		if _, err := backup.Take(st, backup.Dir(), label, time.Date(2026, 11, 9, 10, i, 0, 0, time.Local)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := len(backups(backupDir())); n != 3 || filepath.Dir(backups(backupDir())[0].Path) != backupDir() {
+	if n := len(backup.List(backup.Dir())); n != 3 || filepath.Dir(backup.List(backup.Dir())[0].Path) != backup.Dir() {
 		t.Fatalf("%d backups", n)
 	}
 	a := newApp(lib)

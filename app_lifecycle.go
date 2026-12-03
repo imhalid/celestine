@@ -18,6 +18,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -173,8 +174,8 @@ func main() {
 			file, _ = filepath.Abs(arg)
 		}
 		libPath = file
-		bdir := backupDir()
-		hardenBackupDir(bdir)                                  // tighten existing backups once on startup (#179)
+		bdir := backup.Dir()
+		backup.Harden(bdir)                                    // tighten existing backups once on startup (#179)
 		restored, rerr := applyRestore(bdir, file, time.Now()) // a backup chosen before the last quit is put in place first
 		if rerr != nil {
 			restored, restoreKind = locales.AppRestoreFailed(rerr.Error()), toastErr

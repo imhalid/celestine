@@ -63,7 +63,7 @@ func (k *fileKeychain) write(s fileSecrets) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	hardenPrivateDir(dir)
+	HardenPrivateDir(dir)
 	b, err := json.Marshal(s)
 	if err != nil {
 		return err

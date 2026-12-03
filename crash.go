@@ -42,7 +42,7 @@ func crashLog(dir string, what any, stack []byte, now time.Time) string {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return ""
 	}
-	hardenPrivateDir(dir)
+	HardenPrivateDir(dir)
 	var b strings.Builder
 	fmt.Fprintf(&b, "celestine %s · %s/%s · %s\n", version, runtime.GOOS, runtime.GOARCH, runtime.Version())
 	fmt.Fprintf(&b, "%s\n\n", now.Format(time.RFC3339))
@@ -121,7 +121,7 @@ func markRunning(dir, rt string, now time.Time) (unclean bool, log, rtText strin
 		}
 	}
 	os.MkdirAll(filepath.Dir(mark), 0o700)
-	hardenPrivateDir(filepath.Dir(mark))
+	HardenPrivateDir(filepath.Dir(mark))
 	os.WriteFile(mark, []byte(fmt.Sprintf("%s %s %d\n", now.Format(time.RFC3339), version, rtSize)), 0o600)
 	_ = os.Chmod(mark, 0o600)
 	return unclean, log, strings.TrimSpace(rtText)

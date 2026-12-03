@@ -178,6 +178,7 @@ type Version = library.Version
 type View = library.View
 
 var Within = library.Within
+var HardenPrivateDir = library.HardenPrivateDir
 var WriteFilePrivate = library.WriteFilePrivate
 
 // The library's variables that the app reads: its counter itself, and the others, which do not change.

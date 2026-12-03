@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -44,7 +45,7 @@ func TestBackupsInSettings(t *testing.T) {
 	a.backupDir = filepath.Join(t.TempDir(), "b")
 	tt := ui.NewTester(a.view, 900, 1400)
 	a.backupBefore("x")
-	list := backups(a.backupDir)
+	list := backup.List(a.backupDir)
 	if len(list) != 1 {
 		t.Fatalf("%d backups", len(list))
 	}

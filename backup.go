@@ -1,390 +1,24 @@
 package main
 
 import (
-	"archive/zip"
 	"bytes"
-	"compress/gzip"
 	"errors"
 	"fmt"
-	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
-	"sort"
 	"strings"
-	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// Backups of the library's file. Once a day, a week or a month, as the settings say, at the first start in it, a
-// snapshot of it - a consistent copy, made while the app goes on - is written, compressed, to the config folder; the
-// last seven days, four weeks and six months are kept. One is taken before the big operations too (an import, an
-// update, a restore), and by hand. A restore is put away and made at the next start, with the file it replaces kept
-// beside. A backup can be looked at in a window of its own (backupview.go), and deleted.
-
-const (
-	backupDays   = 7 // days of backups kept, the newest of each
-	backupWeeks  = 4 // and weeks before, the newest of each
-	backupMonths = 6 // and months before, the newest of each: a monthly backup's
-	backupPre    = 5 // the ones taken before an operation, newest kept
-	backupExt    = ".db.gz"
-)
-
-// backupDir is where the backups are written. A test that sets XDG_CONFIG_HOME has them there, on macOS too, where
-// the config folder does not follow it: a test's backups went into the user's own folder, and showed in their list.
-func backupDir() string {
-	if d := os.Getenv("XDG_CONFIG_HOME"); d != "" && testing.Testing() {
-		return filepath.Join(d, "celestine", "backups")
-	}
-	if d, err := os.UserConfigDir(); err == nil {
-		return filepath.Join(d, "celestine", "backups")
-	}
-	return ""
-}
-
-// A Backup is a file of the backups folder.
-type Backup struct {
-	Path  string
-	At    time.Time
-	Label string // what it was taken for: "" for the daily, "elle", "içe aktarma"…
-	Size  int64
-}
-
-var backupName = regexp.MustCompile(`^kitaplik-(\d{8})-(\d{6})(?:-(.+))?\.db\.gz$`)
-
-// hardenPrivateDir ensures dir (and a "celestine" parent config folder if present) has 0700 permissions (#179).
-func hardenPrivateDir(dir string) {
-	if dir == "" {
-		return
-	}
-	_ = os.Chmod(dir, 0o700)
-	if parent := filepath.Dir(dir); filepath.Base(parent) == "celestine" {
-		_ = os.Chmod(parent, 0o700)
-	}
-}
-
-// hardenBackupDir tightens an existing backup folder to 0700 and its .db.gz files to 0600 (#179).
-func hardenBackupDir(dir string) {
-	hardenPrivateDir(dir)
-	ents, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
-	for _, e := range ents {
-		if !strings.HasSuffix(e.Name(), backupExt) {
-			continue
-		}
-		info, err := e.Info()
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o077 == 0 {
-			continue
-		}
-		_ = os.Chmod(filepath.Join(dir, e.Name()), 0o600)
-	}
-}
-
-// backups lists the folder's backups, newest first, without changing permissions (#179).
-func backups(dir string) []Backup {
-	ents, _ := os.ReadDir(dir)
-	var out []Backup
-	for _, e := range ents {
-		m := backupName.FindStringSubmatch(e.Name())
-		if m == nil {
-			continue
-		}
-		at, err := time.ParseInLocation("20060102150405", m[1]+m[2], time.Local)
-		if err != nil {
-			continue
-		}
-		info, _ := e.Info()
-		b := Backup{Path: filepath.Join(dir, e.Name()), At: at, Label: m[3]}
-		if info != nil {
-			b.Size = info.Size()
-		}
-		out = append(out, b)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
-	return out
-}
-
-// backupTo takes a backup of the store into dir: a snapshot, compressed. label says what it is for.
-func backupTo(s *Store, dir, label string, now time.Time) (string, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
-	}
-	hardenBackupDir(dir)
-	raw := filepath.Join(dir, ".snapshot-"+now.Format("150405.000")+".db")
-	os.Remove(raw)
-	if err := s.Snapshot(raw); err != nil {
-		os.Remove(raw)
-		return "", err
-	}
-	defer os.Remove(raw)
-	name := "kitaplik-" + now.Format("20060102-150405")
-	if label != "" {
-		name += "-" + strings.Map(func(r rune) rune {
-			if r == ' ' || r == '/' || r == '\\' {
-				return '-'
-			}
-			return r
-		}, label)
-	}
-	out := filepath.Join(dir, name+backupExt)
-	if err := gzipFile(raw, out); err != nil {
-		os.Remove(out)
-		return "", err
-	}
-	return out, nil
-}
-
-func gzipFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	f, err := os.OpenFile(dst+".tmp", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	zw, _ := gzip.NewWriterLevel(f, gzip.BestCompression)
-	if _, err := io.Copy(zw, in); err != nil {
-		f.Close()
-		os.Remove(dst + ".tmp")
-		return err
-	}
-	if err := zw.Close(); err != nil {
-		f.Close()
-		os.Remove(dst + ".tmp")
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(dst+".tmp", dst)
-}
-
-func gunzipFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	zr, err := gzip.NewReader(in)
-	if err != nil {
-		return err
-	}
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(f, zr); err != nil {
-		f.Close()
-		os.Remove(dst)
-		return err
-	}
-	return f.Close()
-}
-
-// dailyDue reports whether no daily backup was taken today.
-func dailyDue(dir string, now time.Time) bool { return backupDue(dir, now, "") }
-
-// backupDue reports whether no backup of the schedule was taken in now's day, week or month: every is "" (each
-// day), "week" or "month" (#409).
-func backupDue(dir string, now time.Time, every string) bool {
-	period := func(t time.Time) string {
-		switch every {
-		case "week":
-			y, w := t.ISOWeek()
-			return fmt.Sprint(y, "w", w)
-		case "month":
-			return t.Format("200601")
-		}
-		return t.Format("20060102")
-	}
-	p := period(now)
-	for _, b := range backups(dir) {
-		if b.Label == "" && period(b.At) == p {
-			return false
-		}
-	}
-	return true
-}
-
-// pruneBackups keeps the newest daily backup of each of the last backupDays days, the newest of each of
-// the backupWeeks weeks before them and of the backupMonths months before those, and the newest backupPre of those
-// taken before an operation or by hand.
-func pruneBackups(dir string, now time.Time) {
-	all := backups(dir)
-	keep := map[string]bool{}
-	days, weeks, months := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	pre := map[string]int{} // by label: the sync's backups, taken often, do not push out one before an import or by hand
-	y0, m0, d0 := now.Date()
-	today := time.Date(y0, m0, d0, 0, 0, 0, 0, now.Location())
-	for _, b := range all { // newest first
-		if b.Label != "" {
-			if pre[b.Label] < backupPre {
-				keep[b.Path] = true
-				pre[b.Label]++
-			}
-			continue
-		}
-		by, bm, bd := b.At.Date()
-		day := time.Date(by, bm, bd, 0, 0, 0, 0, now.Location())
-		age := int(today.Sub(day).Hours() / 24)
-		dk := day.Format("20060102")
-		switch {
-		case age < backupDays:
-			if !days[dk] {
-				days[dk], keep[b.Path] = true, true
-			}
-		case age < backupDays+7*backupWeeks:
-			yr, wk := b.At.ISOWeek()
-			k := fmt.Sprint(yr, "-", wk)
-			if !weeks[k] {
-				weeks[k], keep[b.Path] = true, true
-			}
-		case age < backupDays+7*backupWeeks+31*backupMonths:
-			if k := b.At.Format("200601"); !months[k] {
-				months[k], keep[b.Path] = true, true
-			}
-		}
-	}
-	for _, b := range all {
-		if !keep[b.Path] {
-			os.Remove(b.Path)
-		}
-	}
-}
-
-// restoreMark is the file that says a backup is to be put in place at the next start: it holds its path.
-func restoreMark(dir string) string { return filepath.Join(filepath.Dir(dir), "restore-from") }
-
-// safeRestorePath verifies that path is an existing regular .db.gz file strictly inside the backup dir (#185).
-func safeRestorePath(dir, path string) (string, error) {
-	if dir == "" || strings.TrimSpace(path) == "" {
-		return "", errors.New(locales.BackupErrOpen())
-	}
-	src := filepath.Clean(strings.TrimSpace(path))
-	info, err := os.Lstat(src)
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() {
-		return "", errors.New(locales.BackupErrOpen())
-	}
-	dirAbs, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		dirAbs, err = filepath.Abs(dir)
-		if err != nil {
-			return "", err
-		}
-	}
-	srcAbs, err := filepath.EvalSymlinks(src)
-	if err != nil {
-		return "", err
-	}
-	if filepath.Clean(srcAbs) == filepath.Clean(dirAbs) || !Within(dirAbs, srcAbs) || !strings.HasSuffix(srcAbs, backupExt) {
-		return "", errors.New(locales.BackupErrOpen())
-	}
-	return srcAbs, nil
-}
-
-// planRestore puts the restore of backup path away for the next start.
-func planRestore(dir, path string) error {
-	safe, err := safeRestorePath(dir, path)
-	if err != nil {
-		return err
-	}
-	hardenPrivateDir(dir)
-	return os.WriteFile(restoreMark(dir), []byte(safe), 0o600)
-}
-
-// applyRestore, before the library is opened, puts the planned backup in the place of the library's
-// file. The file it replaces is kept beside it, so that nothing is lost by a wrong choice. It says what it
-// did, or "" when nothing was planned.
-func applyRestore(dir, file string, now time.Time) (string, error) {
-	mark := restoreMark(dir)
-	b, err := os.ReadFile(mark)
-	if err != nil {
-		return "", nil
-	}
-	os.Remove(mark)
-	src, err := safeRestorePath(dir, string(b))
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", locales.BackupErrOpen(), err)
-	}
-	tmp := file + ".restoring"
-	if err := gunzipFile(src, tmp); err != nil {
-		return "", fmt.Errorf("%s: %w", locales.BackupErrOpen(), err)
-	}
-	test, err := OpenStore(tmp) // a file that does not open is not put in place
-	if err != nil {
-		os.Remove(tmp)
-		return "", fmt.Errorf("%s: %w", locales.BackupErrNotLibrary(), err)
-	}
-	test.Close()
-	kept := ""
-	if _, err := os.Stat(file); err == nil {
-		kept = file + ".onceki-" + now.Format("20060102-150405")
-		if err := os.Rename(file, kept); err != nil {
-			os.Remove(tmp)
-			return "", err
-		}
-	}
-	// the file's journals go with it, not onto the restored one: in WAL what was last written is in -wal (#136)
-	for _, ext := range []string{"-wal", "-shm", "-journal"} {
-		if kept != "" {
-			os.Rename(file+ext, kept+ext)
-		}
-		os.Remove(file + ext)
-	}
-	if err := os.Rename(tmp, file); err != nil {
-		return "", err
-	}
-	return locales.BackupRestored(filepath.Base(src), filepath.Base(kept)), nil
-}
-
-// zipDir writes the folder as a zip.
-func zipDir(src, dst string) error {
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	zw := zip.NewWriter(f)
-	base := filepath.Base(src)
-	err = filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		rel, _ := filepath.Rel(src, p)
-		w, err := zw.Create(filepath.ToSlash(filepath.Join(base, rel)))
-		if err != nil {
-			return err
-		}
-		in, err := os.Open(p)
-		if err != nil {
-			return err
-		}
-		defer in.Close()
-		_, err = io.Copy(w, in)
-		return err
-	})
-	if cerr := zw.Close(); err == nil {
-		err = cerr
-	}
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	return err
-}
-
-// ---- the app's side ----
+// The app's side of the backups of the library's file (internal/backup, #696): taking them when they are due and
+// before the big operations, saying what they did in the app's words, the restore planned from the palette, and
+// their section of the settings. A backup can be looked at in a window of its own (backupview.go), and deleted.
 
 // store is the library's file, or nil for a library of plain files.
 func (a *app) store() *Store {
@@ -397,7 +31,7 @@ func (a *app) backupDirOf() string {
 	if a.backupDir != "" {
 		return a.backupDir
 	}
-	return backupDir()
+	return backup.Dir()
 }
 
 // backupNow takes a backup in the background and says it did; label says what it is for.
@@ -417,8 +51,8 @@ func (a *app) backupNow(label string, quiet bool) {
 	go func() {
 		defer a.guard()
 		defer a.backupBusy.Store(false)
-		path, err := backupTo(s, dir, label, time.Now())
-		pruneBackups(dir, time.Now())
+		path, err := backup.Take(s, dir, label, time.Now())
+		backup.Prune(dir, time.Now())
 		a.do(func() error {
 			switch {
 			case err != nil:
@@ -437,7 +71,7 @@ func (a *app) backupDaily() {
 	if a.settings.NoBackup || a.store() == nil {
 		return
 	}
-	if backupDue(a.backupDirOf(), time.Now(), a.settings.BackupEvery) {
+	if backup.Due(a.backupDirOf(), time.Now(), a.settings.BackupEvery) {
 		a.backupNow("", true)
 	}
 }
@@ -451,18 +85,48 @@ func (a *app) backupBefore(what string) {
 		return
 	}
 	a.flush()
-	if _, err := backupTo(s, dir, what, time.Now()); err == nil {
-		pruneBackups(dir, time.Now())
+	if _, err := backup.Take(s, dir, what, time.Now()); err == nil {
+		backup.Prune(dir, time.Now())
 	}
 }
 
 // restoreFrom plans the restore of a backup, and says what will happen.
-func (a *app) restoreFrom(b Backup) {
-	if err := planRestore(a.backupDirOf(), b.Path); err != nil {
-		a.say(toastErr, locales.BackupRestoreFailed(err.Error()))
+func (a *app) restoreFrom(b backup.Backup) {
+	if err := backup.PlanRestore(a.backupDirOf(), b.Path); err != nil {
+		a.say(toastErr, locales.BackupRestoreFailed(backupErrText(err)))
 		return
 	}
 	a.say(toastInfo, locales.BackupRestoreOnRestart(dateTime(b.At, false)))
+}
+
+// applyRestore, before the library is opened, puts the backup planned in the place of the library's file
+// (backup.ApplyRestore) and says what it did in the app's words, or "" when nothing was planned.
+func applyRestore(dir, file string, now time.Time) (string, error) {
+	r, err := backup.ApplyRestore(dir, file, now)
+	if err != nil {
+		return "", errors.New(backupErrText(err))
+	}
+	if r == nil {
+		return "", nil
+	}
+	return locales.BackupRestored(r.From, r.Kept), nil
+}
+
+// backupErrText says an error of the backups in the app's words: why a backup could not be put in place, then what
+// the system said, if it said anything.
+func backupErrText(err error) string {
+	var re *backup.RestoreError
+	if !errors.As(err, &re) {
+		return err.Error()
+	}
+	msg := locales.BackupErrOpen()
+	if re.Kind == backup.ErrNotLibrary {
+		msg = locales.BackupErrNotLibrary()
+	}
+	if re.Err != nil {
+		msg += ": " + re.Err.Error()
+	}
+	return msg
 }
 
 // exportZip writes the library as Markdown files and zips them, next to its file (or downloads the zip in a browser).
@@ -485,7 +149,7 @@ func (a *app) exportZip(store *Store) (string, bool) {
 		return locales.CommonDidntWork(err.Error()), false
 	}
 	zipPath := dir + ".zip"
-	err := zipDir(dir, zipPath)
+	err := backup.ZipDir(dir, zipPath)
 	os.RemoveAll(dir)
 	if err != nil {
 		os.Remove(zipPath)
@@ -515,7 +179,7 @@ func (a *app) settingsBackup(c *ui.Context) {
 	dir := a.backupDirOf()
 	on := !a.settings.NoBackup
 	every := a.settings.BackupEvery
-	list := backups(dir)
+	list := backup.List(dir)
 	now := c.Now()
 	settingGroup(c, "set-backup",
 		func() {
@@ -600,7 +264,7 @@ func (a *app) settingsBackup(c *ui.Context) {
 }
 
 // deleteBackup removes a backup's file, and says so.
-func (a *app) deleteBackup(b Backup) {
+func (a *app) deleteBackup(b backup.Backup) {
 	a.bk.del = ""
 	if err := os.Remove(b.Path); err != nil {
 		a.say(toastErr, locales.CommonDidntWork(err.Error()))

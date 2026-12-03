@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/netproxy"
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/internal/library"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
@@ -335,8 +336,8 @@ func (a *app) syncNow() {
 	state.TrustFiles, a.sy.trustFiles = a.sy.trustFiles, false
 	if backupDir != "" {
 		state.BeforeChange = func() { // the library as it was, before the pass's first change to it
-			if _, err := backupTo(st, backupDir, "senkron", time.Now()); err == nil {
-				pruneBackups(backupDir, time.Now())
+			if _, err := backup.Take(st, backupDir, "senkron", time.Now()); err == nil {
+				backup.Prune(backupDir, time.Now())
 				a.do(func() error { a.sy.backedUp = a.clock(); return nil })
 			}
 		}
