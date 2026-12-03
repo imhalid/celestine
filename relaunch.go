@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/imhalid/celestine/internal/updater"
 )
 
 // Starting the app again: after an update, a trial's restart, or another library opened. MyGo's Relaunch starts the
@@ -50,7 +51,7 @@ func detectMacBundle() string {
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	return appBundleOf(exe)
+	return updater.AppBundleOf(exe)
 }
 
 // macBundlePath returns the macOS .app bundle to relaunch, or "" when not running from one; a test may replace it.
@@ -58,7 +59,7 @@ var macBundlePath = func() string { return startBundle }
 
 // relaunch starts the app again with args (none: the ones it started with) and quits this one.
 func (a *app) relaunch(args ...string) {
-	if img := appImagePath(); img != "" {
+	if img := updater.AppImagePath(); img != "" {
 		if len(args) == 0 {
 			args = os.Args[1:]
 		}

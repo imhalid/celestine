@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/imhalid/celestine/internal/updater"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -42,7 +43,7 @@ func runMCP(args []string) int {
 		}
 		// the app, or the running app it hands its command line to, turns its server on
 		cmd := exec.Command(exe, append([]string{mcpFlag}, args...)...)
-		cmd.Env = mcpAppEnv(os.Environ(), appImagePath() != "")
+		cmd.Env = mcpAppEnv(os.Environ(), updater.AppImagePath() != "")
 		if err := cmd.Start(); err != nil {
 			fmt.Fprintln(os.Stderr, "celestine mcp: the app could not be started:", err)
 			return 1

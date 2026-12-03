@@ -17,7 +17,7 @@
 #
 # A file curl downloads carries no quarantine mark, so macOS opens the app without Gatekeeper's warning about an
 # unverified developer, which a DMG from a browser meets until the app is signed with a Developer ID (#514). Both
-# installs update themselves afterwards (update.go). The release workflow puts this file on R2, and the site serves
+# installs update themselves afterwards (internal/updater). The release workflow puts this file on R2, and the site serves
 # it at /install.sh.
 #
 #   CELESTINE_DL=https://…   another update server (a test one)

@@ -2,7 +2,7 @@
 # Packages the builds in dist/ (release.yml, scripts/build.sh) the way a person installs them:
 #
 #   dist/celestine-darwin-<arch>      → dist/celestine-darwin-<arch>.zip: celestine.app at its top, what the app's
-#                                    update unpacks (update.go: installApp, kind app-zip); the bare binary goes
+#                                    update unpacks (internal/updater: InstallApp, kind app-zip); the bare binary goes
 #   dist/celestine-linux-<arch>       → also dist/celestine-linux-<arch>.tar.gz: the binary, a .desktop file and the
 #                                    icon, for the GitHub release; the bare binary stays, the update reads it
 #

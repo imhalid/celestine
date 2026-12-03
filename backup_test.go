@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -114,18 +113,5 @@ func TestExportZip(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(strings.TrimSuffix(zp, ".zip")); len(left) != 0 {
 		t.Fatal("the folder is left")
-	}
-}
-
-// TestUpdateMarkPrivate: the mark of an update in place is the user's alone, once read (#179).
-func TestUpdateMarkPrivate(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Unix permission bits")
-	}
-	mark := filepath.Join(t.TempDir(), "update-pending")
-	_ = os.WriteFile(mark, []byte("1.0.0\n/new\n/old\n"), 0o644)
-	rollbackIfBroken(mark, "1.0.0")
-	if info, err := os.Stat(mark); err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("update mark mode = %v, err = %v", info.Mode().Perm(), err)
 	}
 }

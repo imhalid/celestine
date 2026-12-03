@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/updater"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -129,7 +130,7 @@ func (a *app) settingsUpdate(c *ui.Context) {
 				ui.Row(c).Gap(8).Children(func() {
 					if local {
 						if ryugo.Button(c.Key("upd-releases"), locales.UpdateReleases(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-							a.shellOpenSoon(releasesPage, false)
+							a.shellOpenSoon(updater.ReleasesPage, false)
 						}
 						return
 					}

@@ -19,6 +19,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/backup"
+	"github.com/imhalid/celestine/internal/updater"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -132,18 +133,18 @@ func main() {
 	var leaving int
 	if len(os.Args) > 1 {
 		var rest []string
-		rest, leaving = withoutRollbackFlag(os.Args[1:])
+		rest, leaving = updater.WithoutRollbackFlag(os.Args[1:])
 		os.Args = append(os.Args[:1:1], rest...)
 	}
-	waitForExit(leaving, 15*time.Second)
+	updater.WaitForExit(leaving, 15*time.Second)
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
 	// An update's first start is stamped before anything can fail, and a second start that finds the stamp
-	// unproved puts the old program back and starts it (update.go).
-	if note := rollbackIfBroken(updateMark(), version); note != "" {
+	// unproved puts the old program back and starts it (internal/updater).
+	if note := updater.RollbackIfBroken(updater.Mark(), version); note != "" {
 		if exe, err := os.Executable(); err == nil {
-			exec.Command(exe, rollbackArgs()...).Start()
+			exec.Command(exe, updater.RollbackArgs()...).Start()
 		}
 		log.Println(note)
 		os.Exit(0)
@@ -267,7 +268,7 @@ func main() {
 				}
 			}
 		}
-		time.AfterFunc(20*time.Second, func() { updateProved(updateMark(), version) }) // twenty seconds in, it has proved itself
+		time.AfterFunc(20*time.Second, func() { updater.Proved(updater.Mark(), version) }) // twenty seconds in, it has proved itself
 	} else {
 		browserOnHide(func() {
 			a.mu.Lock()
@@ -301,7 +302,7 @@ func main() {
 		a.syncAtQuit(6 * time.Second) // what was written since the last pass goes up before the app goes
 		clearOpenedCopies()           // the copies of the one-file library's files that were opened
 		markClean(crashDir())
-		updateProved(updateMark(), version) // a first start that ended as it should has proved itself too
+		updater.Proved(updater.Mark(), version) // a first start that ended as it should has proved itself too
 	})
 	defer func() { // a panic of the program itself is written, too, and then goes on
 		if r := recover(); r != nil {

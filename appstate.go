@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/updater"
 )
 
 // The app's state, grouped by what it is about (#596). Each group is embedded in app, so its fields are the app's
@@ -35,15 +36,15 @@ type indexState struct {
 // note of the version just installed. Under a.mu, but updBusy, which the check's and the download's goroutines set
 // as they start and end, and which is atomic.
 type updateRuntime struct {
-	updKey   string      // a test's key for releases
-	updBusy  atomic.Bool // a check or a download goes on
-	updErr   string      // what the last check said, when it failed
-	updState updateState // where an update the user asked for is
-	updProg  updProgress // how far the download is
-	updRel   *Release    // the newer version found
-	updAuto  bool        // a check found a release and the settings say to put it in place
-	updNotes bool        // the dialog shows the notes of the version installed, not a new one
-	updOpen  bool        // the dialog of it
+	updKey   string           // a test's key for releases
+	updBusy  atomic.Bool      // a check or a download goes on
+	updErr   string           // what the last check said, when it failed
+	updState updateState      // where an update the user asked for is
+	updProg  updater.Progress // how far the download is
+	updRel   *updater.Release // the newer version found
+	updAuto  bool             // a check found a release and the settings say to put it in place
+	updNotes bool             // the dialog shows the notes of the version installed, not a new one
+	updOpen  bool             // the dialog of it
 }
 
 // mcpRuntime is the MCP server the settings turn on (mcp.go) and what its agents did. mcpServer, agent and mcpErr are
