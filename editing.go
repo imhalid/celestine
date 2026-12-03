@@ -75,17 +75,8 @@ func (a *app) savedText() string {
 	return locales.EditorSaved()
 }
 
-// whiteMarks reports whether any white space is shown.
-func (a *app) whiteMarks() bool {
-	s := &a.settings
-	return s.ShowSpaces || s.ShowTabs || s.ShowBreaks
-}
-
-// maxMarked is the longest paragraph that is marked: a line of a megabyte is not laid out for a dot.
-const maxMarked = 4000
-
 // settingsText is the editor's settings of how the text is set and kept: the room between paragraphs,
-// when the page is saved, and the white space shown.
+// and when the page is saved.
 func (a *app) settingsText(c *ui.Context) {
 	gap := float64(a.paraGap())
 	settingGroup(c, "set-space",

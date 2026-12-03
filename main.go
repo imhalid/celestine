@@ -218,7 +218,6 @@ type app struct {
 	clock         func() time.Time
 	look          string          // the light or dark and the color theme the window was last drawn in
 	afterView     []func()        // what waits for the view to be built
-	boardOpened   map[string]bool // empty columns the user opened
 	rowsLast      []treeEntry     // the tree's rows, last frame
 	treeFocus     any             // the row the arrow keys moved to, to take the focus
 	treeNav       bool            // the focus is kept in the tree as the page opens: the arrow keys are in use
@@ -293,8 +292,7 @@ type app struct {
 		made  int // how many times, counted for a test
 	}
 	searchMade int          // the searches made, not taken from searchCache: counted for a test
-	boards     boardKept    // the board's columns, as they were last made (boardColumns)
-	more       viewMore     // how many pages the list or the gallery shows (viewLimit)
+	more       viewMore     // how many pages a list shows (shownLimit)
 	calDays    calKept      // the calendar's pages by day, as they were last sorted (calendarDays)
 	chipHits   []chipHit    // the chips drawn this frame (chips.go)
 	chipSeen   []chipHit    // and last frame, for a click
@@ -316,7 +314,6 @@ func newApp(lib *Library) *app {
 	a.loadSettings()
 	a.glassAtLaunch = a.settings.Glass
 	a.propBuf = map[string]*string{}
-	a.boardOpened = map[string]bool{}
 	for _, c := range lib.Collections {
 		if len(c.Pages) > 0 {
 			a.open(c.Pages[0])
@@ -1609,11 +1606,6 @@ func (a *app) revealCaret(pn *paneState, cr ui.Rect) {
 	vp := pn.scrollR
 	var d float32
 	switch {
-	case a.settings.Typewriter: // the line stays in the middle
-		d = cr.Y + cr.H/2 - (vp.Y + vp.H/2)
-		if d > -2 && d < 2 {
-			d = 0
-		}
 	case cr.Y < vp.Y+room:
 		d = cr.Y - (vp.Y + room)
 	case cr.Y+cr.H > vp.Y+vp.H-room:

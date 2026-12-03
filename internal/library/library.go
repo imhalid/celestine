@@ -126,26 +126,35 @@ type View struct {
 	Calcs map[string]string `json:"calcs,omitempty"`
 }
 
-// defaultViews are the views a collection starts with.
+// defaultViews returns the single default table view for a collection.
 func defaultViews() []View {
 	return []View{
-		{ID: "list", Label: "List", Type: "list", Sort: "modified", Desc: true},
 		{ID: "table", Label: "Table", Type: "table", Sort: "title"},
-		{ID: "calendar", Label: "Calendar", Type: "calendar", Sort: "created", DateField: "created"},
 	}
 }
 
-// View returns the view shown: the active one, else the first.
+// View returns the collection's single view: calendar for the journal, table for all other collections.
 func (c *Collection) View() *View {
-	if len(c.Views) == 0 {
-		c.Views = defaultViews()
+	if c.Journal {
+		for i := range c.Views {
+			if c.Views[i].Type == "calendar" {
+				return &c.Views[i]
+			}
+		}
+		c.Views = JournalViews()
+		return &c.Views[0]
 	}
 	for i := range c.Views {
-		if c.Views[i].ID == c.ActiveView {
+		if c.Views[i].Type == "table" {
 			return &c.Views[i]
 		}
 	}
-	return &c.Views[0]
+	if len(c.Views) == 0 {
+		c.Views = defaultViews()
+	} else {
+		c.Views = append(c.Views, defaultViews()[0])
+	}
+	return &c.Views[len(c.Views)-1]
 }
 
 // SetView shows view id and keeps the choice.

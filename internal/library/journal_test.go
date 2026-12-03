@@ -89,10 +89,10 @@ func TestTidyJournalsAfterSync(t *testing.T) {
 	if len(js) != 1 || filepath.Base(js[0].Dir) != "gunluk" || len(js[0].All()) != 2 {
 		t.Fatalf("journals after tidying: %+v", js)
 	}
-	if v := js[0].Views; len(v) != 3 || v[0].Type != "calendar" || v[1].Type != "list" || v[2].Type != "table" {
+	if v := js[0].Views; len(v) != 1 || v[0].Type != "calendar" {
 		t.Fatalf("the journal's views: %+v", v)
 	}
-	if again := open(sb); len(journals(again)) != 1 || len(journals(again)[0].Views) != 3 { // written, not only in memory
+	if again := open(sb); len(journals(again)) != 1 || len(journals(again)[0].Views) != 1 { // written, not only in memory
 		t.Fatalf("read again: %+v", journals(again))
 	}
 
@@ -103,7 +103,7 @@ func TestTidyJournalsAfterSync(t *testing.T) {
 	if trashed, err := la.TidyJournals(); err != nil || len(trashed) != 0 {
 		t.Fatalf("the old device trashed %v, %v", trashed, err)
 	}
-	if js := journals(la); len(js) != 1 || len(js[0].All()) != 2 || len(js[0].Views) != 3 {
+	if js := journals(la); len(js) != 1 || len(js[0].All()) != 2 || len(js[0].Views) != 1 {
 		t.Fatalf("the old device's journals: %+v", js)
 	}
 }

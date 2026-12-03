@@ -80,8 +80,6 @@ type paneState struct {
 	caretTop     float32
 	sel          selBar
 	edPressed    bool
-	boardFocus   string
-	boardScroll  *ui.ScrollState
 	pageScroll   *ui.ScrollState
 	scrollR      ui.Rect
 	headDragR    ui.Rect
@@ -102,7 +100,6 @@ type paneState struct {
 	calOpen      bool
 	calNext      time.Time
 	calGrid      ui.Rect
-	calDrag      calDrag
 	calMonth     time.Time
 	editorR      ui.Rect
 	bulk         bulkState
@@ -122,10 +119,9 @@ type paneState struct {
 
 func newPaneState() *paneState {
 	return &paneState{
-		pageScroll:  new(ui.ScrollState),
-		boardScroll: new(ui.ScrollState),
-		taskList:    &ui.ListState{MoveAnimation: &rowGlide},
-		grip:        gripState{para: -1},
+		pageScroll: new(ui.ScrollState),
+		taskList:   &ui.ListState{MoveAnimation: &rowGlide},
+		grip:       gripState{para: -1},
 	}
 }
 

@@ -334,55 +334,37 @@ func CleanOptions(options []string) []string {
 	return out
 }
 
-// Normalize keeps the views fitting the properties: a board for the first
-// choice, none without one.
+// Normalize keeps the collection's single view aligned with its properties:
+// a single calendar view for the journal, or a single table view for regular collections.
 func (c *Collection) Normalize() {
-	if len(c.Views) == 0 {
-		c.Views = defaultViews()
+	if c.Journal {
+		c.Views = JournalViews()
+		c.ActiveView = "calendar"
+		return
 	}
-	var choice string
-	for _, p := range c.Properties {
-		if p.Type == PropChoice {
-			choice = p.ID
+	var tbl *View
+	for i := range c.Views {
+		if c.Views[i].Type == "table" {
+			v := c.Views[i]
+			tbl = &v
 			break
 		}
 	}
-	hasBoard := false
-	if choice == "" { // a board without a choice to group by
-		c.Views = slices.DeleteFunc(c.Views, func(v View) bool { return v.Type == "board" })
-		if c.View().Type == "board" {
-			c.ActiveView = ""
+	if tbl == nil {
+		v := defaultViews()[0]
+		tbl = &v
+	}
+	tbl.Filters = slices.DeleteFunc(tbl.Filters, func(f Filter) bool { return f.Prop != "title" && c.Prop(f.Prop) == nil })
+	if tbl.GroupBy != "" {
+		if p := c.Prop(tbl.GroupBy); p == nil || p.Type != PropChoice {
+			tbl.GroupBy = ""
 		}
 	}
-	for i := range c.Views {
-		if c.Views[i].Type == "board" {
-			hasBoard = true
-			if p := c.Prop(c.Views[i].GroupBy); p == nil || p.Type != PropChoice {
-				c.Views[i].GroupBy = choice
-			}
-		}
-		c.Views[i].Filters = slices.DeleteFunc(c.Views[i].Filters, func(f Filter) bool { return f.Prop != "title" && c.Prop(f.Prop) == nil })
-		if (c.Views[i].Type == "list" || c.Views[i].Type == "table") && c.Views[i].GroupBy != "" { // a list grouped by a choice that is gone is by date again
-			if p := c.Prop(c.Views[i].GroupBy); p == nil || p.Type != PropChoice {
-				c.Views[i].GroupBy = ""
-			}
-		}
-		if f, ok := strings.CutPrefix(c.Views[i].Sort, "prop:"); ok && c.Prop(f) == nil {
-			c.Views[i].Sort = "title"
-		}
+	if f, ok := strings.CutPrefix(tbl.Sort, "prop:"); ok && c.Prop(f) == nil {
+		tbl.Sort = "title"
 	}
-	// every collection has a calendar, by the day its pages were made
-	if !slices.ContainsFunc(c.Views, func(v View) bool { return v.Type == "calendar" }) {
-		c.Views = append(c.Views, View{ID: "calendar", Label: "Calendar", Type: "calendar", Sort: "created", DateField: "created"})
-	}
-	if !hasBoard && choice != "" {
-		c.Views = append(c.Views, View{ID: "board", Label: "Board", Type: "board", Sort: "rank", GroupBy: choice})
-	}
-	for i := range c.Views {
-		if f, ok := strings.CutPrefix(c.Views[i].DateField, "prop:"); ok && c.Views[i].Type == "calendar" && (c.Prop(f) == nil || c.Prop(f).Type != PropDate) {
-			c.Views[i].DateField = "created"
-		}
-	}
+	c.Views = []View{*tbl}
+	c.ActiveView = tbl.ID
 }
 
 // migrate brings a collection made before properties up to them: its

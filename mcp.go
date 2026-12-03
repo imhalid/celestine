@@ -55,71 +55,55 @@ type Settings struct {
 	TaskNoCounts   bool     `json:"taskNoCounts,omitempty"` // no count of a task's subtasks under it
 	TaskTags       []string `json:"taskTags,omitempty"`     // the names of the seven tag statuses, "" for a slot's own
 	SpellCheck     bool     `json:"spellCheck,omitempty"`   // Turkish spell checking, its model downloaded once (spell.go, #623)
-	AppIcon        string   `json:"appIcon,omitempty"`      // the icon's look (appicon.go): "" Paper, "auto", or a look of internal/appicon
 	AppTheme       int      `json:"appTheme,omitempty"`     // the accent's color: an index of appThemes (appthemes.go), 0 Ryugo's blue
-	Caret          int      `json:"caret,omitempty"`        // 0 Slime, 1 Mizan
-	CaretName      string   `json:"caretName,omitempty"`    // the caret by name: its number moves as carets are taken away
+	Caret          int      `json:"caret,omitempty"`        // 0 Slime, 1 line, 2 Back-man, 3 speedDemon
+	CaretName      string   `json:"caretName,omitempty"`    // the caret by name
 	Jelly          bool     `json:"jelly,omitempty"`        // the jelly, put on any caret but the slime
-	CursorFX       string   `json:"cursorFx,omitempty"`     // the effect of the mouse pointer, by name (cursorfx.go): "" none
 	FontSize       float64  `json:"fontSize,omitempty"`     // the text's, 16.5
 	LineHeight     float64  `json:"lineHeight,omitempty"`   // 1.55
 	PageWidth      float64  `json:"pageWidth,omitempty"`    // the text column's, 720
 	// how the text is set and kept (editing.go)
-	ParaGap        *float64                  `json:"paraGap,omitempty"`        // the room between paragraphs, in ems: 0.55 when not set
-	NoAutoSave     bool                      `json:"noAutoSave,omitempty"`     // the page is saved by ⌘S, not by itself
-	SaveAfter      float64                   `json:"saveAfter,omitempty"`      // seconds of stillness before it saves by itself: 0.7 when not set
-	ShowSpaces     bool                      `json:"showSpaces,omitempty"`     // white space shown over the text: spaces
-	ShowTabs       bool                      `json:"showTabs,omitempty"`       // tabs
-	ShowBreaks     bool                      `json:"showBreaks,omitempty"`     // and where a paragraph ends
-	MarkCode       bool                      `json:"markCode,omitempty"`       // in blocks of code, too
-	UpdateURL      string                    `json:"updateUrl,omitempty"`      // the manifest of releases, when not the program's (update.go)
-	UpdateOff      bool                      `json:"updateOff,omitempty"`      // no asking for a new version at all: nothing leaves the computer
-	UpdateQuiet    bool                      `json:"updateQuiet,omitempty"`    // a new version is shown in the settings only, not in a dialog
-	UpdateAuto     bool                      `json:"updateAuto,omitempty"`     // a new version is downloaded and put in place when it is found
-	UpdateChannel  string                    `json:"updateChannel,omitempty"`  // "beta" for trial versions too
-	UpdateHours    int                       `json:"updateHours,omitempty"`    // hours between two checks: 24 when not set
-	UpdateAt       int64                     `json:"updateAt,omitempty"`       // when it last asked, unix seconds
-	UpdateSnooze   int64                     `json:"updateSnooze,omitempty"`   // not before this: "remind me in three days"
-	UpdateSkip     string                    `json:"updateSkip,omitempty"`     // the version that was said no to
-	UpdateNotes    string                    `json:"updateNotes,omitempty"`    // the notes of the version that was put in place
-	UpdateFor      string                    `json:"updateFor,omitempty"`      // and its number
-	UpdateSeen     string                    `json:"updateSeen,omitempty"`     // the version whose notes were shown
-	Notify         string                    `json:"notify,omitempty"`         // the system's notifications: "" not asked, "on" or "off" (notify.go)
-	SyncMode       string                    `json:"syncMode,omitempty"`       // "" off, "dir" a folder, "server" a server of one's own (sync.go)
-	SyncDir        string                    `json:"syncDir,omitempty"`        // the folder, for "dir"
-	SyncURL        string                    `json:"syncUrl,omitempty"`        // the server's address
-	SyncToken      string                    `json:"syncToken,omitempty"`      // this device's token
-	SyncKey        string                    `json:"syncKey,omitempty"`        // the key of end-to-end encryption, base64: "" when it is off
-	AccountUser    string                    `json:"accountUser,omitempty"`    // the account this computer is signed in to (account.go)
-	DeviceName     string                    `json:"deviceName,omitempty"`     // what this computer is called in the account's list; its host name when empty (#161)
-	SyncOff        []string                  `json:"syncOff,omitempty"`        // collections (their folders) that stay here
-	SyncMinutes    int                       `json:"syncMinutes,omitempty"`    // minutes between two syncs: 5 when not set
-	Profiles       map[string]map[string]any `json:"profiles,omitempty"`       // looks and ways of writing saved under a name (settingsx.go)
-	Focus          string                    `json:"focus,omitempty"`          // "line" or "paragraph": the rest of the page is veiled (focus.go)
-	Typewriter     bool                      `json:"typewriter,omitempty"`     // the caret's line stays in the middle of the window
-	TabSpaces      int                       `json:"tabSpaces,omitempty"`      // a Tab writes this many spaces; 0 a tab
-	SleepSecs      float64                   `json:"sleepSecs,omitempty"`      // seconds at rest before the caret dozes: 5 when not set
-	NoCaretFX      bool                      `json:"noCaretFx,omitempty"`      // a plain caret, whatever caret is chosen: light mode
-	ReduceMotion   bool                      `json:"reduceMotion,omitempty"`   // animations go to their end at once, as the system's Reduce Motion (motion.go)
-	NoShaders      bool                      `json:"noShaders,omitempty"`      // the shader effects are off, for a slow computer (motion.go)
-	LetterSpacing  int                       `json:"letterSpacing,omitempty"`  // how far apart the letters are: a step of letterSpacings
-	CaretBlink     int               `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
-	HideStatus     bool              `json:"hideStatus,omitempty"`     // the status bar is not shown at all
-	SidebarName    string                    `json:"sidebarName,omitempty"`    // the name over the sidebar's list, "" none (#489)
-	Glass          bool                      `json:"glass,omitempty"`          // experimental macOS Liquid Glass window/panel background (off by default)
-	Panes          string                    `json:"panes,omitempty"`          // the panes of the window: the Dock's tree and what each shows (panes.go)
-	HideHints      bool                      `json:"hideHints,omitempty"`      // the keys to use are not written at the left of the status bar
-	Lang           string                    `json:"lang,omitempty"`           // "tr", "en"; "" the system's (i18n.go)
-	VimKeys        bool                      `json:"vimKeys,omitempty"`        // the motions of Vim in the normal mode (vim.go)
-	EscNormal      bool                      `json:"escNormal,omitempty"`      // Esc in the text enters the normal mode, as with VimKeys; off, Esc leaves the text alone (#492, #207)
-	NoLinkPreviews bool                      `json:"noLinkPreviews,omitempty"` // web links have no icon nor card, and no site is asked for them (#495)
-	NoLinkIcons    bool                      `json:"noLinkIcons,omitempty"`    // web links have no site icon before them in the text; their cards still show (#509)
-	WelcomeDone    bool                      `json:"welcomeDone,omitempty"`    // the first opening was seen (welcome.go)
-	WelcomeGround  string                    `json:"welcomeGround,omitempty"`  // the look of the welcome's ground, and of its opening (welcomelooks.go)
-	WelcomeOpen    string                    `json:"welcomeOpen,omitempty"`
-	NoStats        bool                      `json:"noStats,omitempty"`     // no figures of writing and use are kept (stats.go)
-	NoBackup       bool                      `json:"noBackup,omitempty"`    // no backup of the library by itself once a day (backup.go)
-	BackupEvery    string                    `json:"backupEvery,omitempty"` // how often it is taken: "" each day, "week", "month"
+	ParaGap        *float64 `json:"paraGap,omitempty"`        // the room between paragraphs, in ems: 0.55 when not set
+	NoAutoSave     bool     `json:"noAutoSave,omitempty"`     // the page is saved by ⌘S, not by itself
+	SaveAfter      float64  `json:"saveAfter,omitempty"`      // seconds of stillness before it saves by itself: 0.7 when not set
+	UpdateURL      string   `json:"updateUrl,omitempty"`      // the manifest of releases, when not the program's (update.go)
+	UpdateOff      bool     `json:"updateOff,omitempty"`      // no asking for a new version at all: nothing leaves the computer
+	UpdateQuiet    bool     `json:"updateQuiet,omitempty"`    // a new version is shown in the settings only, not in a dialog
+	UpdateAuto     bool     `json:"updateAuto,omitempty"`     // a new version is downloaded and put in place when it is found
+	UpdateChannel  string   `json:"updateChannel,omitempty"`  // "beta" for trial versions too
+	UpdateHours    int      `json:"updateHours,omitempty"`    // hours between two checks: 24 when not set
+	UpdateAt       int64    `json:"updateAt,omitempty"`       // when it last asked, unix seconds
+	UpdateSnooze   int64    `json:"updateSnooze,omitempty"`   // not before this: "remind me in three days"
+	UpdateSkip     string   `json:"updateSkip,omitempty"`     // the version that was said no to
+	UpdateNotes    string   `json:"updateNotes,omitempty"`    // the notes of the version that was put in place
+	UpdateFor      string   `json:"updateFor,omitempty"`      // and its number
+	UpdateSeen     string   `json:"updateSeen,omitempty"`     // the version whose notes were shown
+	Notify         string   `json:"notify,omitempty"`         // the system's notifications: "" not asked, "on" or "off" (notify.go)
+	SyncMode       string   `json:"syncMode,omitempty"`       // "" off, "dir" a folder, "server" a server of one's own (sync.go)
+	SyncDir        string   `json:"syncDir,omitempty"`        // the folder, for "dir"
+	SyncURL        string   `json:"syncUrl,omitempty"`        // the server's address
+	SyncToken      string   `json:"syncToken,omitempty"`      // this device's token
+	SyncKey        string   `json:"syncKey,omitempty"`        // the key of end-to-end encryption, base64: "" when it is off
+	AccountUser    string   `json:"accountUser,omitempty"`    // the account this computer is signed in to (account.go)
+	DeviceName     string   `json:"deviceName,omitempty"`     // what this computer is called in the account's list; its host name when empty (#161)
+	SyncOff        []string `json:"syncOff,omitempty"`        // collections (their folders) that stay here
+	SyncMinutes    int      `json:"syncMinutes,omitempty"`    // minutes between two syncs: 5 when not set
+	TabSpaces      int      `json:"tabSpaces,omitempty"`      // a Tab writes this many spaces; 0 a tab
+	NoCaretFX      bool     `json:"noCaretFx,omitempty"`      // a plain caret, whatever caret is chosen: light mode
+	ReduceMotion   bool     `json:"reduceMotion,omitempty"`   // animations go to their end at once, as the system's Reduce Motion (motion.go)
+	NoShaders      bool     `json:"noShaders,omitempty"`      // the shader effects are off, for a slow computer (motion.go)
+	LetterSpacing  int      `json:"letterSpacing,omitempty"`  // how far apart the letters are: a step of letterSpacings
+	CaretBlink     int      `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
+	HideStatus     bool     `json:"hideStatus,omitempty"`     // the status bar is not shown at all
+	SidebarName    string   `json:"sidebarName,omitempty"`    // the name over the sidebar's list, "" none (#489)
+	Glass          bool     `json:"glass,omitempty"`          // experimental macOS Liquid Glass window/panel background (off by default)
+	HideHints      bool     `json:"hideHints,omitempty"`      // the keys to use are not written at the left of the status bar
+	Lang           string   `json:"lang,omitempty"`           // "tr", "en"; "" the system's (i18n.go)
+	NoLinkPreviews bool     `json:"noLinkPreviews,omitempty"` // web links have no icon nor card, and no site is asked for them (#495)
+	NoLinkIcons    bool     `json:"noLinkIcons,omitempty"`    // web links have no site icon before them in the text; their cards still show (#509)
+	WelcomeDone    bool     `json:"welcomeDone,omitempty"`    // the first opening was seen (welcome.go)
+	NoBackup       bool     `json:"noBackup,omitempty"`       // no backup of the library by itself once a day (backup.go)
+	BackupEvery    string   `json:"backupEvery,omitempty"`    // how often it is taken: "" each day, "week", "month"
 	// the typefaces (fonts.go): by family; "" is the default
 	FontApp     string   `json:"fontApp,omitempty"`
 	FontEditor  string   `json:"fontEditor,omitempty"`
@@ -135,25 +119,17 @@ type Settings struct {
 	// more of the status bar, all off to begin with (statusbar.go)
 	ShowPos bool `json:"showPos,omitempty"`
 	// the sidebar as it was left: shown or not, and what is open in its tree
-	SidebarClosed bool           `json:"sidebarClosed,omitempty"`
-	PanelOpen     bool           `json:"panelOpen,omitempty"`
-	SidebarWidth  int            `json:"sidebarWidth,omitempty"` // dragged at its edge; 0 is the design's own
-	PanelWidth    int            `json:"panelWidth,omitempty"`
-	Writing       map[string]int `json:"writing,omitempty"`     // the words written, by day (writing.go)
-	WriteGoal     int            `json:"writeGoal,omitempty"`   // the words to write in a day
-	AutoCover     bool           `json:"autoCover,omitempty"`   // pages with no cover of their own show a made one (autocover.go); off by default
-	NoLapse       bool           `json:"noLapse,omitempty"`     // the words are not colored by the day they were written (lapseui.go)
-	NoDayExtras   bool           `json:"noDayExtras,omitempty"` // a day of the journal shows no tasks of the day nor earlier years under it (dayextras.go)
-	DayFold       []string       `json:"dayFold,omitempty"`     // the sections under a day that are folded (dayextras.go)
-	NoWobble      bool           `json:"noWobble,omitempty"`    // the window does not shake when an agent writes (wobble.go)
-	NoSound       bool           `json:"noSound,omitempty"`     // the app plays no sound effects (sound.go)
-	StartChord    bool           `json:"startChord,omitempty"`  // a chord is heard each time the window opens; off by default (sound.go)
-	NoWaves       bool           `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
-	Zoom          float32        `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
-	Corner        *int           `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
-	QuickKey      string         `json:"quickKey,omitempty"`    // the quick note's global key
-	TreeSaved     bool           `json:"treeSaved,omitempty"`
-	TreeOpen      []string       `json:"treeOpen,omitempty"`
+	SidebarClosed bool     `json:"sidebarClosed,omitempty"`
+	PanelOpen     bool     `json:"panelOpen,omitempty"`
+	SidebarWidth  int      `json:"sidebarWidth,omitempty"` // dragged at its edge; 0 is the design's own
+	PanelWidth    int      `json:"panelWidth,omitempty"`
+	NoDayExtras   bool     `json:"noDayExtras,omitempty"` // a day of the journal shows no tasks of the day nor earlier years under it (dayextras.go)
+	DayFold       []string `json:"dayFold,omitempty"`     // the sections under a day that are folded (dayextras.go)
+	NoWaves       bool     `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
+	Zoom          float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
+	Corner        *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
+	TreeSaved     bool     `json:"treeSaved,omitempty"`
+	TreeOpen      []string `json:"treeOpen,omitempty"`
 }
 
 // the settings, with what is not set taken as the default

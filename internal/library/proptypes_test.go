@@ -64,7 +64,7 @@ func TestDefaultViewsEnglish(t *testing.T) {
 	for _, v := range defaultViews() {
 		got = append(got, v.Label)
 	}
-	if fmt.Sprint(got) != "[List Table Calendar]" {
+	if fmt.Sprint(got) != "[Table]" {
 		t.Fatalf("default views %v", got)
 	}
 }

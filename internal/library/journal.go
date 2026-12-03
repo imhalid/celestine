@@ -6,12 +6,10 @@ import (
 	"strings"
 )
 
-// JournalViews are the views a journal starts with: its calendar first, then its days as a list and a table.
+// JournalViews returns the single unified calendar view for the journal.
 func JournalViews() []View {
 	return []View{
 		{ID: "calendar", Label: "Calendar", Type: "calendar", Sort: "created", DateField: "created"},
-		{ID: "list", Label: "List", Type: "list", Sort: "created", Desc: true},
-		{ID: "table", Label: "Table", Type: "table", Sort: "created", Desc: true},
 	}
 }
 
@@ -51,8 +49,8 @@ func (l *Library) TidyJournals() ([]*TrashItem, error) {
 		}
 		trashed = append(trashed, item)
 	}
-	if len(keep.Views) == 1 && keep.Views[0].Type == "calendar" {
-		keep.Views = append(keep.Views, JournalViews()[1:]...)
+	if len(keep.Views) != 1 || keep.Views[0].Type != "calendar" {
+		keep.Views, keep.ActiveView = JournalViews(), "calendar"
 		if err := keep.Save(); err != nil {
 			return trashed, err
 		}
