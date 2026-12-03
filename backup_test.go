@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,5 +114,44 @@ func TestExportZip(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(strings.TrimSuffix(zp, ".zip")); len(left) != 0 {
 		t.Fatal("the folder is left")
+	}
+}
+
+// TestRestoreSaid: what a restore did, or why it could not, is said in the app's words: the backup put in place and
+// the file kept, a backup that does not open, one that is not a library.
+func TestRestoreSaid(t *testing.T) {
+	st := testStore(t)
+	cfg := filepath.Join(t.TempDir(), "backups")
+	path, err := backup.Take(st, cfg, "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := st.File
+	st.Close()
+	if msg, err := applyRestore(cfg, file, time.Now()); msg != "" || err != nil {
+		t.Fatalf("nothing planned: %q %v", msg, err)
+	}
+	if err := backup.PlanRestore(cfg, path); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 11, 7, 10, 0, 0, 0, time.UTC)
+	msg, err := applyRestore(cfg, file, now)
+	if want := locales.BackupRestored(filepath.Base(path), filepath.Base(file)+".onceki-20261107-100000"); err != nil || msg != want {
+		t.Fatalf("%q %v, want %q", msg, err, want)
+	}
+
+	cause := errors.New("why")
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{&backup.RestoreError{Kind: backup.ErrOpen}, locales.BackupErrOpen()},
+		{&backup.RestoreError{Kind: backup.ErrOpen, Err: cause}, locales.BackupErrOpen() + ": why"},
+		{&backup.RestoreError{Kind: backup.ErrNotLibrary, Err: cause}, locales.BackupErrNotLibrary() + ": why"},
+		{cause, "why"},
+	} {
+		if got := backupErrText(c.err); got != c.want {
+			t.Errorf("%v: %q, want %q", c.err, got, c.want)
+		}
 	}
 }

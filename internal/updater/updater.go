@@ -473,7 +473,7 @@ func InstallBinary(newFile, exe string) (old string, err error) {
 	return old, nil
 }
 
-// maxUnpackBytes caps the total bytes installApp unpacks from an update zip (#184).
+// maxUnpackBytes caps the total bytes InstallApp unpacks from an update zip (#184).
 var maxUnpackBytes int64 = 512 << 20
 
 // zipEntryDst returns the validated destination path inside staging for zip entry rawName.
@@ -639,7 +639,7 @@ func InstallApp(zipFile, app string) (target, old string, err error) {
 	return target, old, nil
 }
 
-// failedUpdatePath is where rollbackIfBroken moves a broken updated target out of the way: beside the bundle for a
+// failedUpdatePath is where RollbackIfBroken moves a broken updated target out of the way: beside the bundle for a
 // macOS .app's Contents (never inside the bundle root, which would break its code signature), or target.failed for a
 // single binary.
 func failedUpdatePath(target string) string {

@@ -70,8 +70,6 @@ func BoxOf(f Frame) ui.Rect {
 
 func smoothstep(x float64) float64 { x = clamp01(x); return x * x * (3 - 2*x) }
 
-func easeOut(t float64) float64 { t = 1 - clamp01(t); return 1 - t*t*t }
-
 // clock keeps a time of its own for a caret.
 type clock struct{ base time.Time }
 

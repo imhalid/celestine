@@ -136,7 +136,7 @@ func (a *app) startUpdate() {
 		return
 	}
 	if p := updater.AppImagePath(); p != "" {
-		exe = p // the AppImage is what is replaced, as a program is (installBinary)
+		exe = p // the AppImage is what is replaced, as a program is (updater.InstallBinary)
 	}
 	exe, _ = filepath.EvalSymlinks(exe)
 	bundle := ""

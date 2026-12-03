@@ -595,7 +595,7 @@ func TestInstallAppHardening(t *testing.T) {
 		sw.Write([]byte("celestine"))
 	})
 	if _, _, err := InstallApp(good, app); err != nil {
-		t.Fatalf("installApp good: %v", err)
+		t.Fatalf("InstallApp good: %v", err)
 	}
 	if _, err := os.Stat(good); !os.IsNotExist(err) {
 		t.Fatalf("zip file not deleted after install: %v", err)
