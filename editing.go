@@ -304,7 +304,6 @@ func (a *app) settingsText(c *ui.Context) {
 	focus := a.focusMode()
 	typewriter := a.settings.Typewriter
 	tabs := float64(a.settings.TabSpaces)
-	sleep := a.caretSleep().Seconds()
 	lite := a.settings.NoCaretFX
 	ring := a.settings.AlwaysRing
 	settingGroup(c, "set-focus",
@@ -331,13 +330,6 @@ func (a *app) settingsText(c *ui.Context) {
 			})
 		},
 		func() {
-			settingRow(c, locales.CommonCaretSleep(), locales.EditorTheCaretDozesOff(), func() {
-				ui.Box(c).Width(260).Children(func() {
-					ryugo.Slider(c.Key("set-sleep"), &sleep, 1, 60, ryugo.SliderOptions{Label: locales.CommonCaretSleep(), Step: 1, Format: func(v float64) string { return locales.DatesSeconds(strconv.Itoa(int(v))) }})
-				})
-			})
-		},
-		func() {
 			settingRow(c, locales.CommonAlwaysShowFocusRing(), locales.EditorTheRowChosenWith(), func() { ryugo.Switch(c.Key("set-ring"), &ring, ryugo.SwitchOptions{}).Label(locales.EditorFocusRing()) })
 		},
 		func() {
@@ -353,10 +345,6 @@ func (a *app) settingsText(c *ui.Context) {
 	}
 	if int(tabs) != a.settings.TabSpaces {
 		a.settings.TabSpaces = int(tabs)
-		a.saveSettingsSoon()
-	}
-	if sleep != a.caretSleep().Seconds() {
-		a.settings.SleepSecs = sleep
 		a.saveSettingsSoon()
 	}
 	if ring != a.settings.AlwaysRing {

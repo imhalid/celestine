@@ -54,14 +54,6 @@ func (a *app) quickSettings() []menuItem {
 			}
 			return out
 		}),
-		a.into("common_cursorFx", iconEditing, func() []menuItem {
-			out := []menuItem{{title: "common_off", hint: tick(a.settings.CursorFX == ""), run: func() { a.settings.CursorFX = ""; a.saveSettingsSoon() }}}
-			for _, p := range cursorPresets {
-				name := p.name
-				out = append(out, menuItem{title: name, hint: tick(a.settings.CursorFX == name), run: func() { a.settings.CursorFX = name; a.saveSettingsSoon() }})
-			}
-			return out
-		}),
 		a.into("common_corners", iconBar, func() []menuItem {
 			var out []menuItem
 			for _, v := range []int{0, 50, 100, 150, 200} {

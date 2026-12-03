@@ -351,7 +351,6 @@ func (a *app) newMCPServer() *mcp.Server {
 					if err := p.SaveText(bodyOf(in.Markdown)); err != nil {
 						return err
 					}
-					a.jiggle(len(in.Markdown))
 				}
 				if err := a.setValues(p, in.Properties); err != nil {
 					return err

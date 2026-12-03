@@ -153,7 +153,6 @@ func (a *app) addExtraTools(s *mcp.Server, ro *mcp.ToolAnnotations) {
 					if k.page == p && k.line == in.Line && k.inl == in.Box {
 						if k.done != in.Done {
 							a.toggleTask(k)
-							a.jiggle(40)
 						}
 						return nil
 					}
@@ -238,7 +237,6 @@ func (a *app) addExtraTools(s *mcp.Server, ro *mcp.ToolAnnotations) {
 				if err := a.putBackVersion(); err != nil {
 					return err
 				}
-				a.jiggle(400)
 				return nil
 			})
 			if err != nil {

@@ -10,19 +10,13 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 )
 
-// More carets than the slime and the mizan, in their own file: each is told what
-// happened since the last frame (a kick: letters written, letters erased and
-// which way, whether the text changed) and draws itself where the caret is.
-//
-//	Mario         the box red above and blue below, with an eye; at a space it hops, a coin springs over it
-//	Pacman        the slime's own body, in yellow, with an eye; when you erase, its side opens
-//	              a little, a triangle, to the way it erases: left for Backspace, right for Delete
+// Carets beyond Slime: line, Back-man, and speedDemon. Each is told what
+// happened since the last frame (a kick) and draws itself where the caret is.
 
 type caretKind int
 
 const (
 	caretSlime caretKind = iota
-	caretMizan
 	caretFirstFX // the presets of caretPresets follow: each a caret that is always as it is, with nothing to set
 )
 
@@ -39,43 +33,18 @@ type caretPreset struct {
 	make func() caretFX
 }
 
-// caretPresets are the carets after the slime and the mizan.
+// caretPresets are the carets after Slime.
 var caretPresets []caretPreset
 
 func init() {
 	caretPresets = []caretPreset{
 		{"line", func() caretFX { return lineCaret{} }}, // the default (savedCaret)
-		{"CRT", func() caretFX { return newCRT() }},
 		{"Back-man", func() caretFX { return newBackman() }},
-		{"portal", func() caretFX { return newPortal() }},
 		{"speedDemon", func() caretFX { return newSpeedDemon() }},
-		{"torch", func() caretFX { return newTorch() }},
-		{"Mario", func() caretFX { return newMario() }},
-		// games and creatures (caretfx_game.go)
-		{"Tamagotchi", func() caretFX { return newPet() }},
-		// nature (caretfx_nature.go)
-		{"plant", func() caretFX { return newPlant() }},
-		{"firefly", func() caretFX { return newFireflies() }},
-		// the writing itself (caretfx_mood.go)
-		{"moodFace", func() caretFX { return newMoodFace() }},
-		{"punctuation", func() caretFX { return newPunct() }},
-		// the words (caretfx_repeat.go)
-		{"echo", func() caretFX { return newRepeats() }},
-		// moving the letters (caretfx_letters.go)
-		{"wind", func() caretFX { return newWind() }},
-		{"jellyLine", func() caretFX { return newJellyLine() }},
-		// light (caretfx_light.go)
-		{"neonSign", func() caretFX { return newNeon() }},
-		// more games (caretfx_arcade.go)
-		{"Robot", func() caretFX { return newRobot() }},
-		{"Marine", func() caretFX { return newMarine() }}, // Doom's spirit (caretfx_marine.go)
-		// after pastel.zig (caretfx_ink.go)
-		{"ink", func() caretFX { return newInkCaret(true) }},
-		{"lockOn", func() caretFX { return newInkCaret(false) }},
 	}
 }
 
-// caretCount is how many carets there are, the slime and the mizan with the presets.
+// caretCount is how many carets there are, Slime with the presets.
 func caretCount() caretKind { return caretKind(int(caretFirstFX) + len(caretPresets)) }
 
 // caretName is what caret k is called.
@@ -83,8 +52,6 @@ func caretName(k caretKind) string {
 	switch {
 	case k == caretSlime:
 		return "Slime"
-	case k == caretMizan:
-		return "Mizan"
 	case int(k)-int(caretFirstFX) < len(caretPresets):
 		return caretPresets[int(k)-int(caretFirstFX)].name
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math"
 	"reflect"
 
 	"github.com/egoist/mygo/ui"
@@ -85,31 +84,6 @@ func (a *app) setAppTheme(i int) {
 	}
 	a.settings.AppTheme = i
 	a.saveSettings()
-}
-
-// coverTheme is the hues the made covers have in this theme: those of its accent, the far end a
-// little turned. Nil for the default, where each page's seed picks its own.
-func (t appTheme) coverTheme(dark bool) *coverTheme {
-	p := t.colors(dark)
-	if p.accent == "" {
-		return nil
-	}
-	c := ui.Hex(p.accent)
-	r, g, b := float64(c.R)/255, float64(c.G)/255, float64(c.B)/255
-	mx, mn := max(r, g, b), min(r, g, b)
-	var h float64
-	switch d := mx - mn; {
-	case d == 0:
-		return &coverTheme{t.name, 220, 232, 0.2}
-	case mx == r:
-		h = math.Mod((g-b)/d, 6)
-	case mx == g:
-		h = (b-r)/d + 2
-	default:
-		h = (r-g)/d + 4
-	}
-	h = math.Mod(h*60+360, 360)
-	return &coverTheme{t.name, h, math.Mod(h+16, 360), 0.9}
 }
 
 // accentOf is the accent Ryugo is given for the appearance: it tells the scopes apart, too.

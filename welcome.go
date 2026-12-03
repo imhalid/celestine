@@ -112,8 +112,7 @@ func (a *app) welcomeProgressAt(now time.Time) float64 {
 	if fx.still { // reduced motion: the window is there at once
 		return 1
 	}
-	o := a.welcomeOpeningLook()
-	return o.progress(now.Sub(a.wel.goAt).Seconds() / o.length())
+	return easeOut(now.Sub(a.wel.goAt).Seconds() / 2.3)
 }
 
 // openStage puts up the stage: a window over the whole display the app's window is on, with no frame, no
@@ -129,25 +128,13 @@ func (a *app) openStage() {
 	a.wel.stage = st
 }
 
-// welcomeContinue starts the welcome: the ground comes, and then the opening, by itself (welcomeView). A ground that
-// blurs the desktop has its dark material only now, brought in slowly with the window's opacity.
+// welcomeContinue starts the welcome: the ground comes, and then the opening, by itself (welcomeView).
 func (a *app) welcomeContinue(c *ui.Context) {
-	if !a.wel.sounded {
-		a.wel.sounded = true
-		a.playSound(soundWelcome)
-	}
 	if a.wel.chosen {
 		return
 	}
 	a.wel.chosen, a.wel.chosenAt = true, c.Now()
 	a.wel.start = c.Now().Add(time.Duration(welPause * float64(time.Second))) // the ground's clock
-	if st := a.wel.stage; a.wel.clear && st != nil && a.welcomeGroundLook().blur {
-		time.AfterFunc(time.Duration(welPause*float64(time.Second)), func() {
-			st.SetOpacity(0.01)
-			st.SetVibrancy(mygo.VibrancyHUD)
-			a.fadeWindow(st, 0, 1, 0, welVeil)
-		})
-	}
 	c.AnimationFrame()
 }
 
@@ -262,8 +249,7 @@ func (a *app) welcomeBackdrop(c *ui.Context, onStage bool) {
 	// while the app opens, the ground keeps to outside the ring that shows it; on the stage the app's window
 	// is over it, and it goes as the window opens
 	open, radius, prog := float32(0), float32(0), float32(0)
-	ring := a.welcomeOpeningLook().ring
-	if !onStage && ring && !a.wel.goAt.IsZero() {
+	if !onStage && !a.wel.goAt.IsZero() {
 		p := a.welcomeProgress(c)
 		open, radius, prog = 1, float32(a.welcomeRadius(c, p)), float32(p)
 	}
@@ -282,10 +268,10 @@ func (a *app) welcomeBackdrop(c *ui.Context, onStage bool) {
 		// the steps are timed by the paint's own frame: the view is built again only now and then (welcomeView)
 		t := p.Now().Sub(a.wel.start).Seconds()
 		veil, mesh, fade := smoothstep(t/welVeil), smoothstep((t-welMeshAt)/welMesh), 1.0
-		if onStage || !ring { // the app's window is over it, or the opening has no ring to keep it outside of
+		if onStage {
 			fade = 1 - smoothstep((a.welcomeProgressAt(p.Now())-0.15)/0.85)
 		}
-		a.welcomeGroundLook().sh.Draw(p, r, shader.Options{Uniforms: map[string]any{
+		welcomeDefaultGround.Draw(p, r, shader.Options{Uniforms: map[string]any{
 			"Time": float32(t), "Fade": float32(fade), "Veil": float32(veil), "Mesh": float32(mesh), "Dark": dark, "InWin": inWin,
 			"Open": open, "Origin": []float32{a.wel.origin.X, a.wel.origin.Y}, "Radius": radius, "Prog": prog,
 			"Base": []float32{baseV[0] * baseV[3], baseV[1] * baseV[3], baseV[2] * baseV[3], baseV[3]},
@@ -322,11 +308,10 @@ func (a *app) welcomeRoot(c *ui.Context, root ui.Element) {
 	radius := a.welcomeRadius(c, prog)
 	if welcomeShaders && shadersOn() {
 		w, h := c.Size()
-		look := a.welcomeOpeningLook()
-		root.Effect(look.sh.Effect(shader.Options{
+		root.Effect(welcomeDefaultOpening.Effect(shader.Options{
 			Uniforms: map[string]any{"Origin": []float32{o.X, o.Y}, "Radius": float32(radius), "Prog": float32(prog), "Size": []float32{w, h},
 				"Time": float32(c.Now().Sub(a.wel.goAt).Seconds())},
-			MaxSampleOffset: ui.Point{X: look.maxOffset, Y: look.maxOffset},
+			MaxSampleOffset: ui.Point{X: 40, Y: 40},
 		}))
 	}
 	c.AnimationFrame()
@@ -391,10 +376,6 @@ func (a *app) welcomeStart(c *ui.Context, from ui.Rect) {
 		a.wel.origin.Y += float32(s.Y - w.Y)
 		a.wel.win.SetOpacity(0) // drawn, ready, and not seen until the ring has run
 		a.wel.win.Show()
-		if a.welcomeGroundLook().blur { // the blur goes as the window comes
-			n := a.welcomeOpeningLook().length()
-			a.fadeWindow(a.wel.stage, 1, 0, 0.15*n, 0.85*n)
-		}
 		op := mygo.NewWindow(mygo.WindowOptions{Title: "celestine", X: w.X, Y: w.Y, Width: w.Width, Height: w.Height,
 			Frameless: true, Transparent: true, DisableShadow: true, DisableResize: true, CornerRadius: welCorner,
 			Content: ui.View(a.openingView)})
@@ -468,7 +449,7 @@ func (a *app) welcomeView(c *ui.Context, onStage bool) {
 		stage := ui.Column(c.Key("welcome")).Absolute().Left(0).Top(0).Width(w).Height(h).AlignItems(ui.Center).Justify(ui.Center)
 		stage.Opacity(float32(1-min(1, prog*3))).Translate(0, float32(-24*prog))
 		stage.Children(func() {
-			if logo := a.iconImage(a.iconLook(ryugo.From(c).Dark), 256); logo != nil {
+			if logo := welcomeLogoImage(); logo != nil {
 				rises(ui.Image(c.Key("w-logo"), logo).Size(112, 112), welHead)
 				ui.Box(c.Key("w-gap1")).Height(4)
 			}
@@ -592,3 +573,168 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	return out
 }
 `)
+
+var welcomeLogoCached ui.ImageSource
+
+func welcomeLogoImage() ui.ImageSource {
+	if welcomeLogoCached == nil {
+		welcomeLogoCached, _ = decodePicture("icon.png", appIcon)
+	}
+	return welcomeLogoCached
+}
+
+const welcomeRingShared = `
+func hash(p vec2) float { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453) }
+func noise(p vec2) float {
+	i := floor(p)
+	f := fract(p)
+	u := f * f * (3 - 2*f)
+	return mix(mix(hash(i), hash(i+vec2(1, 0)), u.x), mix(hash(i+vec2(0, 1)), hash(i+vec2(1, 1)), u.x), u.y)
+}
+func ringEdge(pos vec2, origin vec2, radius float, prog float) float {
+	dir := normalize(pos - origin + vec2(0.0001, 0))
+	wob := (noise(dir*1.3+vec2(prog*1.8, 3.1))*0.75 + noise(dir*3.1+vec2(7.3, prog*2.6))*0.25 - 0.5) * 70 * sin(prog*3.14159)
+	return radius + wob
+}
+`
+
+const welcomeFBM = `
+func fbm(p vec2) float {
+	v := 0.0
+	a := 0.5
+	for i := 0; i < 5; i++ {
+		v += a * noise(p)
+		p = p*2.03 + vec2(1.7, 9.2)
+		a *= 0.5
+	}
+	return v
+}
+`
+
+var welcomeDefaultGround = shader.MustCompile(`package main
+var Origin vec2
+var Radius float
+var Prog float
+var Open float
+var Time float
+var Fade float
+var Veil float
+var Mesh float
+var Dark float
+var Base vec4
+var Win vec4
+var InWin float
+func tint(i int) vec3 {
+	a := vec3(0.10, 0.56, 0.62)
+	b := vec3(0.20, 0.20, 0.62)
+	if i == 0 || i == 4 { return mix(a, vec3(0.30, 0.80, 0.74), float(i)/8) }
+	if i == 2 { return mix(a, b, 0.35) }
+	if i == 5 { return mix(b, vec3(0.42, 0.28, 0.80), 0.5) }
+	return b
+}
+func node(i int, t float) vec2 {
+	fi := float(i)
+	ph := fi*2.1 + 0.7
+	at := vec2(cos(fi*1.0472+0.4), sin(fi*1.0472+0.4)) * vec2(0.46, 0.32)
+	return at + vec2(0.20*sin(t*0.09+ph)+0.06*sin(t*0.21+ph*1.7), 0.15*cos(t*0.07+ph*1.3)+0.05*cos(t*0.17+ph))
+}
+func layer(p vec2, e float, pos vec2) vec4 {
+	q := p + vec2(0.07*sin(p.y*2.6+Time*0.12), 0.06*cos(p.x*2.2-Time*0.10))
+	col := vec3(0)
+	ws := 0.0
+	for i := 0; i < 6; i++ {
+		d := distance(q, node(i, Time))
+		w := 1.0 / (pow(d, 2.4) + 0.004)
+		col += tint(i) * w
+		ws += w
+	}
+	col = col / ws * mix(1.0, 0.84, Dark)
+	a := 0.86 * (1 - smoothstep(0.30, 1.20, e))
+	return vec4(col*a, a)
+}
+func hash21(p vec2) float {
+	q := fract(p * vec2(123.34, 456.21))
+	q += dot(q, q+45.32)
+	return fract(q.x * q.y)
+}
+func Fragment(dst vec4, pos vec2) vec4 {
+	sz := rectSize()
+	p := (pos - sz*0.5) / sz.y
+	e := length((pos - sz*0.5) / (sz * 0.5))
+	va := Veil * mix(0.34, 0.80, smoothstep(0.0, 1.3, e))
+	le := e
+	if InWin > 0.5 {
+		va = Veil * mix(0.0, 0.22, smoothstep(0.2, 1.4, e))
+		le = e * 0.55
+	}
+	out := vec4(0, 0, 0, va) + Base*(1-va)
+	lay := layer(p, le, pos) * Mesh
+	out = lay + out*(1-lay.a)
+	g := (hash21(dst.xy) - 0.5) * 0.05
+	out.rgb += vec3(g) * out.a
+	if Open > 0.5 {
+		d := distance(pos, Origin)
+		edge := ringEdge(pos, Origin, Radius, Prog)
+		out *= smoothstep(edge-40, edge, d)
+	}
+	return out * Fade
+}
+` + welcomeRingShared)
+
+var welcomeDefaultOpening = shader.MustCompile(`package main
+var Origin vec2
+var Radius float
+var Prog float
+var Time float
+func line(d float, at float, w float) float {
+	t := (d - at) / w
+	return exp(-t * t)
+}
+func curled(p vec2, r float, life float, t float) float {
+	l := length(p)
+	near := exp(-((l-r)/260)*((l-r)/260))
+	tw := 1.1 * near * life * (0.6 + 0.4*sin(atan2(p.y, p.x)*3+t*0.7))
+	c := cos(tw)
+	s := sin(tw)
+	p = vec2(c*p.x-s*p.y, s*p.x+c*p.y)
+	q := p / 170
+	w1 := vec2(fbm(q+vec2(0, t*0.35)), fbm(q+vec2(5.2, 1.3)-t*0.25)) - 0.5
+	w2 := vec2(fbm(q*2.1+w1*2.6+vec2(1.7, 9.2)), fbm(q*2.1+w1*2.6+vec2(8.3, 2.8))) - 0.5
+	w3 := vec2(noise(q*6+w2*4+vec2(t*0.5, 0)), noise(q*6+w2*4+vec2(3.3, -t*0.5))) - 0.5
+	warp := (w1 + w2*0.8 + w3*0.35) * 210 * life * (0.35 + 0.65*near)
+	return length(p + warp)
+}
+func LayerEffect(pos vec2) vec4 {
+	rel := pos - Origin
+	d0 := length(rel)
+	dir := rel / max(d0, 0.001)
+	live := 1 - smoothstep(0.6, 1.0, Prog)
+	curl := sin(min(Prog*1.3, 1)*3.14159*0.5+0.6) * live
+	d := curled(rel, Radius, curl, Time)
+	edge := Radius
+	inside := 1 - smoothstep(edge-28, edge, d)
+	x := clamp((edge-d)/150, 0, 1)
+	bulge := (1 - x) * (1 - x) * live
+	off := dir * bulge * 22
+	split := dir * bulge * 6
+	r := layerSample(pos - off - split)
+	g := layerSample(pos - off)
+	b := layerSample(pos - off + split)
+	col := vec4(r.r, g.g, b.b, g.a) * inside
+	col.rgb += col.rgb * bulge * 0.22
+	at := edge - 10
+	rim := vec3(line(d, at+2.4, 3.0), line(d, at, 2.8), line(d, at-2.4, 3.0))
+	ang := atan2(dir.y, dir.x)
+	tint := mix(vec3(0.68, 0.80, 1.0), vec3(1.0, 0.76, 0.94), 0.5+0.5*sin(ang*1.5+Time*1.6))
+	glow := tint * line(d, at, 24) * 0.30
+	smoke := fbm(rel/90 + vec2(Time*0.4, 0))
+	trail := tint * line(d, at-60, 55) * smoothstep(0.45, 0.75, smoke) * 0.22
+	pop := vec3(0.85, 0.90, 1.0) * exp(-d0/(16+Radius*0.35)) * (1 - smoothstep(0.0, 0.2, Prog)) * 0.9
+	light := (rim*1.05 + glow + trail)*live + pop
+	shadow := exp(-max(d-edge, 0)/36) * step(edge, d) * 0.26 * live
+	out := col
+	out.rgb += light
+	a := max(out.a, min(max(max(light.r, light.g), light.b), 1))
+	return vec4(out.rgb, max(a, shadow))
+}
+` + welcomeFBM + welcomeRingShared)

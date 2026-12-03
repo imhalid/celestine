@@ -70,6 +70,19 @@ func boxOf(f caretFrame) ui.Rect {
 
 func smoothstep(x float64) float64 { x = clamp01(x); return x * x * (3 - 2*x) }
 
+func easeOut(t float64) float64 { t = 1 - clamp01(t); return 1 - t*t*t }
+
+// clock keeps a time of its own for a caret.
+type clock struct{ base time.Time }
+
+func (c *clock) at(p *ui.Painter) float64 {
+	now := p.Now()
+	if c.base.IsZero() {
+		c.base = now
+	}
+	return ms(now.Sub(c.base))
+}
+
 func easeSine(x float64) float64 { return -(math.Cos(math.Pi*clamp01(x)) - 1) / 2 }
 
 func rnd() float64 { return rand.Float64() }
@@ -158,3 +171,48 @@ func faceInk(dark bool, light ui.Color) ui.Color {
 	}
 	return light
 }
+
+// glassPath is a caret's body as glass: a soft glow, the color thin and lit from above, a rim.
+func glassPath(p *ui.Painter, path *ui.Path, col ui.Color, dark bool) {
+	glow := 1.0
+	if !dark {
+		glow = 0.6
+	}
+	for i, w := range []float32{9, 6, 3.5} {
+		p.StrokePath(path, w, withAlpha(col, glow*[]float64{0.035, 0.06, 0.09}[i]))
+	}
+	top := mix(col, ui.RGBA(255, 255, 255, 1), 0.45)
+	p.FillPathGradient(path, ryugo.InOklch(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: withAlpha(top, 0.62), At: 0},
+		{Color: withAlpha(col, 0.38), At: 0.55},
+		{Color: withAlpha(col, 0.5), At: 1},
+	}}))
+	p.StrokePath(path, 1.25, withAlpha(col, 0.95))
+}
+
+const caretLively = 2 * time.Second
+
+func idleFrame(p *ui.Painter, f caretFrame) {
+	if f.rest < caretLively {
+		p.AnimationFrame()
+	}
+}
+
+func smooth(a, b, x float64) float64 {
+	t := math.Min(math.Max((x-a)/(b-a), 0), 1)
+	return t * t * (3 - 2*t)
+}
+
+type splitmix uint64
+
+func (s *splitmix) next() uint64 {
+	*s += 0x9e3779b97f4a7c15
+	z := uint64(*s)
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	return z ^ (z >> 31)
+}
+
+func (s *splitmix) f() float64 { return float64(s.next()>>11) / (1 << 53) }
+
+func (s *splitmix) in(lo, hi float64) float64 { return lo + (hi-lo)*s.f() }

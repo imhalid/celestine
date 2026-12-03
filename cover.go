@@ -225,42 +225,47 @@ func (a *app) coverPicRect(p *Page, r ui.Rect) ui.Rect {
 	return ui.Rect{X: r.X + coverInset, Y: r.Y + a.coverTopOf(), W: max(r.W-2*coverInset, 1), H: a.coverPicH(p)}
 }
 
-func (a *app) coverGap(c *ui.Context, p *Page) {
-	if h := coverFootOf(a.coverKind(p)); h > 0 {
-		ui.Box(c.Key("cover-foot")).FillWidth().Height(h)
+// the kinds of cover a page shows
+const (
+	coverKindNone = iota
+	coverKindImage
+)
+
+// coverKind is what covers page p: its own picture or nothing.
+func (a *app) coverKind(p *Page) int {
+	if p != nil && p.ImageCover() {
+		return coverKindImage
 	}
+	return coverKindNone
 }
 
-// coverFootOf is the room under the title for a cover of kind: the made cover's band goes on under it, a picture
-// has ended above it.
-func coverFootOf(kind int) float32 {
-	if kind == coverKindAuto {
-		return coverFoot
+func (a *app) coverBandOf(p *Page) float32 {
+	if a.coverKind(p) == coverKindImage {
+		return a.coverTopOf() + a.coverPicH(p)
 	}
 	return 0
 }
 
-// coverInk is the title's color on page p: white on the made cover's dark foot, the text's own on its pale light
-// mosaic and under a picture, which the title no longer lies on.
-func (a *app) coverInk(c *ui.Context, p *Page) ui.Color {
-	if a.coverKind(p) == coverKindAuto && ryugo.From(c).Dark {
-		return ui.Hex("#ffffff")
+func (a *app) coverRoomOf(p *Page) float32 {
+	if a.coverKind(p) == coverKindImage {
+		return a.coverTopOf() + a.coverPicH(p) + coverGapT
 	}
+	return 0
+}
+
+// coverGap reserves space under the title when needed (none for picture covers).
+func (a *app) coverGap(c *ui.Context, p *Page) {}
+
+func coverFootOf(int) float32 { return 0 }
+
+// coverInk is the title's color on page p.
+func (a *app) coverInk(c *ui.Context, p *Page) ui.Color {
 	return c.Theme().Text
 }
 
-// paintCover is the cover, drawn as the wrapper's own, under what is in it: a picture rounded in its place, or the
-// pattern made for a page with no picture of its own (autocover.go), its foot going into the page.
+// paintCover draws the page's picture cover, if any.
 func (a *app) paintCover(c *ui.Context, p *Page, wrap ui.Element) {
-	switch a.coverKind(p) {
-	case coverKindNone:
-		return
-	case coverKindAuto:
-		ac := a.autoCoverOf(p, ryugo.From(c).Dark)
-		fade := a.bg(c) // its foot goes into the page
-		wrap.Draw(func(pt *ui.Painter, r ui.Rect) {
-			ac.paint(pt, ui.Rect{X: r.X, Y: r.Y, W: r.W, H: autoFullH}, fade)
-		})
+	if a.coverKind(p) != coverKindImage {
 		return
 	}
 	t := ryugo.From(c)
@@ -318,17 +323,11 @@ func (a *app) coverButtons(c *ui.Context, p *Page) {
 	})
 }
 
-// coverMenuItems are the cover's menu: change it, put the made one back, take it away.
+// coverMenuItems are the cover's menu: change, reposition, or remove it.
 func (a *app) coverMenuItems(p *Page) []menuItem {
 	out := []menuItem{{title: "page_changeCover", glyph: iconCover, run: func() { a.pickCover(p) }}}
 	if a.coverKind(p) == coverKindImage {
 		out = append(out, menuItem{title: "page_repositionCover", glyph: iconReposition, run: func() { a.coverFix = p }})
-	}
-	if a.coverKind(p) == coverKindImage && a.settings.AutoCover {
-		out = append(out, menuItem{title: "page_restoreAutoCover", glyph: iconDice, run: func() {
-			a.removeCover(p)
-			a.restoreAutoCover(p)
-		}})
 	}
 	return append(out, menuItem{title: "common_removeCover", group: "~", glyph: iconTrash, danger: true, run: func() { a.removeCover(p) }})
 }

@@ -55,8 +55,6 @@ type mcpRuntime struct {
 	mcpServer *http.Server
 	mcpErr    string
 	agent     agentEdits // what agents changed, to put back
-	wob       wobble     // the shimmer, when an agent writes (wobble.go)
-	wobMu     sync.Mutex // guards it: an agent's goroutine sends it
 }
 
 // syncRuntime is the synchronization (syncapp.go, netsync.go) and the account it goes through (account.go). Under
@@ -90,10 +88,7 @@ type chromeState struct {
 	glassTintRuns int      // counts glassTint() string builds for verifying per-frame skip
 	// glassAtLaunch is the Glass setting as the window was made with it: turned on since, it shows after a restart
 	glassAtLaunch bool
-	wall          wallState                  // the desktop's wallpaper as the frame's ground (wallpaper.go)
-	iconShown     string                     // the look the Dock's and the window's icon are in (appicon.go)
-	iconSet       func(dock, square []byte)  // a test takes the icon put on them here
-	iconImages    map[iconKey]ui.ImageSource // each look's icon at a size, for the window to show
+	wall          wallState // the desktop's wallpaper as the frame's ground (wallpaper.go)
 
 	toasts     toastState // the toasts up (toast.go)
 	notice     string     // a toast to show

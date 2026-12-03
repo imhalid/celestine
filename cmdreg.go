@@ -181,14 +181,6 @@ func settingDefsFor(macOS bool) []settingDef {
 			func(a *app) bool { return a.settings.SpellCheck }, func(a *app, v bool) { a.setSpellCheck(v) }),
 		tog("tasks_counts", "subtask count alt görev sayı", []string{"taskNoCounts"},
 			func(a *app) bool { return !a.settings.TaskNoCounts }, func(a *app, v bool) { a.settings.TaskNoCounts = !v; a.saveSettings() }),
-		{name: "icon_appIcon", alias: "app icon dock simge uygulama", fields: []string{"appIcon"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for _, it := range iconLookIDs {
-				id := it.id
-				out = append(out, settingChoice{name: it.name, current: a.appIconMode() == id, set: func(a *app) { a.setAppIcon(id) }})
-			}
-			return out
-		}},
 		{name: "caret", alias: "imleç", fields: []string{"caret", "caretName"}, kind: setChoice, choices: func(a *app) []settingChoice {
 			var out []settingChoice
 			for k := caretKind(0); k < caretCount(); k++ {
@@ -196,18 +188,6 @@ func settingDefsFor(macOS bool) []settingDef {
 				out = append(out, settingChoice{name: caretName(k), current: a.caretKind == k,
 					set:     func(a *app) { a.setCaret(k) },
 					preview: func(a *app) { a.caretKind = k }})
-			}
-			return out
-		}},
-		{name: "common_cursorFx", alias: "mouse pointer fare imleç efekt effect trail", fields: []string{"cursorFx"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			out := []settingChoice{{name: locales.CommonOff(), current: a.settings.CursorFX == "",
-				set:     func(a *app) { a.settings.CursorFX = ""; a.saveSettings() },
-				preview: func(a *app) { a.settings.CursorFX = "" }}}
-			for _, p := range cursorPresets {
-				name := p.name
-				out = append(out, settingChoice{name: msg(name), current: a.settings.CursorFX == name,
-					set:     func(a *app) { a.settings.CursorFX = name; a.saveSettings() },
-					preview: func(a *app) { a.settings.CursorFX = name }})
 			}
 			return out
 		}},
@@ -241,22 +221,6 @@ func settingDefsFor(macOS bool) []settingDef {
 			}
 			return out
 		}},
-		{name: "theWelcomesGround", alias: "welcome ground background onboarding karşılama", fields: []string{"welcomeGround"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for _, g := range welcomeGrounds {
-				id := g.id
-				out = append(out, settingChoice{name: msg(g.name), current: a.settings.WelcomeGround == id, set: func(a *app) { a.settings.WelcomeGround = id; a.saveSettings() }})
-			}
-			return out
-		}},
-		{name: "opening", alias: "welcome opening onboarding karşılama açılış", fields: []string{"welcomeOpen"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for _, o := range welcomeOpenings {
-				id := o.id
-				out = append(out, settingChoice{name: msg(o.name), current: a.settings.WelcomeOpen == id, set: func(a *app) { a.settings.WelcomeOpen = id; a.saveSettings() }})
-			}
-			return out
-		}},
 		{name: "common_language", alias: "language english türkçe", fields: []string{"lang"}, kind: setChoice, choices: func(a *app) []settingChoice {
 			var out []settingChoice
 			for _, l := range []string{"en", "tr"} {
@@ -285,8 +249,6 @@ func settingDefsFor(macOS bool) []settingDef {
 			func(a *app) float64 { return float64(a.settings.LineChars) }, func(a *app, v float64) { a.settings.LineChars = int(v); a.saveSettingsSoon() }),
 		num("common_tabWidth", "tab width space", "tabSpaces", 0, 8, 0, 1, "common_spaces", 0,
 			func(a *app) float64 { return float64(a.settings.TabSpaces) }, func(a *app, v float64) { a.settings.TabSpaces = int(v); a.saveSettingsSoon() }),
-		num("common_caretSleep", "caret sleep", "sleepSecs", 1, 60, 5, 1, "common_s", 0,
-			func(a *app) float64 { return a.caretSleep().Seconds() }, func(a *app, v float64) { a.settings.SleepSecs = v; a.saveSettingsSoon() }),
 		simple("common_vimMotions", "vim hjkl normal kip", "vimKeys", func(s *Settings) *bool { return &s.VimKeys }, false),
 		simple("settings_escNormal", "esc escape normal kip keyboard klavye", "escNormal", func(s *Settings) *bool { return &s.EscNormal }, false),
 		simple("settings_linkPreviews", "link bağlantı preview önizleme favicon og", "noLinkPreviews", func(s *Settings) *bool { return &s.NoLinkPreviews }, true),

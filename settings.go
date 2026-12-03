@@ -602,7 +602,6 @@ func (a *app) settingsAppearance(c *ui.Context) {
 		a.saveSettings()
 	}
 	settingGroup(c, "set-accent", func() { a.appThemePicker(c) })
-	settingGroup(c, "set-icon", func() { a.appIconPicker(c) })
 	w := float64(a.pageWidth())
 	settingGroup(c, "set-width", func() {
 		settingRow(c, locales.CommonPageWidth(), locales.SettingsTheWidthTextColumn(), func() {
@@ -687,34 +686,10 @@ func (a *app) settingsAppearance(c *ui.Context) {
 		}
 	}
 	settingGroup(c, "set-welcome", func() {
-		ui.Column(c).FillWidth().Gap(14).Children(func() {
-			// a list each: there are too many looks for a bar of buttons
-			look := func(key, title, help string, opts []ryugo.Option[string], cur *string) {
-				settingRow(c, title, help, func() {
-					v := *cur
-					ui.Box(c).Width(200).Children(func() {
-						ryugo.Select(c.Key(key), &v, opts, ryugo.SelectOptions{Label: msg(title), Size: ryugo.Sm})
-					})
-					if v != *cur {
-						*cur = v
-						a.saveSettings()
-					}
-				})
+		settingRow(c, locales.SettingsWelcomeScreen(), locales.SettingsShowsFirstRunsWelcome(), func() {
+			if ryugo.Button(c.Key("set-welcome-go"), locales.CommonRestart(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				a.welcomeAgain()
 			}
-			var grounds, openings []ryugo.Option[string]
-			for _, g := range welcomeGrounds {
-				grounds = append(grounds, ryugo.Option[string]{Value: g.id, Label: msg(g.name)})
-			}
-			for _, o := range welcomeOpenings {
-				openings = append(openings, ryugo.Option[string]{Value: o.id, Label: msg(o.name)})
-			}
-			look("set-welcome-ground", "theWelcomesGround", "whatIsUnderTheWordsOver", grounds, &a.settings.WelcomeGround)
-			look("set-welcome-open", "opening", "howTheAppsWindowComesAfter", openings, &a.settings.WelcomeOpen)
-			settingRow(c, locales.SettingsWelcomeScreen(), locales.SettingsShowsFirstRunsWelcome(), func() {
-				if ryugo.Button(c.Key("set-welcome-go"), locales.CommonRestart(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-					a.welcomeAgain()
-				}
-			})
 		})
 	})
 	settingGroup(c, "set-lang", func() {
@@ -753,20 +728,21 @@ func (a *app) settingsEditor(c *ui.Context) {
 func (a *app) settingsCaret(c *ui.Context, cl ryugo.Colors, caret *int) {
 	settingGroup(c, "set-caret",
 		func() {
-			ui.Column(c).FillWidth().Gap(14).Children(func() { // the whole width: the tiles wrap in it, not in a column one tile wide
+			ui.Column(c).FillWidth().Gap(14).Children(func() {
 				ui.Column(c).Gap(3).Children(func() {
 					ui.Text(c, locales.Caret()).FontSize(15).FontWeight(620).TextColor(cl.Text)
 					ui.Text(c, locales.SettingsSlimeStretchesAsYou()).FontSize(ryugo.FsSm).TextColor(cl.Muted)
 				})
-				a.caretPlayground(c) // over the tiles: a tile chosen is tried here at once, as it is in the text
-				ui.Row(c).FillWidth().Gap(14).Wrap().Children(func() {
-					for k := caretKind(0); k < caretCount(); k++ {
-						k := k
-						if choiceTile(c, "tile-caret"+itoa(int(k)+1), caretName(k), *caret == int(k), func() { a.caretMock(c, k) }) {
-							*caret = int(k)
-						}
-					}
-				})
+				var vals, labels []string
+				for k := caretKind(0); k < caretCount(); k++ {
+					vals = append(vals, strconv.Itoa(int(k)))
+					labels = append(labels, caretName(k))
+				}
+				cur := strconv.Itoa(*caret)
+				choiceBar(c, "set-caret-bar", locales.Caret(), vals, labels, &cur)
+				if n, err := strconv.Atoi(cur); err == nil {
+					*caret = n
+				}
 			})
 		},
 		func() {
@@ -778,25 +754,6 @@ func (a *app) settingsCaret(c *ui.Context, cl ryugo.Colors, caret *int) {
 				a.settings.Jelly = on
 				a.saveSettings()
 			}
-		},
-		func() { // the mouse pointer's effect: there is no pointer on a phone
-			if phone {
-				return
-			}
-			settingRow(c, locales.CommonCursorFx(), locales.SettingsAnEffectThatGoes(), func() {
-				v := a.settings.CursorFX
-				opts := []ryugo.Option[string]{{Value: "", Label: locales.CommonOff()}}
-				for _, p := range cursorPresets {
-					opts = append(opts, ryugo.Option[string]{Value: p.name, Label: msg(p.name)})
-				}
-				ui.Box(c).Width(200).Children(func() {
-					ryugo.Select(c.Key("set-cursor-fx"), &v, opts, ryugo.SelectOptions{Label: locales.CommonCursorFx(), Size: ryugo.Sm})
-				})
-				if v != a.settings.CursorFX {
-					a.settings.CursorFX = v
-					a.saveSettings()
-				}
-			})
 		})
 }
 
@@ -827,26 +784,6 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 					FontSize(float32(fs)).LineHeight(float32(lh)).TextColor(cl.Text)
 			})
 		})
-	auto := a.settings.AutoCover
-	settingGroup(c, "set-cover", func() {
-		settingRow(c, locales.CommonAutomaticCover(), locales.SettingsEveryPageWithNo(), func() {
-			ryugo.Switch(c.Key("set-autocover"), &auto, ryugo.SwitchOptions{}).Label(locales.CommonAutomaticCover())
-		})
-	})
-	if auto != a.settings.AutoCover {
-		a.settings.AutoCover = auto
-		a.saveSettings()
-	}
-	lapse := !a.settings.NoLapse
-	settingGroup(c, "set-lapse", func() {
-		settingRow(c, locales.CommonColorWordsByDay(), locales.SettingsTimeLapsePagesWords(), func() {
-			ryugo.Switch(c.Key("set-lapse-sw"), &lapse, ryugo.SwitchOptions{}).Label(locales.CommonColorWordsByDay())
-		})
-	})
-	if lapse != !a.settings.NoLapse {
-		a.settings.NoLapse = !lapse
-		a.saveSettings()
-	}
 	extras := !a.settings.NoDayExtras
 	settingGroup(c, "set-day-extras", func() {
 		settingRow(c, locales.JournalDayExtras(), locales.JournalDayExtrasHelp(), func() {
@@ -858,23 +795,6 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 		a.saveSettings()
 	}
 	a.settingsSnippets(c)
-	if runtime.GOOS != "js" {
-		shake := !a.settings.NoWobble
-		settingGroup(c, "set-wobble", func() {
-			settingRow(c, locales.CommonShimmer(), locales.SettingsWhileAgentMcpAdds(), func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					if ryugo.Button(c.Key("set-wobble-try"), locales.SettingsTry(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-						a.shimmer(400)
-					}
-					ryugo.Switch(c.Key("set-wobble-sw"), &shake, ryugo.SwitchOptions{}).Label(locales.CommonShimmer())
-				})
-			})
-		})
-		if shake != !a.settings.NoWobble {
-			a.settings.NoWobble = !shake
-			a.saveSettings()
-		}
-	}
 	a.settingsText(c)
 	if runtime.GOOS != "js" {
 		a.settingsQuick(c)
@@ -889,19 +809,8 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 	}
 }
 
-// settingsSounds is the Sounds tab: the switch for all of them, the chord of the window opening (off by default), and
-// a Try button for each sound.
+// settingsSounds keeps only system notifications.
 func (a *app) settingsSounds(c *ui.Context) {
-	snd := !a.settings.NoSound
-	settingGroup(c, "set-sound-main", func() {
-		settingRow(c, locales.CommonSounds(), locales.SettingsSoundsSub(), func() {
-			ryugo.Switch(c.Key("set-sound-main-sw"), &snd, ryugo.SwitchOptions{}).Label(locales.CommonSounds())
-		})
-	})
-	if snd != !a.settings.NoSound {
-		a.settings.NoSound = !snd
-		a.saveSettings()
-	}
 	note := a.settings.Notify == notifyOn // the system's notifications (notify.go): turned on, the system may ask too
 	settingGroup(c, "set-notify", func() {
 		settingRow(c, locales.NotifyName(), locales.NotifySub(), func() {
@@ -910,38 +819,6 @@ func (a *app) settingsSounds(c *ui.Context) {
 	})
 	if note != (a.settings.Notify == notifyOn) {
 		a.setNotify(note)
-	}
-	playRow := func(key, title, sub string, kind soundKind) func() {
-		return func() {
-			settingRow(c, title, sub, func() {
-				if ryugo.Button(c.Key(key), locales.SettingsTry(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-					a.playSoundPreview(kind)
-				}
-			})
-		}
-	}
-	chord := a.settings.StartChord // the window's chord is its own choice, off by default
-	startRow := func() {
-		settingRow(c, locales.SoundsStartup(), locales.SoundsStartupSub(), func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				if ryugo.Button(c.Key("try-sound-startup"), locales.SettingsTry(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-					a.playSoundPreview(soundStartup)
-				}
-				ryugo.Switch(c.Key("set-sound-startup-sw"), &chord, ryugo.SwitchOptions{}).Label(locales.SoundsStartup())
-			})
-		})
-	}
-	settingGroup(c, "set-sound-list",
-		startRow,
-		playRow("try-sound-welcome", locales.SoundsWelcome(), locales.SoundsWelcomeSub(), soundWelcome),
-		playRow("try-sound-info", locales.SoundsInfo(), locales.SoundsInfoSub(), soundInfo),
-		playRow("try-sound-ok", locales.SoundsOk(), locales.SoundsOkSub(), soundOK),
-		playRow("try-sound-warn", locales.SoundsWarn(), locales.SoundsWarnSub(), soundWarn),
-		playRow("try-sound-err", locales.SoundsErr(), locales.SoundsErrSub(), soundErr),
-	)
-	if chord != a.settings.StartChord {
-		a.settings.StartChord = chord
-		a.saveSettings()
 	}
 }
 

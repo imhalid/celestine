@@ -23,7 +23,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"testing"
 	"time"
 	"unicode/utf8"
 
@@ -110,7 +109,6 @@ type app struct {
 	bars         map[string]*funBar      // the scroll bars of the scroll areas, by name (funbar.go)
 	nearFn       func(n int) []nearGlyph // the letters near the text's caret, while it is being painted (caret.go)
 	wordsFn      caretText               // and the words round it
-	caretTry     caretTry                // the caret's playground in the settings (caretplay.go)
 	census       census                  // the sidebar's tree, counted once a frame (sidebar.go)
 	frameSeq     uint64                  // the frames built, counted
 	frameNow     time.Time               // the window's time this frame (c.Now): what the app's own animations are timed by
@@ -121,9 +119,6 @@ type app struct {
 	caretDraws   int                     // the caret's paints, counted: a window at rest has none (TestIdleAsksNoFrames)
 	caretFB      caretFallback           // cached editor CaretRect fallback for oversized paragraphs (#213)
 	caretFBReads int                     // CaretRect fallback evaluations, for verifying no per-frame layout (#213)
-	noSound      bool                    // no sound is heard, whatever the settings say: in tests (sound.go)
-	soundAt      map[soundKind]time.Time // when each sound was last heard, so a burst of notices chimes once
-	soundPlay    func(soundKind)         // a test hears the sounds here instead
 
 	forcePhone bool  // a phone's layout in any window (the tests); a narrow browser window has it anyway (mobile.go)
 	drawerOpen bool  // on a phone, the sidebar is open over the page
@@ -157,7 +152,6 @@ type app struct {
 
 	caretKind caretKind
 	jelly     *slime
-	mizan     *mizanCaret
 
 	// Shortcuts and macros of one's own, and the settings' search.
 	keyCmd       string // the command and the key being typed for a shortcut of one's own
@@ -218,14 +212,10 @@ type app struct {
 	tplAsk       tplAsk                   // the values a template asks for, while they are typed (templates.go)
 	mentions     mentionsState            // the open page's unlinked mentions, as last looked for (mentions.go)
 	repl         replaceState             // the search's replace across the library (libreplace.go)
-	triage       triageState              // a collection's pages sorted one at a time (triage.go)
 	crashPrev    string                   // the last session ended badly: its log, or ""
 	fonts        fontState                // the typefaces installed, and the lists of them (fonts.go)
 	fx           []caretFX                // the carets of the presets, made as they are used (caretfx.go)
 	jellied      smear                    // the jelly of the settings, put on a caret (caretfx_look.go)
-	sleep        sleeper                  // the caret asleep after five seconds (caretextras.go)
-	demos        map[caretKind]*caretDemo // the tiles of the carets in the settings, each at its own game
-	cursor       cursorState              // the effect of the mouse pointer (cursorfx.go)
 	saveErr      string
 	saveTried    time.Time      // when the open page's save last failed: autosave tries again a while after
 	savingAway   bool           // a big page's autosave is being made away from the frame (saveAway)
@@ -310,7 +300,6 @@ type app struct {
 	queryDocs     map[*richtext.Document]*docQueries // query block attachments tracked per document (queryblock.go)
 	queryVer      int                                // incremented when dynamic query block heights change (spansVersion)
 	chipW         map[string]float32                 // how wide the text of each chip is (chips.go)
-	autoCovers    map[uint64]*autoCover              // the patterns made for the covers of the pages shown lately (autocover.go)
 	tables        map[string]*tableUI                // the state of each collection table, by collection and view (views.go)
 	sortLists     map[string]*manualState            // each list in its own order, by collection and view (views.go)
 	writingSaved  time.Time
@@ -378,7 +367,7 @@ type app struct {
 }
 
 func newApp(lib *Library) *app {
-	a := &app{lib: lib, docs: map[*Page]*richtext.Document{}, jelly: newSlime(), mizan: &mizanCaret{}, clock: time.Now, noSound: testing.Testing(),
+	a := &app{lib: lib, docs: map[*Page]*richtext.Document{}, jelly: newSlime(), clock: time.Now,
 		indexState: indexState{sx: newSearchIndex(), firstFrame: make(chan struct{})}}
 	a.ps.states = []*paneState{newPaneState()}
 	a.sw.view = a.settingsWindowView
@@ -700,7 +689,6 @@ func main() {
 				w.SetOpacity(0)
 				w.Show()
 				a.fadeWindow(w, 0, 1, 0, 0.22)
-				a.playStartupSound()
 			})
 			w.OnReadyToShow(show)
 			// a platform that never says the frame is drawn still gets its window; the timer's call is made on the main
@@ -731,7 +719,6 @@ func main() {
 			}
 			mygo.App.Dock.SetIcon(appIcon) // the Dock (macOS)
 		}
-		a.iconShown = "paper"     // the first frame puts the look the settings choose on them (syncIcon)
 		if runtime.GOOS != "js" { // a browser has no global key, and the panel's window would name the tab
 			a.quick = newQuick(a)
 			go func() { // the day's backup, a moment after the start, when the window is up, then periodic update checks (#327)
@@ -970,10 +957,9 @@ func (a *app) openIn(pn *paneState, p *Page) {
 	*pn.pageScroll = ui.ScrollState{}
 	// a page opened starts clean: the caret is put in its place, not flown
 	// there from where it was in the last page, and what was laid out is gone
-	a.jelly.placed, a.mizan.seen, a.mizan.glide = false, false, nil
+	a.jelly.placed = false
 	a.eachFX(func(c caretFX) { c.reset() })
 	a.jellied.reset()
-	a.sleep.wake()
 	pn.editorR, pn.caretPara, pn.edH = ui.Rect{}, -1, 0
 	if a.links.stale || a.links.into == nil || a.links.gen != a.libLinkGen() {
 		a.linksStale()
@@ -1122,7 +1108,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	if !a.prewarming && !a.sx.warm(a, sxBudget) { // the pages are taken into the search index a little a frame, as the window opens
 		c.Invalidate()
 	}
-	sleepAfter = a.caretSleep()
 	a.chipSeen, a.chipHits = a.chipHits, a.chipSeen[:0] // the last frame's, for a click now
 	tok, th := a.frameTheme(c)
 	pn := a.pane()
@@ -1134,7 +1119,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.pageBg = a.bg(c)
 	a.syncWallpaper(tok.Dark) // the wallpaper as the frame's ground, read again as it changes (wallpaper.go)
 	a.syncGlassTint(c)
-	a.syncIcon(tok.Dark)
 	// A new look (light or dark, or another color theme) is a new tree: what was there
 	// would take each color over a moment of its own - the sidebar, the inputs, the
 	// boxes of a checkbox, each at its own pace - and the change would show in pieces.
@@ -1168,7 +1152,6 @@ func (a *app) viewFrame(c *ui.Context) {
 		root = ui.Row(c).Fill().AlignItems(ui.Stretch).Background(bg)
 	}
 	a.welcomeRoot(c, root) // and the app hidden, then opened by a shader
-	a.shake(c, root)
 	// the sync's asks rest while nobody is here
 	a.activity(root)
 	for _, f := range root.DroppedFiles() { // and those dropped elsewhere in the window
@@ -1292,7 +1275,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.frameMeterView(c)
 	a.askView(c)
 	a.tplAskView(c)
-	a.triageView(c)
 	// the palette over the dialogs: ⌘P with one open shows it above them, not behind (#483)
 	a.paletteView(c)
 	if a.modal() || a.ctx.open { // under a dialog or a menu the cell is let go
@@ -1326,7 +1308,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.toastView(c)
 	a.followSettingsWindow()             // a setting changed here is shown in the settings' window (setwin.go)
-	a.cursorFXView(c, root)              // over everything, the pointer's effect when one is chosen (cursorfx.go)
 	pn = a.pane()                        // active pane may have changed during panesView/runLater
 	if pn.doc != nil && pn.coll == nil { // the boxes were read as the page's editor was built (pageBody)
 		a.autosave(c)
@@ -1510,8 +1491,6 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		pn.editorR = r
 		a.drawBlockSel(pn, p, r)
 		a.drawMatches(pn, p, r)
-		a.drawLinkPending(pn, p, r) // the text a link is being made for, and one just made (linkfx.go)
-		a.drawLinkWon(pn, p, r)
 		a.drawBlockDrop(pn, p, r)
 		a.drawDividers(pn, p, r)
 		a.drawListMarks(pn, p, r)
@@ -1883,7 +1862,6 @@ func (a *app) drawCaret(p *ui.Painter, pn *paneState, r ui.Rect) {
 	top := r.Y + cb.top
 	if cb.para == pn.caretPara && cb.r.Y-cb.top == pn.caretRel && top != pn.caretTop {
 		a.jelly.shift(0, top-pn.caretTop)
-		a.mizan.shift(top - pn.caretTop)
 		a.eachFX(func(c caretFX) { c.shift(top - pn.caretTop) })
 	}
 	pn.caretPara, pn.caretRel, pn.caretTop = cb.para, cb.r.Y-cb.top, top
@@ -1955,17 +1933,6 @@ func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, b
 	if a.settings.Jelly && a.caretKind != caretSlime {
 		f.jelly = a.jellied.body(p, f)
 	}
-	// the torch lights the whole window, not just the text: what it darkens is the window
-	if i := int(a.caretKind) - int(caretFirstFX); i >= 0 && i < len(caretPresets) {
-		if t, ok := a.fxOf(i).(*torch); ok && a.winRect.W > 0 {
-			f.bounds = a.winRect
-			a.sleep.observe(p, f, k)
-			f.rest = a.sleep.rested(p.Now())
-			t.draw(p, f, k)
-			a.sleep.draw(p, f, a.caretTint(p))
-			return
-		}
-	}
 	// not clipped to the editor's box: at the start of a line the caret
 	// goes past its left edge
 	var room ui.Rect
@@ -1975,29 +1942,13 @@ func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, b
 	if room.H == 0 {
 		room = ui.Rect{X: bounds.X - 24, Y: bounds.Y - 12, W: bounds.W + 48, H: bounds.H + 24}
 	}
-	a.sleep.observe(p, f, k) // five seconds of rest, and it sleeps
-	f.rest = a.sleep.rested(p.Now())
-	body := func() {
-		switch a.caretKind {
-		case caretMizan:
-			a.mizan.draw(p, f)
-			return
-		}
+	p.Clip(room, 0, func() {
 		if i := int(a.caretKind) - int(caretFirstFX); i >= 0 && i < len(caretPresets) {
 			a.fxOf(i).draw(p, f, k)
 			return
 		}
 		styledDraw(p, f, boxOf(f), func() { a.jelly.draw(p, cr, cw, cursorColor(p), dark) })
-	}
-	p.Clip(room, 0, func() {
-		// asleep, it breathes
-		if tf, px, py, on := a.sleep.breathe(p.Now(), f); on {
-			p.Transform(tf, px, py, body)
-			return
-		}
-		body()
 	})
-	a.sleep.draw(p, f, a.caretTint(p)) // and the z's, out of it
 }
 
 // status is the line at the bottom: the file, whether it is saved, the caret.

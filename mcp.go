@@ -523,7 +523,6 @@ func (a *app) writeBody(p *Page, md string) error {
 	if err := p.Save(body); err != nil {
 		return err
 	}
-	a.jiggle(len(md))
 	a.linksStale()
 	if doc := a.docs[p]; doc != nil {
 		doc.SetText(a.parsePage(p, body))
