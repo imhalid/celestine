@@ -323,13 +323,6 @@ func (a *app) rawItems(q string) []menuItem {
 	if q == "" || menuHas(q, names("slash_embed"), "embed") {
 		out = append(out, menuItem{title: "slash_embed", sub: "slash_embedSub", glyph: iconPage, group: "slash_groupInsert", nav: true, run: func() { a.enterView("embed") }})
 	}
-	if q == "" || menuHas(q, names("common_query"), "query") {
-		out = append(out, menuItem{title: "query2", sub: locales.SlashThePagesSearchFinds(), glyph: iconSearch, group: "slash_groupInsert", nav: true, run: func() { a.enterView("query") }})
-	}
-	out = append(out, a.templateItems(q)...)
-	if q == "" || menuHas(q, names("slash_table")) {
-		out = append(out, menuItem{title: "slash_table", sub: "slash_tableSub", glyph: iconTable, group: "slash_groupInsert", run: a.chooseTable})
-	}
 	if q == "" || menuHas(q, locales.SlashFootnote(), "footnote", "dipnot") {
 		out = append(out, menuItem{title: locales.SlashFootnote(), sub: locales.SlashAMarkHereNote(), glyph: iconFootnote, group: "slash_groupInsert", run: a.chooseFootnote})
 	}
@@ -367,21 +360,6 @@ func (a *app) chooseRaw(r rawTemplate) {
 	})
 	a.insertRaw(start, r)
 	s.open = false
-}
-
-// chooseTable takes the "/…" away and puts a table in, its first cell open
-// to be written in.
-func (a *app) chooseTable() {
-	s := &a.slash
-	_, caret := a.pane().doc.Selection()
-	start := s.start
-	a.pane().doc.Edit(func(ed *richtext.Edit) {
-		ed.Replace(start, max(caret, start), richtext.Text{})
-		ed.Select(start, start)
-	})
-	ch := a.insertTable(start)
-	s.open = false
-	a.pane().cellEd = cellEdit{open: true, ch: ch, row: -1, col: 0, text: ch.tbl.Cell(-1, 0), fresh: true}
 }
 
 // choiceItems are the values of the page's choices, for q.
@@ -479,8 +457,6 @@ func (a *app) viewItems(view, q string) []menuItem {
 		}
 	case "prop":
 		out = a.choiceItems(q)
-	case "query":
-		out = a.queryItems(q)
 	}
 	return out
 }

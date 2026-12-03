@@ -269,14 +269,6 @@ func relinkBody(body string, to map[string]string) (string, int) {
 						o.Target, k = now+"#"+heading, 1
 					}
 				}
-			case o != nil && o.K == "table":
-				for _, row := range o.Rows {
-					for c := range row {
-						var m int
-						row[c], m = library.RenameLinksTo(row[c], to)
-						k += m
-					}
-				}
 			case o == nil && text && !r.C:
 				r.T, k = library.RenameLinksTo(r.T, to)
 			}

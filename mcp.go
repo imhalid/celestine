@@ -103,14 +103,8 @@ type Settings struct {
 	ReduceMotion   bool                      `json:"reduceMotion,omitempty"`   // animations go to their end at once, as the system's Reduce Motion (motion.go)
 	NoShaders      bool                      `json:"noShaders,omitempty"`      // the shader effects are off, for a slow computer (motion.go)
 	LetterSpacing  int                       `json:"letterSpacing,omitempty"`  // how far apart the letters are: a step of letterSpacings
-	CaretBlink     int                       `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
-	WhiteInSel     bool                      `json:"whiteInSel,omitempty"`     // the white space is shown only in the selection
-	Keys           map[string]string         `json:"keys,omitempty"`           // a command (its title) to a key of its own (keys.go)
-	Macros         map[string][]string       `json:"macros,omitempty"`         // a name to the commands it runs one after another
-	Snippets       []Snippet                 `json:"snippets,omitempty"`       // abbreviations put out as their text as they are typed (snippets.go)
-	AlwaysRing     bool                      `json:"alwaysRing,omitempty"`     // the row the keys are on is ringed, in the normal mode or not (kb.go)
-	LineChars      int                       `json:"lineChars,omitempty"`      // the text column is at most this many characters wide: 0, as wide as the page (editing.go)
-	HideStatus     bool                      `json:"hideStatus,omitempty"`     // the status bar is not shown at all
+	CaretBlink     int               `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
+	HideStatus     bool              `json:"hideStatus,omitempty"`     // the status bar is not shown at all
 	SidebarName    string                    `json:"sidebarName,omitempty"`    // the name over the sidebar's list, "" none (#489)
 	Glass          bool                      `json:"glass,omitempty"`          // experimental macOS Liquid Glass window/panel background (off by default)
 	Panes          string                    `json:"panes,omitempty"`          // the panes of the window: the Dock's tree and what each shows (panes.go)
@@ -181,11 +175,6 @@ func (a *app) pageWidth() float32 {
 	w := float32(columnMax)
 	if s := a.settings.PageWidth; s >= 480 && s <= 1200 {
 		w = float32(s)
-	}
-	if n := a.settings.LineChars; n >= 20 && n <= 200 { // a line of n characters, at most
-		if cw := a.charsWidth(n); cw > 0 && cw < w {
-			return cw
-		}
 	}
 	return w
 }
@@ -279,7 +268,6 @@ func (s *Settings) normalize() {
 
 func (a *app) saveSettings() {
 	a.settingsDirty = false
-	a.settingsGen++
 	kept := a.settingsToSave()
 	data, _ := json.MarshalIndent(kept, "", "  ")
 	if a.settingsStore != nil {
@@ -302,7 +290,6 @@ func (a *app) saveSettings() {
 // at every frame, and a write to the file at each would hold the frames back.
 func (a *app) saveSettingsSoon() {
 	a.settingsDirty, a.settingsAt = true, a.clock()
-	a.settingsGen++
 }
 
 func newToken() string {

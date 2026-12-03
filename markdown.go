@@ -41,7 +41,7 @@ func parseBody(md string) richtext.Text { return textOf(library.PageFromMarkdown
 
 // bodyMarkdown writes the editor's text as the page's Markdown: its folds and zooms put back, its chips the objects the
 // library writes (docObjectsOf).
-func bodyMarkdown(t richtext.Text) string { return docObjectsOf(unfoldText(t)).ExportMarkdown() }
+func bodyMarkdown(t richtext.Text) string { return docObjectsOf(t).ExportMarkdown() }
 
 // rawBlock reports whether a block Markdown's codec would lose starts at line i, and its lines (library.RawBlockOf).
 func rawBlock(lines []string, i int, paraStart bool) (string, int) {

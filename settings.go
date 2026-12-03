@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -82,10 +81,6 @@ func (a *app) keepSettings(c *ui.Context) {
 // in the history, so ⌘[ goes back to where it was opened from.
 // Where a window of its own can be, they are in it (setwin.go, #605).
 func (a *app) openSettings() {
-	if a.settingsInWindow() {
-		a.showSettingsWindow()
-		return
-	}
 	a.openSettingsIn(a.pane())
 }
 
@@ -121,15 +116,6 @@ func (a *app) closeSettings() {
 // settingsScreen is the settings: the sections listed at the left and the one chosen at the right,
 // in groups. A setting changed is seen at once, as the window it is made in is the window.
 func (a *app) settingsScreen(c *ui.Context, pn *paneState) {
-	rowReset = a.rowResets() // each row of a setting not as it came gets its way back (settingRow)
-	defer func() {
-		rowReset = nil
-		if run := rowResetRun; run != nil { // after the rows: a row that wrote its control's value back would undo it
-			rowResetRun = nil
-			run()
-			c.Invalidate()
-		}
-	}()
 	ui.Row(c).Fill().MaxWidth(viewMax).Gap(20).AlignItems(ui.Stretch).Children(func() {
 		if !phone { // on a phone the sections are a row of chips over the section (settingsChips)
 			a.settingsNav(c, pn)
@@ -137,16 +123,10 @@ func (a *app) settingsScreen(c *ui.Context, pn *paneState) {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			if phone {
 				a.settingsChips(c, pn)
-				ui.Box(c.Key("set-search-row")).FillWidth().Padding(0, 0, 10, 0).Children(func() { a.settingsSearch(c) })
 			}
-			// A section comes at once, its head and its settings: the bar over them stays, and a move under it only
-			// delays what was asked for.
 			a.settingsHead(c, pn)
 			a.scrolledPane(c, pn, "set-scroll", nil, ui.Scroll(c.Key("set-scroll")).Grow(1).MinHeight(0), func() {
 				ui.Column(c.Key("set-body:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(18).Padding(0, 4, 40, 0).Children(func() {
-					if a.settingsExtra(c) {
-						return
-					}
 					switch pn.settingsTab {
 					case 0:
 						a.settingsAppearance(c)
@@ -245,19 +225,6 @@ func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 	sec := settingsSections[min(pn.settingsTab, len(settingsSections)-1)]
 	title, blurb := msg(sec.name), msg(sec.blurb)
 	badgeGlyph, badgeCol := sec.glyph, ui.Hex(sec.color)
-	switch {
-	case strings.TrimSpace(a.setSearch) != "":
-		title, blurb = locales.SettingsSearchSettings(), a.setSearch
-		badgeGlyph, badgeCol = iconSearch, cl.Accent
-	case a.setMode != "":
-		for _, m := range settingsModes {
-			if m.id == a.setMode {
-				title = msg(m.name)
-			}
-		}
-		blurb = ""
-		badgeGlyph, badgeCol = iconSettings, cl.Accent
-	}
 	ui.Column(c.Key("set-head:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(12).Padding(4, 0, 14, 0).Shrink(0).Children(func() {
 		ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Center).Children(func() {
 			if !phone {
@@ -269,9 +236,6 @@ func (a *app) settingsHead(c *ui.Context, pn *paneState) {
 					ui.Text(c, blurb).FontSize(13).TextColor(cl.Muted).MaxLines(2)
 				}
 			})
-		})
-		ui.Row(c.Key("set-modes")).Padding(3).Gap(2).Radius(rad(10)).Background(cl.Well).Border(1, cl.WellBorder).Wrap().AlignSelf(ui.Start).Children(func() {
-			a.settingsModesRow(c)
 		})
 		ui.Box(c.Key("set-head-rule")).FillWidth().Height(1).Background(cl.Text.Alpha(0.07))
 	})
@@ -322,12 +286,11 @@ func (a *app) settingsNav(c *ui.Context, pn *paneState) {
 	cl := t.Colors
 	rail := ui.Column(c.Key("set-nav")).Width(232).Padding(4, 0, 12, 0).Gap(3).Shrink(0)
 	rail.Children(func() {
-		ui.Box(c.Key("set-nav-search")).FillWidth().Padding(0, 0, 8, 0).Children(func() { a.settingsSearch(c) })
 		for i, s := range settingsSections {
 			if !settingsTabVisible(i) {
 				continue
 			}
-			sel := pn.settingsTab == i && strings.TrimSpace(a.setSearch) == "" && a.setMode == "" // none over a search or a list
+			sel := pn.settingsTab == i
 			col := ui.Hex(s.color)
 			e := ui.Row(c.Key("snav:"+s.name)).FillWidth().Height(36).Padding(0, 10).Gap(10).Radius(rad(10)).AlignItems(ui.Center).
 				Label(msg(s.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
@@ -352,7 +315,6 @@ func (a *app) settingsNav(c *ui.Context, pn *paneState) {
 			default:
 				e.Border(1, cl.Text.Alpha(0))
 			}
-			a.kbMark(e, "snav:"+s.name, true, func() { a.settingsGoIn(pn, i) })
 			e.Children(func() {
 				if on > 0.02 {
 					ui.Box(c.Key("snav-pill:" + s.name)).Absolute().Left(3).Top(0).Bottom(0).Width(3).AlignItems(ui.Center).Justify(ui.Center).PassThrough().Children(func() {
@@ -419,7 +381,7 @@ func (a *app) settingsGoIn(pn *paneState, i int) {
 		pn.settingsBack = append(pn.settingsBack, pn.settingsTab)
 		pn.settingsFwd = nil
 	}
-	pn.settingsTab, a.setSearch, a.setMode = i, "", ""
+	pn.settingsTab = i
 }
 
 // settingsStep goes back (-1) or forward (1) through the sections shown in pn, and reports whether there was one.
@@ -434,7 +396,7 @@ func (a *app) settingsStep(pn *paneState, dir int) bool {
 	i := (*from)[len(*from)-1]
 	*from = (*from)[:len(*from)-1]
 	*to = append(*to, pn.settingsTab)
-	pn.settingsTab, a.setSearch, a.setMode = i, "", ""
+	pn.settingsTab = i
 	return true
 }
 
@@ -470,44 +432,9 @@ func settingRow(c *ui.Context, title, help string, control func()) {
 // settingNarrow is the width under which a setting's control goes under its name.
 const settingNarrow = 430
 
-// rowReset is, while the settings screen is built, the way back to its default of each setting that is not as it
-// came, by the title its row shows: a small icon beside that title runs it (#497).
-var rowReset map[string]func()
-
-// rowResetRun is the way back clicked in this frame, run once the screen is built.
-var rowResetRun func()
-
-// rowResets are the ways back of the settings that are changed now, by their titles as shown.
-func (a *app) rowResets() map[string]func() {
-	out := map[string]func(){}
-	for _, d := range a.changedDefs() {
-		d := d
-		out[msg(d.name)] = func() { d.reset(a) }
-	}
-	return out
-}
-
-// settingTitle is a setting's name, with the icon that puts it back to its default when it is not as it came.
+// settingTitle is a setting's name.
 func settingTitle(c *ui.Context, cl ryugo.Colors, title string) {
-	reset := rowReset[title]
-	if reset == nil {
-		ui.Text(c, title).FontSize(15).FontWeight(620).TextColor(cl.Text)
-		return
-	}
-	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, title).FontSize(15).FontWeight(620).TextColor(cl.Text)
-		b := ui.Box(c.Key("reset:"+title)).Size(20, 20).Radius(rad(6)).Center().Role(ui.RoleButton).Cursor(ui.CursorPointer).
-			Label(locales.SettingsResetThis(title)).Tooltip(locales.SettingsResetThis(title))
-		ink := cl.Muted
-		if b.Hovered() {
-			b.Background(cl.Fill)
-			ink = cl.Text
-		}
-		b.Children(func() { ui.Icon(c, iconRestore).Width(13).Height(13).TextColor(ink) })
-		if b.Clicked() {
-			rowResetRun = reset
-		}
-	})
+	ui.Text(c, title).FontSize(15).FontWeight(620).TextColor(cl.Text)
 }
 
 func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow bool, control func()) {
@@ -794,11 +721,7 @@ func (a *app) settingsEditorRest(c *ui.Context, cl ryugo.Colors) {
 		a.settings.NoDayExtras = !extras
 		a.saveSettings()
 	}
-	a.settingsSnippets(c)
 	a.settingsText(c)
-	if runtime.GOOS != "js" {
-		a.settingsQuick(c)
-	}
 	if float32(fs) != a.fontSize() {
 		a.settings.FontSize = fs
 		a.saveSettingsSoon()
@@ -1084,40 +1007,6 @@ func (a *app) settingsMCPAccess(c *ui.Context) {
 	}
 	rows = append(rows, row("*", locales.SettingsTheOthersNewOnes()))
 	settingGroup(c, "set-mcp-access", rows...)
-}
-
-// settingsQuick is the key of the quick note.
-func (a *app) settingsQuick(c *ui.Context) {
-	cl := ryugo.From(c).Colors
-	cur := "—"
-	if a.quick != nil && a.quick.shortcut != "" {
-		cur = a.quick.shortcut
-	} else if a.settings.QuickKey != "" {
-		cur = a.settings.QuickKey
-	}
-	if a.quickKeyDraft == "" {
-		a.quickKeyDraft = cur
-	}
-	settingGroup(c, "set-quick", func() {
-		settingStack(c, locales.SettingsQuickNoteKey(), locales.SettingsOpensPanelFromAnywhere(), func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("set-quick-in"), &a.quickKeyDraft, ryugo.InputOptions{Label: locales.SettingsQuickNoteKey(), Size: ryugo.Sm}), &a.quickKeyDraft, fieldOpts{oneLine: true}).Width(190)
-				apply := ryugo.Button(c.Key("set-quick-ok"), locales.CommonApply(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() || in.Submitted()
-				if apply && a.quick != nil {
-					if err := a.quick.setShortcut(strings.TrimSpace(a.quickKeyDraft)); err != nil {
-						a.quickKeyErr = err.Error()
-					} else {
-						a.quickKeyErr = ""
-						a.settings.QuickKey = a.quick.shortcut
-						a.saveSettings()
-					}
-				}
-			})
-		})
-		if a.quickKeyErr != "" {
-			ui.Text(c, a.quickKeyErr).FontSize(ryugo.FsSm).TextColor(cl.Up).Wrap()
-		}
-	})
 }
 
 // settingStack is a setting whose control is wide: the control under the words, not beside them.

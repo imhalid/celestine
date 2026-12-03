@@ -6,7 +6,6 @@ import (
 	"io"
 	"strings"
 
-	"github.com/imhalid/celestine/internal/table"
 )
 
 // A page's body as the library knows it (#595): a typed document of paragraphs, each with its style and its runs of
@@ -78,17 +77,14 @@ func (p Para) text() string {
 // ObjectChar is the character an object stands as in its run's text.
 const ObjectChar = "\uFFFC"
 
-// An Obj is what takes the place of one character: K is its kind, "page", "date", "embed", "file", "footnote",
-// "check", "table", "query" or "image", or one of a newer version, which is kept as it came (Raw).
+// An Obj is what takes the place of one character: K is its kind, "page", "date", "embed", "file", "footnote"
+// or "image", or one of a newer version, which is kept as it came (Raw).
 type Obj struct {
-	K      string      `json:"k"`
-	Target string      `json:"target,omitempty"` // a page's title, a day, a file's name, a check's "x" when done
-	Alias  string      `json:"alias,omitempty"`
-	Alt    string      `json:"alt,omitempty"` // a picture's
-	Ref    string      `json:"ref,omitempty"`
-	Cols   []table.Col `json:"cols,omitempty"` // a table's
-	Rows   [][]string  `json:"rows,omitempty"`
-	Q      string      `json:"q,omitempty"` // a table's filter, or a query block's query
+	K      string `json:"k"`
+	Target string `json:"target,omitempty"` // a page's title, a day, a file's name
+	Alias  string `json:"alias,omitempty"`
+	Alt    string `json:"alt,omitempty"` // a picture's
+	Ref    string `json:"ref,omitempty"`
 	// Raw is the object as the file has it: one of a kind this version does not know (a newer version wrote it) is
 	// kept and written back as it came, never dropped. Unknown marks it so (UnknownKind).
 	Raw []byte `json:"-"`
@@ -120,8 +116,7 @@ func (o *Obj) MarshalJSON() ([]byte, error) {
 }
 
 // KnownObjKinds are the kinds of object this version reads.
-var KnownObjKinds = map[string]bool{"page": true, "date": true, "embed": true, "file": true, "footnote": true, "check": true, "checkend": true,
-	"table": true, "query": true, "image": true}
+var KnownObjKinds = map[string]bool{"page": true, "date": true, "embed": true, "file": true, "footnote": true, "image": true}
 
 // Known reports whether the object is of a kind this version reads.
 func (o *Obj) Known() bool { return KnownObjKinds[o.K] }
@@ -133,23 +128,8 @@ func DecodeBody(s string) (Doc, error) {
 	if err := json.Unmarshal([]byte(s), &d); err != nil {
 		return nil, err
 	}
-	for i := range d { // a table's rows as long as its columns, and a table without columns none, as the editor reads them
-		rs := d[i].R[:0]
-		for _, r := range d[i].R {
-			if o := r.O; o != nil && o.K == "table" {
-				if len(o.Cols) == 0 {
-					continue
-				}
-				for k, row := range o.Rows {
-					for len(row) < len(o.Cols) {
-						row = append(row, "")
-					}
-					o.Rows[k] = row[:len(o.Cols)]
-				}
-			}
-			rs = append(rs, r)
-		}
-		d[i].R = mergeRuns(rs)
+	for i := range d {
+		d[i].R = mergeRuns(d[i].R)
 	}
 	return d, nil
 }

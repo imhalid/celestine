@@ -56,7 +56,6 @@ const IndexFile = library.IndexFile
 var IsLibraryFolder = library.IsLibraryFolder
 var JoinPage = library.JoinPage
 var KeyFromRecovery = library.KeyFromRecovery
-var LastOfDays = library.LastOfDays
 
 const LegacyPageFile = library.LegacyPageFile
 
@@ -171,8 +170,6 @@ const TrashDays = library.TrashDays
 const TrashDir = library.TrashDir
 
 type TrashItem = library.TrashItem
-type VaultEntry = library.VaultEntry
-type VaultGroup = library.VaultGroup
 
 const TrashNote = library.TrashNote
 
@@ -182,10 +179,6 @@ type Version = library.Version
 type View = library.View
 
 var Within = library.Within
-
-type Word = library.Word
-
-var WordHistory = library.WordHistory
 var WriteFilePrivate = library.WriteFilePrivate
 
 // The library's variables that the app reads: its counter itself, and the others, which do not change.

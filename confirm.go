@@ -20,12 +20,12 @@ type askState struct {
 
 // ask puts the question title, with body under it, before run; action is the label of the button that runs it.
 func (a *app) ask(title, body, action string, run func()) {
-	a.asking = askState{open: true, title: title, body: body, action: action, run: run, inSet: a.sw.building}
+	a.asking = askState{open: true, title: title, body: body, action: action, run: run}
 }
 
 // askChoice puts the question title with two actions beside Cancel: alt/altRun and action/run.
 func (a *app) askChoice(title, body, alt string, altRun func(), action string, run func()) {
-	a.asking = askState{open: true, title: title, body: body, action: action, run: run, alt: alt, altRun: altRun, inSet: a.sw.building}
+	a.asking = askState{open: true, title: title, body: body, action: action, run: run, alt: alt, altRun: altRun}
 }
 
 // askView is the question, while there is one.

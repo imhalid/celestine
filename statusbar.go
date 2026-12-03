@@ -41,28 +41,20 @@ type hint struct{ key, what string }
 // all (⌘P, ⌘K, ⌘F) are not among them: the palette lists every key.
 func (a *app) hints() []hint {
 	switch {
-	case a.lapse.on && (a.lapse.solo != 0 || a.lapse.lit != 0) && !a.pal.open:
-		return []hint{{"Esc", "back to the text"}}
 	case a.pal.open:
-		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "off3"}, {">", "commands3"}, {"#", "tags4"}, {":", "goToALine"}}
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "off3"}, {">", "commands3"}, {"#", "tags4"}}
 	case a.pane().find.open:
 		return []hint{{"↵", "next"}, {"⇧↵", "previous"}, {"Esc", "off3"}}
 	case a.slash.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
-	case a.kb.normal:
-		return []hint{{"f", "letterLabels"}, {"i", "write2"}, {"j k", "move2"}, {"Space", "commands3"}, {"?", "allShortcuts"}}
 	case a.pane().settingsOpen:
-		return []hint{{"/", "searchSettings2"}, {"Esc", "back3"}}
-	case a.pane().statsScreen, a.pane().profileScreen, a.pane().trashOpen, a.pane().filesOpen, a.pane().tasksOpen, a.pane().searchOpen, a.pane().tag != "":
+		return []hint{{"Esc", "back3"}}
+	case a.pane().trashOpen, a.pane().tasksOpen, a.pane().searchOpen, a.pane().tag != "":
 		return []hint{{"Esc", "back3"}}
 	case a.pane().coll != nil:
 		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "sidebar3"}}
-	case a.pane().page != nil && !a.noPage() && a.pane().cellEd.open:
-		return []hint{{"Tab", "nextCell"}, {"⇧Tab", "previousCell"}, {"↑↓", "row"}, {"↵", "keep"}}
 	case a.pane().page != nil && !a.noPage() && a.pane().titleFocused:
 		return []hint{{"↵", "intoTheText"}}
-	case a.pane().page != nil && !a.noPage() && a.pane().doc != nil && a.pane().focused:
-		return a.editorHints() // the block the caret is in (blockhints.go)
 	}
 	return nil
 }

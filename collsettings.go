@@ -24,9 +24,7 @@ type collSettings struct {
 	tab   int
 	err   string
 
-	propList, viewList sortState
-	prop               string // the property being changed
-	view               string // the view being changed
+	prop string // the property being changed
 
 	newName string
 	newTags []string // the options of the property being added
@@ -111,7 +109,7 @@ func (a *app) collSettingsView(c *ui.Context) {
 		}
 	}}, func() {
 		cl := ryugo.From(c).Colors
-		ryugo.Tabs(c.Key("cs-tabs"), &cs.tab, []ryugo.Tab{{Label: locales.CollectionGeneral()}, {Label: locales.CollectionProperties()}, {Label: locales.CollectionViews()}, {Label: locales.CollectionPagesTab()}}, ryugo.TabsOptions{Label: locales.CollectionSettings()})
+		ryugo.Tabs(c.Key("cs-tabs"), &cs.tab, []ryugo.Tab{{Label: locales.CollectionGeneral()}, {Label: locales.CollectionProperties()}, {Label: locales.CollectionPagesTab()}}, ryugo.TabsOptions{Label: locales.CollectionSettings()})
 		ui.Column(c).Gap(16).Padding(16, 0, 8, 0).Children(func() {
 			switch cs.tab {
 			case 0:
@@ -119,8 +117,6 @@ func (a *app) collSettingsView(c *ui.Context) {
 			case 1:
 				a.csProperties(c)
 			case 2:
-				a.csViews(c)
-			case 3:
 				a.csPages(c)
 			}
 			if cs.err != "" {
@@ -247,24 +243,39 @@ func (a *app) csProperties(c *ui.Context) {
 		}
 	})
 	if len(d.Properties) > 0 {
-		a.sortList(c, "cs-props", &cs.propList, sortOpts{
-			n:        len(d.Properties),
-			id:       func(i int) string { return d.Properties[i].ID },
-			label:    func(i int) string { return locales.CollectionPropertyLabel(d.Properties[i].Name) },
-			selected: cs.prop,
-			content: func(i int) {
+		ui.Column(c.Key("cs-props")).FillWidth().Gap(8).Children(func() {
+			for i := range d.Properties {
+				i := i
 				p := d.Properties[i]
-				ui.Text(c, p.Name).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text).MaxLines(1).Shrink(0)
-				ui.Text(c, "· "+PropTypeName(p.Type)).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(0)
-				if p.Type == PropChoice {
-					ui.Text(c, strings.Join(p.Options, ", ")).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(1).MinWidth(0)
-				}
-			},
-			toggle: func(i int) {
-				cs.prop = map[bool]string{true: "", false: d.Properties[i].ID}[cs.prop == d.Properties[i].ID]
-			},
-			editor: func(i int) { a.csPropEditor(c, &d.Properties[i]) },
-			move:   func(from, to int) { d.Properties = moveItem(d.Properties, from, to) },
+				sel := cs.prop == p.ID
+				card := ui.Column(c.Key("cs-prop:"+p.ID)).FillWidth().Radius(rad(12)).Background(cl.Card).Border(1, cl.Hairline)
+				card.Children(func() {
+					row := ui.Row(c.Key("cs-prop-row:"+p.ID)).FillWidth().Height(48).Padding(0, 10, 0, 12).Gap(8).AlignItems(ui.Center).
+						Label(locales.CollectionPropertyLabel(p.Name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					row.Children(func() {
+						ui.Text(c, p.Name).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text).MaxLines(1).Shrink(0)
+						ui.Text(c, "· "+PropTypeName(p.Type)).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(0)
+						if p.Type == PropChoice {
+							ui.Text(c, strings.Join(p.Options, ", ")).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(1).MinWidth(0)
+						}
+						ui.Spacer(c)
+						if i > 0 && a.iconButton(c, iconMoveUp, locales.MoveUp()) {
+							d.Properties[i-1], d.Properties[i] = d.Properties[i], d.Properties[i-1]
+						}
+						if i+1 < len(d.Properties) && a.iconButton(c, iconMoveDown, locales.MoveDown()) {
+							d.Properties[i+1], d.Properties[i] = d.Properties[i], d.Properties[i+1]
+						}
+					})
+					if row.Clicked() {
+						cs.prop = map[bool]string{true: "", false: p.ID}[sel]
+					}
+					if sel {
+						ui.Box(c.Key("cs-prop-ed:"+p.ID)).FillWidth().Padding(0, 12, 12, 12).Children(func() {
+							a.csPropEditor(c, &d.Properties[i])
+						})
+					}
+				})
+			}
 		})
 	}
 	a.csAddProperty(c)
@@ -438,392 +449,6 @@ func viewLabel(v View) string {
 	return v.Label
 }
 
-func (a *app) csViews(c *ui.Context) {
-	cs := &a.cs
-	d := &cs.draft
-	cl := ryugo.From(c).Colors
-	ui.Text(c, locales.CollectionShowPagesAsList()).FontSize(ryugo.FsSm).TextColor(cl.Muted)
-	a.sortList(c, "cs-views", &cs.viewList, sortOpts{
-		n:        len(d.Views),
-		id:       func(i int) string { return d.Views[i].ID },
-		label:    func(i int) string { return msg("view: " + viewLabel(d.Views[i])) },
-		selected: cs.view,
-		content: func(i int) {
-			v := d.Views[i]
-			ui.Text(c, viewLabel(v)).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text).MaxLines(1).Shrink(0)
-			for _, vt := range viewTypes {
-				if vt.Type == v.Type {
-					ui.Text(c, "· "+vt.Name()).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(0)
-				}
-			}
-		},
-		toggle: func(i int) { cs.view = map[bool]string{true: "", false: d.Views[i].ID}[cs.view == d.Views[i].ID] },
-		editor: func(i int) { a.csViewEditor(c, &d.Views[i]) },
-		move:   func(from, to int) { d.Views = moveItem(d.Views, from, to) },
-	})
-	hasChoice := slices.ContainsFunc(d.Properties, func(p Property) bool { return p.Type == PropChoice })
-	ui.Row(c).Children(func() { a.csAddView(c, d, hasChoice) }) // as wide as its label
-	if !hasChoice {
-		ui.Text(c, locales.CollectionABoardNeedsSelect()).FontSize(ryugo.FsSm).TextColor(cl.Muted)
-	}
-}
-
-// csAddView is the menu adding a view to the draft.
-func (a *app) csAddView(c *ui.Context, d *Collection, hasChoice bool) {
-	cs := &a.cs
-	ryugo.MenuButton(c.Key("cs-add-view"), locales.CollectionAddView(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus}, func(m *ryugo.MenuList) {
-		for _, vt := range viewTypes {
-			if vt.Type == "board" && !hasChoice {
-				continue
-			}
-			if m.Item(vt.Name(), ryugo.ItemOptions{}) {
-				id := vt.Type
-				for n := 2; slices.ContainsFunc(d.Views, func(v View) bool { return v.ID == id }); n++ {
-					id = vt.Type + "-" + itoa(n)
-				}
-				v := View{ID: id, Label: vt.Name(), Type: vt.Type, Sort: "title"}
-				if vt.Type == "board" {
-					v.Sort = "rank"
-					for _, p := range d.Properties {
-						if p.Type == PropChoice {
-							v.GroupBy = p.ID
-							break
-						}
-					}
-				}
-				d.Views = append(d.Views, v)
-				cs.view = id
-			}
-		}
-	})
-}
-
-// csViewEditor changes a view of the draft: its name and what it shows.
-func (a *app) csViewEditor(c *ui.Context, v *View) {
-	cs := &a.cs
-	d := &cs.draft
-	ui.Column(c.Key("cs-view-edit:" + v.ID)).FillWidth().Gap(12).Padding(12).Children(func() {
-		ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
-			a.fieldMenu(ryugo.Input(c.Key("cs-view-name"), &v.Label, ryugo.InputOptions{Label: locales.CollectionTheViewsName(), Size: ryugo.Sm}), &v.Label, fieldOpts{oneLine: true})
-		})
-		switch v.Type {
-		case "table":
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionColumns(), Help: locales.CollectionColumnsHelp()}, func() {
-				ui.Column(c).Gap(6).Children(func() {
-					for _, col := range allColumns(d) {
-						on := slices.Contains(viewColumns(d, v), col.key)
-						ryugo.Checkbox(c.Key("cs-col:"+col.key), &on, col.label, ryugo.CheckOptions{})
-						if on != slices.Contains(viewColumns(d, v), col.key) {
-							v.Columns = toggleKey(viewColumns(d, v), col.key, on, allKeys(d))
-						}
-					}
-				})
-			})
-			a.csViewSort(c, d, v)
-			groups := []ryugo.Option[string]{{Value: "", Label: locales.CollectionNoGroups()}}
-			for _, p := range d.Properties {
-				if p.Type == PropChoice {
-					groups = append(groups, ryugo.Option[string]{Value: p.ID, Label: p.Name})
-				}
-			}
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionGroupedBy()}, func() {
-				ryugo.Select(c.Key("cs-table-group"), &v.GroupBy, groups, ryugo.SelectOptions{Label: locales.CollectionGroupedBy(), Size: ryugo.Sm})
-			})
-			a.csTableCalcs(c, d, v)
-		case "calendar":
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionWhichDayGoes(), Help: locales.CollectionCalendarDayHelp()}, func() {
-				opts := []ryugo.Option[string]{{Value: "created", Label: locales.CollectionDayMade()}, {Value: "modified", Label: locales.CollectionDayChanged()}}
-				for _, p := range d.Properties {
-					if p.Type == PropDate {
-						opts = append(opts, ryugo.Option[string]{Value: "prop:" + p.ID, Label: p.Name})
-					}
-				}
-				f := v.DateField
-				if f == "" {
-					f = "created"
-				}
-				ryugo.Select(c.Key("cs-datefield"), &f, opts, ryugo.SelectOptions{Label: locales.CollectionDateField(), Size: ryugo.Sm})
-				v.DateField = f
-			})
-		case "list", "gallery":
-			a.csViewSort(c, d, v)
-			if v.Type == "gallery" {
-				a.csViewFields(c, d, v)
-				break
-			}
-			opts := []ryugo.Option[string]{{Value: "", Label: locales.CollectionWhenTheyChanged()}}
-			for _, p := range d.Properties {
-				if p.Type == PropChoice {
-					opts = append(opts, ryugo.Option[string]{Value: p.ID, Label: p.Name})
-				}
-			}
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionGroupedBy()}, func() {
-				ryugo.Select(c.Key("cs-list-group"), &v.GroupBy, opts, ryugo.SelectOptions{Label: locales.CollectionGroupedBy(), Size: ryugo.Sm})
-			})
-			a.csViewFields(c, d, v)
-		case "board":
-			var opts []ryugo.Option[string]
-			for _, p := range d.Properties {
-				if p.Type == PropChoice {
-					opts = append(opts, ryugo.Option[string]{Value: p.ID, Label: p.Name})
-				}
-			}
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionColumnsBy()}, func() {
-				ryugo.Select(c.Key("cs-group"), &v.GroupBy, opts, ryugo.SelectOptions{Label: locales.CollectionGroupedBy2(), Size: ryugo.Sm})
-			})
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionCardSize()}, func() {
-				sizes := []ryugo.Option[string]{{Value: "small", Label: locales.CollectionSmall()}, {Value: "", Label: locales.CollectionMedium()}, {Value: "large", Label: locales.CollectionLarge()}}
-				ryugo.Select(c.Key("cs-cardsize"), &v.CardSize, sizes, ryugo.SelectOptions{Label: locales.CollectionCardSize(), Size: ryugo.Sm})
-			})
-			a.csViewFields(c, d, v)
-		default: // board and gallery: the properties shown on a card
-			a.csViewFields(c, d, v)
-		}
-		a.csFilters(c, d, v)
-		ui.Row(c).Children(func() { // as wide as its label
-			if len(d.Views) > 1 && v.Type != "calendar" && ryugo.Button(c.Key("cs-view-del"), locales.CollectionDeleteView(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
-				id := v.ID
-				d.Views = slices.DeleteFunc(d.Views, func(x View) bool { return x.ID == id })
-				cs.view = ""
-			}
-		})
-	})
-}
-
-// csTableCalcs are what the foot of a table says under its columns: for the title, how many pages; for a number,
-// its sum, mean, least or most, or how many have one.
-func (a *app) csTableCalcs(c *ui.Context, d *Collection, v *View) {
-	type target struct{ key, name, typ string }
-	targets := []target{{"title", locales.CollectionTitle(), "title"}}
-	for _, p := range d.Properties {
-		if slices.Contains(viewColumns(d, v), "prop:"+p.ID) {
-			targets = append(targets, target{"prop:" + p.ID, p.Name, p.Type})
-		}
-	}
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionAtFoot(), Help: locales.CollectionWhatLastRowSays()}, func() {
-		ui.Column(c).Gap(6).FillWidth().Children(func() {
-			for _, tg := range targets {
-				opts := []ryugo.Option[string]{{Value: "", Label: locales.CollectionNothing()}, {Value: "count", Label: footName("count")}}
-				if tg.typ == PropNumber {
-					for _, k := range []string{"sum", "avg", "min", "max"} {
-						opts = append(opts, ryugo.Option[string]{Value: k, Label: footName(k)})
-					}
-				}
-				calc := v.Calcs[tg.key]
-				ui.Row(c.Key("cs-calc:" + tg.key)).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, tg.name).FontSize(13).Width(140).MaxLines(1)
-					ryugo.Select(c.Key("cs-calc-sel:"+tg.key), &calc, opts, ryugo.SelectOptions{Label: tg.name, Size: ryugo.Sm}).Width(160)
-				})
-				if calc != v.Calcs[tg.key] {
-					if v.Calcs == nil {
-						v.Calcs = map[string]string{}
-					}
-					if calc == "" {
-						delete(v.Calcs, tg.key)
-					} else {
-						v.Calcs[tg.key] = calc
-					}
-				}
-			}
-		})
-	})
-}
-
-// csViewSort is how a list or a gallery orders its pages: by title, when made or changed, the collection's own order
-// (dragged in a list), or a property; and which way.
-func (a *app) csViewSort(c *ui.Context, d *Collection, v *View) {
-	opts := []ryugo.Option[string]{{Value: "title", Label: locales.CollectionTitle()}, {Value: "created", Label: locales.CommonCreated()}, {Value: "modified", Label: locales.CommonModified()}, {Value: "manual", Label: locales.CollectionYourOwnOrder()}}
-	for _, p := range d.Properties {
-		opts = append(opts, ryugo.Option[string]{Value: "prop:" + p.ID, Label: p.Name})
-	}
-	if v.Sort == "" || v.Sort == "rank" {
-		v.Sort = "title"
-	}
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionSortedBy(), Help: map[bool]string{true: locales.CollectionDragRowsListInto(), false: ""}[v.Sort == "manual"]}, func() {
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			ryugo.Select(c.Key("cs-sort"), &v.Sort, opts, ryugo.SelectOptions{Label: locales.CollectionSortedBy(), Size: ryugo.Sm}).Width(200)
-			if v.Sort != "manual" {
-				ryugo.Checkbox(c.Key("cs-desc"), &v.Desc, locales.CollectionReversed(), ryugo.CheckOptions{})
-			} else {
-				v.Desc = false // the order is the one dragged
-			}
-		})
-	})
-}
-
-// editViewFilters opens view v's settings, where its filters are.
-func (a *app) editViewFilters(coll *Collection, v *View) {
-	a.openCollSettings(coll, 2)
-	a.cs.view = v.ID
-}
-
-// csFilters are view v's filters: each a property, a comparison and a value (none for "is empty"), removed by its
-// cross; a new one is on the title, to be changed.
-func (a *app) csFilters(c *ui.Context, d *Collection, v *View) {
-	cl := ryugo.From(c).Colors
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionFilters(), Help: locales.CollectionTheViewShowsOnly()}, func() {
-		ui.Column(c).Gap(6).FillWidth().Children(func() {
-			props := []ryugo.Option[string]{{Value: "title", Label: locales.CollectionTitle()}}
-			for _, p := range d.Properties {
-				props = append(props, ryugo.Option[string]{Value: p.ID, Label: p.Name})
-			}
-			remove := -1
-			for i := range v.Filters {
-				f := &v.Filters[i]
-				typ, pr := "title", d.Prop(f.Prop)
-				if pr != nil {
-					typ = pr.Type
-				}
-				ops := FilterOps(typ)
-				if !slices.Contains(ops, f.Op) {
-					f.Op = ops[0]
-				}
-				var opOpts []ryugo.Option[string]
-				for _, o := range ops {
-					opOpts = append(opOpts, ryugo.Option[string]{Value: o, Label: filterOpName(o, typ)})
-				}
-				k := strconv.Itoa(i)
-				ui.Row(c.Key("cs-filter:" + k)).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
-					was := f.Prop
-					ryugo.Select(c.Key("cs-fprop:"+k), &f.Prop, props, ryugo.SelectOptions{Label: locales.CollectionProperty(), Size: ryugo.Sm}).Width(150)
-					if f.Prop != was {
-						f.Value = ""
-					}
-					ryugo.Select(c.Key("cs-fop:"+k), &f.Op, opOpts, ryugo.SelectOptions{Label: locales.CollectionComparison(), Size: ryugo.Sm}).Width(140)
-					switch {
-					case f.Op == "empty" || f.Op == "notEmpty":
-						ui.Spacer(c)
-					case pr != nil && pr.Type == PropChoice:
-						var vals []ryugo.Option[string]
-						for _, o := range pr.Options {
-							vals = append(vals, ryugo.Option[string]{Value: o, Label: o})
-						}
-						ryugo.Select(c.Key("cs-fval:"+k), &f.Value, vals, ryugo.SelectOptions{Label: locales.CollectionValue(), Size: ryugo.Sm}).Grow(1)
-					default:
-						ph := ""
-						if typ == PropDate {
-							ph = "2026-11-04"
-						}
-						a.fieldMenu(ryugo.Input(c.Key("cs-fval:"+k), &f.Value, ryugo.InputOptions{Label: locales.CollectionValue(), Placeholder: ph, Size: ryugo.Sm}), &f.Value, fieldOpts{oneLine: true}).Grow(1)
-					}
-					if ryugo.Button(c.Key("cs-fdel:"+k), locales.CollectionRemoveFilter(), ryugo.ButtonOptions{Icon: iconClose, IconOnly: true, Variant: ryugo.Soft, Size: ryugo.Sm, Color: cl.Muted}).Clicked() {
-						remove = i
-					}
-				})
-			}
-			if remove >= 0 {
-				v.Filters = slices.Delete(v.Filters, remove, remove+1)
-			}
-			ui.Row(c).Children(func() {
-				if ryugo.Button(c.Key("cs-fadd"), locales.CollectionAddFilter(), ryugo.ButtonOptions{Icon: iconPlus, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
-					v.Filters = append(v.Filters, Filter{Prop: "title", Op: "contains"})
-				}
-			})
-		})
-	})
-}
-
-// filterOpName is a comparison as the filter's menu says it, for a property of type typ.
-func filterOpName(op, typ string) string {
-	switch op {
-	case "is":
-		return locales.CollectionIs()
-	case "isNot":
-		return locales.CollectionIsNot()
-	case "contains":
-		return locales.CollectionContains()
-	case "empty":
-		return locales.CollectionIsEmpty()
-	case "notEmpty":
-		return locales.CollectionIsNotEmpty()
-	case "lt":
-		if typ == PropDate {
-			return locales.CollectionIsBefore()
-		}
-		return locales.CollectionIsLessThan()
-	case "gt":
-		if typ == PropDate {
-			return locales.CollectionIsAfter()
-		}
-		return locales.CollectionIsMoreThan()
-	}
-	return op
-}
-
-// csViewFields is what a list's rows or a board's or gallery's cards show: the start of the text, and which
-// properties.
-func (a *app) csViewFields(c *ui.Context, d *Collection, v *View) {
-	ryugo.Field(c, ryugo.FieldOptions{Label: map[bool]string{true: locales.CollectionOnCards(), false: locales.CollectionOnRows()}[v.Type != "list"]}, func() {
-		ui.Column(c).Gap(6).Children(func() {
-			show := !v.NoExcerpt
-			ryugo.Checkbox(c.Key("cs-excerpt"), &show, locales.CollectionExcerpt(), ryugo.CheckOptions{})
-			v.NoExcerpt = !show
-			for _, p := range d.Properties {
-				if v.Type == "board" && p.ID == v.GroupBy {
-					continue
-				}
-				on := slices.Contains(v.Fields, p.ID)
-				ryugo.Checkbox(c.Key("cs-field:"+p.ID), &on, p.Name, ryugo.CheckOptions{})
-				if on != slices.Contains(v.Fields, p.ID) {
-					if on {
-						v.Fields = append(v.Fields, p.ID)
-					} else {
-						v.Fields = slices.DeleteFunc(v.Fields, func(f string) bool { return f == p.ID })
-					}
-				}
-			}
-		})
-	})
-}
-
-// column is a column a table can show.
-type colChoice struct{ key, label string }
-
-// allColumns are the columns a table of c can show, besides the title.
-func allColumns(c *Collection) []colChoice {
-	var out []colChoice
-	for _, p := range c.Properties {
-		out = append(out, colChoice{"prop:" + p.ID, p.Name})
-	}
-	return append(out, colChoice{"parent", locales.CollectionPropParent()}, colChoice{"created", locales.CollectionPropCreated()}, colChoice{"modified", locales.CollectionPropModified()})
-}
-
-func allKeys(c *Collection) []string {
-	var out []string
-	for _, col := range allColumns(c) {
-		out = append(out, col.key)
-	}
-	return out
-}
-
-// viewColumns are the columns view v of c shows: its own, or all.
-func viewColumns(c *Collection, v *View) []string {
-	if len(v.Columns) == 0 {
-		return allKeys(c)
-	}
-	return v.Columns
-}
-
-// toggleKey puts key in or out of keys, in the order of all.
-func toggleKey(keys []string, key string, on bool, all []string) []string {
-	var out []string
-	for _, k := range all {
-		if k == key {
-			if on {
-				out = append(out, k)
-			}
-			continue
-		}
-		if slices.Contains(keys, k) {
-			out = append(out, k)
-		}
-	}
-	if len(out) == 0 {
-		return []string{"none"} // none but the title: not "all"
-	}
-	return out
-}
-
 // ---- Pages ----
 
 func (a *app) csPages(c *ui.Context) {
@@ -832,10 +457,6 @@ func (a *app) csPages(c *ui.Context) {
 	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionPageNounTitle(), Help: locales.CollectionPageNounHelp()}, func() {
 		a.fieldMenu(ryugo.Input(c.Key("cs-noun"), &d.PageNoun, ryugo.InputOptions{Label: locales.CollectionThePagesName(), Placeholder: locales.CommonPages()}), &d.PageNoun, fieldOpts{oneLine: true})
 	})
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionNewPageTemplate(), Help: locales.CollectionTemplateHelp()}, func() {
-		a.fieldMenu(ryugo.Textarea(c.Key("cs-template"), &d.Template, ryugo.TextareaOptions{Label: locales.CollectionTemplate(), Placeholder: locales.CollectionTemplatePlaceholder(), Rows: 6, MaxRows: 14, Size: ryugo.Sm}), &d.Template, fieldOpts{})
-	})
-	a.csTemplates(c)
 }
 
 // itoa writes n in decimal, as strconv.Itoa does: a key made of it is the number's own, a negative one too (the page

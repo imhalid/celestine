@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"time"
 
@@ -10,22 +9,11 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The windows of an update: "a new version is out" with its notes; "this version is new" after one; and the
-// settings' part, with when it last asked.
-
-// updateRestartArgs returns the Relaunch arguments for an update trial restart.
-func updateRestartArgs(args []string) []string {
-	return append(withoutUpdateRestartedFlag(args), updateRestartedFlag)
-}
+// The dialog of an update: "a new version is out" with its notes, and the settings' section.
 
 // restartApp starts the program again and quits this one.
 func (a *app) restartApp() {
 	a.flush()
-	if updTrial { // the trial's restart shows its "what's new", as an update's does (updtrial.go)
-		os.Setenv("CELESTINE_UPDATE", "restarted")
-		a.relaunch(updateRestartArgs(os.Args[1:])...)
-		return
-	}
 	a.relaunch()
 }
 
@@ -37,19 +25,8 @@ func (a *app) updateView(c *ui.Context) {
 		a.startUpdate()
 	}
 	if a.whatsNew() && !a.updOpen && !a.modal() {
-		if phone {
-			a.updNotes = true
-			a.updOpen = true
-		} else { // on the desktop, a wave over the window and a note at its bottom right instead (updhello.go)
-			a.startHello(c)
-		}
-	}
-	if !phone {
-		a.updateHello(c)
-	}
-	if !a.updNotes && !phone {
-		a.updateCard(c) // a waiting version has a card of its own at the top right (updatepanel.go)
-		return
+		a.updNotes = true
+		a.updOpen = true
 	}
 	if !a.updOpen {
 		return
@@ -114,12 +91,8 @@ func (a *app) updateView(c *ui.Context) {
 	})
 	if !open {
 		if a.updNotes {
-			if updTrialRestarted { // the trial's "what's new" is shown once and saves nothing
-				updTrialRestarted = false
-			} else {
-				a.settings.UpdateSeen = version
-				a.saveSettings()
-			}
+			a.settings.UpdateSeen = version
+			a.saveSettings()
 			a.updNotes = false
 		}
 		a.updOpen = false

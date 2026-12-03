@@ -240,9 +240,6 @@ type sxHit struct {
 	score int
 }
 
-// terms are what every page found has in its title or text: the words and the phrases not under an OR or a NOT.
-func (q query) terms() []string { return append(append([]string{}, q.words...), q.phrases...) }
-
 // countCap is how often w is in s, up to max.
 func countCap(s, w string, max int) int {
 	n := 0
@@ -257,11 +254,8 @@ func countCap(s, w string, max int) int {
 	return n
 }
 
-// query finds the pages that have everything asked, the best first: the pages the pairs allow are
-// looked into for the words themselves, and scored as the scan scored them. With a limit, a query that
-// a great many pages answer looks into the ones with the words in their titles first and then the
-// newest, up to sxScoreCap: the rest could only be told apart by a count of the words nobody reads.
-func (x *searchIndex) query(a *app, pq query, limit int) []sxHit {
+// query finds the pages that contain all words, best first.
+func (x *searchIndex) query(a *app, words []string, limit int) []sxHit {
 	x.sync(a)
 	n := len(x.docs)
 	nw := (n + 63) / 64
@@ -275,7 +269,7 @@ func (x *searchIndex) query(a *app, pq query, limit int) []sxHit {
 	if r := n & 63; r != 0 {
 		cand[nw-1] = 1<<uint(r) - 1
 	}
-	for _, t := range append(pq.terms(), pq.title...) {
+	for _, t := range words {
 		var prev rune = -1
 		for _, r := range t {
 			if prev >= 0 {
@@ -312,15 +306,13 @@ func (x *searchIndex) query(a *app, pq query, limit int) []sxHit {
 			ids = append(ids, i<<6+b)
 		}
 	}
-	// the newest last-seen pages first: ids grow as pages are met, and a page written again keeps its id,
-	// so the order is only a fair guess at recency, which is all a cap needs
 	slices.Reverse(ids)
 	var out []sxHit
 	score := func(d *sxDoc) (int, bool) {
 		if d == nil || !d.alive {
 			return 0, false
 		}
-		return a.score(pq.root, qdoc{d.page, d.coll, d.ftitle, d.ftext, d.fcoll})
+		return scoreWords(words, d.ftitle, d.ftext)
 	}
 	broad := limit > 0 && len(ids) > sxScoreCap
 	if broad {
@@ -331,7 +323,7 @@ func (x *searchIndex) query(a *app, pq query, limit int) []sxHit {
 				continue
 			}
 			inTitle := false
-			for _, w := range pq.terms() {
+			for _, w := range words {
 				if strings.Contains(d.ftitle, w) {
 					inTitle = true
 					break

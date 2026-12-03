@@ -575,9 +575,6 @@ func (a *app) settingsBackup(c *ui.Context) {
 			}
 			settingRow(c, dateTime(b.At, true), what+" · "+fmt.Sprintf("%.1f MB", float64(b.Size)/1e6), func() {
 				ui.Row(c).Gap(6).Children(func() {
-					if ryugo.Button(c.Key("preview:"+b.Path), locales.BackupPreview(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-						a.previewBackup(b)
-					}
 					if ryugo.Button(c.Key("restore:"+b.Path), locales.CommonRestore(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						a.restoreFrom(b)
 					}

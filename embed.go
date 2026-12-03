@@ -106,7 +106,7 @@ func (a *app) drawEmbed(p *ui.Painter, r ui.Rect, ch *chip) {
 			if strings.HasPrefix(ln, "#") {
 				ln, weight = strings.TrimSpace(strings.TrimLeft(ln, "#")), 650
 			}
-			spans := a.cellSpans(ln, size, weight, th, cl.Accent)
+			spans := []ui.Span{{Text: ln, Size: size, Weight: weight, Color: th.Text}}
 			if bullet != "" {
 				spans = append([]ui.Span{{Text: bullet, Size: size, Color: cl.Muted}}, spans...)
 			}

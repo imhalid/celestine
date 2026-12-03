@@ -135,7 +135,6 @@ func (a *app) selectionBar(c *ui.Context) {
 				// a link there is edited: its address in the field, which emptied takes it away (#509)
 				b.link, b.url, b.linkSel = true, f.Link, [2]int{s, e}
 			})
-			btn("sb-extract", iconArrowRight, locales.ExtractToANewPage(), false, a.extractToPage)
 		})
 	})
 }

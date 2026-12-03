@@ -30,9 +30,6 @@ func (a *app) pageButtons(c *ui.Context) {
 		if !phone && a.barButton(c, iconPanel, locales.CommonSidePanel()+" (⇧⌘\\)") { // a phone has no side panel
 			a.togglePanel()
 		}
-		if _, ok := historyOf(pn.page); ok && a.barButton(c, iconLapse, map[bool]string{false: locales.CommonTimeLapse(), true: locales.CommonBackText()}[a.lapse.on]) {
-			a.toggleLapse()
-		}
 		if a.barButton(c, iconMore, locales.PageMenu()) {
 			ww, wh := c.Size()
 			a.showContext(ww-24, wh-34, a.pageMenu(pn.page, false)) // opens upward, from the bar

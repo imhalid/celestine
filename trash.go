@@ -61,7 +61,6 @@ func (a *app) restore(item *TrashItem) {
 		return
 	}
 	a.loadTrash()
-	a.loadVault() // the vault's files come back to it
 	if a.pane().trashOpen {
 		a.say(toastOK, locales.TrashRestored(item.Title))
 		return
@@ -98,7 +97,6 @@ func (a *app) trashRow(c *ui.Context) {
 	}
 	ui.Box(c.Key("nav-divider")).Height(1).Background(t.Border.Alpha(0.6)).Margin(0, 12, 0, 12)
 	ui.Row(c.Key("foot-row")).FillWidth().Padding(6, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
-		a.filesRow(c)
 		a.tasksRow(c)
 		n := len(a.trashItems)
 		dot := ui.Color{}
@@ -145,7 +143,6 @@ func (a *app) trashItemRow(c *ui.Context, item *TrashItem, now time.Time) {
 	} else {
 		row.Background(t.SurfaceHover.Alpha(0))
 	}
-	a.kbMark(row, "x:"+item.Dir, true, func() { a.restore(item) })
 	row.Children(func() {
 		glyph := iconPage
 		if item.Kind == "collection" {
@@ -309,7 +306,6 @@ func (a *app) footButton(c *ui.Context, key, label string, ic *ui.SVG, open bool
 	if !open {
 		ryugo.Tooltip(c, r, label)
 	}
-	a.kbMark(r, "nav:"+key, false, run)
 	if r.Clicked() {
 		run()
 	}

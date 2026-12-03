@@ -241,25 +241,6 @@ func (a *app) gripView(c *ui.Context) {
 			grip.Background(cl.Fill)
 		}
 		grip.Children(func() { gripDots(c, cl.Muted) })
-		// a block with lines under it, or folded: a chevron to fold it, if there is room
-		if t := pn.doc.Text(); r.X-gripW*2-12 >= pn.pageR.X && g.para <= t.Len() && (blockHasKids(t, g.para) || foldOf(t, g.para) != nil) {
-			folded := foldOf(t, g.para) != nil
-			ch := ui.Box(c.Key("fold-chevron")).Absolute().Left(r.X-gripW*2-10).Top(gy).Size(gripW, gripH).Radius(rad(5)).
-				AlignItems(ui.Center).Justify(ui.Center).Label(map[bool]string{true: "common_open", false: "blocks_fold"}[folded]).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-			if ch.Hovered() {
-				ch.Background(cl.Fill)
-			}
-			ch.Children(func() {
-				i := ui.Icon(c, iconFoldOpen).Width(14).Height(14).TextColor(cl.Muted)
-				if folded {
-					i.Rotate(-90)
-				}
-			})
-			g.hover = g.hover || ch.Hovered()
-			if ch.Clicked() {
-				a.toggleFold(g.para)
-			}
-		}
 		a.dragGrip(c, grip)
 		if (grip.Clicked() && !g.dragging && g.moved < 4) || grip.RightClicked() {
 			g.menu = true
@@ -774,14 +755,8 @@ func (a *app) blockItems() []menuItem {
 		}
 		return out
 	}
-	var fold []menuItem
-	if ch := foldOf(pn.doc.Text(), at); ch != nil {
-		fold = []menuItem{{title: "blocks_unfold", hint: "⌘/", glyph: iconFoldOpen, run: done(func() { a.unfold(ch) })}}
-	} else if blockHasKids(pn.doc.Text(), at) {
-		fold = []menuItem{{title: "blocks_fold", hint: "⌘/", glyph: iconFold, run: done(func() { a.fold(at) })}}
-	}
-	fold = append(fold, a.listItems(at)...) // how its list looks (listmarks.go)
-	return append(fold, []menuItem{
+	items := a.listItems(at) // how its list looks (listmarks.go)
+	return append(items, []menuItem{
 		{title: "blocks_turnInto", glyph: iconFormat, items: turn},
 		{title: "duplicate2", hint: "⌘D", glyph: iconDuplicate, run: done(func() { duplicateBlock(pn.doc, at, a.copyChipsIn) })},
 		{title: "moveUp", hint: "⌘⇧↑", glyph: iconMoveUp, run: done(func() { pn.doc.SetSelection(at, at); moveBlock(pn.doc, -1) })},
@@ -793,7 +768,7 @@ func (a *app) blockItems() []menuItem {
 // modal reports whether a dialog is open over the window: what is under it is
 // not pointed at (no grip, no bar) while it is.
 func (a *app) modal() bool {
-	return a.cs.open || a.prop.open || a.pal.open || a.tagRen.open || a.vault.ed.open || a.vault.ged.open || a.vault.move.open || a.vault.card.open || a.crashOpen || a.vhist.open || a.lightbox != nil || a.wel.on || a.tplAsk.open
+	return a.cs.open || a.prop.open || a.pal.open || a.tagRen.open || a.crashOpen || a.lightbox != nil || a.wel.on || a.asking.open || a.updOpen
 }
 
 // blockMenu is the menu of a block, MyGo's drawn in the window (popmenu.go), under its grip (the span at): its kinds

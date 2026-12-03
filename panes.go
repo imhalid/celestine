@@ -38,10 +38,9 @@ type paneState struct {
 	prevText      richtext.Text // the text before the last edit, for what was erased
 	editAt        time.Time
 	dirty         bool
-	trashOpen     bool      // the trash is shown, instead of a page
-	filesOpen     bool      // the vault's files are shown (vault.go)
-	files         vaultView // what it shows of them: its group, filter and table (vault.go)
-	tasksOpen     bool      // the task view is shown (tasks.go)
+	trashOpen     bool // the trash is shown, instead of a page
+	filesOpen     bool
+	tasksOpen     bool // the task view is shown (tasks.go)
 	searchOpen    bool      // the search over the whole library is shown (search.go)
 	searchQ       string
 	searchFocus   bool
@@ -54,8 +53,6 @@ type paneState struct {
 	taskFolded    map[*Page]bool       // the pages whose tasks are folded away
 	taskLeaving   map[string]time.Time // tasks just done in the open ones, going out (taskRow): by taskKey, since when
 	tag           string               // the tag (its key) whose pages are shown, instead of a page (tags.go)
-	colDrag       colDragState
-	cellEd        cellEdit
 	titleCaret    titleCaretSpec // where the caret in the title is, to draw it (the title is an input)
 	titleSeen     bool
 	titleLen      int
@@ -92,8 +89,7 @@ type paneState struct {
 	statsVer      uint64    // the version of the text the counts are of
 	statWords     int
 	statChars     int
-	settingsTab   int          // the settings' tab
-	inlineAct     inlineActive // the task in the running text the caret is in, as the spans were last asked for (inlinetask.go)
+	settingsTab   int // the settings' tab
 	settingsBack  []int        // the sections shown before it, for the settings' ‹ (#605)
 	settingsFwd   []int        // and those gone back from, for ›
 	calDay        time.Time    // the day open on the calendar, and whether it is
@@ -121,12 +117,8 @@ type paneState struct {
 	spellSeen  []spellHit
 	linkHits   []linkHit // the links (links.go)
 	linkSeen   []linkHit
-	picHits    []picHit // the pictures (images.go)
-	picSeen    []picHit
-	tableHits  []tableHit // the cells of the tables (tables.go)
-	tableSeen  []tableHit
-	borderHits []colBorder // the borders between columns
-	borderSeen []colBorder
+	picHits   []picHit // the pictures (images.go)
+	picSeen   []picHit
 }
 
 // newPaneState is a pane with nothing in it: its scrolls and lists are its own.
@@ -385,8 +377,6 @@ func (a *app) paneTitleOf(pn *paneState) string {
 	switch {
 	case pn.settingsOpen:
 		return locales.CommonSettings()
-	case pn.statsScreen:
-		return locales.CommonStatistics()
 	case pn.profileScreen:
 		return locales.CommonProfile()
 	case pn.trashOpen:
@@ -418,8 +408,6 @@ func (a *app) paneGlyphOf(pn *paneState) *ui.SVG {
 	switch {
 	case pn.settingsOpen:
 		return iconSettings
-	case pn.statsScreen:
-		return iconStats
 	case pn.profileScreen:
 		return iconUser
 	case pn.trashOpen:
@@ -546,24 +534,9 @@ func (a *app) paneColumn(c *ui.Context, th *richtext.Theme, pn *paneState, i, n 
 				a.settingsScreen(c, pn)
 				return
 			}
-			if pn.statsScreen {
-				pn.focused = false
-				a.statsView(c, pn)
-				return
-			}
-			if pn.profileScreen {
-				pn.focused = false
-				a.profileView(c, pn)
-				return
-			}
 			if pn.trashOpen {
 				pn.focused = false
 				a.trashView(c, pn)
-				return
-			}
-			if pn.filesOpen {
-				pn.focused = false
-				a.filesView(c, pn)
 				return
 			}
 			if pn.tag != "" {

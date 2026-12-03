@@ -232,25 +232,11 @@ func settingDefsFor(macOS bool) []settingDef {
 		fontChoice("appTypeface", "app font arayüz", "fontApp", fontApp),
 		fontChoice("editorTypeface", "editor font metin yazı tipi", "fontEditor", fontEditor),
 		fontChoice("codeTypeface", "code monospace font", "fontMono", fontMono),
-		{name: "common_focusMode", alias: "focus line paragraph satır paragraf", fields: []string{"focus"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for _, m := range []struct{ id, name string }{{"", "off2"}, {"line", "settings_focusLine"}, {"paragraph", "settings_focusParagraph"}} {
-				m := m
-				out = append(out, settingChoice{name: m.name, current: a.focusMode() == m.id, set: func(a *app) { a.settings.Focus = m.id; a.saveSettings() }})
-			}
-			return out
-		}},
-		simple("common_typewriterScrolling", "typewriter scroll", "typewriter", func(s *Settings) *bool { return &s.Typewriter }, false),
-		simple("common_alwaysShowFocusRing", "focus ring keyboard halka", "alwaysRing", func(s *Settings) *bool { return &s.AlwaysRing }, false),
 		simple("common_lightMode", "light mode caret efekt kapat", "noCaretFx", func(s *Settings) *bool { return &s.NoCaretFX }, false),
 		simple("settings_reduceMotion", "reduce motion animation still hareket animasyon azalt", "reduceMotion", func(s *Settings) *bool { return &s.ReduceMotion }, false),
 		simple("settings_shaderEffects", "shader effects gpu glass light efekt cam ışık", "noShaders", func(s *Settings) *bool { return &s.NoShaders }, true),
-		num("common_lineLength", "line length column hard wrap sütun karakter", "lineChars", 0, 120, 0, 5, " karakter", 0,
-			func(a *app) float64 { return float64(a.settings.LineChars) }, func(a *app, v float64) { a.settings.LineChars = int(v); a.saveSettingsSoon() }),
 		num("common_tabWidth", "tab width space", "tabSpaces", 0, 8, 0, 1, "common_spaces", 0,
 			func(a *app) float64 { return float64(a.settings.TabSpaces) }, func(a *app, v float64) { a.settings.TabSpaces = int(v); a.saveSettingsSoon() }),
-		simple("common_vimMotions", "vim hjkl normal kip", "vimKeys", func(s *Settings) *bool { return &s.VimKeys }, false),
-		simple("settings_escNormal", "esc escape normal kip keyboard klavye", "escNormal", func(s *Settings) *bool { return &s.EscNormal }, false),
 		simple("settings_linkPreviews", "link bağlantı preview önizleme favicon og", "noLinkPreviews", func(s *Settings) *bool { return &s.NoLinkPreviews }, true),
 		simple("settings_linkIcons", "link bağlantı favicon icon simge site", "noLinkIcons", func(s *Settings) *bool { return &s.NoLinkIcons }, true),
 		simple("checkForUpdates", "update güncelleme", "updateOff", func(s *Settings) *bool { return &s.UpdateOff }, true),
@@ -304,7 +290,6 @@ func settingDefsFor(macOS bool) []settingDef {
 		simple("showSpaces", "whitespace boşluk space", "showSpaces", func(s *Settings) *bool { return &s.ShowSpaces }, false),
 		simple("showTabs", "tab whitespace", "showTabs", func(s *Settings) *bool { return &s.ShowTabs }, false),
 		simple("showParagraphEnds", "pilcrow satır sonu eol", "showBreaks", func(s *Settings) *bool { return &s.ShowBreaks }, false),
-		simple("whiteSpaceOnlyInTheSelection", "whitespace selection boşluk seçim", "whiteInSel", func(s *Settings) *bool { return &s.WhiteInSel }, false),
 		simple("showWhitespaceInCodeBlocks", "kod code whitespace", "markCode", func(s *Settings) *bool { return &s.MarkCode }, false),
 		simple("shortcutHints", "keys shortcuts hints status kısayol ipucu", "hideHints", func(s *Settings) *bool { return &s.HideHints }, true),
 		simple("hideTheStatusBar", "odak modu focus hide statusbar", "hideStatus", func(s *Settings) *bool { return &s.HideStatus }, false),

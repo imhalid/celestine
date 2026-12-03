@@ -283,13 +283,10 @@ func (a *app) setGlass(on bool) {
 		if a.wel.win != nil {
 			a.wel.win.SetVibrancyTint("")
 		}
-		if a.quick != nil && a.quick.panel != nil {
-			a.quick.panel.SetVibrancyTint("")
-		}
 	}
 }
 
-// syncGlassTint tints the main window's and the quick note's glass with the page's background. The tint is made
+// syncGlassTint tints the main window's glass with the page's background. The tint is made
 // again only when that background changes (another theme, light or dark, a custom colour), not every frame.
 func (a *app) syncGlassTint(c *ui.Context) {
 	if !a.settings.Glass || runtime.GOOS != "darwin" {
@@ -306,9 +303,6 @@ func (a *app) syncGlassTint(c *ui.Context) {
 	a.glassTint, a.glassBg, a.glassDark, a.glassHasTint = tint, base, dark, true
 	if a.wel.win != nil {
 		a.wel.win.SetVibrancyTint(tint)
-	}
-	if a.quick != nil && a.quick.panel != nil {
-		a.quick.panel.SetVibrancyTint(tint)
 	}
 }
 
@@ -354,7 +348,6 @@ func (a *app) frameTop(c *ui.Context) {
 		if !ownWindowControls {
 			space.PassThrough()
 		}
-		a.updateChip(c) // a version that waits (updatepanel.go)
 		a.windowControls(c)
 	})
 }

@@ -103,9 +103,9 @@ func (a *app) sidebarButtons(c *ui.Context, menuX, menuY float32) {
 			}
 		})
 	}
-	// the settings: a short menu, with the dialog of all of them at its end
+	// the settings button opens settings directly
 	if a.barIcon(c, iconSettings, locales.CommonSettings()) {
-		a.gearMenu(menuX, menuY)
+		a.openSettings()
 	}
 }
 
@@ -127,8 +127,7 @@ func (a *app) sidebar(c *ui.Context) float32 {
 	a.sidePal = makeSidePalette(t, ryugo.From(c).Colors.Accent)
 	full := a.sidebarWidth()
 	target := full
-	history := a.tm.open && !a.tm.closing && !phone // the page's history is open: its timeline is here, the tree faded out
-	closed := a.sidebarClosed && !history           // and a folded sidebar opens for it
+	closed := a.sidebarClosed
 	if closed {
 		target = 0
 	}
@@ -149,10 +148,6 @@ func (a *app) sidebar(c *ui.Context) float32 {
 			sb.Background(t.Surface)
 		}
 	}
-	if history {
-		a.tmSide = tmSideState{days: a.tm.days, n: len(a.tm.vers), sel: a.tm.sel, title: a.tm.page.Title}
-	}
-	fade := sb.AnimateTo("history", map[bool]float32{true: 1}[history], fadeOver) // how far the timeline is in
 	var w float32
 	switch {
 	case phone: // a drawer over the page: it slides in, as wide as it is (mobile.go)
@@ -191,12 +186,7 @@ func (a *app) sidebar(c *ui.Context) float32 {
 			} else {
 				ui.Box(c.Key("sidebar-head-drag")).Height(a.contentTop(c) + a.noTabHeaderHeight()).DragWindow()
 			}
-			// the tree, and over it, while the page's history is open, the history's timeline: one fades as the other comes
 			under := ui.Column(c.Key("sidebar-tree")).FillWidth().Grow(1).MinHeight(0)
-			if fade > 0.005 {
-				under.Opacity(1 - fade).Disabled(history).DimDisabled(false)
-				defer a.tmTimeline(c, a.contentTop(c)+a.noTabHeaderHeight(), full, fade) // after the tree, over it
-			}
 			under.Children(func() {
 				ui.Row(c).Padding(4, 10, 6, 18).AlignItems(ui.Center).Children(func() {
 					// no COLLECTIONS over the list: a name of the user's own, if they gave one (#489)
@@ -626,12 +616,6 @@ func (a *app) treeRow(c *ui.Context, s rowSpec) (row, chev, add bool) {
 			}
 		})
 	})
-	switch x := s.item.(type) { // the keys' letters can press it
-	case *Page:
-		a.kbMark(r, "tree:"+x.Dir, false, func() { a.open(x) })
-	case *Collection:
-		a.kbMark(r, "tree:"+x.Dir, false, func() { a.openCollection(x) })
-	}
 	clicked := r.Clicked()
 	if clicked && a.drag.dropped > 0 { // the press was a drag, not a click
 		clicked = false
@@ -931,7 +915,6 @@ func (a *app) trashPage(p *Page) {
 		a.say(toastWarn, locales.JournalDayCannotBeTrashed())
 		return
 	}
-	a.noteDeleted()
 	open := pageUnder(a.pane().page, p)
 	a.flushPanes()
 	if open {
@@ -1227,7 +1210,7 @@ func (a *app) collDragView(c *ui.Context) {
 // opens the target note, scrolls it into view, and moves focus in the same frame with zero lag (#672).
 func (a *app) treeStepNav(c *ui.Context) {
 	pn := a.pane()
-	if !a.treeNav || a.sidebarClosed || a.renaming != nil || a.modal() || a.ctx.open || a.tm.open || a.kb.normal || c.FocusTakesText() {
+	if !a.treeNav || a.sidebarClosed || a.renaming != nil || a.modal() || a.ctx.open || c.FocusTakesText() {
 		return
 	}
 	if pn.tasksOpen || pn.trashOpen || pn.filesOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen {

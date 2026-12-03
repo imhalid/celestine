@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/ui/richtext"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -223,20 +224,20 @@ func (a *app) addExtraTools(s *mcp.Server, ro *mcp.ToolAnnotations) {
 				if err != nil {
 					return err
 				}
-				if _, ok := h.VersionData(p.File(), in.Version); !ok {
+				data, ok := h.VersionData(p.File(), in.Version)
+				if !ok {
 					return fmt.Errorf("no version %d of %s", in.Version, in.Page)
 				}
 				a.flush()
-				v := &a.vhist
-				*v = histView{page: p, vers: h.Versions(p.File())}
-				for i, ver := range v.vers {
-					if ver.ID == in.Version {
-						v.sel = i
-					}
-				}
-				if err := a.putBackVersion(); err != nil {
+				_, body := SplitPage(data)
+				if err := p.Save(body); err != nil {
 					return err
 				}
+				if doc := a.docs[p]; doc != nil {
+					t := a.parsePage(p, body)
+					doc.Edit(func(ed *richtext.Edit) { ed.Replace(0, doc.Text().Len(), t) })
+				}
+				a.linksStale()
 				return nil
 			})
 			if err != nil {

@@ -153,69 +153,34 @@ type app struct {
 	caretKind caretKind
 	jelly     *slime
 
-	// Shortcuts and macros of one's own, and the settings' search.
-	keyCmd       string // the command and the key being typed for a shortcut of one's own
-	keyAccel     string
-	macroName    string
-	macroList    string
-	setSearch    string             // the search of the settings
-	setFocus     bool               // the settings' search takes the keys in the next frame (/)
-	setSlash     bool               // the / that focused the settings' search is still to come as text
-	setMode      string             // the settings' special page: "changed", "profiles", "file"
-	profName     string             // the name being typed for a profile
-	charW        map[string]float32 // the width of n zeros in a font, for the line length (editing.go)
-	nt           notifyState        // the system's notifications (notify.go)
-	libPath      string             // the library opened: its file, or the folder of a folder library (recent.go)
-	subtasks     subtaskState       // the counts of tasks' subtasks (subtasks.go)
-	vimReg       richtext.Text      // what dd and yy took, for p
-	kb           kbState            // the keyboard's normal mode, the letters on what can be pressed (kb.go)
-	wel          welcomeState       // the first opening (welcome.go)
-	winOnce      sync.Once          // the window coming forward and going behind (windowEvent)
-	winWake      chan struct{}      // the worker is woken to take winLast
-	winLast      atomic.Bool        // the window's last state: in front
-	codeTheme    *editor.Theme      // the colors of code, in the window's theme (codecolors.go)
-	codeLangs    codeLangs          // the languages of the page's lines of code, by paragraph (codecolors.go)
-	blink        caretBlink         // when the caret last moved, for it to blink once still (caretBlinkOff)
-	bsel         blockSel           // blocks chosen from the keyboard (blocksel.go)
-	statCache    libStats           // the library's figures, read at most every ten seconds
-	statCacheAt  time.Time
-	statCacheGen uint64   // the library's moves when they were read: they are read again only when it moved
-	statUnused   []string // the commands never run, found with the figures (statsUse)
-	statUnusedAt time.Time
-	statLoading  bool                // the first frame of the stats screen is drawn before the figures are read
-	setClock     func(time.Duration) // a test moves the clock
-	statReset    bool                // the reset asked once: the next click does it
-	usage        *usageData          // what is used, by the day (stats.go)
-	usageDirty   bool
-	usageSaved   time.Time
-	activeAt     time.Time     // the last thing done: a minute after it, the time is not counted
-	pageFrac     time.Duration // the open page's time gathered, not yet a whole second (statTick)
-	pageFracOf   string        // the page it is of
-	activeFrac   time.Duration
-	statLast     time.Time
-	statVer      uint64
-	sess         session // the writing session that goes on
-	sessLast     time.Time
-	backupDir    string // where the backups go, when not the config folder's (a test's)
-	backupBusy   atomic.Bool
-	bk           backupUI         // the backups' settings: the last by hand, a delete asked (backup.go)
-	crashDir     string           // where the logs go, when not the config folder's (a test's)
-	crashRT      string           // the runtime's crash log a test has, with crashDir
-	menuPanel    func(ui.Element) // the look of the menus' panels in the frame's theme (popmenu.go)
-	crashMsg     string           // the panic last written, and when: the same one is not written over and over
-	crashAt      time.Time
-	crashPath    string                   // its log
-	crashText    string                   // what it said
-	testPanic    string                   // a test sets it to have a frame panic
-	crashOpen    bool                     // the dialog of a crash is shown
-	asking       askState                 // a question before an action that cannot be taken back (confirm.go)
-	tplAsk       tplAsk                   // the values a template asks for, while they are typed (templates.go)
-	mentions     mentionsState            // the open page's unlinked mentions, as last looked for (mentions.go)
-	repl         replaceState             // the search's replace across the library (libreplace.go)
-	crashPrev    string                   // the last session ended badly: its log, or ""
-	fonts        fontState                // the typefaces installed, and the lists of them (fonts.go)
-	fx           []caretFX                // the carets of the presets, made as they are used (caretfx.go)
-	jellied      smear                    // the jelly of the settings, put on a caret (caretfx_look.go)
+	nt         notifyState        // the system's notifications (notify.go)
+	libPath    string             // the library opened: its file, or the folder of a folder library (recent.go)
+	subtasks   subtaskState       // the counts of tasks' subtasks (subtasks.go)
+	wel        welcomeState       // the first opening (welcome.go)
+	winOnce    sync.Once          // the window coming forward and going behind (windowEvent)
+	winWake    chan struct{}      // the worker is woken to take winLast
+	winLast    atomic.Bool        // the window's last state: in front
+	codeTheme  *editor.Theme      // the colors of code, in the window's theme (codecolors.go)
+	codeLangs  codeLangs          // the languages of the page's lines of code, by paragraph (codecolors.go)
+	blink      caretBlink         // when the caret last moved, for it to blink once still (caretBlinkOff)
+	setClock   func(time.Duration) // a test moves the clock
+	backupDir  string // where the backups go, when not the config folder's (a test's)
+	backupBusy atomic.Bool
+	bk         backupUI         // the backups' settings: the last by hand, a delete asked (backup.go)
+	crashDir   string           // where the logs go, when not the config folder's (a test's)
+	crashRT    string           // the runtime's crash log a test has, with crashDir
+	menuPanel  func(ui.Element) // the look of the menus' panels in the frame's theme (popmenu.go)
+	crashMsg   string           // the panic last written, and when: the same one is not written over and over
+	crashAt    time.Time
+	crashPath  string    // its log
+	crashText  string    // what it said
+	testPanic  string    // a test sets it to have a frame panic
+	crashOpen  bool      // the dialog of a crash is shown
+	asking     askState  // a question before an action that cannot be taken back (confirm.go)
+	crashPrev  string    // the last session ended badly: its log, or ""
+	fonts      fontState // the typefaces installed, and the lists of them (fonts.go)
+	fx         []caretFX // the carets of the presets, made as they are used (caretfx.go)
+	jellied    smear     // the jelly of the settings, put on a caret (caretfx_look.go)
 	saveErr      string
 	saveTried    time.Time      // when the open page's save last failed: autosave tries again a while after
 	savingAway   bool           // a big page's autosave is being made away from the frame (saveAway)
@@ -237,15 +202,7 @@ type app struct {
 	daysSortedLib *Library  // and the library they were in
 	treeToday     time.Time // the day the tree's rows were drawn on, to light up the journal's page of it
 
-	quick         *quickNote // the panel for a note, over everything (quick.go)
-	quickKeyDraft string     // the key being typed in the settings
-	quickKeyErr   string
 	tagRen        tagRename          // the dialog to rename a tag (tags.go)
-	vault         vaultState         // the vault's screen: its files and groups, its table, its card and dialogs (vault.go)
-	vhist         histView           // the dialog of a page's versions (historyui.go)
-	tm            timeMachine        // the page's history as a stack and a timeline (timemachine.go)
-	tmSide        tmSideState        // what the timeline in the sidebar shows, while it is there and as it fades (tmside.go)
-	lapse         lapseState         // the time-lapse of the page, in place of its editor (lapseui.go)
 	coverW        float32            // the width the picture cover was last laid out at: its height follows it (cover.go)
 	coverMenu     bool               // the cover's menu is open
 	coverFix      *Page              // the page whose cover picture is being repositioned: dragged inside its band (cover.go)
@@ -276,9 +233,8 @@ type app struct {
 	collRects     map[*Collection]ui.Rect
 	ctx           ctxMenu        // the context menu (ctxmenu.go)
 	frame         func()         // asks for a frame that builds the view
-	web           webLinks       // the web pages links go to, as far as they are known (linkcards.go)
-	wholeBlock    wholeBlock     // whether the block at the start of the page's text is all of it (blockhints.go)
-	listMarks     *listMarks     // the lists of the page's text and their looks, read once for each text (listmarks.go)
+	web       webLinks       // the web pages links go to, as far as they are known (linkcards.go)
+	listMarks *listMarks     // the lists of the page's text and their looks, read once for each text (listmarks.go)
 	looks         *listMarks     // the lists that have a look, for the paint: none made for a text with no look (listLooks)
 	toggleMu      sync.Mutex     // held by the toggle of a task read and written away from the window (toggleTaskSoon)
 	toggling      sync.WaitGroup // the toggles going on: a test waits for them
@@ -295,15 +251,10 @@ type app struct {
 	// inKeychain is each secret of the settings the keychain holds, as it was put there (keychain.go)
 	inKeychain    map[string]string
 	importNote    string                             // what the last import said, in the settings
-	embedCache    map[string][]string                // the first lines of the pages embedded (embed.go)
-	queryCache    map[string]queryResult             // what the query blocks found (queryblock.go)
-	queryDocs     map[*richtext.Document]*docQueries // query block attachments tracked per document (queryblock.go)
-	queryVer      int                                // incremented when dynamic query block heights change (spansVersion)
-	chipW         map[string]float32                 // how wide the text of each chip is (chips.go)
-	tables        map[string]*tableUI                // the state of each collection table, by collection and view (views.go)
-	sortLists     map[string]*manualState            // each list in its own order, by collection and view (views.go)
-	writingSaved  time.Time
-	exportNote    string                    // what the last export said, in the settings
+	embedCache map[string][]string  // the first lines of the pages embedded (embed.go)
+	chipW      map[string]float32   // how wide the text of each chip is (chips.go)
+	tables     map[string]*tableUI  // the state of each collection table, by collection and view (views.go)
+	exportNote string               // what the last export said, in the settings
 	docUse        []*Page                   // the pages whose texts are kept, the longest unused first (touchDoc)
 	images        map[string]ui.ImageSource // the pictures read, by their file (images.go), the ones used last (limits.go)
 	imageUsed     map[string]uint64         // when each was used last, by imageClock
@@ -337,12 +288,9 @@ type app struct {
 	propEditing string                                    // the field being typed in
 	propErr     string                                    // the field whose value did not fit
 	invalidate  func()                                    // asks the window for a frame, from any goroutine
-	pal         palette                                   // the command palette (palette.go)
-	sw          setWinState                               // the settings' window (setwin.go)
-	newSetWin   func(view func(*ui.Context)) *mygo.Window // a test makes the settings' window here (nil: none, the test draws it)
-	settingsGen uint64                                    // counts the changes of the settings, for the other window to follow (setwin.go)
-	searchCache map[searchKey][]searchHit                 // the last searches' hits (searchKept)
-	viewCache   struct {                                  // the pages of the view shown (viewPages)
+	pal         palette                   // the command palette (palette.go)
+	searchCache map[searchKey][]searchHit // the last searches' hits (searchKept)
+	viewCache   struct {                  // the pages of the view shown (viewPages)
 		key   viewKey
 		pages []*Page
 		have  bool
@@ -354,12 +302,10 @@ type app struct {
 	calDays    calKept      // the calendar's pages by day, as they were last sorted (calendarDays)
 	chipHits   []chipHit    // the chips drawn this frame (chips.go)
 	chipSeen   []chipHit    // and last frame, for a click
-	tableHits  []tableHit   // table cells drawn this paint pass (tables.go -> sealed onto pn)
-	borderHits []colBorder  // column borders drawn this paint pass (tables.go -> sealed onto pn)
 	picHits    []picHit     // pictures drawn this paint pass (images.go -> sealed onto pn)
 	slash      slashMenu    // the / menu (slash.go)
 	tasks      taskFx       // the task boxes: what turns, and the confetti (taskkinds.go)
-	cs         collSettings // a collection\'s settings (collsettings.go)
+	cs         collSettings // a collection's settings (collsettings.go)
 	hist       []visited    // where the app went, and where it is in that (nav.go)
 	histAt     int
 	going      bool // going back or forward: no new place in the history
@@ -370,7 +316,6 @@ func newApp(lib *Library) *app {
 	a := &app{lib: lib, docs: map[*Page]*richtext.Document{}, jelly: newSlime(), clock: time.Now,
 		indexState: indexState{sx: newSearchIndex(), firstFrame: make(chan struct{})}}
 	a.ps.states = []*paneState{newPaneState()}
-	a.sw.view = a.settingsWindowView
 	a.histAt = -1
 	a.meter.hud.Store(debugOnStart)
 	a.loadSettings()
@@ -474,9 +419,6 @@ func main() {
 	}
 	var mcpOn bool
 	os.Args, mcpOn = withoutMCPFlag(os.Args)
-	if len(os.Args) > 1 {
-		os.Args = append(os.Args[:1:1], withoutUpdateRestartedFlag(os.Args[1:])...)
-	}
 	// The library is a file of its own, next to the program: nothing else
 	// opens it, and the two move together. A folder named on the command line
 	// is a library of plain files, as before; the first time, a folder
@@ -614,9 +556,6 @@ func main() {
 	mygo.App.OnQuit(relaunchAtQuit)               // an AppImage or macOS .app started again, as the app goes (relaunch.go)
 	mygo.App.OnQuitCanceled(relaunchCancel)       // a canceled quit drops any pending relaunch
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { // what is written and not saved goes to its file before the app goes
-		if a.quick != nil {
-			a.quick.leaving = true
-		}
 		a.mu.Lock()
 		if pn := a.pane(); pn.retitle.p != nil { // a title being typed: its links follow before the app goes
 			r := pn.retitle
@@ -631,8 +570,6 @@ func main() {
 		if a.settingsDirty {    // what saveSettingsSoon left
 			a.saveSettings()
 		}
-		a.endSession()
-		a.saveUsage()
 		a.mu.Unlock()
 		a.syncAtQuit(6 * time.Second) // what was written since the last pass goes up before the app goes
 		clearOpenedCopies()           // the copies of the one-file library's files that were opened
@@ -720,7 +657,6 @@ func main() {
 			mygo.App.Dock.SetIcon(appIcon) // the Dock (macOS)
 		}
 		if runtime.GOOS != "js" { // a browser has no global key, and the panel's window would name the tab
-			a.quick = newQuick(a)
 			go func() { // the day's backup, a moment after the start, when the window is up, then periodic update checks (#327)
 				defer a.guard()
 				time.Sleep(4 * time.Second)
@@ -941,7 +877,6 @@ func (a *app) openIn(pn *paneState, p *Page) {
 		}
 		a.unsaved[pn.page] = true
 	}
-	a.noteOpened(p)
 	doc := a.docFor(p)
 	pn.page, pn.doc, pn.title, pn.blank = p, doc, p.Title, false
 	pn.find.ver = 0 // another text to find in
@@ -1014,7 +949,6 @@ func (a *app) touchDoc(p *Page) {
 		if q := a.docUse[i]; shown[q] {
 			i++
 		} else {
-			delete(a.queryDocs, a.docs[q])
 			delete(a.docs, q)
 			a.docUse = slices.Delete(a.docUse, i, i+1)
 		}
@@ -1023,15 +957,22 @@ func (a *app) touchDoc(p *Page) {
 
 // newPage makes a page in c (under parent when not nil) and opens it, its title ready to be typed.
 func (a *app) newPage(c *Collection, parent *Page) {
-	if c.Dynamic() {
-		a.say(toastWarn, locales.PagesAreNotAddedToA())
-		return
-	}
 	if c.Journal { // the journal gets today's page and no other
 		a.openToday()
 		return
 	}
-	a.newPageFrom(c, parent, c.Template) // it starts as the collection says
+	a.flush()
+	p, err := c.NewPage(parent, locales.CommonUntitled())
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	c.Open = true
+	if parent != nil {
+		parent.Open = true
+	}
+	a.open(p)
+	a.freshTitle(a.pane())
 }
 
 // freshTitle readies the title of the page just made in pn to be typed: focused, and empty with "Untitled" as its
@@ -1101,10 +1042,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.motionFrame(c) // reduced motion, and the shader effects on or off (motion.go)
 	a.updatePhone(c)
 	a.keepSettings(c)
-	a.statTick()
 	a.syncTick(c)
-	a.tmKeys(c) // the page's history has the keys while it is open (timemachine.go)
-	a.kbBegin()
 	if !a.prewarming && !a.sx.warm(a, sxBudget) { // the pages are taken into the search index a little a frame, as the window opens
 		c.Invalidate()
 	}
@@ -1164,21 +1102,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	if pn.settingsOpen && !a.modal() && c.Shortcut(0, ui.KeyEscape) {
 		a.closeSettings()
 	}
-	if pn.statsScreen && !a.modal() && c.Shortcut(0, ui.KeyEscape) {
-		a.closeStats()
-	}
-	if pn.profileScreen && !a.modal() && c.Shortcut(0, ui.KeyEscape) {
-		a.closeProfile()
-	}
-	// Esc takes back what was lit or left alone in the time-lapse; with none of that it is the editor's
-	lapseEsc := a.lapse.on && (a.lapse.solo != 0 || a.lapse.lit != 0) && !a.modal() && c.Shortcut(0, ui.KeyEscape)
-	if lapseEsc {
-		if a.lapse.solo != 0 {
-			a.lapse.solo, a.lapse.ver = 0, a.lapse.ver+1
-		} else {
-			a.lapse.lit, a.lapse.ver = 0, a.lapse.ver+1
-		}
-	}
 	// ⌘V with a picture alone on the clipboard (watchClipboard): the editor
 	// pastes text, and nothing of a picture, so the key is ours then
 	if a.imgOnClip.Load() && c.Shortcut(ui.Cmd, ui.KeyV) && pn.page != nil && pn.doc != nil {
@@ -1188,7 +1111,6 @@ func (a *app) viewFrame(c *ui.Context) {
 		a.newPage(pn.page.Coll, nil)
 	}
 	content := func() { // the sidebar, the header, the panes and the status bar
-		a.kbAnchor(c)
 		if !phone { // on a phone the sidebar is a drawer over everything, built last (mobile.go)
 			a.sidebarShown = a.sidebar(c)
 		}
@@ -1231,57 +1153,27 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.taskPickerView(c) // the picker of a task's status, ⌥-click on its box (taskstyle.go)
 	a.contextView(c)
-	if !a.kb.normal && !a.modal() && !a.pal.open && !pn.find.open && !a.slash.open {
-		// Esc, in the text or on a screen that has nothing to close: the keys are commands, when the settings say
-		// so (Vim's motions, or Esc enters the keyboard mode): a writer's Esc by habit, then letters typed, made a
-		// new page and an undo (#492, #207). The settings and the figures have their own Esc, which goes back.
-		escNormal := a.settings.EscNormal || a.settings.VimKeys
-		if escNormal && !pn.settingsOpen && !pn.statsScreen && !pn.profileScreen && !lapseEsc && c.Shortcut(0, ui.KeyEscape) {
-			a.kbEnter()
-		}
-	}
-	// The mouse's back and forward buttons step through the places visited, as ⌘[ and ⌘] do, which MyGo
-	// matches by the key's place where the layout has no [ (ğ on Turkish Q) (#207).
+	// The mouse's back and forward buttons step through the places visited, as ⌘[ and ⌘] do
 	if c.Shortcut(0, ui.KeyBack) {
 		a.step(-1)
 	}
 	if c.Shortcut(0, ui.KeyForward) {
 		a.step(1)
 	}
-	if c.Shortcut(ui.Cmd, ui.Key1) { // the regions: the tree, the side panel, the text
-		a.focusTree()
-	}
 	if c.Shortcut(ui.Cmd, ui.Key2) && !a.settings.PanelOpen {
 		a.togglePanel()
 	}
-	if c.Shortcut(ui.Cmd, ui.Key3) {
-		a.kbLeave()
-	}
-	a.kbKeys(c)
-	a.boundKeys(c)
-	a.noAlignKeys(c) // after the user's own keys, which may take Ctrl+E
-	a.kbView(c)
 	a.welcomeView(c, false)
 	a.updateView(c)
 	a.collSettingsView(c)
 	a.propDialog(c)
 	a.tagRenameView(c)
-	a.vaultCardView(c) // under the dialogs it opens, which stack over it
-	a.vaultEditView(c)
-	a.vaultGroupEditView(c)
-	a.vaultMoveView(c)
-	a.historyView(c)
 	a.crashView(c)
 	a.frameMeterView(c)
 	a.askView(c)
-	a.tplAskView(c)
 	// the palette over the dialogs: ⌘P with one open shows it above them, not behind (#483)
 	a.paletteView(c)
-	if a.modal() || a.ctx.open { // under a dialog or a menu the cell is let go
-		pn.cellEd.open = false
-	}
 	a.lightboxView(c)
-	a.timeMachineView(c)                   // the page's history, over everything (timemachine.go)
 	if !a.treeHeld && a.treeFocus == nil { // the focus is not in the tree: no more arrow keys
 		a.treeNav = false
 	}
@@ -1307,8 +1199,7 @@ func (a *app) viewFrame(c *ui.Context) {
 		a.loadTrash()
 	}
 	a.toastView(c)
-	a.followSettingsWindow()             // a setting changed here is shown in the settings' window (setwin.go)
-	pn = a.pane()                        // active pane may have changed during panesView/runLater
+	pn = a.pane() // active pane may have changed during panesView/runLater
 	if pn.doc != nil && pn.coll == nil { // the boxes were read as the page's editor was built (pageBody)
 		a.autosave(c)
 	}
@@ -1367,15 +1258,6 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	head := ui.Column(c.Key("page-head")).FillWidth()
 	head.Children(func() { a.pageHead(c, pn, p) })
 	pn.headH = head.LayoutBounds().H
-	a.lapseAuto(c, pn, p)                  // the time-lapse, as the settings say (lapseui.go)
-	if a.lapseOn(p) && a.lapse.solo != 0 { // one day's words alone, to look at: nothing to type in
-		pn.focused = false
-		a.lapseView(c)
-		a.dayExtras(c, pn, p)
-		a.backlinksView(c, pn, p)
-		a.mentionsView(c, pn, p)
-		return
-	}
 	if p.Unreadable != "" { // shown, not edited: the editor would save what it shows over the file
 		ui.Text(c, locales.AppThisPageCouldNot()+"\n"+p.Unreadable).FontSize(13).TextColor(ryugo.From(c).Colors.Warn).Wrap().FillWidth().Padding(0, 0, 8, 0)
 	}
@@ -1387,7 +1269,6 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		})
 	}
 	c.Key("body:" + p.Dir)
-	a.refreshQueries()
 	textSpacing = spacingOf(a.settings.LetterSpacing, a.font.Size) // the editor's spans and the caret's layout (codecolors.go)
 	linkPreviews = !a.settings.NoLinkPreviews                      // links' pages asked for, and shown on their cards (linkcards.go)
 	linkIcons = linkPreviews && !a.settings.NoLinkIcons            // the room of a link's icon, as well
@@ -1419,7 +1300,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	// it is: AutoFocus scrolls the editor into view, which for a text taller than the window puts its top at the
 	// window's and the title out of sight, a moment after the page opened at its top. The caret is brought into view, if
 	// it must be, by revealCaret.
-	if a.editorIsNew(ed) && !pn.titleFocused && !pn.fresh && !a.treeNav && !a.isInactivePane(pn) && !a.kb.normal {
+	if a.editorIsNew(ed) && !pn.titleFocused && !pn.fresh && !a.treeNav && !a.isInactivePane(pn) {
 		ed.Focus(ui.FocusOptions{PreventScroll: true})
 	}
 	if pn.refocus && !a.isInactivePane(pn) {
@@ -1427,12 +1308,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		pn.refocus = false
 	}
 	pn.focused = ed.Focused()
-	if pn.focused && pn.cellEd.open && pn.cellEd.was { // the text took the keyboard back from a cell: it is written and let go
-		a.commitCellIn(pn)
-		pn.cellEd.open = false
-	}
 	a.tabKey(c, pn)
-	a.tableKeys(c, pn)
 	pn.edPressed = ed.Pressed()
 	a.trackGrip(pn, ed)
 	a.settleRooms(pn, ed) // the hole a block dropped left, shutting (blockui.go)
@@ -1446,9 +1322,6 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		a.edPtr = ui.Point{X: x, Y: y} // where a right click opens the menu
 		if key, ok := a.tagAt(pn, pn.editorR.X+x, pn.editorR.Y+y); ok {
 			a.hoverTag = key
-			ed.Cursor(ui.CursorPointer)
-		}
-		if a.tableCellAt(pn, pn.editorR.X+x, pn.editorR.Y+y) != nil {
 			ed.Cursor(ui.CursorPointer)
 		}
 		if _, ok := a.linkAt(pn, pn.editorR.X+x, pn.editorR.Y+y); ok {
@@ -1465,15 +1338,11 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	for _, f := range ed.DroppedFiles() { // files dropped on the text
 		a.dropFile(f, true)
 	}
-	a.dragColumns(pn, ed)
 	if ed.Clicked() { // on a tag: its pages; on a chip: its page, or its day
 		x, y, _ := ed.PointerPosition()
 		sa, sc := pn.doc.Selection()
 		selecting := sa != sc
-		if h := a.tableCellAt(pn, pn.editorR.X+x, pn.editorR.Y+y); h != nil {
-			pn.doc.SetSelection(pn.selPrevA, pn.selPrevC)
-			a.clickCell(pn, h)
-		} else if selecting { // the pointer selected text, it did not click what it ended on
+		if selecting { // the pointer selected text, it did not click what it ended on
 		} else if key, ok := a.tagAt(pn, pn.editorR.X+x, pn.editorR.Y+y); ok {
 			a.openTagIn(pn, key)
 		} else if url, ok := a.linkAt(pn, pn.editorR.X+x, pn.editorR.Y+y); ok {
@@ -1489,22 +1358,17 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	}
 	ed.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		pn.editorR = r
-		a.drawBlockSel(pn, p, r)
 		a.drawMatches(pn, p, r)
 		a.drawBlockDrop(pn, p, r)
 		a.drawDividers(pn, p, r)
 		a.drawListMarks(pn, p, r)
 		a.drawTasks(pn, p, r)
-		a.drawWhite(pn, p, r)
-		a.drawFocusVeil(pn, p, r)
 		a.drawTags(pn, p, r)
 		a.spellPlaces(pn, r) // where the words the spell checker found are, for the editor's menu (spell.go)
-		a.sealTables(pn)
 		a.sealPics(pn)
 	})
 	a.dayExtras(c, pn, p)
 	a.backlinksView(c, pn, p)
-	a.mentionsView(c, pn, p)
 }
 
 // caretView draws the caret in a layer over the window - the editor clips
@@ -1678,11 +1542,6 @@ func (a *app) track(c *ui.Context) {
 		pn.caretAt, pn.style = caret, style
 		return
 	}
-	if a.keepHidden(pn.prevText, text, caret) { // a fold's or a zoom's chip taken away: what it held, back
-		_, caret = pn.doc.Selection()
-		text, v = pn.doc.Text(), pn.doc.Version()
-		style = text.ParagraphStyleAt(caret)
-	}
 	n := text.Len()
 	// an edit that moves nothing - a box ticked, a mark changed - does not take the page to the caret:
 	// the caret may be far from what was clicked
@@ -1721,7 +1580,7 @@ func (a *app) track(c *ui.Context) {
 		text, v = pn.doc.Text(), pn.doc.Version()
 		n = text.Len()
 	}
-	if a.chipShortcut(text, caret, keyed) || a.checkShortcut(text, caret, keyed) || a.expandSnippet(text, caret, keyed) || a.spellFixTyped(text, caret, keyed) {
+	if a.chipShortcut(text, caret, keyed) || a.spellFixTyped(text, caret, keyed) {
 		_, caret = pn.doc.Selection()
 		text, v = pn.doc.Text(), pn.doc.Version()
 		style = text.ParagraphStyleAt(caret)
@@ -1730,7 +1589,7 @@ func (a *app) track(c *ui.Context) {
 	}
 	// pasted text with [[links]] in it: they are chips, as if typed (a link copied from
 	// the page's menu is such text)
-	if grew := n - pn.length; !undone && grew > 1 && caret-pn.caretAt == grew && (a.tableInPasted(caret-grew, caret) || a.chipsInPasted(caret-grew, caret)) {
+	if grew := n - pn.length; !undone && grew > 1 && caret-pn.caretAt == grew && a.chipsInPasted(caret-grew, caret) {
 		_, caret = pn.doc.Selection()
 		text, v = pn.doc.Text(), pn.doc.Version()
 		style = text.ParagraphStyleAt(caret)
@@ -1992,7 +1851,6 @@ func (a *app) status(c *ui.Context) {
 				st.TextColor(ryugo.From(c).Colors.Up)
 			}
 		}
-		a.lapseChips(c)
 		a.themeButton(c)
 		a.pageButtons(c)
 	})
@@ -2083,7 +1941,7 @@ func (a *app) saveAway() {
 		defer a.guard()
 		defer a.do(func() error { a.savingAway = false; return nil }) // a panic too: the next autosave can begin
 		body := encodeBody(t)
-		words := len(strings.Fields(unfoldText(t).PlainText()))
+		words := len(strings.Fields(t.PlainText()))
 		a.do(func() error {
 			if pn.page != p || pn.doc != doc || doc.Version() != ver || !pn.dirty || a.settings.NoAutoSave {
 				return nil
@@ -2120,9 +1978,8 @@ func (a *app) wroteBody(pn *paneState, body string, words int) {
 	}
 	a.saveErr = ""
 	if words < 0 {
-		words = len(strings.Fields(unfoldText(pn.doc.Text()).PlainText()))
+		words = len(strings.Fields(pn.doc.Text().PlainText()))
 	}
-	a.countWriting(pn.lastWords, words)
 	pn.lastSave, pn.lastWords, pn.dirty = body, words, false
 	a.savedAt = a.clock()
 	a.linksStale()

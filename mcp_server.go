@@ -333,20 +333,6 @@ func (a *app) newMCPServer() *mcp.Server {
 					return err
 				}
 				a.agentMade(p)
-				if in.Markdown == "" && in.Template != "" {
-					found := false
-					for _, t := range c.AllTemplates() {
-						if strings.EqualFold(t.Name, strings.TrimSpace(in.Template)) {
-							in.Markdown, found = plainTemplate(t.Body, title, a.clock()), true
-						}
-					}
-					if !found {
-						return fmt.Errorf("no template %q in %s", in.Template, c.Name)
-					}
-				}
-				if in.Markdown == "" && c.Template != "" {
-					in.Markdown = plainTemplate(c.Template, title, a.clock()) // as the collection starts its pages
-				}
 				if in.Markdown != "" {
 					if err := p.SaveText(bodyOf(in.Markdown)); err != nil {
 						return err
@@ -613,7 +599,7 @@ func (a *app) addCommandTools(s *mcp.Server, ro *mcp.ToolAnnotations) {
 				return nil, nil, runErr
 			}
 			if !ran {
-				return nil, nil, errString("no such command, or it cannot run now: " + in.Command)
+				return nil, nil, fmt.Errorf("no such command, or it cannot run now: %s", in.Command)
 			}
 			return result(map[string]any{"ran": in.Command})
 		})

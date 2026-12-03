@@ -136,19 +136,14 @@ func (a *app) paintSpans(pn *paneState, p int, st richtext.ParagraphStyle, spans
 		return a.blockSpans(pn, p, spans)
 	}
 	if !st.CodeBlock {
-		spans = a.inlineDoneSpans(pn, p, spans)                                                 // the words of a task in the running text, done (#599)
-		spans = a.inlineActiveSpans(pn, p, spans)                                               // and the one the caret is in, shown as one (#610)
-		spans = a.tagStatusSpans(st, spans)                                                     // a task's status tag as a pill of its color (#597)
-		spans = a.spellSpans(pn, p, spans)                                                      // the words the spell checker found, under a wave (spell.go, #623)
+		spans = a.tagStatusSpans(st, spans) // a task's status tag as a pill of its color (#597)
+		spans = a.spellSpans(pn, p, spans)  // the words the spell checker found, under a wave (spell.go, #623)
 		if k, ok := taskKindOf(st); ok && k.id == "canceled" && !st.Checked && a.theme != nil { // a task canceled: faint
 			for i := range spans {
 				if spans[i].ObjectWidth == 0 {
 					spans[i].Color = a.theme.Muted
 				}
 			}
-		}
-		if out, ok := a.lapseSpans(pn, p, spans); ok { // the words in the colors of their days
-			return out
 		}
 	}
 	if !st.CodeBlock || a.codeTheme == nil {
@@ -170,84 +165,16 @@ func (a *app) paintSpans(pn *paneState, p int, st richtext.ParagraphStyle, spans
 	return colorSpans(spans, toks, a.codeTheme)
 }
 
-// inlineDoneSpans strikes and mutes the words of each task done in paragraph p's running text: those its box owns
-// as the task view reads them (inlineTasksOf), the words after it up to the next box, or before it when none come
-// after. Other chips in them, and the words of a task not done, stay as they are (#599).
-func (a *app) inlineDoneSpans(pn *paneState, p int, spans []ui.Span) []ui.Span {
-	if pn.doc == nil || a.theme == nil {
-		return spans
+func (a *app) spansVersion(pn *paneState) int {
+	v := a.settings.LetterSpacing*100 + a.settings.AppTheme
+	v += a.spellKey(pn) * 15485863
+	if !linkIcons {
+		v += 1 << 40
 	}
-	objects := false
-	for _, s := range spans {
-		if s.ObjectWidth != 0 {
-			objects = true
-			break
-		}
+	if pn.grip.dragging {
+		v = -v - 1
 	}
-	if !objects {
-		return spans
-	}
-	t := pn.doc.Text()
-	pt := a.paraTableOf(pn, t)
-	if p < 0 || p >= len(pt.start) {
-		return spans
-	}
-	var line []rune
-	for _, s := range spans {
-		line = append(line, []rune(s.Text)...)
-	}
-	start := pt.start[p]
-	var boxes []inlineBox
-	for i, r := range line {
-		if r != richtext.ObjectReplacement {
-			continue
-		}
-		if att := t.AttributesAt(start + i).Attachment; att != nil {
-			if ch, ok := att.Data.(*chip); ok && (ch.kind == "check" || ch.kind == "checkend") {
-				boxes = append(boxes, inlineBox{at: i, done: ch.target == "x", end: ch.kind == "checkend"})
-			}
-		}
-	}
-	segs := inlineDoneSegments(line, boxes)
-	if len(segs) == 0 {
-		return spans
-	}
-	ink := a.theme.Muted
-	return restyleRunes(spans, segs, func(s *ui.Span) {
-		if s.ObjectWidth == 0 && strings.TrimSpace(s.Text) != "" {
-			s.Strikethrough, s.Color = true, ink
-		}
-	})
-}
-
-// inlineBox is a task's box in a paragraph's running text: the rune it is, and whether it is done.
-type inlineBox struct {
-	at   int
-	done bool
-	end  bool // not a box: where the task before it ends (#610)
-}
-
-// inlineDoneSegments are the runes of line, [from, to), that the boxes done own, as inlineTasksOf reads a task's
-// words: from after the box to the next box, or from the box before (or the start) to it when no word comes after.
-// The spaces and stops at their ends are left out.
-func inlineDoneSegments(line []rune, boxes []inlineBox) [][2]int {
-	var out [][2]int
-	for k, b := range boxes {
-		if !b.done || b.end {
-			continue
-		}
-		from, to, _ := inlineSegment(line, boxes, k)
-		for from < to && (notWord(line[from]) || line[from] == richtext.ObjectReplacement) {
-			from++
-		}
-		for to > from && (notWord(line[to-1]) || line[to-1] == richtext.ObjectReplacement) {
-			to--
-		}
-		if from < to {
-			out = append(out, [2]int{from, to})
-		}
-	}
-	return out
+	return v
 }
 
 // restyleRunes splits spans where the ranges of runes segs start and end, and gives each piece inside one to f.

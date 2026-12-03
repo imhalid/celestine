@@ -1,7 +1,6 @@
 package main
 
 import (
-	"slices"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
@@ -22,7 +21,7 @@ type ctxMenu struct {
 
 // showContext opens the menu at x, y in the window.
 func (a *app) showContext(x, y float32, items []menuItem) {
-	a.ctx = ctxMenu{open: true, x: x, y: y, items: phoneItems(items), inSet: a.sw.building}
+	a.ctx = ctxMenu{open: true, x: x, y: y, items: phoneItems(items)}
 	if a.frame != nil { // asked for after the menu's anchor was built in this frame: it opens in the next
 		a.frame()
 	}
@@ -107,22 +106,13 @@ func (a *app) pageMenu(p *Page, inPlace bool) []menuItem {
 	if a.coverKind(p) != coverKindNone {
 		out = append(out, menuItem{title: "common_removeCover", glyph: iconTrash, danger: true, run: func() { a.removeCover(p) }})
 	}
-	if p.Cover == CoverNone && a.settings.AutoCover {
-		out = append(out, menuItem{title: "page_restoreAutoCover", glyph: iconCover, run: func() { a.restoreAutoCover(p) }})
-	}
 	if !p.Coll.Journal {
 		out = append(out, menuItem{title: "duplicate2", glyph: iconDuplicate, run: func() { a.duplicatePage(p) }})
 	}
-	if a.settings.SyncMode == "server" && a.settings.SyncToken != "" && !p.Coll.Journal {
-		out = append(out, menuItem{title: "versionsOnTheServer2", glyph: iconHistory, run: func() { a.openServerHistory(p) }})
-	}
 	out = append(out,
 		menuItem{title: "page_copyLink", sub: "[[" + p.Title + "]]", group: "~", glyph: iconLink, run: func() { a.copyText("[[" + p.Title + "]]") }},
-		menuItem{title: "page_copyMarkdown", glyph: iconPage, run: func() { a.copyText(a.currentMarkdown(p)) }})
-	if _, ok := historyOf(p); ok { // the history is the page's room: the page is opened, then its history (#265)
-		out = append(out, menuItem{title: "page_versionHistory", glyph: iconHistory, run: func() { a.open(p); a.openTimeMachine(p) }})
-	}
-	out = append(out, menuItem{title: "page_exportFile", glyph: iconExport, run: func() { a.exportPage(p) }})
+		menuItem{title: "page_copyMarkdown", glyph: iconPage, run: func() { a.copyText(a.currentMarkdown(p)) }},
+		menuItem{title: "page_exportFile", glyph: iconExport, run: func() { a.exportPage(p) }})
 	if !a.journalDay(p) { // a day of the journal is not deleted (#631)
 		out = append(out, menuItem{title: "moveToTrash", group: "~", glyph: iconTrash, danger: true, run: func() { a.trashPage(p) }})
 	}
@@ -141,9 +131,6 @@ func (a *app) collectionMenu(coll *Collection) []menuItem {
 		{title: map[bool]string{true: "unpin", false: "pin"}[coll.Pinned], group: "~", glyph: iconPin, run: func() { a.pinCollection(coll, !coll.Pinned) }},
 		{title: "moveUp", glyph: iconMoveUp, run: func() { a.moveCollection(coll, -1) }},
 		{title: "moveDown", glyph: iconMoveDown, run: func() { a.moveCollection(coll, 1) }},
-	}
-	if !coll.Journal && len(coll.AllTemplates()) > 0 { // pages from its templates
-		out = slices.Insert(out, 4, a.into("newFromTemplate", iconTemplate, func() []menuItem { return a.templateMenu(coll, nil) }))
 	}
 	if coll.Banner != "" {
 		out = append(out, menuItem{title: locales.CommandsRemoveBanner(), glyph: iconTrash, danger: true, run: func() { a.removeBanner(coll) }})

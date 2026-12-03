@@ -109,20 +109,6 @@ func (a *app) goToIn(pn *paneState, p place) bool {
 		a.openTrashIn(pn)
 		return true
 	}
-	if p.kind == "files" {
-		a.openFilesIn(pn)
-		return true
-	}
-	if p.kind == "stats" {
-		pn.statsScreen = false
-		a.openStatsIn(pn)
-		return true
-	}
-	if p.kind == "profile" {
-		pn.profileScreen = false
-		a.openProfileIn(pn)
-		return true
-	}
 	if p.kind == "settings" {
 		pn.settingsOpen = false
 		a.openSettingsIn(pn)

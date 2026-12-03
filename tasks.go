@@ -723,24 +723,6 @@ func withTaskBox(md string, i int, box string) (string, bool) {
 // when the page changed since t was read, or the two do not count the same tasks in the same states: a chip the
 // Markdown writes escaped, glued to a word, is no task of it, and nothing then says which is which.
 func inlineChip(tx richtext.Text, md string, p *Page, t taskItem) (int, bool) {
-	items := inlineTasksOf(p, md)
-	at, done := checkChips(tx)
-	if len(items) != len(at) {
-		return 0, false
-	}
-	for k, it := range items {
-		if it.done != done[k] {
-			return 0, false
-		}
-	}
-	for k, it := range items {
-		if it.line == t.line && it.inl == t.inl {
-			if it.text != t.text || it.done != t.done {
-				return 0, false
-			}
-			return at[k], true
-		}
-	}
 	return 0, false
 }
 
@@ -1172,7 +1154,6 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 				})
 			}
 		})
-		a.kbMark(body, "k:"+k.page.Dir+":"+itoa(k.line), true, func() { a.openTaskIn(pn, k) })
 		if body.Clicked() {
 			a.openTaskIn(pn, k)
 		}

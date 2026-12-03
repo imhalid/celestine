@@ -43,7 +43,6 @@ func (a *app) header(c *ui.Context) {
 			} else {
 				ui.Box(c).Grow(1)
 			}
-			a.updateChip(c) // a version that waits (updatepanel.go)
 			a.windowControls(c)
 		})
 		ui.Box(c).FillWidth().Height(1).Background(cl.Hairline)

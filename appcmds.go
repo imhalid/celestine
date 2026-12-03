@@ -70,7 +70,6 @@ func appCommands() []appCmd {
 			}
 		}},
 		{title: "common_trash", menu: "file", sep: true, glyph: iconTrash, run: (*app).openTrash},
-		{title: "files_title", menu: "file", glyph: iconFolder, run: (*app).openFiles},
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
 
 		{title: "toggleTheSidebar", accel: "cmd+\\", menu: "view", glyph: iconSidebar, run: (*app).toggleSidebar},
@@ -101,18 +100,7 @@ func appCommands() []appCmd {
 		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, -1) }, off: noPageOff},
 		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, 1) }, off: noPageOff},
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},
-		{title: "foldUnfold", accel: "cmd+/", menu: "block", glyph: iconChevron, run: func(a *app) { a.toggleFold(caret(a)) }, off: noPageOff},
-		{title: "zoomIntoTheBlock", accel: zoomInKey, menu: "block", glyph: iconChevron, run: func(a *app) { a.zoomIn(caret(a)) }, off: noPageOff},
-		{title: "zoomOut", accel: zoomOutKey, menu: "block", glyph: iconChevron, run: (*app).zoomOut, off: func(a *app) string {
-			if !a.zoomed() {
-				return "thePageIsNotZoomedInto"
-			}
-			return ""
-		}},
 		{title: "attachAFile", menu: "block", dots: true, glyph: iconAttach, run: (*app).pickFileToAttach, off: noPageOff},
-		{title: "selectBlocks", menu: "block", glyph: iconStack, run: (*app).startBlockSel, off: noPageOff},
-		{title: "common_blockMenu", accel: "alt+cmd+.", menu: "block", dots: true, glyph: iconStack, run: (*app).openBlockMenu, off: noPageOff},
-		{title: "openBlockBeside", menu: "block", glyph: iconPanel, run: (*app).openBlockBeside, off: noPageOff},
 		{title: "copyAsMarkdown", accel: "cmd+shift+c", menu: "block", sep: true, glyph: iconCopy, run: func(a *app) { a.copyAs("markdown") }, off: noPageOff},
 		{title: "copyAsPlainText", menu: "block", glyph: iconCopy, run: func(a *app) { a.copyAs("plain") }, off: noPageOff},
 		{title: "copyAsHtml", menu: "block", glyph: iconCopy, run: func(a *app) { a.copyAs("html") }, off: noPageOff},
@@ -128,12 +116,6 @@ func appCommands() []appCmd {
 		{title: "previousDay", menu: "go", glyph: iconCalendar, run: func(a *app) { a.stepDay(-1) }},
 		{title: "nextDay", menu: "go", glyph: iconCalendar, run: func(a *app) { a.stepDay(1) }},
 		{title: "common_goDate", menu: "go", dots: true, glyph: iconCalendar, run: (*app).askDate},
-		{title: "common_quickNote", menu: "go", dots: true, glyph: iconPlus, run: (*app).showQuick, off: func(a *app) string {
-			if a.quick == nil {
-				return locales.CommandsThereNoQuickNote()
-			}
-			return ""
-		}},
 		{title: "common_back", accel: "cmd+[", menu: "go", glyph: iconBack, run: func(a *app) { a.step(-1) }},
 		{title: "forward", accel: "cmd+]", menu: "go", glyph: iconChevron, run: func(a *app) { a.step(1) }},
 	}
@@ -207,16 +189,43 @@ func menuAccel(accel string) string {
 	return strings.Join(out, "+")
 }
 
-// appAccels are the keys of the app's commands, by their parseAccel names: a command of one's own
-// cannot have them.
-func appAccels() map[string]string {
-	out := map[string]string{}
-	for _, c := range appCommands() {
-		if _, _, norm, ok := parseAccel(c.accel); ok {
-			out[norm] = strings.ToLower(msg(c.title))
+var accelKeyMap = map[string]ui.Key{
+	"a": ui.KeyA, "b": ui.KeyB, "c": ui.KeyC, "d": ui.KeyD, "e": ui.KeyE, "f": ui.KeyF, "g": ui.KeyG,
+	"h": ui.KeyH, "i": ui.KeyI, "j": ui.KeyJ, "k": ui.KeyK, "l": ui.KeyL, "m": ui.KeyM, "n": ui.KeyN,
+	"o": ui.KeyO, "p": ui.KeyP, "q": ui.KeyQ, "r": ui.KeyR, "s": ui.KeyS, "t": ui.KeyT, "u": ui.KeyU,
+	"v": ui.KeyV, "w": ui.KeyW, "x": ui.KeyX, "y": ui.KeyY, "z": ui.KeyZ,
+	"0": ui.Key0, "1": ui.Key1, "2": ui.Key2, "3": ui.Key3, "4": ui.Key4,
+	"5": ui.Key5, "6": ui.Key6, "7": ui.Key7, "8": ui.Key8, "9": ui.Key9,
+	",": ui.KeyComma, ".": ui.KeyPeriod, "/": ui.KeySlash, "\\": ui.KeyBackslash,
+	"[": ui.KeyBracketLeft, "]": ui.KeyBracketRight, "-": ui.KeyMinus, "=": ui.KeyEqual,
+	"up": ui.KeyUp, "down": ui.KeyDown, "left": ui.KeyLeft, "right": ui.KeyRight, "enter": ui.KeyEnter,
+}
+
+func parseAccel(s string) (ui.Modifiers, ui.Key, string, bool) {
+	parts := strings.Split(strings.ToLower(strings.ReplaceAll(strings.TrimSpace(s), " ", "")), "+")
+	if len(parts) < 2 || parts[len(parts)-1] == "" {
+		return 0, 0, "", false
+	}
+	var mods ui.Modifiers
+	for _, p := range parts[:len(parts)-1] {
+		switch p {
+		case "cmd", "⌘", "meta":
+			mods |= ui.Cmd
+		case "ctrl", "control", "⌃":
+			mods |= ui.Ctrl
+		case "shift", "⇧":
+			mods |= ui.Shift
+		case "alt", "opt", "option", "⌥":
+			mods |= ui.Alt
+		default:
+			return 0, 0, "", false
 		}
 	}
-	return out
+	key, ok := accelKeyMap[parts[len(parts)-1]]
+	if !ok || mods == 0 {
+		return 0, 0, "", false
+	}
+	return mods, key, strings.Join(parts, "+"), true
 }
 
 // appKeys runs the commands whose keys were pressed, in the window: when there is no menu bar to take them.
@@ -267,9 +276,6 @@ func (a *app) appPalette() []palItem {
 		keys := cmd.keys
 		if keys == "" {
 			keys = accelLabel(cmd.accel)
-		}
-		if cmd.title == "common_quickNote" {
-			keys = a.quickKeys()
 		}
 		it := palItem{title: msg(cmd.title), sub: locales.PaletteCommand(), kind: palCommand, id: cmd.title, keys: keys, glyph: cmd.glyph, run: func() { cmd.run(a) }, cat: cmdCat(cmd.title), fam: cmdFam(cmd.title), name: cmd.title}
 		if cmd.off != nil {

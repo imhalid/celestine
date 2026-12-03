@@ -876,9 +876,6 @@ func (l *Library) Restore(item *TrashItem) (*Collection, *Page, error) {
 	if item.Kind == "files" { // each back in the folder it was taken from, the library's top or a page's; one that is there again is not written over
 		return nil, nil, l.restoreFiles(item)
 	}
-	if item.Kind == "vault" { // a file of the vault, back in it (vault.go)
-		return nil, nil, l.restoreVault(item)
-	}
 	if item.Kind == "collection" {
 		name := filepath.Base(item.From)
 		if name == "." || name == "" {

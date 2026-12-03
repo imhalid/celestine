@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/library"
-	"github.com/imhalid/celestine/internal/textnorm"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -24,16 +23,9 @@ import (
 
 // chip is what an attachment of ours is.
 type chip struct {
-	kind   string // "page", "date", "embed", "file", "footnote", "fold", "zoom", "table", "query", or unknownKind (body.go)
-	target string // the page's title, the day as 2006-01-02, a file's name in the page's folder, or a query (queryblock.go)
+	kind   string // "page", "date", "embed", "file", "footnote", or unknownKind (body.go)
+	target string // the page's title, the day as 2006-01-02, or a file's name in the page's folder
 	alias  string // what a page's chip says instead of its title
-	// a fold's or a zoom's: what it hides, and how many lines (fold.go, zoom.go); a zoom's at the top of the page
-	hidden *richtext.Text
-	lines  int
-	top    bool
-	// a table's: what it is, and how wide its columns are (tables.go)
-	tbl *tableModel
-	tw  []float32
 	// an object of a kind a newer version wrote, as the file has it (body.go): written back as it came
 	raw []byte
 }
@@ -56,12 +48,6 @@ func (ch *chip) markdown() string {
 	if ch.kind == "footnote" {
 		return "[^" + ch.target + "]"
 	}
-	if ch.kind == "check" {
-		return "[" + map[bool]string{true: "x", false: " "}[ch.target == "x"] + "]"
-	}
-	if ch.kind == "checkend" {
-		return textnorm.InlineTaskEnd
-	}
 	if ch.alias != "" {
 		return "[[" + ch.target + "|" + ch.alias + "]]"
 	}
@@ -72,24 +58,6 @@ func (ch *chip) markdown() string {
 func (ch *chip) label() string {
 	if ch.kind == unknownKind {
 		return locales.BlocksABlockNewerVersion()
-	}
-	if ch.kind == "fold" {
-		return locales.BlocksFoldedLines(ch.lines)
-	}
-	if ch.kind == "check" {
-		if ch.target == "x" {
-			return locales.ListsInlineTaskDone()
-		}
-		return locales.ListsInlineTask()
-	}
-	if ch.kind == "checkend" {
-		return checkEndLabel()
-	}
-	if ch.kind == "zoom" {
-		if ch.top {
-			return locales.BlocksLinesAbove(ch.lines)
-		}
-		return locales.BlocksLinesBelow(ch.lines)
 	}
 	if ch.kind == "date" {
 		if d, err := time.Parse("2006-01-02", ch.target); err == nil {
@@ -145,17 +113,8 @@ func chipOf(inside string) *chip {
 // attachment is the chip as richtext's attachment; how it is drawn
 // depends on the app (its pages, its colors), so the app gives it.
 func (a *app) attachment(ch *chip) *richtext.Attachment {
-	if ch.kind == "checkend" { // a thin bar (inlinetask.go)
-		return &richtext.Attachment{Width: checkEndW(a.fontSize()), Height: chipBox, Name: ch.label(), Data: ch, Draw: func(p *ui.Painter, r ui.Rect) { a.drawCheckEnd(p, r, ch) }}
-	}
-	if ch.kind == "check" { // a box, no words (listmarks.go)
-		return &richtext.Attachment{Width: checkChipW(a.fontSize()), Height: chipBox, Name: ch.label(), Data: ch, Draw: func(p *ui.Painter, r ui.Rect) { a.drawCheckChip(p, r, ch) }}
-	}
 	w := a.chipTextWidth(ch.label()) + 2*(chipPad-1) // the text is drawn chipPad-1 in from each side
 	if ch.kind == "date" || ch.kind == "file" {
-		w += chipIcon + 4
-	}
-	if n, _ := foldTasks(ch); n > 0 {
 		w += chipIcon + 4
 	}
 	return &richtext.Attachment{Width: w, Height: chipBox, Name: ch.label(), Data: ch, Draw: func(p *ui.Painter, r ui.Rect) { a.drawChip(p, r, ch) }}
@@ -163,36 +122,20 @@ func (a *app) attachment(ch *chip) *richtext.Attachment {
 
 var wikiInText = regexp.MustCompile(`\[\[([^\[\]\n]+?)\]\]`)
 
-// chipAttachment is chip ch drawn, as its kind is: a chip in the line, a page embedded, a footnote, a query, a table.
+// chipAttachment is chip ch drawn, as its kind is: a chip in the line, a page embedded, or a footnote.
 func (a *app) chipAttachment(ch *chip) *richtext.Attachment {
 	switch ch.kind {
 	case "embed":
 		return a.embedAttachment(ch)
 	case "footnote":
 		return a.footnoteAttachment(ch)
-	case "query":
-		return a.queryAttachment(ch)
-	case "table":
-		ch.tw = a.tableWidths(ch.tbl)
-		return a.tableAttachment(ch)
 	}
 	return a.attachment(ch)
 }
 
-// copyChip is a chip of its own that says what ch says: what a table, a fold or a zoom holds is copied too, and
-// the chips in what a fold or a zoom hides are made their own as well. A chip is found in the text by what it is
-// (toggleCheckChip, tablePos, a fold's hidden text), so two places in a page never share one (#539).
 func (a *app) copyChip(ch *chip) *chip {
 	c := *ch
-	if ch.tbl != nil {
-		c.tbl = ch.tbl.Clone()
-	}
-	c.tw = slices.Clone(ch.tw)
 	c.raw = slices.Clone(ch.raw)
-	if ch.hidden != nil {
-		h := a.copyChipsIn(*ch.hidden)
-		c.hidden = &h
-	}
 	return &c
 }
 
@@ -280,36 +223,14 @@ func withoutChips(t richtext.Text) richtext.Text {
 	}
 	for k := len(found) - 1; k >= 0; k-- {
 		f := found[k]
-		if f.ch.kind == "table" { // its fenced block, as the file has it
-			t = tableAsText(t, f.i, f.ch, f.a)
-			continue
-		}
-		if f.ch.kind == "query" {
-			t = fencedAsText(t, f.i, f.ch.target, queryLang, f.a)
-			continue
-		}
-		if f.ch.kind == unknownKind { // a mark no reader shows, that brings it back (blockmark.go)
-			t = blockMarkAsText(t, f.i, f.ch, f.a)
+		if f.ch.kind == unknownKind {
+			t = t.Replace(f.i, f.i+1, richtext.Text{})
 			continue
 		}
 		if f.ch.kind == "file" { // its name, a link to the file beside the page
 			link := f.a
 			link.Link = f.ch.target
 			t = t.ReplaceString(f.i, f.i+1, f.ch.label(), link)
-			continue
-		}
-		if f.ch.kind == "fold" { // what was hidden comes back, under its line
-			_, pe := t.ParagraphRange(f.i)
-			t = replaceKeepIDs(t, pe+1, pe+1, withoutChips(*f.ch.hidden))
-			t = t.Replace(f.i, f.i+1, richtext.Text{})
-			continue
-		}
-		if f.ch.kind == "zoom" { // what is above and below the block comes back, in the chip's place
-			t = replaceKeepIDs(t, f.i, f.i+1, withoutChips(*f.ch.hidden))
-			continue
-		}
-		if f.ch.kind == "checkend" { // an inline task's invisible end marker is never shown in plain text or HTML
-			t = t.Replace(f.i, f.i+1, richtext.Text{})
 			continue
 		}
 		t = t.ReplaceString(f.i, f.i+1, f.ch.markdown(), f.a)
@@ -373,43 +294,9 @@ func (a *app) drawChip(p *ui.Painter, r ui.Rect, ch *chip) {
 		p.Fill(ui.Rect{X: ic.X + 2.5, Y: ic.Y + 7, W: ic.W - 6, H: 1.1}, text, 0)
 		x += chipIcon + 4
 	}
-	if n, done := foldTasks(ch); n > 0 {
-		drawTaskRing(p, x+chipIcon/2, r.Y+r.H/2, chipIcon/2-1.5, n, done, cl.Muted.Alpha(0.55), cl.Down)
-		x += chipIcon + 4
-	}
 	span := ui.Span{Text: ch.label(), Size: chipSize, Weight: 520, Color: text}
 	_, h := p.MeasureText(r.W, span)
 	p.RichText(x, r.Y+(r.H-h)/2, r.X+r.W-x, span)
-}
-
-// foldTasks is how many of the lines a fold's chip holds are tasks right under the folded line, and how many of them
-// are done: its direct subtasks, as a task's chip counts them unfolded (subtasks.go); 0 for any other chip.
-func foldTasks(ch *chip) (n, done int) {
-	if ch.kind != "fold" || ch.hidden == nil {
-		return 0, 0
-	}
-	var paras []richtext.Paragraph // what the fold holds ends with its last newline: the empty paragraph after it is none of it
-	for _, para := range ch.hidden.Paragraphs() {
-		paras = append(paras, para)
-	}
-	if k := len(paras) - 1; k >= 0 && paraEmpty(paras[k]) {
-		paras = paras[:k]
-	}
-	top := -1 // the indent of the lines right under it: the least in the fold
-	for _, para := range paras {
-		if para.Style.List != 0 && (top < 0 || para.Style.Indent < top) {
-			top = para.Style.Indent
-		}
-	}
-	for _, para := range paras {
-		if para.Style.List == richtext.Tasks && para.Style.Indent == top {
-			n++
-			if para.Style.Checked {
-				done++
-			}
-		}
-	}
-	return n, done
 }
 
 // paraEmpty reports whether para has no text.
@@ -571,28 +458,12 @@ func (a *app) chipAt(_ *paneState, x, y float32) *chipHit {
 // opens its day, and with alt (⌥-click) a calendar to change it (#621).
 func (a *app) clickChip(pn *paneState, x, y float32, alt bool) bool {
 	if h := a.chipAt(pn, x, y); h != nil {
-		if h.ch.kind == "fold" {
-			a.unfold(h.ch)
-			return true
-		}
-		if h.ch.kind == "zoom" {
-			a.zoomOut()
-			return true
-		}
 		if h.ch.kind == unknownKind {
 			a.say(toastInfo, locales.BlocksThisBlockWasMade())
 			return true
 		}
 		if h.ch.kind == "file" { // the file, in the system's program for it
 			a.openAttachedFile(pn.page, h.ch.target, false)
-			return true
-		}
-		if h.ch.kind == "query" { // the page of the row, or the search
-			a.clickQuery(pn, h, y)
-			return true
-		}
-		if h.ch.kind == "check" { // done, or not done again
-			a.toggleCheckChipIn(pn, h.ch)
 			return true
 		}
 		if h.ch.kind == "footnote" { // its note
@@ -829,8 +700,5 @@ func sameChip(a, b *chip) bool {
 	if a == b {
 		return true
 	}
-	if a.kind == "table" || b.kind == "table" {
-		return a.kind == b.kind && a.tbl == b.tbl
-	}
-	return a.kind == b.kind && a.target == b.target && a.alias == b.alias && a.hidden == b.hidden && a.lines == b.lines
+	return a.kind == b.kind && a.target == b.target && a.alias == b.alias
 }

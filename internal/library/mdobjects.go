@@ -7,8 +7,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/imhalid/celestine/internal/table"
-	"github.com/imhalid/celestine/internal/textnorm"
 )
 
 // The objects of a page in its Markdown (#595): a link to a page or a day ([[Page]], [[2026-11-26]]), a page's card
@@ -20,7 +18,6 @@ import (
 
 // The languages of the fenced blocks a table and a query are written as.
 const (
-	TableLang = table.Lang
 	QueryLang = "query"
 )
 
@@ -45,7 +42,7 @@ func (d Doc) ExportMarkdown() string { return ObjectsAsText(d).PageMarkdown() }
 // ObjectsIn turns what Markdown says of the objects in d into objects, in the order the app made them: the blocks
 // of newer kinds, tables, queries, cards, links, footnotes' references.
 func ObjectsIn(d Doc) Doc {
-	return footnotesIn(linksIn(embedsIn(queriesIn(tablesIn(blockMarksIn(d))))))
+	return footnotesIn(linksIn(embedsIn(blockMarksIn(d))))
 }
 
 // style is p's style, the zero one for none.
@@ -227,31 +224,6 @@ func blocksOf(d Doc, wanted func(id string) bool, mk func(id string, lines []str
 	return out
 }
 
-// tablesIn turns the tables of d into objects: the fenced blocks the app writes, and the Markdown tables other tools
-// write (made tables of their own, written as such from now on).
-func tablesIn(d Doc) Doc {
-	return blocksOf(d, func(id string) bool { return id == RawIDPrefix+"table" || id == CodeIDPrefix+TableLang },
-		func(id string, lines []string) *Obj {
-			var m *table.Model
-			if id == RawIDPrefix+"table" {
-				m = table.FromMarkdown(lines)
-			} else if tm, ok := table.Parse(strings.Join(lines, "\n")); ok {
-				m = tm
-			}
-			if m == nil {
-				return nil
-			}
-			return &Obj{K: "table", Cols: m.Cols, Rows: m.Rows, Q: m.Filter}
-		})
-}
-
-// queriesIn turns the fenced blocks of query of d into query blocks.
-func queriesIn(d Doc) Doc {
-	return blocksOf(d, func(id string) bool { return id == CodeIDPrefix+QueryLang }, func(_ string, lines []string) *Obj {
-		return &Obj{K: "query", Q: strings.TrimSpace(strings.Join(strings.Fields(strings.Join(lines, " ")), " "))}
-	})
-}
-
 // blockMarksIn turns the comments of d that hold a block of a newer kind back into the block.
 func blockMarksIn(d Doc) Doc {
 	for i, p := range d {
@@ -296,7 +268,7 @@ func ObjectsAsText(d Doc) Doc {
 func objectsAsText(p Para) []Para {
 	k, at := -1, 0
 	for i, r := range p.R {
-		if r.O != nil && r.O.K != "check" && r.O.K != "checkend" && r.O.K != "image" {
+		if r.O != nil && r.O.K != "image" {
 			k = i
 		}
 	}
@@ -316,10 +288,6 @@ func objectsAsText(p Para) []Para {
 		return q
 	}
 	switch o.K {
-	case "table":
-		return blockAsText(p, k, at, (&table.Model{Cols: o.Cols, Rows: o.Rows, Filter: o.Q}).Text(), ParaStyle{CodeBlock: true, ID: CodeIDPrefix + TableLang}, plain)
-	case "query":
-		return blockAsText(p, k, at, o.Q, ParaStyle{CodeBlock: true, ID: CodeIDPrefix + QueryLang}, plain)
 	case "file": // its name, a link to the file beside the page
 		link := plain
 		link.L = o.Target
@@ -331,17 +299,13 @@ func objectsAsText(p Para) []Para {
 	return objectsAsText(text(ObjMarkdown(o), plain))
 }
 
-// ObjMarkdown is an object's Markdown in the running text: [[Page]], [[Page|alias]], ![[Page]], [^1], a box.
+// ObjMarkdown is an object's Markdown in the running text: [[Page]], [[Page|alias]], ![[Page]], [^1].
 func ObjMarkdown(o *Obj) string {
 	switch o.K {
 	case "embed":
 		return "![[" + o.Target + "]]"
 	case "footnote":
 		return "[^" + o.Target + "]"
-	case "check":
-		return checkMarkdown(o.Target == "x")
-	case "checkend":
-		return textnorm.InlineTaskEnd
 	case "file":
 		ref := o.Target
 		if strings.ContainsAny(ref, " ()") {

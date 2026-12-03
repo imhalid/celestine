@@ -4,7 +4,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/library"
-	"github.com/imhalid/celestine/locales"
 )
 
 // A page's body is its own format, not Markdown: a list of paragraphs, each with the style the editor gives it (a
@@ -44,37 +43,17 @@ var inlineChipKinds = map[string]bool{
 	"embed":    true,
 	"file":     true,
 	"footnote": true,
-	"check":    true, // a task in the running text, its target "x" when done (listmarks.go)
-	"checkend": true, // where a task in the running text ends (inlinetask.go)
 }
 
 // bodyObjectDecoders maps every non-inline body object kind handled by attachmentOf to its decoder.
 var bodyObjectDecoders = map[string]func(*bodyObj) *richtext.Attachment{
-	"table": func(o *bodyObj) *richtext.Attachment {
-		if len(o.Cols) == 0 {
-			return nil
-		}
-		m := &tableModel{Cols: o.Cols, Rows: o.Rows, Filter: o.Q}
-		for i, r := range m.Rows {
-			for len(r) < len(m.Cols) {
-				r = append(r, "")
-			}
-			m.Rows[i] = r[:len(m.Cols)]
-		}
-		return &richtext.Attachment{Name: locales.BlocksRawTable(), Data: &chip{kind: "table", tbl: m}}
-	},
-	"query": func(o *bodyObj) *richtext.Attachment {
-		return &richtext.Attachment{Name: locales.CommonQuery(), Data: &chip{kind: "query", target: o.Q}}
-	},
 	"image": func(o *bodyObj) *richtext.Attachment {
 		return &richtext.Attachment{Name: o.Alt, URL: o.Ref}
 	},
 }
 
-// encodeBody writes the editor's text as the body: what is folded is put
-// back (a fold is the editor's, never the page's).
+// encodeBody writes the editor's text as the body.
 func encodeBody(t richtext.Text) string {
-	t = unfoldText(t)
 	var d library.Doc
 	for _, p := range t.Paragraphs() {
 		bp := bodyPara{}
@@ -108,12 +87,7 @@ func objOf(at *richtext.Attachment) *bodyObj {
 		if inlineChipKinds[d.kind] {
 			return &bodyObj{K: d.kind, Target: d.target, Alias: d.alias}
 		}
-		switch d.kind {
-		case "table":
-			return &bodyObj{K: "table", Cols: d.tbl.Cols, Rows: d.tbl.Rows, Q: d.tbl.Filter}
-		case "query":
-			return &bodyObj{K: "query", Q: d.target}
-		case unknownKind:
+		if d.kind == unknownKind {
 			return &bodyObj{K: unknownKind, Raw: d.raw}
 		}
 		return nil

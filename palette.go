@@ -135,15 +135,6 @@ func (a *app) commands() []palItem {
 		cs := cmd("collectionSettings: "+cname, "", iconSettings, func() { a.openCollSettings(c, 0) })
 		cs.coll = c
 		out = append(out, cs)
-		if !c.Journal {
-			for _, t := range c.AllTemplates() {
-				t := t
-				it := cmd("palette_newFromTemplate: "+t.Name, "", iconTemplate, func() { a.newPageFrom(c, nil, t.Body) })
-				it.title = locales.PaletteNewFromTemplate(t.Name)
-				it.coll = c
-				out = append(out, it)
-			}
-		}
 	}
 	mark()
 	if p := a.pane().page; p != nil && !a.noPage() {
@@ -159,16 +150,8 @@ func (a *app) commands() []palItem {
 				out = append(out, it)
 			}
 		}
-		ex := cmd("extract_toANewPage", "", iconArrowRight, a.extractToPage) // the selection's blocks, or the caret's
-		ex.coll = p.Coll
-		out = append(out, ex)
 		if p.Coll.SubPages {
 			it := cmd("addASubPage: "+p.Title, "", iconPlus, func() { a.newPage(p.Coll, p) })
-			it.coll = p.Coll
-			out = append(out, it)
-		}
-		if _, ok := historyOf(p); ok {
-			it := cmd(map[bool]string{false: "common_timeLapse", true: "common_backText"}[a.lapse.on], "", iconLapse, a.toggleLapse)
 			it.coll = p.Coll
 			out = append(out, it)
 		}
@@ -176,9 +159,7 @@ func (a *app) commands() []palItem {
 		undoIt.coll = p.Coll
 		redoIt := cmd("redo", "⇧⌘Z", iconChevron, func() { a.pane().doc.Redo(); a.pane().refocus = true })
 		redoIt.coll = p.Coll
-		pasteIt := cmd("pasteATableCsv", "", iconKind, func() { a.pasteTable() })
-		pasteIt.coll = p.Coll
-		out = append(out, undoIt, redoIt, pasteIt)
+		out = append(out, undoIt, redoIt)
 		if !a.journalDay(p) { // a day of the journal is not deleted (#631)
 			trashIt := cmd("moveToTrash: "+p.Title, "", iconTrash, func() { a.trashPage(p) })
 			trashIt.coll = p.Coll
@@ -186,34 +167,11 @@ func (a *app) commands() []palItem {
 		}
 	}
 	mark()
-	if c := a.pane().coll; c != nil {
-		for i := range c.Views {
-			v := c.Views[i]
-			it := cmd("view: "+viewLabel(v), "", iconStack, func() {
-				if err := c.SetView(v.ID); err != nil {
-					a.fail(err)
-				}
-			})
-			it.coll = c
-			out = append(out, it)
-		}
-	}
 	out = append(out, a.moveCommands(cmd)...)
 	mark()
 	out = append(out, a.paneCommands(cmd)...)
 	out = append(out,
 		cmd("common_tasks", "", iconTask, a.openTasks),
-		cmd("common_writeSettingsFile", "", iconExport, func() {
-			p := a.settingsFileOut()
-			if err := a.exportSettingsTo(p); err != nil {
-				a.say(toastErr, locales.CommonDidntWork(err.Error()))
-			} else {
-				a.say(toastOK, locales.CommonSavedTo(p))
-			}
-		}),
-		cmd("settings_readSettingsFile", "", iconExport, a.pickSettingsFile),
-		cmd("common_resetAllDefaults", "", iconSettings, a.resetAllAsked),
-		cmd("goBackToBeforeTheLast", "", iconBack, a.revertToBeforeSave),
 		cmd("common_syncNow", "", iconSync, func() {
 			if a.settings.SyncMode == "" {
 				a.say(toastWarn, locales.SyncIsOffSettingsSync())
@@ -228,8 +186,6 @@ func (a *app) commands() []palItem {
 				a.settings.UpdateNotes = locales.UpdateNoNotes()
 			}
 		}),
-		cmd("shortcutsAndHelp", "?", iconSearch, func() { a.kb.help = true }),
-		cmd("enterTheKeyboardModeEsc", "", iconSearch, a.kbEnter),
 		cmd("common_backUpNow", "", iconExport, func() { a.backupNow("elle", false) }),
 		cmd("exportAsMarkdownFolder", "", iconExport, func() {
 			if st := a.store(); st != nil {
@@ -246,14 +202,10 @@ func (a *app) commands() []palItem {
 			}
 		}),
 		cmd("showTheCrashLog", "", iconSettings, a.showCrash),
-		cmd("common_statistics", "", iconStats, a.openStats),
-		cmd("accountProfile", "", iconUser, a.openProfile),
 		cmd("importAMarkdownFolder2", "", iconExport, a.pickImportFolder),
 		cmd("randomDay", "", iconCalendar, a.openRandomDay),
 	)
 	out = append(out, a.appPalette()...) // the app's commands, as the menu bar has them (appcmds.go)
-	// the settings, each a command; a theme or a caret is shown as it is passed over, and a ✓ is by the
-	// one in use - not what a preview shows
 	if sn := a.pal.snap; sn != nil {
 		now := palSnap{a.settings.Theme, a.settings.AppTheme, a.caretKind}
 		a.settings.Theme, a.settings.AppTheme, a.caretKind = sn.theme, sn.appTheme, sn.caret
@@ -270,26 +222,8 @@ func (a *app) commands() []palItem {
 			what = b.Label
 		}
 		it := cmd("restoreFromABackup: "+dateTime(b.At, false)+" ("+what+")", "", iconExport, func() { a.restoreFrom(b) })
-		it.title = msg("restoreFromABackup") + ": " + dateTime(b.At, false) + " (" + backupKind(what) + ")" // what it was taken for, in the window's language
+		it.title = msg("restoreFromABackup") + ": " + dateTime(b.At, false) + " (" + backupKind(what) + ")"
 		it.alias = "restore backup yedek"
-		out = append(out, it)
-	}
-	var macroNames []string
-	for n := range a.settings.Macros {
-		macroNames = append(macroNames, n)
-	}
-	sort.Strings(macroNames)
-	for _, n := range macroNames {
-		n := n
-		it := cmd("macro: "+n, "", iconSettings, func() { a.runMacro(n) })
-		it.alias = "macro"
-		out = append(out, it)
-	}
-	for _, n := range a.profileNames() {
-		n := n
-		it := cmd("profile2: "+n, "", iconSettings, func() { a.applyProfile(n) })
-		it.title = msg("common_profile") + ": " + a.profileLabel(n)
-		it.alias = "profile görünüm ayar paketi"
 		out = append(out, it)
 	}
 	for _, k := range []string{"reading", "writing", "code"} {
@@ -299,14 +233,9 @@ func (a *app) commands() []palItem {
 				a.say(toastWarn, locales.FontsNoneFound(k))
 			}
 		})
-		it.title = msg("typefacePreset") + ": " + msg(k) // both its parts in the window's language
+		it.title = msg("typefacePreset") + ": " + msg(k)
 		it.alias = "font preset serif sans mono ayar"
 		out = append(out, it)
-	}
-	for i := range out { // a key of one's own shows where the command's key is
-		if k := a.settings.Keys[out[i].id]; k != "" && out[i].keys == "" {
-			out[i].keys = k
-		}
 	}
 	return out
 }
@@ -585,8 +514,6 @@ func (a *app) modeItems(mode byte, q string) []palItem {
 		if len(out) == 0 {
 			out = append(out, palItem{title: locales.PaletteNoTags(), sub: locales.PaletteNoTagsSub(), glyph: iconTag, off: locales.PaletteNoSuchTag()})
 		}
-	case ':':
-		return a.colonItems(q)
 	case '/':
 		if a.pane().page == nil || a.pane().doc == nil || a.noPage() {
 			out = append(out, palItem{title: locales.PaletteSearchPage(), sub: locales.PaletteNoPageOpen(), glyph: iconSearch, off: locales.PaletteOpenPageToSearch()})
@@ -949,7 +876,6 @@ func (a *app) runItem(it palItem) {
 	if it.run != nil {
 		if it.kind != palOther { // a command: remembered, so that it comes first next time
 			a.rememberCmd(cmp.Or(it.id, it.title))
-			a.noteCommand(cmp.Or(it.id, it.title))
 		}
 		it.run()
 	}

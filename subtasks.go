@@ -177,9 +177,6 @@ func (a *app) subtaskChips(c *ui.Context) {
 				})
 				ui.Text(c, strconv.Itoa(n.done)+"/"+strconv.Itoa(n.total)).FontSize(11).FontWeight(600).Font(monoStack).TextColor(ink)
 			})
-			if chip.Clicked() {
-				a.toggleFold(at)
-			}
 		}
 	})
 }

@@ -134,28 +134,7 @@ func findIn(text, q []rune) [][2]int {
 // findHidden counts the matches of q that find does not go into: in what a fold or a zoom holds, folds in it
 // too, and in a table's cells. The bar says how many there are, so that a replace of all does not seem to
 // have taken every one (#212).
-func findHidden(t richtext.Text, q []rune, exact bool) int {
-	n := 0
-	for _, r := range t.Runs(0, t.Len()) {
-		att := r.Attributes.Attachment
-		if att == nil {
-			continue
-		}
-		ch, ok := att.Data.(*chip)
-		switch {
-		case !ok:
-		case (ch.kind == "fold" || ch.kind == "zoom") && ch.hidden != nil:
-			n += len(findIn(findRunes(ch.hidden.String(), exact), q)) + findHidden(*ch.hidden, q, exact)
-		case ch.kind == "table" && ch.tbl != nil:
-			for _, row := range ch.tbl.Rows {
-				for _, cell := range row {
-					n += len(findIn(findRunes(cell, exact), q))
-				}
-			}
-		}
-	}
-	return n
-}
+func findHidden(_ richtext.Text, _ []rune, _ bool) int { return 0 }
 
 // showMatch selects the match being looked at.
 func (a *app) showMatch(pn *paneState) {

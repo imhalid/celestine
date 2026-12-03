@@ -991,9 +991,6 @@ func (a *app) settingsSync(c *ui.Context) {
 				if a.sy.noFolder && s.SyncMode == "dir" && ryugo.Button(c.Key("sync-make-dir"), locales.SyncCreateFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft, Icon: iconSyncFolder}).Clicked() {
 					a.makeSyncDir()
 				}
-				if ryugo.Button(c.Key("sync-probe"), locales.CommonTryConnection(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Down, Variant: ryugo.Soft, Icon: iconPlug}).Clicked() {
-					a.syncProbe()
-				}
 			})
 		})
 		if a.ac.probe != "" || a.ac.probing {

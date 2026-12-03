@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -32,21 +31,15 @@ type indexState struct {
 // note of the version just installed. Under a.mu, but updBusy, which the check's and the download's goroutines set
 // as they start and end, and which is atomic.
 type updateRuntime struct {
-	updKey     string      // a test's key for releases
-	updBusy    atomic.Bool // a check or a download goes on
-	updErr     string      // what the last check said, when it failed
-	updState   updateState // where an update the user asked for is
-	updChipAt  time.Time   // when the chip began to unfold: its light's passes are timed from it (updatepanel.go)
-	updPanelAt time.Time   // when the update card began to open
-	updHeldAt  time.Time   // when the pointer was last on the update card: it stays updStay from then (updatepanel.go)
-	updDrop    float32     // how far the notice is down from the window's edge, as last drawn: it is drawn till it is up
-	updEase    updEase     // the chip's fill as it is drawn, following the download smoothly
-	updProg    updProgress // how far the download is
-	updRel     *Release    // the newer version found
-	updAuto    bool        // a check found a release and the settings say to put it in place
-	updNotes   bool        // the dialog shows the notes of the version installed, not a new one
-	updOpen    bool        // the dialog of it
-	hello      helloState  // the note of the version just installed, at its first start (updhello.go)
+	updKey   string      // a test's key for releases
+	updBusy  atomic.Bool // a check or a download goes on
+	updErr   string      // what the last check said, when it failed
+	updState updateState // where an update the user asked for is
+	updProg  updProgress // how far the download is
+	updRel   *Release    // the newer version found
+	updAuto  bool        // a check found a release and the settings say to put it in place
+	updNotes bool        // the dialog shows the notes of the version installed, not a new one
+	updOpen  bool        // the dialog of it
 }
 
 // mcpRuntime is the MCP server the settings turn on (mcp.go) and what its agents did. mcpServer, agent and mcpErr are
@@ -96,8 +89,7 @@ type chromeState struct {
 	noticeUndo func()     // takes back what the notice says was done: the notice has a Geri al
 	noticeTone *toastKind // the notice's kind, which a.say tells; none is news
 
-	hoverTag    string
-	hoverCh     *chip // the chip the pointer is over
-	hoverBorder borderKey
-	coverHover  bool // the pointer is in the cover band
+	hoverTag   string
+	hoverCh    *chip // the chip the pointer is over
+	coverHover bool  // the pointer is in the cover band
 }

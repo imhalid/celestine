@@ -475,9 +475,6 @@ func (a *app) accountSection(c *ui.Context) {
 		}
 		settingRow(c, locales.AccountAccountOf(s.AccountUser), help, func() {
 			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if ryugo.Button(c.Key("acct-profile"), locales.CommonProfile(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconUser}).Clicked() {
-					a.openProfile()
-				}
 				if ryugo.Button(c.Key("acct-out"), locales.AccountSignOut(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconSignOut, Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft}).Clicked() {
 					a.acctSignOut()
 				}

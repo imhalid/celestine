@@ -254,7 +254,6 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 							ui.Text(c, where+"  ·  "+ago(q.Modified, now)).FontSize(12.5).TextColor(t.TextMuted).MaxLines(1)
 						})
 					})
-					a.kbMark(row, "t:"+q.Dir, true, func() { a.openIn(pn, q) })
 					if row.Clicked() {
 						a.openIn(pn, q)
 					}

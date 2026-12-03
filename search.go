@@ -129,10 +129,32 @@ type searchKey struct {
 	day           string
 }
 
-// searchKept is the search, its hits kept while what they come from is as it was: a view, the search screen and the
-// palette ask for them at every frame, and a query that finds two thousand pages folded each of them a frame (#187).
+func scoreWords(words []string, ftitle, ftext string) (int, bool) {
+	score := 0
+	for _, w := range words {
+		inT := strings.Contains(ftitle, w)
+		inB := strings.Contains(ftext, w)
+		if !inT && !inB {
+			return 0, false
+		}
+		if inT {
+			score += 100
+			if ftitle == w {
+				score += 200
+			} else if strings.HasPrefix(ftitle, w) {
+				score += 50
+			}
+		}
+		if inB {
+			score += 10 * countCap(ftext, w, 5)
+		}
+	}
+	return score, true
+}
+
+// searchKept is the search, its hits kept while what they come from is as it was.
 func (a *app) searchKept(q string, limit int, force, snips bool) []searchHit {
-	if parseQuery(q).empty() {
+	if len(strings.Fields(foldText(q))) == 0 {
 		return nil
 	}
 	a.linksTo(nil, a.clock(), force)
@@ -155,53 +177,35 @@ func (a *app) searchKept(q string, limit int, force, snips bool) []searchHit {
 	return hits
 }
 
-// findPages is the search itself: the pages for query q, best first, at most limit (0: all), with the words around
-// what was asked when snips.
+// findPages is the search itself: the pages containing every word of q, best first.
 func (a *app) findPages(q string, limit int, snips bool) []searchHit {
-	pq := parseQuery(q)
-	if pq.empty() {
+	words := strings.Fields(foldText(q))
+	if len(words) == 0 {
 		return nil
 	}
-	pq.resolve(a.clock())
-	marks := pq.marks()
+	first := words[0]
 	if a.sx != nil && a.sx.ready { // the index: the pages that may have it, then the snippets of the few shown
-		first := ""
-		if len(marks) > 0 {
-			first = marks[0]
-		}
-		hits := a.sx.query(a, pq, limit)
+		hits := a.sx.query(a, words, limit)
 		out := make([]searchHit, 0, len(hits))
 		for _, h := range hits {
 			hit := searchHit{page: h.d.page, score: h.score, at: first}
 			if snips {
-				hit.snip = snippet(snippetText(h.d.page), marks)
+				hit.snip = snippet(snippetText(h.d.page), words)
 			}
 			out = append(out, hit)
 		}
 		return out
 	}
-	first := ""
-	if len(marks) > 0 {
-		first = marks[0]
-	}
 	var out []searchHit
 	for _, c := range a.lib.Collections {
-		cname := collSearchName(c)
-		okColl := true
-		for _, w := range pq.colls {
-			okColl = okColl && strings.Contains(cname, w)
-		}
-		if !okColl {
-			continue
-		}
 		for _, p := range c.All() {
-			score, ok := a.score(pq.root, qdoc{p, c, foldText(p.Title), a.plainOf(p).folded, cname})
+			score, ok := scoreWords(words, foldText(p.Title), a.plainOf(p).folded)
 			if !ok {
 				continue
 			}
 			hit := searchHit{page: p, score: score, at: first}
 			if snips {
-				hit.snip = snippet(snippetText(p), marks)
+				hit.snip = snippet(snippetText(p), words)
 			}
 			out = append(out, hit)
 		}
@@ -224,9 +228,6 @@ func (a *app) openSearch(q string) { a.openSearchIn(a.pane(), q) }
 func (a *app) openSearchIn(pn *paneState, q string) {
 	if pn == a.pane() {
 		a.flush()
-	}
-	if strings.TrimSpace(q) != "" {
-		a.noteSearch()
 	}
 	pn.searchOpen, pn.searchQ, pn.searchFocus = true, q, true
 	pn.tag, pn.coll, pn.trashOpen, pn.tasksOpen, pn.settingsOpen = "", nil, false, false, false
@@ -261,7 +262,6 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 			in.Focus()
 			pn.searchFocus = false
 		}
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() { a.saveSearchButton(c); a.replaceBar(c) }) // replaceBar: libreplace.go
 		sub := locales.QueryPagesWithEveryWord()
 		switch {
 		case strings.TrimSpace(pn.searchQ) == "":
@@ -301,7 +301,6 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 								where += " › " + crumb
 							}
 							ui.Text(c, where).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1)
-							a.replaceRowButton(c, h.page)
 						})
 						var spans []ui.Span
 						for _, sg := range h.snip {
@@ -315,7 +314,6 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 							ui.RichText(c, spans...).Padding(0, 0, 0, 24).MaxLines(2)
 						}
 					})
-					a.kbMark(row, "s:"+h.page.Dir, true, func() { a.openFoundIn(pn, h) })
 					if row.Clicked() {
 						a.openFoundIn(pn, h)
 					}

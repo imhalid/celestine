@@ -230,16 +230,6 @@ func (a *app) calendarDay(c *ui.Context, pn *paneState, coll *Collection, field 
 			})
 		}
 	})
-	a.kbMark(cell, "d:"+d.Format("2006-01-02"), true, func() {
-		switch {
-		case !pn.calDay.IsZero() && pn.calOpen && sameDay(pn.calDay, d):
-			pn.calOpen = false
-		case len(list) > 0 || canMake:
-			a.openCalDayIn(pn, d)
-		default:
-			pn.calOpen, pn.calNext = false, time.Time{}
-		}
-	})
 	if cell.Clicked() {
 		switch {
 		case !pn.calDay.IsZero() && pn.calOpen && sameDay(pn.calDay, d):
@@ -306,7 +296,6 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, coll *Collection, field
 								ui.Icon(c, iconPage).Width(14).Height(14).TextColor(cl.Muted)
 								ui.Text(c, p.Title).FontSize(13).MaxLines(1)
 							})
-							a.kbMark(row, "c:"+p.Dir, true, func() { pn.calOpen = false; a.openIn(pn, p) })
 							held := false
 							if strings.HasPrefix(field, "prop:") && !coll.Journal {
 								held = a.calDragRow(c, pn, row, coll, field, p)

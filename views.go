@@ -178,7 +178,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 							}
 							if sb.Arrow.Clicked() { // the templates' menu under the arrow
 								r := sb.Arrow.LayoutBounds()
-								a.showContext(r.X+r.W-280, r.Y+r.H+4, a.templateMenu(coll, nil))
+								a.showContext(r.X+r.W-280, r.Y+r.H+4, nil)
 							}
 						})
 					})
@@ -537,54 +537,7 @@ func (a *app) listGroups(c *ui.Context, pn *paneState, coll *Collection, v *View
 
 // manualList is a list in the collection's own order: its rows are dragged into place (Ryugo's Sortable), and the
 // order is kept in the pages (Collection.SetManual), the rows a search or a filter hides keeping theirs.
-func (a *app) manualList(c *ui.Context, pn *paneState, coll *Collection, v *View, pages []*Page) {
-	t := c.Theme()
-	key := coll.Dir + "|" + v.ID
-	if a.sortLists == nil {
-		a.sortLists = map[string]*manualState{}
-	}
-	ms := a.sortLists[key]
-	if ms == nil {
-		ms = &manualState{list: new(ui.ListState)}
-		a.sortLists[key] = ms
-	}
-	// Sortable moves a row in the list it was given when the row was let go, a frame later: the list is kept here
-	// across frames, and taken anew when the pages shown are others (a page made, a search)
-	if !samePages(ms.items, pages) {
-		ms.items = slices.Clone(pages)
-	}
-	items := &ms.items
-	ryugo.Sortable(c.Key("manual:"+key), ms.list, items, ryugo.SortableOptions{
-		Label: func(i int) string { return locales.ViewsSortHandle((*items)[i].Title) },
-		Key:   func(i int) any { return (*items)[i] },
-	}, func(p *Page) {
-		// the whole row is what is dragged: nothing in it takes the pointer but its arrow, which opens the page (as
-		// the keys do) and has its menu
-		row := ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Padding(4, 6)
-		row.Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, p.Title).FontSize(15).FontWeight(620).MaxLines(1).Grow(1)
-					a.fieldChips(c, p, v)
-				})
-				if ex := p.Excerpt(); ex != "" && !v.NoExcerpt {
-					ui.Text(c, ex).FontSize(13.5).TextColor(t.TextMuted).MaxLines(1)
-				}
-			})
-			open := ryugo.Button(c.Key("open:"+p.Dir), locales.ViewsOpenLabel(p.Title), ryugo.ButtonOptions{Icon: iconChevron, IconOnly: true, Variant: ryugo.Soft, Size: ryugo.Sm})
-			a.contextOn(open, func() []menuItem { return a.pageMenu(p, false) })
-			if open.Clicked() {
-				a.openIn(pn, p)
-			}
-		})
-		a.kbMark(row, "p:"+p.Dir, true, func() { a.openIn(pn, p) })
-	})
-	if !slices.Equal(*items, pages) { // a row was moved
-		if err := coll.SetManual(*items); err != nil {
-			a.fail(err)
-		}
-	}
-}
+func (a *app) manualList(c *ui.Context, pn *paneState, coll *Collection, v *View, pages []*Page) {}
 
 // manualState is a list in its own order across frames: Ryugo's state of it, and its rows as last shown or moved.
 type manualState struct {
@@ -653,7 +606,6 @@ func (a *app) listRow(c *ui.Context, pn *paneState, v *View, p *Page, now time.T
 			a.coverThumb(c, p, 72, 52, 8)
 		}
 	})
-	a.kbMark(row, "p:"+p.Dir, true, func() { a.openIn(pn, p) })
 	if a.bulkRowClicked(pn, p, row.Clicked()) {
 		// chosen, not opened
 	} else if row.Clicked() {
@@ -691,7 +643,6 @@ func (a *app) galleryView(c *ui.Context, pn *paneState, coll *Collection, v *Vie
 					ui.Row(c).Wrap().Gap(6).AlignItems(ui.Center).Padding(0, 2).Children(func() { a.fieldChips(c, p, v) })
 				}
 			})
-			a.kbMark(card, "g:"+p.Dir, true, func() { a.openIn(pn, p) })
 			if card.Clicked() {
 				a.openIn(pn, p)
 			}
@@ -1150,7 +1101,6 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 		},
 		Row: func(row ui.Element, p *Page) {
 			a.contextOn(row, func() []menuItem { return a.pageMenu(p, false) })
-			a.kbMark(row, "p:"+p.Dir, true, func() { a.openIn(pn, p) }) // the keys move over the rows of the table, too
 		},
 	})
 	if group != nil { // the groups folded, kept in the view
@@ -1288,7 +1238,6 @@ func (a *app) boardView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 									}
 								}).Label(locales.ViewsCardLabel(p.Title))
 								a.contextOn(card, func() []menuItem { return a.boardCardMenu(c, coll, pr, p) })
-								a.kbMark(card, "b:"+p.Dir, true, func() { a.openIn(pn, p) })
 								if card.Clicked() {
 									a.openIn(pn, p)
 								}
@@ -1444,3 +1393,49 @@ func (a *app) showColumn(coll *Collection, v *View, key string, on bool) {
 		a.fail(err)
 	}
 }
+
+type colChoice struct{ key, label string }
+
+func allColumns(c *Collection) []colChoice {
+	var out []colChoice
+	for _, p := range c.Properties {
+		out = append(out, colChoice{"prop:" + p.ID, p.Name})
+	}
+	return append(out, colChoice{"parent", locales.CollectionPropParent()}, colChoice{"created", locales.CollectionPropCreated()}, colChoice{"modified", locales.CollectionPropModified()})
+}
+
+func allKeys(c *Collection) []string {
+	var out []string
+	for _, col := range allColumns(c) {
+		out = append(out, col.key)
+	}
+	return out
+}
+
+func viewColumns(c *Collection, v *View) []string {
+	if len(v.Columns) == 0 {
+		return allKeys(c)
+	}
+	return v.Columns
+}
+
+func toggleKey(keys []string, key string, on bool, all []string) []string {
+	var out []string
+	for _, k := range all {
+		if k == key {
+			if on {
+				out = append(out, k)
+			}
+			continue
+		}
+		if slices.Contains(keys, k) {
+			out = append(out, k)
+		}
+	}
+	if len(out) == 0 {
+		return []string{"none"}
+	}
+	return out
+}
+
+func (a *app) editViewFilters(coll *Collection, v *View) {}
