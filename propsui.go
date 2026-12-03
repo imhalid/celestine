@@ -80,10 +80,16 @@ func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	return b.Clicked()
 }
 
-// propCell is the place of a value: no fill, but when hot, the pointer on it or it being changed.
-func propCell(c *ui.Context, e ui.Element, hot bool) ui.Element {
+// propCell is the place of a value: no fill, but when hot, the pointer on it or it being changed. In the page's
+// properties it is a column's width; in a table's cell (fill) it takes the cell's (#693).
+func propCell(c *ui.Context, e ui.Element, hot, fill bool) ui.Element {
 	t := c.Theme()
-	e.Width(propValW).Height(propRowH).Padding(0, 8).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Start).Gap(6).
+	if fill {
+		e.Grow(1).MinWidth(0).Margin(0, -6)
+	} else {
+		e.Width(propValW)
+	}
+	e.Height(propRowH).Padding(0, 8).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Start).Gap(6).
 		Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	if hot {
 		e.Background(t.SurfaceHover)
@@ -115,25 +121,39 @@ func (a *app) propRow(c *ui.Context, p *Page, pr *Property) {
 			a.editProp(p, pr)
 		}
 		a.contextOn(name, func() []menuItem { return a.propRowMenu(p, pr) })
-		switch pr.Type {
-		case PropChoice:
-			a.propChoice(c, p, pr, key)
-		case PropDate:
-			a.propDate(c, p, pr, key)
-		case PropTags, PropAliases:
-			a.propTags(c, p, pr, key)
-		case PropPage:
-			a.propPageLink(c, p, pr, key)
-		case PropFile:
-			a.propFile(c, p, pr, key)
-		default:
-			a.propText(c, p, pr, key)
-		}
+		a.propValue(c, p, pr, key, false)
 	})
 }
 
+// propValue is page p's value of property pr, to change where it shows: in the page's properties, or in a table's
+// cell (fill) for the kinds a cell edits (inTableEdit).
+func (a *app) propValue(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
+	switch pr.Type {
+	case PropChoice:
+		a.propChoice(c, p, pr, key, fill)
+	case PropDate:
+		a.propDate(c, p, pr, key, fill)
+	case PropTags, PropAliases:
+		if fill {
+			a.propTagsCell(c, p, pr, key)
+		} else {
+			a.propTags(c, p, pr, key)
+		}
+	case PropPage:
+		a.propPageLink(c, p, pr, key)
+	case PropFile:
+		a.propFile(c, p, pr, key)
+	default:
+		a.propText(c, p, pr, key, fill)
+	}
+}
+
+// inTableEdit reports whether a table's cell edits a value of kind typ where it is: a choice, a date, tags and the
+// kinds typed. A page or a file is shown, and its page opened to change it.
+func inTableEdit(typ string) bool { return typ != PropPage && typ != PropFile }
+
 // propChoice is a choice's value, a badge tinted with the option's color, which opens the menu of its options.
-func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string) {
+func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
 	t := c.Theme()
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
@@ -144,7 +164,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	tr.Expanded(*open)
 	hot := tr.Hovered() || tr.FocusVisible() || *open
-	propCell(c, tr, hot)
+	propCell(c, tr, hot, fill)
 	v := p.Value(pr)
 	tone := columnTone(c, v) // the option's color, as its column's on the board
 	tint := tone.Alpha(0.16)
@@ -153,7 +173,9 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	tr.Children(func() {
 		if v == "" {
-			propEmpty(c)
+			if !fill || hot { // a table's empty cells stay quiet
+				propEmpty(c)
+			}
 			return
 		}
 		ui.Row(c).Height(20).Padding(0, 9).Radius(ryugo.RadiusPill).AlignItems(ui.Center).Justify(ui.Center).
@@ -174,7 +196,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string) {
 }
 
 // propDate is a date's value, which opens a small calendar to choose another, or to take it away.
-func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string) {
+func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
 	t := c.Theme()
 	var d time.Time
 	if v := p.Props[pr.ID]; v != "" {
@@ -192,10 +214,13 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string) {
 		}
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open)
+	hot := tr.Hovered() || tr.FocusVisible() || *open
+	propCell(c, tr, hot, fill)
 	tr.Children(func() {
 		if d.IsZero() {
-			propEmpty(c)
+			if !fill || hot { // a table's empty cells stay quiet
+				propEmpty(c)
+			}
 			return
 		}
 		ui.Text(c, shortDate(d)).FontSize(propFs).TextColor(t.Text).NoWrap().FontFeatures("tnum")
@@ -269,7 +294,7 @@ func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen time.Time, pi
 }
 
 // propText is a value typed: text, a number or an address, written where it shows.
-func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string) {
+func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
 	t := c.Theme()
 	buf := a.propBuf[key]
 	if buf == nil {
@@ -281,16 +306,20 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	kc := c.Key("prop-val:" + key)
 	cell := ui.Row(kc).Cursor(ui.CursorText)
+	empty := locales.CommonEmpty()
+	if fill && !cell.Hovered() && a.propEditing != key { // a table's empty cells stay quiet
+		empty = ""
+	}
 	var in ui.Element
 	cell.Children(func() {
-		in = ui.TextInputBase(kc, buf).Grow(1).MinWidth(0).Placeholder(locales.CommonEmpty()).PlaceholderColor(t.TextMuted.Alpha(0.5)).
+		in = ui.TextInputBase(kc, buf).Grow(1).MinWidth(0).Placeholder(empty).PlaceholderColor(t.TextMuted.Alpha(0.5)).
 			TextColor(t.Text).FontSize(propFs).FocusRing(false).Label(locales.PropsValueLabel(pr.Name))
 		a.fieldMenu(in, buf, fieldOpts{oneLine: true, changed: func() { a.commitValue(p, pr.ID, key, *buf) }, more: func() []menuItem { return a.propRowMenu(p, pr) }})
 	})
 	if pr.Type == PropNumber { // a number takes what a number is made of, and nothing else as it is typed (#487)
 		*buf = numberOnly(*buf)
 	}
-	propCell(c, cell, cell.Hovered() || in.Focused())
+	propCell(c, cell, cell.Hovered() || in.Focused(), fill)
 	if a.propErr == key {
 		cell.Border(1, ryugo.From(c).Colors.Up)
 	}

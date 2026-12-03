@@ -34,6 +34,36 @@ func (a *app) propTags(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 }
 
+// propTagsCell is a tags or aliases value in a table's cell: its words as badges, which open the field of propTags
+// under the cell to change them (#693).
+func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
+	kc := c.Key("prop-val:" + key)
+	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
+	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
+	open := ui.Local(tr, "open", func() bool { return false })
+	if tr.Clicked() {
+		*open = !*open
+	}
+	tr.Expanded(*open)
+	hot := tr.Hovered() || tr.FocusVisible() || *open
+	propCell(c, tr, hot, true)
+	tags := SplitTags(p.Props[pr.ID])
+	tr.Clip().Children(func() {
+		if len(tags) == 0 {
+			if hot {
+				propEmpty(c)
+			}
+			return
+		}
+		for _, tag := range tags {
+			ryugo.Badge(c.Key(tag), tag, ryugo.ToneNeutral)
+		}
+	})
+	ryugo.Popover(kc, tr, open, func() {
+		ui.Box(c.Key("prop-tags-pop")).Width(280).Children(func() { a.propTags(c, p, pr, key) })
+	})
+}
+
 // propPageLink is a page value: the title of the page it names, which opens a box to open that page, take the link
 // away, or choose another by typing part of its title.
 func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
@@ -48,7 +78,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 		*open, *query = !*open, ""
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open)
+	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open, false)
 	tr.Children(func() {
 		switch {
 		case target != nil:
@@ -122,7 +152,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 		}
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open)
+	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open, false)
 	tr.Children(func() {
 		if name == "" {
 			propEmpty(c)

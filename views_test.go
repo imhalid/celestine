@@ -212,8 +212,13 @@ func TestTableColumnsAlign(t *testing.T) {
 	}
 	first := float32(-1)
 	for _, v := range []string{"Türkiye", "Bulgaristan", "Gürcistan", "Çekya"} {
-		cell, ok := tt.Find(v)
-		if !ok {
+		var cell ui.Rect // a text's cell is its field, changed where it is (#693)
+		for _, e := range tt.AccessAll() {
+			if e.Value == v {
+				cell = e.Bounds
+			}
+		}
+		if cell.W == 0 {
 			t.Fatalf("no cell %q: %v", v, tt.Texts())
 		}
 		if first < 0 {
@@ -480,5 +485,106 @@ func TestCollectionColorIsItsAccent(t *testing.T) {
 	// warmer: the collection's c3 is an amber, the window's accent a blue
 	if int(tinted.R)-int(tinted.B) <= int(plain.R)-int(plain.B) {
 		t.Fatalf("the button %v is not the collection's color (without it %v)", tinted, plain)
+	}
+}
+
+// TestTableCellEdits: a table's property cells are changed where they are: a choice's badge opens its options, a
+// text is typed into, a date opens a small calendar, without opening the page; a click on the title still opens it
+// (#693).
+func TestTableCellEdits(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	coll.Open = false // the sidebar does not list the pages: the table has the only rows with these titles
+	state, _ := coll.AddProperty("Durum", PropChoice, []string{"Okunacak", "Okunuyor", "Bitti"})
+	author, _ := coll.AddProperty("Yazar", PropText, nil)
+	due, _ := coll.AddProperty("Teslim", PropDate, nil)
+	tags, _ := coll.AddProperty("Etiket", PropTags, nil)
+	tt.SetSize(1600, 900)
+	tt.Advance(300 * time.Millisecond)
+	anna := coll.Pages[1]
+	row, ok := tt.Find("Anna Karenina")
+	if !ok || anna.Title != "Anna Karenina" {
+		t.Fatalf("no row of Anna Karenina: %v", tt.Texts())
+	}
+	// the cell of property name in Anna's row
+	cellOf := func(name string) ui.Rect {
+		t.Helper()
+		for _, e := range tt.AccessAll() {
+			if b := e.Bounds; e.Name == locales.PropsValueLabel(name) && b.Y <= row.Y+row.H/2 && b.Y+b.H >= row.Y+row.H/2 {
+				return b
+			}
+		}
+		t.Fatalf("no %s cell in Anna's row", name)
+		return ui.Rect{}
+	}
+	stays := func(what string) {
+		t.Helper()
+		if a.pane().screen != screenCollection || a.pane().page == anna {
+			t.Fatalf("%s opened the page: screen %v", what, a.pane().screen)
+		}
+	}
+
+	r := cellOf("Durum")
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Advance(300 * time.Millisecond)
+	stays("the choice's cell")
+	if err := tt.Click("Okunuyor"); err != nil {
+		t.Fatal(err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if anna.Value(state) != "Okunuyor" {
+		t.Fatalf("choice: %q", anna.Value(state))
+	}
+	stays("the choice's option")
+
+	r = cellOf("Yazar")
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	stays("the text's cell")
+	tt.Type("Tolstoy")
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(200 * time.Millisecond)
+	if anna.Props[author.ID] != "Tolstoy" {
+		t.Fatalf("text: %q", anna.Props[author.ID])
+	}
+	stays("Enter in the text")
+
+	r = cellOf("Teslim")
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Advance(300 * time.Millisecond)
+	stays("the date's cell")
+	if err := tt.Click(shortDate(time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local))); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if anna.Props[due.ID] != "2026-11-20" {
+		t.Fatalf("date: %q", anna.Props[due.ID])
+	}
+	stays("a day of the calendar")
+
+	r = cellOf("Etiket")
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Advance(300 * time.Millisecond)
+	stays("the tags' cell")
+	for _, e := range tt.AccessAll() {
+		if e.Placeholder == locales.PropsAddTag() {
+			tt.ClickAt(e.Bounds.X+e.Bounds.W/2, e.Bounds.Y+e.Bounds.H/2)
+		}
+	}
+	tt.Type("rus")
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(300 * time.Millisecond)
+	if anna.Props[tags.ID] != "rus" {
+		t.Fatalf("tags: %q", anna.Props[tags.ID])
+	}
+	stays("a tag added")
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(300 * time.Millisecond)
+
+	if err := tt.Click("Anna Karenina"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if a.pane().page != anna {
+		t.Fatalf("the title did not open the page: %v", a.pane().page)
 	}
 }

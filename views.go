@@ -536,6 +536,10 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 		rc := ryugo.Column[*Page]{ID: id, Title: msg(col.label), Sortable: col.field != "", Width: col.width,
 			Value: func(p *Page) any { return pageSortValue(col, p) },
 			Cell: func(c *ui.Context, p *Page) {
+				if col.prop != nil && inTableEdit(col.prop.Type) && !pn.bulk.on { // changed where it is (#693)
+					a.propValue(c, p, col.prop, "tbl:"+p.Dir+"|"+col.prop.ID, true)
+					return
+				}
 				if col.prop != nil && col.prop.Type == PropChoice {
 					if val := p.Value(col.prop); val != "" {
 						ryugo.Badge(c, val, choiceTone(col.prop, val))
