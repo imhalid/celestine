@@ -34,6 +34,15 @@ func (a *app) openCollectionIn(pn *paneState, c *Collection) {
 	a.visitIn(pn)
 }
 
+// collectionState is the collection screen's state (screenCollection): the collection shown, its name and search
+// fields, and the pages chosen at once (#694).
+type collectionState struct {
+	coll     *Collection // open collection
+	collName string      // its name field text
+	search   string      // its search field text
+	bulk     bulkState
+}
+
 func (a *app) collectionView(c *ui.Context, pn *paneState) {
 	a.collScope(c, pn.coll, func() { a.collectionViewIn(c, pn) })
 }

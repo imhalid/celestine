@@ -331,12 +331,13 @@ type picHit struct {
 	name string
 }
 
-// pictureAt is the picture at (x, y) of the window, as the last frame drew it.
-// (Wait - already edited pictureAt; let's check line 77 of images.go - line 77 stays a.picHits since pictureAttachment is in doc!)
+// sealPics keeps the pictures this frame drew as the ones a click finds, for the next frame.
 func (a *app) sealPics(pn *paneState) {
 	pn.picSeen = append(pn.picSeen[:0], a.picHits...)
 	a.picHits = a.picHits[:0]
 }
+
+// pictureAt is the picture at (x, y) of the window, as the last frame drew it.
 func (a *app) pictureAt(pn *paneState, x, y float32) *picHit {
 	for i := range pn.picSeen {
 		h := &pn.picSeen[i]

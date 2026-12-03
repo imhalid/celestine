@@ -755,6 +755,21 @@ func withInlineBox(md string, t taskItem, done bool) (string, bool) {
 }
 
 // tasksView is the view: a filter, and the tasks under their pages.
+// tasksState is the tasks screen's state (screenTasks): its filters, its search, its list and the groups folded, and
+// the rows on their way out (#694).
+type tasksState struct {
+	taskDue     int
+	taskFilter  int
+	taskList    *ui.ListState
+	taskQuery   string
+	taskColl    string
+	taskKindF   string
+	taskFolded  map[*Page]bool
+	taskLeaving map[string]time.Time
+}
+
+func newTasksState() tasksState { return tasksState{taskList: &ui.ListState{MoveAnimation: &rowGlide}} }
+
 func (a *app) tasksView(c *ui.Context, pn *paneState) {
 	cl := ryugo.From(c).Colors
 	all := a.allTasks(a.links.stale) // a tick shows at once

@@ -54,6 +54,11 @@ var settingsSections = []settingsSection{
 	{"settings_advanced", "settings_advancedBlurb", iconPlug, "#1FA9B8"},
 }
 
+// settingsState is the settings screen's state (screenSettings): the section shown (#694).
+type settingsState struct {
+	settingsTab int
+}
+
 // selSpring is the list's choice settling, and a tile picked.
 var selSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 300 * time.Millisecond, Bounce: 0.1}}
 
@@ -109,13 +114,13 @@ func (a *app) closeSettings() {
 func (a *app) settingsScreen(c *ui.Context, pn *paneState) {
 	ui.Row(c).Fill().MaxWidth(viewMax).Gap(20).AlignItems(ui.Stretch).Children(func() {
 		if !phone { // on a phone the sections are a row of chips over the section (settingsChips)
-			a.settingsNav(c, pn)
+			a.settingsNav(c, &pn.settingsState)
 		}
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			if phone {
 				a.settingsChips(c, pn)
 			}
-			a.settingsHead(c, pn)
+			a.settingsHead(c, &pn.settingsState)
 			a.scrolledPane(c, pn, "set-scroll", nil, ui.Scroll(c.Key("set-scroll")).Grow(1).MinHeight(0), func() {
 				ui.Column(c.Key("set-body:"+strconv.Itoa(pn.settingsTab))).FillWidth().Gap(18).Padding(0, 4, 40, 0).Children(func() {
 					switch pn.settingsTab {
@@ -210,7 +215,7 @@ func iconBadge(c *ui.Context, key string, glyph *ui.SVG, col ui.Color, size, glo
 
 // settingsHead is the head of the section shown: its colored icon badge, name and what it holds, and the settings' own
 // pages (Changed, Profiles, Shortcuts, File) in a segmented pill bar (#605).
-func (a *app) settingsHead(c *ui.Context, pn *paneState) {
+func (a *app) settingsHead(c *ui.Context, pn *settingsState) {
 	cl := ryugo.From(c).Colors
 	sec := settingsSections[min(pn.settingsTab, len(settingsSections)-1)]
 	title, blurb := msg(sec.name), msg(sec.blurb)
@@ -272,7 +277,7 @@ func (a *app) settingsChips(c *ui.Context, pn *paneState) {
 
 // settingsNav is the settings' left navigation rail: search at the top, colored section rows in the middle, and a
 // quiet version & sync status footer at the bottom (#605).
-func (a *app) settingsNav(c *ui.Context, pn *paneState) {
+func (a *app) settingsNav(c *ui.Context, pn *settingsState) {
 	t := ryugo.From(c)
 	cl := t.Colors
 	rail := ui.Column(c.Key("set-nav")).Width(232).Padding(4, 0, 12, 0).Gap(3).Shrink(0)
@@ -316,7 +321,7 @@ func (a *app) settingsNav(c *ui.Context, pn *paneState) {
 				ui.Text(c, msg(s.name)).FontSize(13.5).FontWeight(int(530 + 130*on)).TextColor(ryugo.Mix(cl.Text2, cl.Text, max(on, hov*0.8))).Grow(1).MaxLines(1)
 			})
 			if e.Clicked() {
-				a.settingsGoIn(pn, i)
+				pn.settingsTab = i
 			}
 		}
 		ui.Spacer(c)
@@ -361,34 +366,6 @@ func (a *app) settingsStanding(c *ui.Context) {
 				line("set-st-sync", dot, cmp.Or(a.sy.status, msg("sync4")))
 			}
 		})
-}
-
-// settingsGo shows the section i in the active pane: a search's words are cleared and a list (Changed, Profiles and the others) closed,
-// as they stand in a section's place (#404).
-func (a *app) settingsGo(i int) { a.settingsGoIn(a.pane(), i) }
-
-func (a *app) settingsGoIn(pn *paneState, i int) {
-	if i != pn.settingsTab { // a section of its own: the one left is gone back to with ‹ (#605)
-		pn.settingsBack = append(pn.settingsBack, pn.settingsTab)
-		pn.settingsFwd = nil
-	}
-	pn.settingsTab = i
-}
-
-// settingsStep goes back (-1) or forward (1) through the sections shown in pn, and reports whether there was one.
-func (a *app) settingsStep(pn *paneState, dir int) bool {
-	from, to := &pn.settingsBack, &pn.settingsFwd
-	if dir > 0 {
-		from, to = to, from
-	}
-	if len(*from) == 0 {
-		return false
-	}
-	i := (*from)[len(*from)-1]
-	*from = (*from)[:len(*from)-1]
-	*to = append(*to, pn.settingsTab)
-	pn.settingsTab = i
-	return true
 }
 
 // settingGroup is an elevated card of settings, a soft inset hairline between its rows.

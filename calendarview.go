@@ -35,6 +35,16 @@ const (
 // calSpring animates the open day card expanding out of its cell.
 var calSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 360 * time.Millisecond, Bounce: 0.08}}
 
+// calendarState is the journal calendar's state: the month shown, the day whose card is open and the one opening
+// next, and where the grid was laid out (#694).
+type calendarState struct {
+	calDay   time.Time
+	calOpen  bool
+	calNext  time.Time
+	calGrid  ui.Rect
+	calMonth time.Time
+}
+
 // calKept caches pages grouped by day across the library.
 type calKept struct {
 	search string
@@ -126,7 +136,7 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 				ui.Row(c.Key("week:" + start.AddDate(0, 0, 7*w).Format("2006-01-02"))).FillWidth().Gap(calGap).Children(func() {
 					for i := 0; i < 7; i++ {
 						d := start.AddDate(0, 0, 7*w+i)
-						a.calendarDay(c, pn, d, month, now, byDay, w, i, prog, [2]int{r0, c0}, [2]int{openRows, int(openCols)})
+						a.calendarDay(c, &pn.calendarState, d, month, now, byDay, w, i, prog, [2]int{r0, c0}, [2]int{openRows, int(openCols)})
 					}
 				})
 			}
@@ -152,7 +162,7 @@ func canMakeJournalToday(d, now time.Time, list []*Page) bool {
 }
 
 // calendarDay renders one day cell with colored dots for every library item on that day.
-func (a *app) calendarDay(c *ui.Context, pn *paneState, d, month, now time.Time, byDay map[string][]*Page, row, col int, prog float32, at, size [2]int) {
+func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.Time, byDay map[string][]*Page, row, col int, prog float32, at, size [2]int) {
 	cl := ryugo.From(c).Colors
 	key := d.Format("2006-01-02")
 	list := byDay[key]
@@ -216,7 +226,7 @@ func (a *app) calendarDay(c *ui.Context, pn *paneState, d, month, now time.Time,
 		case !pn.calDay.IsZero() && pn.calOpen && sameDay(pn.calDay, d):
 			pn.calOpen = false
 		case len(list) > 0 || canMake:
-			a.openCalDayIn(pn, d)
+			pn.openDay(d)
 		default:
 			pn.calOpen, pn.calNext = false, time.Time{}
 		}
@@ -294,12 +304,13 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []*Pa
 	})
 }
 
-func (a *app) openCalDay(d time.Time) { a.openCalDayIn(a.pane(), d) }
+func (a *app) openCalDay(d time.Time) { a.pane().openDay(d) }
 
-func (a *app) openCalDayIn(pn *paneState, d time.Time) {
-	if (pn.calOpen || !pn.calNext.IsZero()) && !pn.calDay.IsZero() && !sameDay(pn.calDay, d) {
-		pn.calNext, pn.calOpen = d, false
+// openDay opens the card of day d: another one open is closed first, and d's opens once it has gone.
+func (s *calendarState) openDay(d time.Time) {
+	if (s.calOpen || !s.calNext.IsZero()) && !s.calDay.IsZero() && !sameDay(s.calDay, d) {
+		s.calNext, s.calOpen = d, false
 		return
 	}
-	pn.calDay, pn.calOpen, pn.calNext = d, true, time.Time{}
+	s.calDay, s.calOpen, s.calNext = d, true, time.Time{}
 }

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/locales"
@@ -21,118 +19,38 @@ const (
 	screenTag
 )
 
-// paneState holds the active screen's state.
+// paneState is the content area's state: the screen shown, where its parts were laid out, and the state of each
+// screen, a struct of its own in that screen's file (#694). A screen's fields are promoted, so pn.page is the
+// editor's and pn.taskQuery the tasks'; a function of one screen takes its state alone where it needs nothing else.
 type paneState struct {
 	screen screenKind
 
-	page     *Page              // open page (screenPage)
-	doc      *richtext.Document // its text
-	title    string             // title field text
-	coll     *Collection        // open collection (screenCollection)
-	collName string             // its name field text
-	search   string             // collection search field text
-	fresh    bool               // page just created: title takes focus
-	blank    bool               // page just created: title starts empty
+	pageR     ui.Rect // the row the screen is laid out in
+	headDragR ui.Rect // the strip over it that drags the window, when there is no tab bar
+	barInset  float32 // how far the screen's scroll bar keeps from the right
+	topSpace  float32 // the room over a full-bleed screen, given to its own header
 
-	version  uint64
-	length   int
-	caretAt  int
-	wrote    int
-	edited   bool
-	erased   int
-	eraseDir int
-	gone     string
-	typed    string
-	prevText richtext.Text
-	editAt   time.Time
-	dirty    bool
-
-	searchQ     string
-	searchFocus bool
-	taskDue     int
-	taskFilter  int
-	taskList    *ui.ListState
-	taskQuery   string
-	taskColl    string
-	taskKindF   string
-	taskFolded  map[*Page]bool
-	taskLeaving map[string]time.Time
-	tag         string
-
-	titleCaret   titleCaretSpec
-	titleSeen    bool
-	titleLen     int
-	titleW       float32
-	selPrevA     int
-	selPrevC     int
-	boxes        []richtext.ParagraphBox
-	paras        paraTable
-	linksH       float32
-	dayH         float32
-	focused      bool
-	lastSave     string
-	lastWords    int
-	style        richtext.ParagraphStyle
-	refocus      bool
-	pageR        ui.Rect
-	caretPara    int
-	caretRel     float32
-	caretTop     float32
-	sel          selBar
-	edPressed    bool
-	pageScroll   *ui.ScrollState
-	scrollR      ui.Rect
-	headDragR    ui.Rect
-	barInset     float32
-	topSpace     float32
-	headH        float32
-	titleFocused bool
-	retitle      titleEdit
-	edH          float32
-	revealWant   bool
-	statsVer     uint64
-	statWords    int
-	statChars    int
-	settingsTab  int
-	settingsBack []int
-	settingsFwd  []int
-	calDay       time.Time
-	calOpen      bool
-	calNext      time.Time
-	calGrid      ui.Rect
-	calMonth     time.Time
-	editorR      ui.Rect
-	bulk         bulkState
-	caretWin     ui.Rect
-	find         finder
-	grip         gripState
-
-	tagHits   []tagHit
-	tagSeen   []tagHit
-	spellHits []spellHit
-	spellSeen []spellHit
-	linkHits  []linkHit
-	linkSeen  []linkHit
-	picHits   []picHit
-	picSeen   []picHit
+	editorState     // screenPage (page_editor.go)
+	collectionState // screenCollection (views.go)
+	calendarState   // the journal's calendar (calendarview.go)
+	tasksState      // screenTasks (tasks.go)
+	searchState     // screenSearch (search.go)
+	settingsState   // screenSettings (settings.go)
+	tagState        // screenTag (tags.go)
 }
 
 func newPaneState() *paneState {
-	return &paneState{
-		pageScroll: new(ui.ScrollState),
-		taskList:   &ui.ListState{MoveAnimation: &rowGlide},
-		grip:       gripState{para: -1},
-	}
+	return &paneState{editorState: newEditorState(), tasksState: newTasksState()}
 }
 
-// show switches the active screen and resets screen-specific target fields.
+// show switches the active screen; the collection and the tag shown are let go when their screen is left.
 func (pn *paneState) show(kind screenKind) {
 	pn.screen = kind
 	if kind != screenCollection {
 		pn.coll = nil
 	}
 	if kind != screenTag {
-		pn.tag = ""
+		pn.tagState = tagState{}
 	}
 }
 

@@ -247,6 +247,13 @@ func (a *app) openFoundIn(pn *paneState, h searchHit) {
 }
 
 // searchView is the search: a field, and the pages it finds.
+// searchState is the search screen's state (screenSearch): what is looked for, and whether its field is to take the
+// focus (#694).
+type searchState struct {
+	searchQ     string
+	searchFocus bool
+}
+
 func (a *app) searchView(c *ui.Context, pn *paneState) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors

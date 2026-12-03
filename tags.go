@@ -188,6 +188,11 @@ func (a *app) tagPages(key string) []*Page {
 }
 
 // tagView is the pages of a tag, with the other tags above them to go to.
+// tagState is the tag screen's state (screenTag): the tag shown (#694).
+type tagState struct {
+	tag string
+}
+
 func (a *app) tagView(c *ui.Context, pn *paneState) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
