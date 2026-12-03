@@ -1,4 +1,4 @@
-package main
+package caret
 
 import (
 	"math"
@@ -11,9 +11,9 @@ import (
 // NOTICE.md), each fixed as it ships, with nothing to set: the phosphor ghosts of the CRT,
 // drawn by this app's painter, and the jelly that can be put on any caret.
 
-// cursorColor is the color of the carets: the theme's accent, as the plain line's, whatever the look (#213). The
+// CursorColor is the color of the carets: the theme's accent, as the plain line's, whatever the look (#213). The
 // looks after Cursor-Smith shipped in its green.
-func cursorColor(p *ui.Painter) ui.Color { return p.Theme().Accent }
+func CursorColor(p *ui.Painter) ui.Color { return p.Theme().Accent }
 
 // rrect is a rounded rectangle as a path.
 func rrect(x, y, w, h, r float32) *ui.Path {
@@ -47,10 +47,10 @@ func glowAround(p *ui.Painter, r ui.Rect, col ui.Color, alpha float64) {
 
 // ---- Jelly ----
 
-// smear is the jelly: the box's two faces follow where the caret goes on springs, the leading one
+// Smear is the jelly: the box's two faces follow where the caret goes on springs, the leading one
 // quick and the trailing one slow, so the box stretches toward where it came from and snaps back.
 // body gives it, for whatever caret is chosen.
-type smear struct {
+type Smear struct {
 	lx, ly, lvx, lvy float64 // the leading face
 	tx, ty           float64 // the trailing face
 	dx, dy           float64 // the way it moves, held when it stops
@@ -59,9 +59,9 @@ type smear struct {
 	last             time.Time
 }
 
-func (s *smear) reset() { s.placed = false }
+func (s *Smear) Reset() { s.placed = false }
 
-func (s *smear) shift(dy float32) {
+func (s *Smear) shift(dy float32) {
 	s.ly += float64(dy)
 	s.ty += float64(dy)
 	s.pcy += float64(dy)
@@ -69,11 +69,11 @@ func (s *smear) shift(dy float32) {
 
 // faces moves the springs to now, and gives the four corners of the stretched box, and
 // whether it is at rest (then the box is the caret's own).
-func (s *smear) faces(now time.Time, f caretFrame) (c [4][2]float64, settled bool) {
+func (s *Smear) faces(now time.Time, f Frame) (c [4][2]float64, settled bool) {
 	dt := dtOf(now, s.last)
 	s.last = now
-	T := f.r
-	w, h := float64(max(f.cw, 6)), float64(T.H)
+	T := f.R
+	w, h := float64(max(f.CW, 6)), float64(T.H)
 	tx, ty := float64(T.X), float64(T.Y)
 	cx, cy := tx+w/2, ty+h/2
 	if !s.placed {
@@ -152,16 +152,16 @@ func (s *smear) faces(now time.Time, f caretFrame) (c [4][2]float64, settled boo
 	return c, false
 }
 
-// body is the caret's own body as the jelly makes it: the box stretched toward where it was, its
+// Body is the caret's own Body as the jelly makes it: the box stretched toward where it was, its
 // corners rounded; nil when it is at rest, and the caret is the plain box. The carets draw
-// their body with it (glassBody), so the jelly is the caret, not a layer under it.
-func (s *smear) body(p *ui.Painter, f caretFrame) *ui.Path {
+// their Body with it (glassBody), so the jelly is the caret, not a layer under it.
+func (s *Smear) Body(p *ui.Painter, f Frame) *ui.Path {
 	c, settled := s.faces(p.Now(), f)
 	if settled {
 		return nil
 	}
 	p.AnimationFrame()
-	r := float64(boxRadius(max(f.cw, 6), f.r.H))
+	r := float64(boxRadius(max(f.CW, 6), f.R.H))
 	dist := func(a, b [2]float64) float64 { return math.Hypot(a[0]-b[0], a[1]-b[1]) }
 	toward := func(a, b [2]float64, d float64) (float32, float32) { // d from a toward b
 		l := dist(a, b)

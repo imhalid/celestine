@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // MyGo's rich text editor draws its own caret, a line one pixel wide, and
@@ -377,18 +378,9 @@ func (a *app) inputCaretIn(text string, caret int, size float32, weight int, wid
 	return c, cw
 }
 
-// nearGlyph is a letter on the caret's line, where it is in the window, for a caret that moves letters (the
-// magnet): the letter and its box, and how far it is from the caret, in letters (- before it, + after).
-type nearGlyph struct {
-	ch   string
-	r    ui.Rect
-	off  int
-	size float32
-}
-
 // nearLetters are the letters of the caret's line within n of it, either side, as laid out in an editor whose
 // box is at (x, y) and w wide. Spaces and objects (a chip, a table) are not letters.
-func nearLetters(doc *richtext.Document, boxes []richtext.ParagraphBox, x, y, w float32, base ui.Font, th *richtext.Theme, n int) []nearGlyph {
+func nearLetters(doc *richtext.Document, boxes []richtext.ParagraphBox, x, y, w float32, base ui.Font, th *richtext.Theme, n int) []caretfx.Glyph {
 	_, caret := doc.Selection()
 	text := doc.Text()
 	var box richtext.ParagraphBox
@@ -422,7 +414,7 @@ func nearLetters(doc *richtext.Document, boxes []richtext.ParagraphBox, x, y, w 
 		return l.CaretAt(ui.TextCaretPosition{Index: units(line, i), Affinity: ui.TextDownstream})
 	}
 	home := at(caret - start)
-	var out []nearGlyph
+	var out []caretfx.Glyph
 	for i := max(0, caret-start-n); i < min(len(runes), caret-start+n); i++ {
 		r := runes[i]
 		if r == ' ' || r == '\t' || r == richtext.ObjectReplacement || r == '\n' {
@@ -439,18 +431,9 @@ func nearLetters(doc *richtext.Document, boxes []richtext.ParagraphBox, x, y, w 
 				break
 			}
 		}
-		out = append(out, nearGlyph{ch: string(r), r: ui.Rect{X: x + left + c0.X, Y: y + box.Top + gy, W: c1.X - c0.X, H: gh}, off: i - (caret - start), size: gh / 1.25})
+		out = append(out, caretfx.Glyph{Ch: string(r), R: ui.Rect{X: x + left + c0.X, Y: y + box.Top + gy, W: c1.X - c0.X, H: gh}, Off: i - (caret - start), Size: gh / 1.25})
 	}
 	return out
-}
-
-// caretText is what a caret may ask of the text round it, while it is painted: the word just written, how
-// many words its paragraph has, and where a word is in the text and how many times. The page's text has it
-// (caretWords), and the field the settings try a caret in (caretplay.go).
-type caretText interface {
-	last() string
-	paraWords() int
-	find(word string) (rects []ui.Rect, total int)
 }
 
 // caretWords is what a caret may ask of the page's text round it, while it is painted: the word just written, how
@@ -466,8 +449,8 @@ type caretWords struct {
 // isWordRune reports whether r is part of a word: a letter or a digit.
 func isWordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
-// last is the word before the caret: the one just written, past the space or mark after it.
-func (c *caretWords) last() string {
+// Last is the word before the caret: the one just written, past the space or mark after it.
+func (c *caretWords) Last() string {
 	_, caret := c.doc.Selection()
 	text := c.doc.Text()
 	from := max(0, caret-64)
@@ -483,8 +466,8 @@ func (c *caretWords) last() string {
 	return string(runes[j:i])
 }
 
-// paraWords is how many words the caret's paragraph has.
-func (c *caretWords) paraWords() int {
+// ParaWords is how many words the caret's paragraph has.
+func (c *caretWords) ParaWords() int {
 	_, caret := c.doc.Selection()
 	text := c.doc.Text()
 	s, e := text.ParagraphRange(caret)
@@ -515,9 +498,9 @@ func wordAt(runes, word []rune) []int {
 	return out
 }
 
-// find is where word is, as a whole word in any case: its boxes in the paragraphs in view, in the window, and how
+// Find is where word is, as a whole word in any case: its boxes in the paragraphs in view, in the window, and how
 // many times it is in the whole text.
-func (c *caretWords) find(word string) (rects []ui.Rect, total int) {
+func (c *caretWords) Find(word string) (rects []ui.Rect, total int) {
 	w := foldRunes(word)
 	if len(w) == 0 {
 		return nil, 0

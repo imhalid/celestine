@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -85,23 +86,6 @@ func newEditorState() editorState {
 	return editorState{pageScroll: new(ui.ScrollState), grip: gripState{para: -1}}
 }
 
-// caretFrame is what a caret is told each frame (see mizan.go).
-type caretFrame struct {
-	r      ui.Rect
-	cw     float32
-	dark   bool
-	bg     ui.Color // the page's color, behind the caret
-	bounds ui.Rect
-	wrote  int
-	edited bool
-	jelly  *ui.Path                // the caret's body when the jelly stretches it; nil: the plain box
-	size   float32                 // the size of the letters on the caret's line; 0: not known
-	style  caretStyle              // the text under the caret
-	near   func(n int) []nearGlyph // the letters of its line within n of it; nil where there are none (a field, a demo)
-	words  caretText               // the text round it: the word just written, its paragraph's words, where a word is; nil as near
-	rest   time.Duration           // how long it has stood still, nothing written (idleFrame)
-}
-
 // titleCaretSpec is the caret in the page's title, as it was found: where it
 // is, how wide, and what was just written.
 type titleCaretSpec struct {
@@ -151,9 +135,9 @@ func (a *app) openIn(pn *paneState, p *Page) {
 	*pn.pageScroll = ui.ScrollState{}
 	// a page opened starts clean: the caret is put in its place, not flown
 	// there from where it was in the last page, and what was laid out is gone
-	a.jelly.placed = false
-	a.eachFX(func(c caretFX) { c.reset() })
-	a.jellied.reset()
+	a.jelly.Placed = false
+	a.eachFX(func(c caretfx.FX) { c.Reset() })
+	a.jellied.Reset()
 	pn.editorR, pn.caretPara, pn.edH = ui.Rect{}, -1, 0
 	if a.links.stale || a.links.into == nil || a.links.gen != a.libLinkGen() {
 		a.linksStale()
@@ -413,7 +397,7 @@ func (a *app) caretView(c *ui.Context) {
 			a.drawConfetti(p)
 			a.drawCaret(p, pn, pn.editorR)
 			if tc := pn.titleCaret; tc.on {
-				a.paintCaret(p, pn, tc.r, tc.cw, tc.box, kick{wrote: tc.wrote, edited: tc.edited}, tc.sel)
+				a.paintCaret(p, pn, tc.r, tc.cw, tc.box, caretfx.Kick{Wrote: tc.wrote, Edited: tc.edited}, tc.sel)
 			}
 		})
 	})
@@ -742,8 +726,8 @@ func (a *app) drawCaret(p *ui.Painter, pn *paneState, r ui.Rect) {
 	// same - the jelly goes with it and is not kicked
 	top := r.Y + cb.top
 	if cb.para == pn.caretPara && cb.r.Y-cb.top == pn.caretRel && top != pn.caretTop {
-		a.jelly.shift(0, top-pn.caretTop)
-		a.eachFX(func(c caretFX) { c.shift(top - pn.caretTop) })
+		a.jelly.Shift(0, top-pn.caretTop)
+		a.eachFX(func(c caretfx.FX) { c.Shift(top - pn.caretTop) })
 	}
 	pn.caretPara, pn.caretRel, pn.caretTop = cb.para, cb.r.Y-cb.top, top
 	cr := cb.r
@@ -760,13 +744,13 @@ func (a *app) drawCaret(p *ui.Painter, pn *paneState, r ui.Rect) {
 		return
 	}
 	if anchor != caret || a.settings.NoCaretFX || fx.still { // over a selection, with the effects off or reduced motion, a plain caret: the jelly would hide what is selected
-		a.paintCaret(p, pn, cr, cb.cw, r, kick{}, true)
+		a.paintCaret(p, pn, cr, cb.cw, r, caretfx.Kick{}, true)
 		return
 	}
-	k := kick{wrote: pn.wrote, edited: pn.edited, erased: pn.erased, dir: pn.eraseDir, gone: pn.gone, typed: pn.typed, style: a.styleAt(caret)}
+	k := caretfx.Kick{Wrote: pn.wrote, Edited: pn.edited, Erased: pn.erased, Dir: pn.eraseDir, Gone: pn.gone, Typed: pn.typed, Style: a.styleAt(caret)}
 	pn.wrote, pn.edited, pn.erased, pn.gone, pn.typed = 0, false, 0, "", ""
 	doc, boxes, font, th := pn.doc, pn.boxes, a.font, a.theme
-	a.nearFn = func(n int) []nearGlyph { return nearLetters(doc, boxes, r.X, r.Y, r.W, font, th, n) }
+	a.nearFn = func(n int) []caretfx.Glyph { return nearLetters(doc, boxes, r.X, r.Y, r.W, font, th, n) }
 	a.wordsFn = &caretWords{doc: doc, boxes: boxes, x: r.X, y: r.Y, w: r.W, font: font, th: th}
 	a.paintCaret(p, pn, cr, cb.cw, r, k, false)
 	a.nearFn, a.wordsFn = nil, nil
@@ -803,16 +787,16 @@ func (a *app) caretBlinkOff(p *ui.Painter, pn *paneState, anchor, caret int) boo
 // paintCaret draws the caret cr, in the editor's box bounds (or an input's):
 // the slime or the mizan, as chosen, or a plain bar over a selection. wrote
 // is how many letters were just written, edited whether the text was changed.
-func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, bounds ui.Rect, k kick, selecting bool) {
+func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, bounds ui.Rect, k caretfx.Kick, selecting bool) {
 	dark := p.Theme().Dark
 	if selecting {
 		p.Fill(ui.Rect{X: cr.X - 1, Y: cr.Y, W: 2, H: cr.H}, p.Theme().Accent, rad(1))
 		return
 	}
-	f := caretFrame{r: cr, cw: cw, dark: dark, bg: a.pageBg, bounds: bounds, wrote: k.wrote, edited: k.edited, style: k.style, near: a.nearFn, words: a.wordsFn}
+	f := caretfx.Frame{R: cr, CW: cw, Dark: dark, Bg: a.pageBg, Bounds: bounds, Wrote: k.Wrote, Edited: k.Edited, Style: k.Style, Near: a.nearFn, Words: a.wordsFn}
 	// the jelly, when it is on, is the shape of the caret's own body (the slime is jelly already)
-	if a.settings.Jelly && a.caretKind != caretSlime {
-		f.jelly = a.jellied.body(p, f)
+	if a.settings.Jelly && a.caretKind != caretfx.KindSlime {
+		f.Jelly = a.jellied.Body(p, f)
 	}
 	// not clipped to the editor's box: at the start of a line the caret
 	// goes past its left edge
@@ -824,11 +808,11 @@ func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, b
 		room = ui.Rect{X: bounds.X - 24, Y: bounds.Y - 12, W: bounds.W + 48, H: bounds.H + 24}
 	}
 	p.Clip(room, 0, func() {
-		if i := int(a.caretKind) - int(caretFirstFX); i >= 0 && i < len(caretPresets) {
-			a.fxOf(i).draw(p, f, k)
+		if i := int(a.caretKind) - int(caretfx.KindFirstFX); i >= 0 && i < len(caretfx.Presets) {
+			a.fxOf(i).Draw(p, f, k)
 			return
 		}
-		styledDraw(p, f, boxOf(f), func() { a.jelly.draw(p, cr, cw, cursorColor(p), dark) })
+		caretfx.StyledDraw(p, f, caretfx.BoxOf(f), func() { a.jelly.Draw(p, cr, cw, caretfx.CursorColor(p), dark) })
 	})
 }
 

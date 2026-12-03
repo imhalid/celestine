@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // The demo videos: the app films itself. A script drives the real view with
@@ -283,9 +284,9 @@ func crop(dst, src *image.RGBA, x, y, w, h float64) {
 func clampInt(v, hi int) int { return max(0, min(v, hi)) }
 
 // caretNamed is the caret called name.
-func caretNamed(t *testing.T, name string) caretKind {
-	for k := caretKind(0); k < caretCount(); k++ {
-		if caretName(k) == name {
+func caretNamed(t *testing.T, name string) caretfx.Kind {
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
+		if caretfx.Name(k) == name {
 			return k
 		}
 	}
@@ -312,7 +313,7 @@ func TestDemoCarets(t *testing.T) {
 		f.a.caretKind = caretNamed(t, line.caret)
 		from := f.now()
 		f.write(line.text, z)
-		f.captions = append(f.captions, caption{msg(caretName(f.a.caretKind)), from, f.now()})
+		f.captions = append(f.captions, caption{msg(caretfx.Name(f.a.caretKind)), from, f.now()})
 	}
 	f.captions[len(f.captions)-1].to += 1
 	f.hold(1200 * time.Millisecond)
@@ -437,8 +438,8 @@ func TestDemoCaretSurvey(t *testing.T) {
 	if dir == "" {
 		t.Skip()
 	}
-	for k := caretKind(0); k < caretCount(); k++ {
-		f := newFilm(t, filepath.Join(dir, fmt.Sprintf("%02d.mp4", k)), caretName(k), false)
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
+		f := newFilm(t, filepath.Join(dir, fmt.Sprintf("%02d.mp4", k)), caretfx.Name(k), false)
 		f.a.caretKind = k
 		f.stiff = 30
 		f.follow(1.9)

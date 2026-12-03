@@ -3,14 +3,16 @@ package main
 import (
 	"testing"
 	"time"
+
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // A window left with the caret in its text comes to rest and stops requesting frames (#188).
 func TestIdleAsksNoFrames(t *testing.T) {
 	for _, name := range []string{"Slime", "line", "Back-man", "speedDemon"} {
-		k := caretKind(-1)
-		for i := caretKind(0); i < caretCount(); i++ {
-			if caretName(i) == name {
+		k := caretfx.Kind(-1)
+		for i := caretfx.Kind(0); i < caretfx.Count(); i++ {
+			if caretfx.Name(i) == name {
 				k = i
 			}
 		}
@@ -22,7 +24,7 @@ func TestIdleAsksNoFrames(t *testing.T) {
 		a.pane().doc.SetSelection(5, 5)
 		tt.Frame()
 		tt.Move(450, 300)
-		tt.Advance(slimeBreathes + 30*time.Second)
+		tt.Advance(caretfx.Breathes + 30*time.Second)
 		n, v := a.caretDraws, a.frameSeq
 		tt.Advance(5 * time.Second)
 		if d := a.caretDraws - n; d > 1 || a.frameSeq != v {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -183,9 +184,9 @@ func settingDefsFor(macOS bool) []settingDef {
 			func(a *app) bool { return !a.settings.TaskNoCounts }, func(a *app, v bool) { a.settings.TaskNoCounts = !v; a.saveSettings() }),
 		{name: "caret", alias: "imleç", fields: []string{"caret", "caretName"}, kind: setChoice, choices: func(a *app) []settingChoice {
 			var out []settingChoice
-			for k := caretKind(0); k < caretCount(); k++ {
+			for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
 				k := k
-				out = append(out, settingChoice{name: caretName(k), current: a.caretKind == k,
+				out = append(out, settingChoice{name: caretfx.Name(k), current: a.caretKind == k,
 					set:     func(a *app) { a.setCaret(k) },
 					preview: func(a *app) { a.caretKind = k }})
 			}

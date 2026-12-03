@@ -1,5 +1,7 @@
 package main
 
+import caretfx "github.com/imhalid/celestine/internal/caret"
+
 import ryugo "github.com/imhalid/ryu-go"
 
 // Corners: every corner of the app is a radius of the app's own scale times
@@ -15,6 +17,9 @@ var radiusScale float32 = 1
 
 // rad is the radius of a corner that the design gives px.
 func rad(px float32) float32 { return px * radiusScale }
+
+// The carets draw their corners as the app's are.
+func init() { caretfx.Rad = rad }
 
 // cornerPercent is the measure the settings say, in percent.
 func (a *app) cornerPercent() int {

@@ -6,12 +6,13 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // Every caret draws through typing, erasing, a jump and a page change, and the
 // cycle of ⇧⌘M goes through them all.
 func TestCaretKindsDraw(t *testing.T) {
-	for k := caretKind(0); k < caretCount(); k++ {
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
 		a, tt := newTestApp(t, "")
 		a.caretKind = k
 		tt.SetSize(700, 420)
@@ -26,13 +27,13 @@ func TestCaretKindsDraw(t *testing.T) {
 		a.pane().doc.SetSelection(0, 0)
 		tt.Frame()
 		tt.Advance(120 * time.Millisecond)
-		a.setCaret((k + 1) % caretCount())
-		if a.caretKind != (k+1)%caretCount() {
+		a.setCaret((k + 1) % caretfx.Count())
+		if a.caretKind != (k+1)%caretfx.Count() {
 			t.Fatalf("the cycle: %d", a.caretKind)
 		}
 	}
-	for k := caretKind(0); k < caretCount(); k++ {
-		if caretName(k) == "" {
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
+		if caretfx.Name(k) == "" {
 			t.Fatalf("caret %d has no name", k)
 		}
 	}
@@ -45,16 +46,16 @@ func TestCaretTiles(t *testing.T) {
 	a.pane().show(screenSettings)
 	a.pane().settingsTab = tabEditor
 	tt.Advance(900 * time.Millisecond)
-	for k := caretKind(0); k < caretCount(); k++ {
-		if !tt.HasText(msg(caretName(k))) { // shown in the window's language: Line is Çizgi
-			t.Fatalf("no tile for %s: %v", caretName(k), tt.Texts())
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
+		if !tt.HasText(msg(caretfx.Name(k))) { // shown in the window's language: Line is Çizgi
+			t.Fatalf("no tile for %s: %v", caretfx.Name(k), tt.Texts())
 		}
 	}
 }
 
 // The jelly, on, stretches a caret that is not the slime; every caret still draws.
 func TestJellyOnEveryCaret(t *testing.T) {
-	for k := caretKind(0); k < caretCount(); k++ {
+	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
 		a, tt := newTestApp(t, "")
 		a.settings.Jelly = true
 		a.caretKind = k
@@ -93,7 +94,7 @@ func TestCaretStyleFollowsText(t *testing.T) {
 		a.pane().doc.SetSelection(at, at)
 		tt.Frame()
 		st := a.styleAt(at)
-		if st.strike != c.strike || st.bracket != c.bracket {
+		if st.Strike != c.strike || st.Bracket != c.bracket {
 			t.Errorf("after %q: %+v", c.find, st)
 		}
 	}

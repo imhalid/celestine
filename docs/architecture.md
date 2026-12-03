@@ -95,7 +95,7 @@ folders (`kitaplar/dune`); text is Markdown. What an agent does shows in the win
 | `perf_test.go` | Performance budget tests |
 | `blocks.go` | Divider and fenced code block shortcuts |
 | `trash.go` | Trash view: restore or delete forever |
-| `caretfx*.go`, `caretstyle.go` | Carets (Slime, line, Back-man, speedDemon) and optional jelly effect |
+| `internal/caret/`, `internal/caret/caret.go`, `internal/caret/slime.go`, `internal/caret/ambient.go`, `internal/caret/delete.go`, `internal/caret/look.go`, `internal/caret/util.go`, `caretfx.go`, `caretstyle.go`, `fxmath.go` | Carets (#696): `internal/caret` is the carets apart from the editor and the app - Slime's physics (`slime.go`), the presets (line, Back-man, speedDemon) and what they are told each frame (`Frame`, `Kick`), the jelly (`look.go`); the app picks the caret and feeds it (`caretfx.go`), finds the text's style under it (`caretstyle.go`), and keeps its own copy of the small animation and color math (`fxmath.go`) |
 | `body.go`, `bodyedit.go`, `internal/library/pagefile.go` | Typed page document conversion, chip attachment mapping, and `page.json` persistence |
 | `markdown.go`, `importmd.go`, `dropfiles.go`, `internal/library/frontmatter.go` | Edge Markdown import/export, file drops, and plain-text indexing |
 | `watch.go` | External file-change watching and live library reload |
@@ -116,7 +116,6 @@ folders (`kitaplar/dune`); text is Markdown. What an agent does shows in the win
 | `welcome.go` | First-run welcome screen |
 | `icons.go` | SVG icons |
 | `shown.go`, `caret.go` | Visible paragraph slicing and caret placement |
-| `slime.go` | Slime caret physics |
 | `web_js.go`, `web_other.go` | Web/WASM browser bridges and desktop no-op stubs |
 | `web/` | Web / PWA shell assets |
 | `mobile/` | Standalone Android app sharing `internal/library` |

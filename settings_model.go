@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -153,9 +154,9 @@ func (a *app) pageWidth() float32 {
 func (a *app) blockWidth() float32 { return a.pageWidth() - 1 }
 
 // setCaret chooses the caret, and keeps the choice.
-func (a *app) setCaret(k caretKind) {
+func (a *app) setCaret(k caretfx.Kind) {
 	a.caretKind = k
-	a.settings.Caret, a.settings.CaretName = int(k), caretName(k)
+	a.settings.Caret, a.settings.CaretName = int(k), caretfx.Name(k)
 	a.saveSettings()
 }
 
@@ -195,7 +196,7 @@ func (a *app) loadSettingsWith(readOnly bool) {
 		a.settings.Port = defaultPort
 	}
 	a.caretKind = a.savedCaret()
-	a.settings.Caret, a.settings.CaretName = int(a.caretKind), caretName(a.caretKind)
+	a.settings.Caret, a.settings.CaretName = int(a.caretKind), caretfx.Name(a.caretKind)
 	if !readOnly && a.settings.Token == "" {
 		a.settings.Token = newToken()
 		moved = true

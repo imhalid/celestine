@@ -1,4 +1,4 @@
-package main
+package caret
 
 import (
 	"math"
@@ -17,17 +17,17 @@ type goneLetter struct {
 	x, w float64
 }
 
-func goneLetters(p *ui.Painter, f caretFrame, k kick) []goneLetter {
-	runes, widths := letterWidths(p, k.gone, textSize(f))
+func goneLetters(p *ui.Painter, f Frame, k Kick) []goneLetter {
+	runes, widths := letterWidths(p, k.Gone, textSize(f))
 	var out []goneLetter
 	off := 0.0
 	for i, r := range runes {
 		if r != " " {
-			out = append(out, goneLetter{r, float64(f.r.X) + off, widths[i]})
+			out = append(out, goneLetter{r, float64(f.R.X) + off, widths[i]})
 		}
 		off += widths[i]
 	}
-	if k.dir >= 0 && k.dir != 0 { // Delete: the nearest is the first
+	if k.Dir >= 0 && k.Dir != 0 { // Delete: the nearest is the first
 		return out
 	}
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 { // Backspace: the nearest is the last
@@ -76,9 +76,9 @@ type backman struct {
 
 func newBackman() *backman { return &backman{dir: 1} }
 
-func (b *backman) reset() { b.has, b.meal, b.shut, b.eye, b.bend, b.v = false, nil, false, 0, 0, 0 }
+func (b *backman) Reset() { b.has, b.meal, b.shut, b.eye, b.bend, b.v = false, nil, false, 0, 0, 0 }
 
-func (b *backman) shift(dy float32) {
+func (b *backman) Shift(dy float32) {
 	for i := range b.meal {
 		b.meal[i].cy += float64(dy)
 	}
@@ -141,8 +141,8 @@ func (b *backman) spring(dt float64) {
 	}
 }
 
-func (b *backman) draw(p *ui.Painter, f caretFrame, k kick) {
-	if k.wrote > 0 && k.erased == 0 { // writing, it turns the way the writing goes; erasing, the way it eats (#283)
+func (b *backman) Draw(p *ui.Painter, f Frame, k Kick) {
+	if k.Wrote > 0 && k.Erased == 0 { // writing, it turns the way the writing goes; erasing, the way it eats (#283)
 		b.dir = 1
 	}
 	now := p.Now()
@@ -150,13 +150,13 @@ func (b *backman) draw(p *ui.Painter, f caretFrame, k kick) {
 		b.base = now
 	}
 	tn := ms(now.Sub(b.base))
-	box := boxOf(f)
-	col := cursorColor(p)
-	if k.erased > 0 && k.gone != "" {
+	box := BoxOf(f)
+	col := CursorColor(p)
+	if k.Erased > 0 && k.Gone != "" {
 		b.key(p, f, k, tn)
 	}
 	if !b.has {
-		styledDraw(p, f, box, func() { glassPath(p, restBody(f, box), col, f.dark) })
+		StyledDraw(p, f, box, func() { glassPath(p, restBody(f, box), col, f.Dark) })
 		return
 	}
 	bt := bmBite(math.Max(0, tn-b.c0), b.t-b.c0, b.big)
@@ -186,7 +186,7 @@ func (b *backman) draw(p *ui.Painter, f caretFrame, k kick) {
 	b.meal = out
 	if bt.done && math.Abs(b.bend) < 0.004 && math.Abs(b.v) < 0.05 && len(b.meal) == 0 {
 		b.has, b.shut = false, false
-		styledDraw(p, f, box, func() { glassPath(p, restBody(f, box), col, f.dark) })
+		StyledDraw(p, f, box, func() { glassPath(p, restBody(f, box), col, f.Dark) })
 		return
 	}
 	pts := b.outline(box, bt)
@@ -198,15 +198,15 @@ func (b *backman) draw(p *ui.Painter, f caretFrame, k kick) {
 		mx, my := b.lastShape[3][0], b.lastShape[3][1]
 		glyphAt(p, m.ch, f32(m.cx+(mx-m.cx)*e), f32(m.cy+(my-m.cy)*e), m.size, text, false, 0, math.Max(0.05, 1-0.8*e))
 	}
-	styledDraw(p, f, box, func() { glassPath(p, pts, col, f.dark) })
+	StyledDraw(p, f, box, func() { glassPath(p, pts, col, f.Dark) })
 	b.drawEye(p, f, box, bt)
 	idleFrame(p, f)
 }
 
 // key is a letter erased at tn: the bend gets its kick, a bite is begun or went on, the letters wait.
-func (b *backman) key(p *ui.Painter, f caretFrame, k kick, tn float64) {
-	big := k.erased > 1
-	dir := k.dir
+func (b *backman) key(p *ui.Painter, f Frame, k Kick, tn float64) {
+	big := k.Erased > 1
+	dir := k.Dir
 	if dir == 0 {
 		dir = -1
 	}
@@ -235,7 +235,7 @@ func (b *backman) key(p *ui.Painter, f caretFrame, k kick, tn float64) {
 	}
 	t1 := b.c0 + math.Ceil((tn-b.c0+0.4*ch)/ch)*ch
 	size := textSize(f)
-	cy := float64(f.r.Y + f.r.H/2)
+	cy := float64(f.R.Y + f.R.H/2)
 	for _, l := range goneLetters(p, f, k) {
 		b.meal = append(b.meal, bmLetter{l.ch, l.x + l.w/2, cy, size, tn, t1, 0})
 	}
@@ -298,7 +298,7 @@ func (b *backman) outline(box ui.Rect, bt bite) *ui.Path {
 }
 
 // drawEye is the big square eye, a hole in the body, that squints to a ^ and has a glint.
-func (b *backman) drawEye(p *ui.Painter, f caretFrame, box ui.Rect, bt bite) {
+func (b *backman) drawEye(p *ui.Painter, f Frame, box ui.Rect, bt bite) {
 	w, h := float64(box.W), float64(box.H)
 	fd := 1.0
 	if b.dir < 0 {
@@ -314,7 +314,7 @@ func (b *backman) drawEye(p *ui.Painter, f caretFrame, box ui.Rect, bt bite) {
 	cx += b.bend * w * (1 - math.Abs(2*cy/h-1))
 	ox, oy := float64(box.X), float64(box.Y)
 	s := b.eye
-	hole := f.bg
+	hole := f.Bg
 	if s >= 0.55 {
 		R, a, t := size/2, 0.3*size, math.Max(1, 0.22*size)
 		poly := &ui.Path{}

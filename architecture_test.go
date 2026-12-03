@@ -79,9 +79,6 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 		if listed[rel] {
 			return nil
 		}
-		if filepath.Dir(rel) == "." && strings.HasPrefix(name, "caretfx") && listed["caretfx*.go"] {
-			return nil
-		}
 		missing = append(missing, rel)
 		return nil
 	})

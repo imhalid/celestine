@@ -1,4 +1,4 @@
-package main
+package caret
 
 import (
 	"math"
@@ -36,9 +36,9 @@ type speedDemon struct {
 
 func newSpeedDemon() *speedDemon { return &speedDemon{} }
 
-func (g *speedDemon) reset() { g.heat, g.sparks, g.have = 0, nil, false }
+func (g *speedDemon) Reset() { g.heat, g.sparks, g.have = 0, nil, false }
 
-func (g *speedDemon) shift(dy float32) {
+func (g *speedDemon) Shift(dy float32) {
 	for i := range g.sparks {
 		g.sparks[i].y += float64(dy)
 	}
@@ -61,20 +61,20 @@ func heatColor(h float64) ui.Color {
 	return heatStops[len(heatStops)-1].col
 }
 
-func (g *speedDemon) draw(p *ui.Painter, f caretFrame, k kick) {
+func (g *speedDemon) Draw(p *ui.Painter, f Frame, k Kick) {
 	tn := g.at(p)
 	dt := math.Min(0.1, (tn-g.last)/1000)
 	g.last = tn
-	box := boxOf(f)
-	if k.wrote > 0 {
-		g.heat = math.Min(1, g.heat+0.08*float64(k.wrote))
+	box := BoxOf(f)
+	if k.Wrote > 0 {
+		g.heat = math.Min(1, g.heat+0.08*float64(k.Wrote))
 	}
-	if g.have && k.wrote == 0 {
-		if mv, d := moved(g.prev, f.r); mv {
+	if g.have && k.Wrote == 0 {
+		if mv, d := moved(g.prev, f.R); mv {
 			g.heat = math.Min(1, g.heat+math.Min(0.12, d/900))
 		}
 	}
-	g.prev, g.have = f.r, true
+	g.prev, g.have = f.R, true
 	g.heat *= math.Exp(-dt / 1.6)
 	if g.heat < 0.01 {
 		g.heat = 0

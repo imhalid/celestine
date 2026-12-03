@@ -1,4 +1,4 @@
-package main
+package caret
 
 import (
 	"math"
@@ -8,32 +8,32 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// slime is a caret made of jelly, ported from Caret FX's Slime (Thymer plugin):
+// Slime is a caret made of jelly, ported from Caret FX's Slime (Thymer plugin):
 // a rectangle the width of the letter under it whose base stays put while its
 // body is a chain of springs, so the top lags and rocks. At rest it sways and
 // breathes; each step kicks it the way it went; a new line or a jump squashes
 // it flat and draws it out from where it was, its foot arriving first.
-type slime struct {
+type Slime struct {
 	m, vm, j, vj, t, vt float64 // the spine's three joints, sideways
 	sx, vx, sy, vy      float64 // scale
 	ax, ay, avx, avy    float64 // the foot's offset from the caret, on its journey
 	bx, by, bvx, bvy    float64 // the top's offset, chasing the foot's
 	last                time.Time
 	prev                ui.Rect
-	placed              bool
+	Placed              bool
 	flying              bool      // on its way to a new line or place: it squashes when it lands
 	kicked              time.Time // when the caret last moved: it wobbles at the display's rate a moment after
 }
 
-// slimeBreathes is how long the slime goes on breathing, drawn at 30 a second, once the caret stopped.
-const slimeBreathes = time.Minute
+// Breathes is how long the slime goes on breathing, drawn at 30 a second, once the caret stopped.
+const Breathes = time.Minute
 
 const slimeStep = 1.0 / 240 // springs are integrated in steps this small: every frame rate wobbles alike
 
-func newSlime() *slime { return &slime{sx: 1, sy: 1} }
+func NewSlime() *Slime { return &Slime{sx: 1, sy: 1} }
 
 // moved kicks the jelly when the caret went from prev to cur.
-func (s *slime) moved(prev, cur ui.Rect) {
+func (s *Slime) moved(prev, cur ui.Rect) {
 	dx, dy := float64(cur.X-prev.X), float64(cur.Y-prev.Y)
 	dist := math.Hypot(dx, dy)
 	if dist < 0.2 {
@@ -64,10 +64,10 @@ func (s *slime) moved(prev, cur ui.Rect) {
 	s.sy = math.Max(0.7, s.sy-0.1)
 }
 
-// shift moves the jelly with the content (scrolling) without kicking it.
-func (s *slime) shift(dx, dy float32) { s.prev.X += dx; s.prev.Y += dy }
+// Shift moves the jelly with the content (scrolling) without kicking it.
+func (s *Slime) Shift(dx, dy float32) { s.prev.X += dx; s.prev.Y += dy }
 
-func (s *slime) step(now time.Time, dt, idle float64, w float64) {
+func (s *Slime) step(now time.Time, dt, idle float64, w float64) {
 	ms := float64(now.UnixNano()) / 1e6
 	drive := idle * w * (0.13*math.Sin(ms*0.0057) + 0.05*math.Sin(ms*0.0093+1)) // two slow waves out of step
 	breathe := 1 + idle*0.03*math.Sin(ms*0.0057+1)
@@ -101,19 +101,19 @@ func (s *slime) step(now time.Time, dt, idle float64, w float64) {
 	}
 }
 
-// draw paints the jelly on the caret's text box r (absolute: the letter's
+// Draw paints the jelly on the caret's text box r (absolute: the letter's
 // ascent to descent, not the line's leading), cw wide, and asks for the next
 // frame: it never rests.
-func (s *slime) draw(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dark bool) {
+func (s *Slime) Draw(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dark bool) {
 	s.drawWith(p, r, cw, col, dark, nil)
 }
 
 // drawWith is draw, and after the jelly is drawn deco is called with the box it fills
 // now: for a face.
-func (s *slime) drawWith(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dark bool, deco func(b ui.Rect)) {
+func (s *Slime) drawWith(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dark bool, deco func(b ui.Rect)) {
 	now := p.Now()
-	if !s.placed {
-		s.prev, s.last, s.placed, s.kicked = r, now, true, now
+	if !s.Placed {
+		s.prev, s.last, s.Placed, s.kicked = r, now, true, now
 	} else if r != s.prev {
 		s.moved(s.prev, r)
 		s.prev, s.kicked = r, now
@@ -122,7 +122,7 @@ func (s *slime) drawWith(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dar
 	s.last = now
 	W := math.Max(float64(cw), 7)
 	H := float64(r.H)
-	if s.flying || now.Sub(s.kicked) < slimeBreathes { // rested past its breath, it stands as it was last drawn
+	if s.flying || now.Sub(s.kicked) < Breathes { // rested past its breath, it stands as it was last drawn
 		s.step(now, dt, 1, W)
 	}
 	// Landing: the foot is home and coming in fast - it splats, then springs up.
@@ -137,7 +137,7 @@ func (s *slime) drawWith(p *ui.Painter, r ui.Rect, cw float32, col ui.Color, dar
 		switch rest := now.Sub(s.kicked); {
 		case s.flying || rest < caretLively:
 			p.AnimationFrame()
-		case rest < slimeBreathes:
+		case rest < Breathes:
 			p.AnimationFrameRate(30)
 		}
 	}()
@@ -192,7 +192,7 @@ type jelly struct {
 	k                     float64 // how softly the parts melt together
 }
 
-func (s *slime) jelly(fx, fy, W, H float64) jelly {
+func (s *Slime) jelly(fx, fy, W, H float64) jelly {
 	hh := H * s.sy
 	ws := clamp(s.sx*math.Sqrt(1/math.Max(s.sy, 0.3)), 0.75, 1.6) // squashed jelly spreads
 	lim := W * 1.1

@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // A document with every kind of paragraph the editor lays out differently.
@@ -260,7 +261,7 @@ func TestLongParagraphCaretDraws(t *testing.T) {
 	wantPara := len([]rune("ilk paragraf\n"))
 	caretPos := wantPara + 10
 	a.pane().doc.SetSelection(caretPos, caretPos)
-	a.setCaret(caretLine()) // line caret relies on caretPara and caretTop
+	a.setCaret(caretfx.KindLine()) // line caret relies on caretPara and caretTop
 	tt.Frame()
 	tt.Frame()
 

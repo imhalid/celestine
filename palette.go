@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/backup"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/internal/textnorm"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
@@ -51,13 +52,13 @@ type palKey struct {
 	query, cat  string
 	pages, text uint64
 	theme, look int
-	caret       caretKind
+	caret       caretfx.Kind
 }
 
 // palSnap is what a preview changes, as it was: it goes back when the palette closes without choosing.
 type palSnap struct {
 	theme, appTheme int
-	caret           caretKind
+	caret           caretfx.Kind
 }
 
 // palItem is a line of the palette.

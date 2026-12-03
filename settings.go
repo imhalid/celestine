@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -626,7 +627,7 @@ func (a *app) settingsEditor(c *ui.Context) {
 		a.settingsCaret(c, cl, &caret)
 	}
 	if caret != int(a.caretKind) {
-		a.setCaret(caretKind(caret))
+		a.setCaret(caretfx.Kind(caret))
 	}
 	a.settingsEditorRest(c, cl)
 	a.settingsTasks(c) // the task boxes (taskstyle.go)
@@ -644,9 +645,9 @@ func (a *app) settingsCaret(c *ui.Context, cl ryugo.Colors, caret *int) {
 					ui.Text(c, locales.SettingsSlimeStretchesAsYou()).FontSize(ryugo.FsSm).TextColor(cl.Muted)
 				})
 				var vals, labels []string
-				for k := caretKind(0); k < caretCount(); k++ {
+				for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
 					vals = append(vals, strconv.Itoa(int(k)))
-					labels = append(labels, msg(caretName(k)))
+					labels = append(labels, msg(caretfx.Name(k)))
 				}
 				cur := strconv.Itoa(*caret)
 				choiceBar(c, "set-caret-bar", locales.Caret(), vals, labels, &cur)

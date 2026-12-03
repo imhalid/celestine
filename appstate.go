@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/internal/updater"
 )
 
@@ -150,23 +151,23 @@ type editorRuntime struct {
 	codeLangs    codeLangs         // the languages of the page's lines of code, by paragraph (codecolors.go)
 	listMarks    *listMarks        // the lists of the page's text and their looks, read once for each text (listmarks.go)
 	looks        *listMarks        // the lists that have a look, for the paint: none made for a text with no look (listLooks)
-	caretKind    caretKind
-	jelly        *slime
-	fx           []caretFX               // the carets of the presets, made as they are used (caretfx.go)
-	jellied      smear                   // the jelly of the settings, put on a caret (caretfx_look.go)
-	blink        caretBlink              // when the caret last moved, for it to blink once still (caretBlinkOff)
-	nearFn       func(n int) []nearGlyph // the letters near the text's caret, while it is being painted (caret.go)
-	wordsFn      caretText               // and the words round it
-	caretDraws   int                     // the caret's paints, counted: a window at rest has none (TestIdleAsksNoFrames)
-	caretFB      caretFallback           // cached editor CaretRect fallback for oversized paragraphs (#213)
-	caretFBReads int                     // CaretRect fallback evaluations, for verifying no per-frame layout (#213)
-	chipW        map[string]float32      // how wide the text of each chip is (chips.go)
-	chipHits     []chipHit               // the chips drawn this frame (chips.go)
-	chipSeen     []chipHit               // and last frame, for a click
-	picHits      []picHit                // pictures drawn this paint pass (images.go -> sealed onto pn)
-	spell        spellState              // the spell checker's model (spell.go, #623)
-	spellEng     spellEngineState        // and its engine, and the paragraphs it checked
-	outlineOf    []heading               // the page's headings, for the side panel
+	caretKind    caretfx.Kind
+	jelly        *caretfx.Slime
+	fx           []caretfx.FX                // the carets of the presets, made as they are used (caretfx.go)
+	jellied      caretfx.Smear               // the jelly of the settings, put on a caret (internal/caret)
+	blink        caretBlink                  // when the caret last moved, for it to blink once still (caretBlinkOff)
+	nearFn       func(n int) []caretfx.Glyph // the letters near the text's caret, while it is being painted (caret.go)
+	wordsFn      caretfx.Text                // and the words round it
+	caretDraws   int                         // the caret's paints, counted: a window at rest has none (TestIdleAsksNoFrames)
+	caretFB      caretFallback               // cached editor CaretRect fallback for oversized paragraphs (#213)
+	caretFBReads int                         // CaretRect fallback evaluations, for verifying no per-frame layout (#213)
+	chipW        map[string]float32          // how wide the text of each chip is (chips.go)
+	chipHits     []chipHit                   // the chips drawn this frame (chips.go)
+	chipSeen     []chipHit                   // and last frame, for a click
+	picHits      []picHit                    // pictures drawn this paint pass (images.go -> sealed onto pn)
+	spell        spellState                  // the spell checker's model (spell.go, #623)
+	spellEng     spellEngineState            // and its engine, and the paragraphs it checked
+	outlineOf    []heading                   // the page's headings, for the side panel
 	outlineVer   uint64
 	outlineDoc   *richtext.Document
 	ptags        []string // the open page's tags, for the side panel

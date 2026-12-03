@@ -19,6 +19,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/backup"
+	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/internal/updater"
 	"github.com/imhalid/celestine/locales"
 )
@@ -48,7 +49,7 @@ const welcome = `Here you **don't see Markdown's marks**: what you type turns in
 `
 
 func newApp(lib *Library) *app {
-	a := &app{lib: lib, cur: newPaneState(), docs: map[*Page]*richtext.Document{}, jelly: newSlime(), clock: time.Now,
+	a := &app{lib: lib, cur: newPaneState(), docs: map[*Page]*richtext.Document{}, jelly: caretfx.NewSlime(), clock: time.Now,
 		indexState: indexState{sx: newSearchIndex(), firstFrame: make(chan struct{})}}
 	a.histAt = -1
 	a.meter.hud.Store(debugOnStart)

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	caretfx "github.com/imhalid/celestine/internal/caret"
 )
 
 // fsLibraries is a folder and a file, as a library's ground: what is true of
@@ -174,12 +176,12 @@ func TestStoreSettings(t *testing.T) {
 	a.settingsStore = st
 	a.loadSettings()
 	token := a.settings.Token
-	a.setCaret(caretLine())
+	a.setCaret(caretfx.KindLine())
 	a.saveSettings()
 	b, _ := newTestApp(t, "x")
 	b.settingsStore = st
 	b.loadSettings()
-	if token == "" || b.settings.Token != token || b.settings.Caret != int(caretLine()) {
+	if token == "" || b.settings.Token != token || b.settings.Caret != int(caretfx.KindLine()) {
 		t.Fatalf("settings: %+v", b.settings)
 	}
 }

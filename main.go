@@ -1,7 +1,7 @@
 // celestine: a block editor on MyGo's rich text editor, over a library of
 // collections and pages kept as plain Markdown files (library.go). The
 // Markdown you type turns into structure as you type it and is never seen.
-// The caret is ours: Slime, or one of the presets of caretfx.go.
+// The caret is ours: Slime, or one of the presets of internal/caret.
 //
 // Run with: go run . [library folder]   (default: ./kitaplik)
 package main

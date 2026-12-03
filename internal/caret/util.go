@@ -1,4 +1,4 @@
-package main
+package caret
 
 import (
 	"math"
@@ -63,9 +63,9 @@ func drawBoxCursor(p *ui.Painter, box ui.Rect, col ui.Color, alpha float64) {
 	p.Fill(box, withAlpha(col, 0.9*alpha), boxRadius(box.W, box.H))
 }
 
-// boxOf is the box of a caret frame: where its letter is.
-func boxOf(f caretFrame) ui.Rect {
-	return ui.Rect{X: f.r.X, Y: f.r.Y, W: f32(math.Max(float64(f.cw), 6)), H: f.r.H}
+// BoxOf is the box of a caret frame: where its letter is.
+func BoxOf(f Frame) ui.Rect {
+	return ui.Rect{X: f.R.X, Y: f.R.Y, W: f32(math.Max(float64(f.CW), 6)), H: f.R.H}
 }
 
 func smoothstep(x float64) float64 { x = clamp01(x); return x * x * (3 - 2*x) }
@@ -100,7 +100,7 @@ func letterWidths(p *ui.Painter, s string, size float32) (runes []string, widths
 }
 
 // textSize is the size of the letters on a caret's line.
-func textSize(f caretFrame) float32 { return f.r.H / 1.25 }
+func textSize(f Frame) float32 { return f.R.H / 1.25 }
 
 // pix draws a square cell, snapped to a grid of cell px.
 func pix(p *ui.Painter, x, y, cell float64, size float32, col ui.Color) {
@@ -110,28 +110,28 @@ func pix(p *ui.Painter, x, y, cell float64, size float32, col ui.Color) {
 
 // restBody is the shape of a caret's body when it is not doing anything of its own: the box, or
 // the jelly's shape of it.
-func restBody(f caretFrame, box ui.Rect) *ui.Path {
-	if f.jelly != nil {
-		return f.jelly
+func restBody(f Frame, box ui.Rect) *ui.Path {
+	if f.Jelly != nil {
+		return f.Jelly
 	}
-	return shapeBody(box, f.style.bracket)
+	return shapeBody(box, f.Style.Bracket)
 }
 
 // glassBody draws a caret's body in col as the slime is drawn: its shape (the box, its bracket's, or the jelly's), but
 // see-through, lit from above (lighter at the top, the color deepening down it), with a rim of the color and a
 // gloss down its upper left side. Every caret's body is glass, as the slime's is.
-func glassBody(p *ui.Painter, f caretFrame, box ui.Rect, col ui.Color, alpha, glow float64) {
-	styledDraw(p, f, box, func() {
+func glassBody(p *ui.Painter, f Frame, box ui.Rect, col ui.Color, alpha, glow float64) {
+	StyledDraw(p, f, box, func() {
 		path := restBody(f, box)
-		if f.jelly == nil {
+		if f.Jelly == nil {
 			glowAround(p, box, col, glow*0.8)
 		} else {
 			for i, w := range []float32{9, 6, 3.5} {
 				p.StrokePath(path, w, withAlpha(col, glow*[]float64{0.035, 0.06, 0.09}[i]))
 			}
 		}
-		glassFill(p, path, col, col, f.dark, alpha)
-		glassGloss(p, box, f.dark, alpha)
+		glassFill(p, path, col, col, f.Dark, alpha)
+		glassGloss(p, box, f.Dark, alpha)
 	})
 }
 
@@ -192,8 +192,8 @@ func glassPath(p *ui.Painter, path *ui.Path, col ui.Color, dark bool) {
 
 const caretLively = 2 * time.Second
 
-func idleFrame(p *ui.Painter, f caretFrame) {
-	if f.rest < caretLively {
+func idleFrame(p *ui.Painter, f Frame) {
+	if f.Rest < caretLively {
 		p.AnimationFrame()
 	}
 }
