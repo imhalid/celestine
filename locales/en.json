@@ -343,6 +343,16 @@
       }
     }
   },
+  "calendar_all": "All",
+  "calendar_filters": "Collections shown",
+  "calendar_byProperty": "On this day by {names}",
+  "@calendar_byProperty": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "caret": "Caret",
   "caretBlink": "Caret blink",
   "changeTheCaret": "Change the caret",

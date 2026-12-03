@@ -1479,6 +1479,36 @@ func (msgs Messages) CalendarDayLabel(date string) string {
 	return Catalog.Format(msgs.locale, "calendar_dayLabel", map[string]any{"date": date})
 }
 
+// CalendarAll says "All"
+// in the language the app shows.
+func CalendarAll() string { return In(i18n.Locale()).CalendarAll() }
+
+// CalendarAll says "All"
+// in the language of msgs.
+func (msgs Messages) CalendarAll() string {
+	return Catalog.Format(msgs.locale, "calendar_all", nil)
+}
+
+// CalendarFilters says "Collections shown"
+// in the language the app shows.
+func CalendarFilters() string { return In(i18n.Locale()).CalendarFilters() }
+
+// CalendarFilters says "Collections shown"
+// in the language of msgs.
+func (msgs Messages) CalendarFilters() string {
+	return Catalog.Format(msgs.locale, "calendar_filters", nil)
+}
+
+// CalendarByProperty says "On this day by {names}"
+// in the language the app shows.
+func CalendarByProperty(names string) string { return In(i18n.Locale()).CalendarByProperty(names) }
+
+// CalendarByProperty says "On this day by {names}"
+// in the language of msgs.
+func (msgs Messages) CalendarByProperty(names string) string {
+	return Catalog.Format(msgs.locale, "calendar_byProperty", map[string]any{"names": names})
+}
+
 // Caret says "Caret"
 // in the language the app shows.
 func Caret() string { return In(i18n.Locale()).Caret() }

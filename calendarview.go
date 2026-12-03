@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -12,8 +13,10 @@ import (
 
 // The single unified Calendar, shown only in the Journal.
 // It aggregates every item added across the entire library:
-// journal day pages on their journal day, and pages from all other
-// collections on the day they were created (or dated).
+// journal day pages on their journal day, pages from all other
+// collections on the day they were created, and any page on each day
+// a date property of it names (#691). Pills over the grid show the
+// pages of one collection alone.
 
 // pageDate returns the local calendar day page p belongs to.
 func pageDate(p *Page) (time.Time, bool) {
@@ -36,47 +39,112 @@ const (
 var calSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 360 * time.Millisecond, Bounce: 0.08}}
 
 // calendarState is the journal calendar's state: the month shown, the day whose card is open and the one opening
-// next, and where the grid was laid out (#694).
+// next, where the grid was laid out (#694), and the collection whose pages alone are shown (#691).
 type calendarState struct {
-	calDay   time.Time
-	calOpen  bool
-	calNext  time.Time
-	calGrid  ui.Rect
-	calMonth time.Time
+	calDay    time.Time
+	calOpen   bool
+	calNext   time.Time
+	calGrid   ui.Rect
+	calMonth  time.Time
+	calFilter string // the folder of the collection shown alone; "" all of them
+}
+
+// calEntry is a page on a day of the calendar: on its own day (a journal's day, or the day it was made), on the
+// day its date properties name, or both.
+type calEntry struct {
+	p     *Page
+	own   bool     // the day is its own
+	props []string // the names of its date properties that name the day
 }
 
 // calKept caches pages grouped by day across the library.
 type calKept struct {
-	search string
-	lib    libKey
-	days   map[string][]*Page
+	search, filter string
+	lib            libKey
+	days           map[string][]calEntry
 }
 
-// calendarDays groups all given pages by day, journal entries first then by creation time.
-func (a *app) calendarDays(pages []*Page, search string) map[string][]*Page {
+// calendarDays groups the pages given by day, journal entries first then by creation time: each on its own day, and
+// on the day each of its date properties names. The pages of collection filter alone, when it is one's folder.
+func (a *app) calendarDays(pages []*Page, search, filter string) map[string][]calEntry {
 	d := &a.calDays
-	if k := a.libKeyNow(); d.days != nil && d.search == search && d.lib == k {
+	if k := a.libKeyNow(); d.days != nil && d.search == search && d.filter == filter && d.lib == k {
 		return d.days
 	}
-	byDay := map[string][]*Page{}
+	byDay := map[string][]calEntry{}
+	add := func(day time.Time, p *Page, prop string) {
+		k := day.Format("2006-01-02")
+		list := byDay[k]
+		i := slices.IndexFunc(list, func(e calEntry) bool { return e.p == p })
+		if i < 0 {
+			list, i = append(list, calEntry{p: p}), len(list)
+		}
+		if prop == "" {
+			list[i].own = true
+		} else if !slices.Contains(list[i].props, prop) {
+			list[i].props = append(list[i].props, prop)
+		}
+		byDay[k] = list
+	}
 	for _, p := range pages {
+		if filter != "" && (p.Coll == nil || p.Coll.Dir != filter) {
+			continue
+		}
 		if t, ok := pageDate(p); ok {
-			k := t.Format("2006-01-02")
-			byDay[k] = append(byDay[k], p)
+			add(t, p, "")
+		}
+		for _, pr := range p.Properties() {
+			if pr.Type != PropDate {
+				continue
+			}
+			if t, err := time.ParseInLocation("2006-01-02", p.Value(pr), time.Local); err == nil {
+				add(t, p, pr.Name)
+			}
 		}
 	}
 	for _, l := range byDay {
 		sort.SliceStable(l, func(i, j int) bool {
-			ji := l[i].Coll != nil && l[i].Coll.Journal
-			jj := l[j].Coll != nil && l[j].Coll.Journal
+			ji := l[i].p.Coll != nil && l[i].p.Coll.Journal
+			jj := l[j].p.Coll != nil && l[j].p.Coll.Journal
 			if ji != jj {
 				return ji
 			}
-			return l[i].Created.Before(l[j].Created)
+			return l[i].p.Created.Before(l[j].p.Created)
 		})
 	}
-	*d = calKept{search, a.libKeyNow(), byDay}
+	*d = calKept{search, filter, a.libKeyNow(), byDay}
 	return byDay
+}
+
+// calendarFilters are the pills over the grid: All, the journal and each other collection, the one shown pressed. A
+// pill pressed again shows all of them. With no collection but the journal there is nothing to choose.
+func (a *app) calendarFilters(c *ui.Context, pn *calendarState, journal *Collection) {
+	if len(a.lib.Collections) < 2 {
+		pn.calFilter = ""
+		return
+	}
+	if pn.calFilter != "" && !slices.ContainsFunc(a.lib.Collections, func(c *Collection) bool { return c.Dir == pn.calFilter }) {
+		pn.calFilter = "" // the one shown is gone
+	}
+	ui.Row(c.Key("cal-filters")).FillWidth().Gap(4).Wrap().Role(ui.RoleToolbar).Label(locales.CalendarFilters()).Children(func() {
+		pill := func(dir, label string, glyph *ui.SVG) {
+			on := pn.calFilter == dir
+			ryugo.Toggle(c.Key("cal-f:"+dir), &on, label, ryugo.ToggleOptions{Icon: glyph, Size: ryugo.Sm})
+			switch {
+			case on && pn.calFilter != dir:
+				pn.calFilter = dir
+			case !on && pn.calFilter == dir:
+				pn.calFilter = ""
+			}
+		}
+		pill("", locales.CalendarAll(), nil)
+		pill(journal.Dir, collDisplayName(journal), collGlyph(journal))
+		for _, co := range a.lib.Collections {
+			if co != journal && !co.Journal {
+				pill(co.Dir, collDisplayName(co), collGlyph(co))
+			}
+		}
+	})
 }
 
 func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages []*Page) {
@@ -86,7 +154,8 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 		pn.calMonth = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
 	}
 	month := pn.calMonth
-	byDay := a.calendarDays(pages, strings.TrimSpace(pn.search))
+	byDay := a.calendarDays(pages, strings.TrimSpace(pn.search), pn.calFilter)
+	daysShown := pn.calFilter == "" || pn.calFilter == coll.Dir // the journal's own days are among those shown
 	offset := weekIndex(month)
 	start := month.AddDate(0, 0, -offset)
 	days := month.AddDate(0, 1, -1).Day()
@@ -108,6 +177,7 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 				pn.calMonth, pn.calOpen, pn.calNext = month.AddDate(0, 1, 0), false, time.Time{}
 			}
 		})
+		a.calendarFilters(c, &pn.calendarState, coll)
 		ui.Row(c).FillWidth().Gap(calGap).Children(func() {
 			for _, d := range weekdayHeads(false) {
 				ui.Text(c.Key("wd:"+d), d).FontSize(11.5).FontWeight(650).TextColor(cl.Muted).Grow(1).Basis(0).Padding(0, 8, 6, 8)
@@ -136,39 +206,38 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 				ui.Row(c.Key("week:" + start.AddDate(0, 0, 7*w).Format("2006-01-02"))).FillWidth().Gap(calGap).Children(func() {
 					for i := 0; i < 7; i++ {
 						d := start.AddDate(0, 0, 7*w+i)
-						a.calendarDay(c, &pn.calendarState, d, month, now, byDay, w, i, prog, [2]int{r0, c0}, [2]int{openRows, int(openCols)})
+						a.calendarDay(c, &pn.calendarState, d, month, now, byDay, daysShown, w, i, prog, [2]int{r0, c0}, [2]int{openRows, int(openCols)})
 					}
 				})
 			}
 		})
 		pn.calGrid = gb
 		if prog > 0.002 && gb.W > 0 && !pn.calDay.IsZero() {
-			a.calendarCard(c, pn, pn.calDay, byDay[pn.calDay.Format("2006-01-02")], now, cardFrom, cardTo, prog)
+			a.calendarCard(c, pn, pn.calDay, byDay[pn.calDay.Format("2006-01-02")], now, daysShown, cardFrom, cardTo, prog)
 		}
 	})
 }
 
-func hasJournalPage(list []*Page) bool {
-	for _, p := range list {
-		if p.Coll != nil && p.Coll.Journal {
-			return true
-		}
-	}
-	return false
+// hasJournalPage reports whether the journal's page of the day is among its entries.
+func hasJournalPage(list []calEntry) bool {
+	return slices.ContainsFunc(list, func(e calEntry) bool { return e.own && e.p.Coll != nil && e.p.Coll.Journal })
 }
 
-func canMakeJournalToday(d, now time.Time, list []*Page) bool {
-	return sameDay(d, now) && !hasJournalPage(list)
+// canMakeJournalToday reports whether day d is today and has no journal page yet; daysShown is false while the
+// pills show another collection alone, whose entries say nothing of the journal's.
+func canMakeJournalToday(d, now time.Time, list []calEntry, daysShown bool) bool {
+	return daysShown && sameDay(d, now) && !hasJournalPage(list)
 }
 
-// calendarDay renders one day cell with colored dots for every library item on that day.
-func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.Time, byDay map[string][]*Page, row, col int, prog float32, at, size [2]int) {
+// calendarDay renders one day cell with colored dots for every library item on that day: filled for a page on its
+// own day, a ring for one a date property of it puts there.
+func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.Time, byDay map[string][]calEntry, daysShown bool, row, col int, prog float32, at, size [2]int) {
 	cl := ryugo.From(c).Colors
 	key := d.Format("2006-01-02")
 	list := byDay[key]
 	today := sameDay(d, now)
 	inMonth := d.Month() == month.Month()
-	canMake := canMakeJournalToday(d, now, list)
+	canMake := canMakeJournalToday(d, now, list, daysShown)
 	cell := ui.Column(c.Key("day:"+key)).Grow(1).Basis(0).MinWidth(0).Height(calRow).Padding(8).Gap(6).Radius(rad(10)).Border(1, cl.Hairline).
 		Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 	switch {
@@ -202,11 +271,12 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 		ui.Text(c, pad(d.Day(), 0)).FontSize(12.5).FontWeight(map[bool]int{true: 700, false: 560}[today]).TextColor(numCol)
 		if len(list) > 0 {
 			ui.Row(c).Wrap().Gap(3).Children(func() {
-				for i, p := range list {
+				for i, e := range list {
 					if i == 12 {
 						ui.Text(c, "+").FontSize(10).TextColor(cl.Muted)
 						break
 					}
+					p := e.p
 					dot := cl.Accent
 					if p.Coll != nil && !p.Coll.Journal {
 						if col, ok := colorOf(ryugo.From(c), p.Coll.Color); ok {
@@ -214,6 +284,10 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 						} else {
 							dot = columnTone(c, p.Coll.Name)
 						}
+					}
+					if !e.own { // here by a date property: a ring
+						ui.Box(c).Size(9, 9).Radius(rad(5)).Border(1.5, dot.Alpha(0.85))
+						continue
 					}
 					ui.Box(c).Size(9, 9).Radius(rad(3)).LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180,
 						From: ryugo.Mix(cl.Card, dot, 0.42), To: ryugo.Mix(cl.Card, dot, 0.26)})).Border(1, dot.Alpha(0.5))
@@ -243,8 +317,9 @@ func sign(v float32) float32 {
 	return 0
 }
 
-// calendarCard shows all library items for the opened day, labeled by collection.
-func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []*Page, now time.Time, from, to ui.Rect, prog float32) {
+// calendarCard shows all library items for the opened day, labeled by collection, and those there by a date property
+// with its name.
+func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []calEntry, now time.Time, daysShown bool, from, to ui.Rect, prog float32) {
 	t := ryugo.From(c)
 	cl := t.Colors
 	lerp := func(a, b float32) float32 { return a + (b-a)*prog }
@@ -264,8 +339,8 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []*Pa
 				})
 				a.scrolled(c, "calendarview:250", nil, ui.Scroll(c).Grow(1), func() {
 					ui.Column(c).FillWidth().Gap(2).Children(func() {
-						for _, p := range list {
-							p := p
+						for _, e := range list {
+							p := e.p
 							row := ui.Row(c.Key("dc:"+p.Dir)).FillWidth().Height(30).Padding(0, 8).Gap(8).Radius(rad(7)).AlignItems(ui.Center).
 								Label(locales.ViewsOpenLabel(p.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 							if row.Hovered() {
@@ -281,6 +356,14 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []*Pa
 								}
 								ui.Icon(c, glyph).Width(14).Height(14).TextColor(tint)
 								ui.Text(c, p.Title).FontSize(13).MaxLines(1).Grow(1)
+								if len(e.props) > 0 { // the date properties that put it on the day
+									names := strings.Join(e.props, ", ")
+									ui.Row(c.Key("dc-prop:"+p.Dir)).Gap(4).AlignItems(ui.Center).Padding(2, 6).Radius(rad(6)).Shrink(0).
+										Background(cl.Accent.Alpha(0.1)).Label(locales.CalendarByProperty(names)).Children(func() {
+										ui.Icon(c, iconCalendar).Width(11).Height(11).TextColor(cl.Accent)
+										ui.Text(c, names).FontSize(11).FontWeight(600).TextColor(cl.Accent).MaxLines(1)
+									})
+								}
 								if p.Coll != nil && !p.Coll.Journal {
 									ui.Text(c, collDisplayName(p.Coll)).FontSize(11).TextColor(cl.Muted).MaxLines(1).Shrink(0)
 								}
@@ -292,7 +375,7 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []*Pa
 						}
 					})
 				})
-				if canMakeJournalToday(d, now, list) {
+				if canMakeJournalToday(d, now, list, daysShown) {
 					if ryugo.Button(c.Key("day-make"), locales.TodaysPage(),
 						ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
 						pn.calOpen = false
