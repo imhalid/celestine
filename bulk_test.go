@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/imhalid/celestine/locales"
 )
 
 // TestBulk: rows chosen, then done to all: a tag, a value, a move, the trash.
@@ -13,12 +11,9 @@ func TestBulk(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Sürüyor", "Bitti"})
 	other, _ := a.lib.NewCollection("Öteki")
+	coll.Open = false
 	tt.SetSize(1200, 800)
 	tt.Frame()
-	tt.Advance(time.Second)
-	if err := tt.Click("Liste"); err != nil {
-		t.Fatal(err)
-	}
 	tt.Advance(time.Second)
 	if err := tt.Click("Seç"); err != nil {
 		t.Fatal(err, tt.Texts())
@@ -27,10 +22,10 @@ func TestBulk(t *testing.T) {
 	if !a.pane().bulk.on || !tt.HasText("Satırlara tıklayarak seç") {
 		t.Fatalf("not on: %v", tt.Texts())
 	}
-	if err := tt.Click(locales.ViewsOpenLabel("Dune")); err != nil {
+	if err := tt.Click("Dune"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click(locales.ViewsOpenLabel("Anna Karenina")); err != nil {
+	if err := tt.Click("Anna Karenina"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(300 * time.Millisecond)

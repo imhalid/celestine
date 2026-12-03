@@ -575,26 +575,11 @@ func boxAt(l string, i int, refX bool) bool {
 	return i+3 == len(l) || strings.ContainsRune(" \t.,;!?)*_~", rune(l[i+3]))
 }
 
-// inlineChecksIn puts a token in the place of each box of line l that is a task in the running text.
-func inlineChecksIn(l string, refX bool) string {
-	at := InlineBoxes(l, refX)
-	for k := len(at) - 1; k >= 0; k-- {
-		tok := tokCheck
-		if l[at[k]+1] == 'x' {
-			tok = tokChecked
-		}
-		l = l[:at[k]] + string(tok) + l[at[k]+3:]
-	}
-	return l
-}
+// inlineChecksIn is a no-op now that inline running-text tasks have been removed.
+func inlineChecksIn(l string, _ bool) string { return l }
 
-// taskEndsIn puts a token in the place of each end of a task in the running text in line l, outside code.
-func taskEndsIn(l string) string {
-	if !strings.Contains(l, textnorm.InlineTaskEnd) {
-		return l
-	}
-	return OutsideCode(l, func(s string) string { return strings.ReplaceAll(s, textnorm.InlineTaskEnd, string(tokTaskEnd)) })
-}
+// taskEndsIn is a no-op now that inline running-text tasks have been removed.
+func taskEndsIn(l string) string { return l }
 
 // listMarkAt is the look the comment on line i says of the list under it; false when line i is not one, or what
 // is under it is not an item of a list read as one, at the same place.

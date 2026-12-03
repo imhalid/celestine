@@ -136,20 +136,20 @@ func TestToggleCommand(t *testing.T) {
 	if a.settings.NoAutoSave {
 		t.Fatal("not back on")
 	}
-	runCmd(t, a, ">boşlukları göster", "Boşlukları göster: aç")
-	if !a.settings.ShowSpaces {
-		t.Fatal("spaces not shown")
+	runCmd(t, a, ">karakter", "Durum çubuğunda harf sayısı: aç")
+	if !a.settings.ShowChars {
+		t.Fatal("chars not shown")
 	}
-	runCmd(t, a, ">boşlukları göster", "Boşlukları göster: kapat")
-	if a.settings.ShowSpaces {
-		t.Fatal("spaces still shown")
+	runCmd(t, a, ">karakter", "Durum çubuğunda harf sayısı: kapat")
+	if a.settings.ShowChars {
+		t.Fatal("chars still shown")
 	}
 }
 
 // Other words find a command: in the other language, too.
 func TestCommandAliases(t *testing.T) {
 	a, _ := newTestApp(t, "x\n")
-	for q, want := range map[string]string{"theme": "Tema: Koyu", "autosave": "Otomatik kayıt", "font size": "Yazı boyutu", "whitespace": "Boşlukları göster"} {
+	for q, want := range map[string]string{"theme": "Tema: Koyu", "autosave": "Otomatik kayıt", "font size": "Yazı boyutu", "ligature": "Ligatürler"} {
 		found := false
 		for _, it := range a.paletteItems(">" + q) {
 			if strings.HasPrefix(it.title, want) {
@@ -181,27 +181,12 @@ func TestRecentCommands(t *testing.T) {
 	}
 }
 
-// The modes: # tags, : a paragraph, / a word in the page, ? help.
+// The modes: # tags, / a word in the page, ? help.
 func TestPaletteModes(t *testing.T) {
 	a, tt := newTestApp(t, "bir\n\niki #meyve\n\nüç\n\ndört\n")
 	tt.Advance(50 * time.Millisecond)
 	if got := a.paletteItems("#mey"); len(got) == 0 || got[0].title != "#meyve" {
 		t.Fatalf("#: %+v", got)
-	}
-	items := a.paletteItems(":3")
-	if len(items) != 1 || items[0].run == nil {
-		t.Fatalf(":3 %+v", items)
-	}
-	a.runItem(items[0])
-	_, caret := a.pane().doc.Selection()
-	if got := a.pane().doc.Text().Slice(caret, caret+2).String(); got != "üç" {
-		t.Fatalf("went to %q", got)
-	}
-	if len(a.paletteItems(":")) != 1 || a.paletteItems(":")[0].off == "" {
-		t.Fatal("no hint for a missing number")
-	}
-	if got := a.paletteItems(":99"); !strings.Contains(got[0].title, "paragraf") {
-		t.Fatalf("past the end: %+v", got)
 	}
 	a.runItem(a.paletteItems("/dört")[0])
 	if !a.pane().find.open || a.pane().find.query != "dört" {

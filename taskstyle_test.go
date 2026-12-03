@@ -169,7 +169,8 @@ func TestTaskSettings(t *testing.T) {
 	a, tt := newTestApp(t, "- [/] x\n")
 	tt.SetSize(1400, 5600) // the whole Editor section, its carets' tiles first
 	a.sidebarClosed = true
-	a.pane().settingsOpen, a.pane().settingsTab = true, tabEditor
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = tabEditor
 	tt.Advance(600 * time.Millisecond)
 	if err := tt.Click(msg("tasks_lookVivid")); err != nil {
 		t.Fatal(err)

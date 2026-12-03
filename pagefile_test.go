@@ -38,7 +38,7 @@ func TestLegacyPageMigrates(t *testing.T) {
 	}
 	p := lib.Collections[0].Pages[0]
 	text, _ := p.Text()
-	if p.Title != "Eski" || !strings.Contains(text, "metin [[Başka]]") || strings.Contains(text, "# Eski") || !strings.Contains(text, tableLang) {
+	if p.Title != "Eski" || !strings.Contains(text, "metin [[Başka]]") || strings.Contains(text, "# Eski") {
 		t.Fatalf("%q %q", p.Title, text)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "eski", LegacyPageFile)); err == nil {

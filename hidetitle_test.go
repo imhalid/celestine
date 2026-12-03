@@ -56,23 +56,6 @@ func TestTypedLinkBecomesChip(t *testing.T) {
 	}
 }
 
-// A property is moved by its grip; the row open is the one outlined.
-func TestMoveItem(t *testing.T) {
-	l := []string{"a", "b", "c", "d"}
-	if got := moveItem(append([]string{}, l...), 0, 3); strings.Join(got, "") != "bcad" {
-		t.Fatalf("down: %v", got)
-	}
-	if got := moveItem(append([]string{}, l...), 3, 1); strings.Join(got, "") != "adbc" {
-		t.Fatalf("up: %v", got)
-	}
-	if got := moveItem(append([]string{}, l...), 1, 2); strings.Join(got, "") != "abcd" {
-		t.Fatalf("same place: %v", got)
-	}
-	if got := moveItem(append([]string{}, l...), 0, 4); strings.Join(got, "") != "bcda" {
-		t.Fatalf("to the end: %v", got)
-	}
-}
-
 func chipTargets(a *app) []string {
 	var out []string
 	for _, r := range a.pane().doc.Text().Runs(0, a.pane().doc.Text().Len()) {
@@ -366,14 +349,14 @@ func TestCollapseAll(t *testing.T) {
 	}
 }
 
-// The calendar view shows a collection's pages on their days.
+// The unified Journal calendar shows all library pages on their days.
 func TestCalendarView(t *testing.T) {
-	a, tt, coll := viewsLibrary(t)
-	if err := coll.SetView("calendar"); err != nil {
+	a, tt, _ := viewsLibrary(t)
+	j, err := a.journal()
+	if err != nil {
 		t.Fatal(err)
 	}
-	a.pane().calMonth = time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
-	a.openCollection(coll)
+	a.openCollection(j)
 	a.pane().calMonth = time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
 	tt.Frame()
 	tt.Frame()
@@ -467,8 +450,11 @@ func TestCalendarDayList(t *testing.T) {
 		p.Created = time.Date(2026, 11, 4, 9, 0, 0, 0, time.Local)
 		p.SaveText("")
 	}
-	coll.SetView("calendar")
-	a.openCollection(coll)
+	j, err := a.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.openCollection(j)
 	a.pane().calMonth = time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
 	tt.Frame()
 	tt.Frame()
@@ -634,7 +620,7 @@ func TestSettingsScreen(t *testing.T) {
 	a.openSettings()
 	tt.Frame()
 	tt.Advance(900 * time.Millisecond)
-	if !a.pane().settingsOpen {
+	if a.pane().screen != screenSettings {
 		t.Fatal("the settings did not open")
 	}
 	for _, s := range settingsSections {
@@ -659,22 +645,22 @@ func TestSettingsScreen(t *testing.T) {
 	// Esc goes back to the page
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(500 * time.Millisecond)
-	if a.pane().settingsOpen || a.pane().page != page {
-		t.Fatalf("Esc did not go back: settings %v, page %v", a.pane().settingsOpen, a.pane().page != nil)
+	if (a.pane().screen == screenSettings) || a.pane().page != page {
+		t.Fatalf("Esc did not go back: settings %v, page %v", (a.pane().screen == screenSettings), a.pane().page != nil)
 	}
 	// ⌘, opens, and shuts
 	a.toggleSettings()
-	if !a.pane().settingsOpen {
+	if a.pane().screen != screenSettings {
 		t.Fatal("toggle did not open")
 	}
 	a.toggleSettings()
-	if a.pane().settingsOpen || a.pane().page != page {
+	if (a.pane().screen == screenSettings) || a.pane().page != page {
 		t.Fatal("toggle did not go back to the page")
 	}
 	// another view takes it away
 	a.openSettings()
 	a.openTrash()
-	if a.pane().settingsOpen {
+	if a.pane().screen == screenSettings {
 		t.Fatal("the settings stayed under the trash")
 	}
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/base64"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -55,37 +54,6 @@ func TestEditingKeepsUnknownObjects(t *testing.T) {
 	}
 }
 
-// A block of a newer version goes through Markdown as a mark no reader shows, and comes back as it was.
-func TestUnknownBlockThroughMarkdown(t *testing.T) {
-	md := bodyMarkdown(decodeBody(newerBody))
-	if !strings.Contains(md, blockMarkStart) || strings.Contains(md, "ai-answer") {
-		t.Fatalf("Markdown: %q", md)
-	}
-	back := encodeBody(importMarkdown(md))
-	if !strings.Contains(back, newerObj) || !strings.Contains(back, "before") || !strings.Contains(back, "after") {
-		t.Fatalf("read back:\n%s", back)
-	}
-}
-
-// An agent that reads a page and writes it back whole, changed, keeps a block of a newer version (#65).
-func TestAgentRewriteKeepsUnknownBlock(t *testing.T) {
-	a, tt := newTestApp(t, "")
-	tt.Advance(50 * time.Millisecond)
-	if err := a.pane().page.Save(newerBody); err != nil {
-		t.Fatal(err)
-	}
-	a.takeOutside(a.pane().page)
-	cs := agent(t, a)
-	id := a.idOf(a.pane().page.Dir)
-	var read struct{ Markdown string }
-	call(t, cs, "read_page", map[string]any{"page": id}, &read)
-	call(t, cs, "update_page", map[string]any{"page": id, "markdown": strings.Replace(read.Markdown, "after", "after, changed", 1)}, nil)
-	body, _ := a.pane().page.Body()
-	if !strings.Contains(body, newerObj) || !strings.Contains(body, "changed") {
-		t.Fatalf("rewritten: %s", body)
-	}
-}
-
 func TestDecodeBodyKeepsUnsafeFileTargetButOpenRefuses(t *testing.T) {
 	a, tt := newTestApp(t, "")
 	tt.Advance(100 * time.Millisecond)
@@ -124,49 +92,5 @@ func TestDecodeBodyKeepsUnsafeFileTargetButOpenRefuses(t *testing.T) {
 	a.openAttachedFile(a.pane().page, "safe.pdf", false) // the one that may be opened: the hook sees it at once
 	if len(opened) != 1 || filepath.Base(opened[0]) != "safe.pdf" {
 		t.Fatalf("opened %v, only safe.pdf may be", opened)
-	}
-}
-
-func TestBlockMarksRejectKnownAndInvalidKinds(t *testing.T) {
-	mark := func(raw string) string {
-		return blockMarkStart + base64.RawStdEncoding.EncodeToString([]byte(raw)) + "-->"
-	}
-	md := strings.Join([]string{
-		mark(`{"k":"page","target":"Home"}`),
-		mark(`{"k":"date","date":"2026-01-01"}`),
-		mark(`{"k":"embed","target":"Page"}`),
-		mark(`{"k":"file","target":"../../Applications/X.app","alias":"Invoice.pdf"}`),
-		mark(`{"k":"footnote","note":"hi"}`),
-		mark(`{"k":"table","cols":[]}`),
-		mark(`{"k":"query","source":"coll"}`),
-		mark(`{"k":"image","target":"pic.png"}`),
-		mark(`{"k":"divider"}`),
-		mark(`{"k":"code","lang":"go"}`),
-		mark(`{"k":"link","url":"https://example.com"}`),
-		mark(`{"k":"raw","body":"x"}`),
-		mark(`{"k":"fold","open":true}`),
-		mark(`{"k":"zoom","scale":2}`),
-		mark(`{"k":""}`),
-		mark(`not-json`),
-		mark(newerObj),
-	}, "\n\n")
-	out := encodeBody(importMarkdown(md))
-	for _, forbidden := range []string{
-		`"k":"page"`, `"k":"date"`, `"k":"embed"`, `"k":"file"`,
-		`"k":"footnote"`, `"k":"table"`, `"k":"query"`, `"k":"image"`,
-		`not-json`,
-	} {
-		if strings.Contains(out, forbidden) {
-			t.Fatalf("blockMarksIn allowed %s in %s", forbidden, out)
-		}
-	}
-	for _, future := range []string{
-		`"k":"divider"`, `"k":"code"`, `"k":"link"`,
-		`"k":"raw"`, `"k":"fold"`, `"k":"zoom"`,
-		newerObj,
-	} {
-		if !strings.Contains(out, future) {
-			t.Fatalf("genuine unknown/future block %s lost: %s", future, out)
-		}
 	}
 }

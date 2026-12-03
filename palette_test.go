@@ -56,7 +56,7 @@ func TestPaletteGoes(t *testing.T) {
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if !a.pane().trashOpen {
+	if a.pane().screen != screenTrash {
 		t.Fatal("the command did not run")
 	}
 	a.openPalette()
@@ -193,7 +193,8 @@ func TestAppTheme(t *testing.T) {
 			tt.Frame()
 		}
 	}
-	a.pane().settingsOpen, a.pane().settingsTab = true, 0
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = 0
 	tt.Advance(900 * time.Millisecond)
 	if !tt.HasText("Renk teması") {
 		t.Fatalf("no picker: %v", tt.Texts())
@@ -328,7 +329,7 @@ func TestPaletteOverDialog(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if !a.pane().trashOpen {
+	if a.pane().screen != screenTrash {
 		t.Fatalf("the palette's line did not run over the dialog: open %v cs %v lines %v", a.pal.open, a.cs.open, len(a.palLines()))
 	}
 }

@@ -659,7 +659,7 @@ func (a *app) settingsCaret(c *ui.Context, cl ryugo.Colors, caret *int) {
 				var vals, labels []string
 				for k := caretKind(0); k < caretCount(); k++ {
 					vals = append(vals, strconv.Itoa(int(k)))
-					labels = append(labels, caretName(k))
+					labels = append(labels, msg(caretName(k)))
 				}
 				cur := strconv.Itoa(*caret)
 				choiceBar(c, "set-caret-bar", locales.Caret(), vals, labels, &cur)

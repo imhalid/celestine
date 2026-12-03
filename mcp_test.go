@@ -187,13 +187,9 @@ func TestMCPHTTP(t *testing.T) {
 // TestSettingsDialog turns the server on from the settings and off again.
 func TestSettingsDialog(t *testing.T) {
 	a, tt := newTestApp(t, "")
-	a.settings.Port = 0                         // not a port in use: any free one
-	if err := tt.Click("Ayarlar"); err != nil { // the gear: a short menu, the dialog at its end
+	a.settings.Port = 0 // not a port in use: any free one
+	if err := tt.Click("Ayarlar"); err != nil {
 		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	if err := tt.Click("Tüm ayarlar…"); err != nil {
-		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(500 * time.Millisecond)
 	a.pane().settingsTab = tabMCP
@@ -251,7 +247,7 @@ func TestMCPInStatusBar(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.pane().settingsOpen {
+	if a.pane().screen != screenSettings {
 		t.Fatal("the settings did not open")
 	}
 }
@@ -268,15 +264,9 @@ func TestMCPTagsTasksVersions(t *testing.T) {
 	tt.Advance(50 * time.Millisecond)
 	cs := agent(t, a)
 	c := lib.Collections[0]
-	c.Templates = []NamedTemplate{{Name: "Toplantı", Body: "# {{başlık}}\n\n- [ ] karar [[2026-11-04]]\n"}}
-	c.Save()
 	var made struct{ ID string }
-	call(t, cs, "create_page", map[string]any{"collection": c.Name, "title": "Haftalık", "template": "toplantı"}, &made)
-	call(t, cs, "update_page", map[string]any{"page": made.ID, "append": "Bir #fikir ve bir görev:\n\n- [ ] başka iş"}, nil)
-	res, _ := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "create_page", Arguments: map[string]any{"collection": c.Name, "title": "x", "template": "yok"}})
-	if !res.IsError {
-		t.Fatal("a template that is not there")
-	}
+	call(t, cs, "create_page", map[string]any{"collection": c.Name, "title": "Haftalık"}, &made)
+	call(t, cs, "update_page", map[string]any{"page": made.ID, "append": "- [ ] karar [[2026-11-04]]\n\nBir #fikir ve bir görev:\n\n- [ ] başka iş"}, nil)
 
 	var tags []struct {
 		Tag   string
@@ -339,10 +329,8 @@ func TestMCPTagsTasksVersions(t *testing.T) {
 	if body, _ := p.Text(); !strings.Contains(body, "karar") {
 		t.Fatalf("restored: %q", body)
 	}
-	// search takes the filters
 	var hits []struct{ ID string }
-	call(t, cs, "search", map[string]any{"query": "#fikir"}, &hits)
-	call(t, cs, "search", map[string]any{"query": "başlık:haftalik"}, &hits)
+	call(t, cs, "search", map[string]any{"query": "haftalik"}, &hits)
 	if len(hits) != 1 {
 		t.Fatalf("search: %+v", hits)
 	}
@@ -357,7 +345,7 @@ func TestMCPCommandsAllowed(t *testing.T) {
 		ok    bool
 	}{
 		{"biggerText", true}, {"common_settings", true}, {"moveToTrash: Sayfa", true}, {"common_syncNow", true},
-		{locales.CommonResetAllDefaults(), false}, {"settings_readSettingsFile", false}, {"importAMarkdownFolder2", false},
+		{"importAMarkdownFolder2", false},
 		{msg("sync4") + ": " + msg("server2"), false}, {"common_mcpServer: on", false},
 	} {
 		var found *palItem
@@ -436,7 +424,6 @@ func TestMCPExternalStartNotPersisted(t *testing.T) {
 	}
 	seed(lib)
 	a := newApp(lib)
-	a.noSound = true
 	a.settingsStore = st
 	a.loadSettings()
 	a.settings.Port = 0
@@ -554,19 +541,19 @@ func TestMCPRunnableCommandsReviewed(t *testing.T) {
 	a, _ := newTestApp(t, "x\n")
 	reviewed := map[string]bool{}
 	for _, id := range []string{
-		"accountProfile", "shortcutsAndHelp", "addASubPage", "appTypeface", "biggerText", "caret", "changeTheCaret",
-		"closeThePane", "codeTypeface", "collectionSettings", "common_alwaysShowFocusRing", "common_automaticCover",
-		"common_back", "common_backUpNow", "common_caretSleep", "common_colorTheme", "common_cornerRoundness", "icon_appIcon", "tasks_look", "tasks_motion", "tasks_burst", "tasks_tint", "tasks_counts", "settings_wallpaperFrame",
-		"common_corners", "common_cursorFx", "common_focusMode", "common_fontSize",
+		"addASubPage", "appTypeface", "biggerText", "caret", "changeTheCaret",
+		"codeTypeface", "collectionSettings",
+		"common_back", "common_backUpNow", "common_colorTheme", "common_cornerRoundness", "tasks_look", "tasks_motion", "tasks_burst", "tasks_tint", "tasks_counts", "settings_wallpaperFrame",
+		"common_corners", "common_fontSize",
 		"common_fontWeight", "common_goDate", "common_jellyEffect", "common_language", "common_ligatures",
-		"common_lineLength", "common_lineSpacing", "common_pageWidth", "common_paragraphSpacing", "common_quickNote",
-		"common_save", "common_settings", "common_sidePanel", "common_statistics", "common_syncNow", "common_tabWidth",
-		"common_tasks", "common_theme", "common_trash", "common_undo2", "duplicateTheBlock", "findInPage2", "foldUnfold",
+		"common_lineSpacing", "common_pageWidth", "common_paragraphSpacing",
+		"common_save", "common_settings", "common_sidePanel", "common_syncNow", "common_tabWidth",
+		"common_tasks", "common_theme", "common_trash", "common_undo2", "duplicateTheBlock", "findInPage2",
 		"forward", "moveTheBlockDown", "moveTheBlockUp", "moveThePageDownInIts", "moveThePageUpInIts",
-		"moveThePaneToAWindow", "moveToTrash", "newCollection", "newPaneThisScreen", "nextDay", "openBlockBeside",
-		"panes_settingsBeside", "panes_tasksBeside", "panes_trashBeside", "previousDay", "randomDay", "redo",
-		"resetTheFontSize", "searchTheLibrary", "shortcutHints", "showParagraphEnds", "showTabs",
-		"showWhitespaceInCodeBlocks", "sidebar", "smallerText", "switchPane", "todaysPage", "toggleTheSidePanel",
+		"moveToTrash", "newCollection", "nextDay",
+		"previousDay", "randomDay", "redo",
+		"resetTheFontSize", "searchTheLibrary", "shortcutHints",
+		"sidebar", "smallerText", "todaysPage", "toggleTheSidePanel",
 		"toggleTheSidebar", "typefacePreset", "whatsNewInThisVersion",
 	} {
 		reviewed[id] = true

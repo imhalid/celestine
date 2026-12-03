@@ -87,7 +87,6 @@ func TestStoreSnapshotOpensTheSame(t *testing.T) {
 // frame needs (#581).
 func TestPrewarmWaitsForTheFirstFrame(t *testing.T) {
 	a := newApp(testLibrary(t, "Birinci [[İkinci]]\n"))
-	a.noSound = true
 	t.Cleanup(a.stamping.Wait)
 	a.prewarm()
 	time.Sleep(300 * time.Millisecond)

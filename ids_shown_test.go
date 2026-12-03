@@ -44,11 +44,11 @@ func TestNoIDShown(t *testing.T) {
 		frame()
 		look("settings", tt.Texts())
 	}
-	a.pane().settingsOpen = false
-	a.pane().tasksOpen = true
+	a.pane().show(screenPage)
+	a.pane().show(screenTasks)
 	frame()
 	look("tasks", tt.Texts())
-	a.pane().tasksOpen = false
+	a.pane().show(screenPage)
 	a.openCollSettings(a.pane().page.Coll, 0)
 	for i := 0; i < 4; i++ {
 		a.cs.tab = i
@@ -56,21 +56,14 @@ func TestNoIDShown(t *testing.T) {
 		look("collsettings", tt.Texts())
 	}
 	a.cs.open = false
+	a.pane().show(screenCollection)
 	a.pane().coll = a.pane().page.Coll
 	frame()
 	look("collection", tt.Texts())
-	a.pane().statsScreen = true
-	frame()
-	look("stats", tt.Texts())
-	a.pane().statsScreen = false
-	a.pane().trashOpen = true
+	a.pane().show(screenTrash)
 	frame()
 	look("trash", tt.Texts())
-	a.pane().trashOpen = false
-	a.kb.help = true
-	frame()
-	look("help", tt.Texts())
-	a.kb.help = false
+	a.pane().show(screenPage)
 	for _, q := range []string{">", ":", "!", "?", "#"} {
 		for _, it := range a.paletteItems(q) {
 			look("palette", []string{it.title, it.sub, it.off})

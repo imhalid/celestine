@@ -118,7 +118,7 @@ func TestNotifyClickOpens(t *testing.T) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.notifyClicked(notifySync)
-	if !a.pane().settingsOpen || a.pane().settingsTab != tabSync {
-		t.Fatalf("open %v tab %d", a.pane().settingsOpen, a.pane().settingsTab)
+	if a.pane().screen != screenSettings || a.pane().settingsTab != tabSync {
+		t.Fatalf("open %v tab %d", (a.pane().screen == screenSettings), a.pane().settingsTab)
 	}
 }

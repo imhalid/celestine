@@ -5,8 +5,6 @@ import (
 	"slices"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // journalDays makes the journal's pages of days, each by a clock set to it, and leaves the clock at now.
@@ -129,28 +127,21 @@ func TestJournalGoToDate(t *testing.T) {
 	}
 }
 
-// In the normal mode, [ and ] go to the day before and after.
+// stepDay steps to the previous and next journal day.
 func TestJournalKeys(t *testing.T) {
 	a, tt := newTestApp(t, "Metin\n")
-	a.settings.EscNormal = true // Esc into the normal mode
 	tt.SetSize(1100, 800)
 	now := time.Date(2026, 11, 9, 10, 0, 0, 0, time.Local)
 	journalDays(t, a, now, "2026-11-03", "2026-11-06")
 	tt.Frame()
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(80 * time.Millisecond)
-	tt.Frame()
-	if !a.kb.normal {
-		t.Fatal("not in the normal mode")
-	}
-	tt.TypeKey(0, ui.KeyBracketLeft, "[")
+	a.stepDay(-1)
 	tt.Frame()
 	if a.pane().page == nil || a.pane().page.Title != "2026-11-06" {
-		t.Fatalf("[: %+v", a.pane().page)
+		t.Fatalf("step -1: %+v", a.pane().page)
 	}
-	tt.TypeKey(0, ui.KeyBracketLeft, "[")
+	a.stepDay(-1)
 	tt.Frame()
-	tt.TypeKey(0, ui.KeyBracketRight, "]")
+	a.stepDay(1)
 	tt.Frame()
 	if a.pane().page.Title != "2026-11-06" {
 		t.Fatalf("[ ]: %q", a.pane().page.Title)

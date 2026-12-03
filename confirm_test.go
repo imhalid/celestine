@@ -23,21 +23,6 @@ func TestAskAndUndo(t *testing.T) {
 		t.Fatal("not deleted when it was asked for")
 	}
 
-	a.settings.ShowSpaces, a.settings.Theme = true, 2
-	before := a.settings
-	a.resetAllAsked()
-	if !a.asking.open || a.settings.Theme != 2 {
-		t.Fatal("reset without asking")
-	}
-	a.asking.run()
-	if a.settings.Theme != 0 || a.settings.ShowSpaces {
-		t.Fatal("not reset")
-	}
-	undoLast(t, a)
-	if a.settings.Theme != before.Theme || !a.settings.ShowSpaces {
-		t.Fatal("the reset was not undone")
-	}
-
 	p, _ = a.lib.Collections[0].NewPage(nil, "Özellikli")
 	if _, err := p.AddProperty("Durum", "text", nil); err != nil {
 		t.Fatal(err)

@@ -73,7 +73,8 @@ func TestSpellModelDownloadedOnce(t *testing.T) {
 	// the settings show it, with its buttons
 	tt.SetSize(1400, 6400)
 	a.sidebarClosed = true
-	a.pane().settingsOpen, a.pane().settingsTab = true, tabEditor
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = tabEditor
 	tt.Advance(600 * time.Millisecond)
 	for _, s := range []string{msg("spell_title"), locales.SpellDownloadAgain(), msg("common_delete")} {
 		if _, ok := tt.Find(s); !ok {

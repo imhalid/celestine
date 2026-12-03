@@ -60,7 +60,6 @@ func testLibrary(t *testing.T, src string) *Library {
 func newTestApp(t *testing.T, src string) (*app, *ui.Tester) {
 	t.Helper()
 	a := newApp(testLibrary(t, src))
-	a.noSound = true
 	t.Cleanup(a.stamping.Wait) // the journal's days written before the library's folder goes
 	tt := ui.NewTester(a.view, 900, 1400)
 	a.clipRead = tt.Clipboard // the app reads the clipboard the editor does: the Tester's, not the system's
@@ -261,7 +260,7 @@ func TestLongParagraphCaretDraws(t *testing.T) {
 	wantPara := len([]rune("ilk paragraf\n"))
 	caretPos := wantPara + 10
 	a.pane().doc.SetSelection(caretPos, caretPos)
-	a.setCaret(caretMizan) // block-style caret relies on caretPara and caretTop
+	a.setCaret(caretLine()) // line caret relies on caretPara and caretTop
 	tt.Frame()
 	tt.Frame()
 

@@ -150,91 +150,91 @@ type app struct {
 	caretKind caretKind
 	jelly     *slime
 
-	nt         notifyState        // the system's notifications (notify.go)
-	libPath    string             // the library opened: its file, or the folder of a folder library (recent.go)
-	subtasks   subtaskState       // the counts of tasks' subtasks (subtasks.go)
-	wel        welcomeState       // the first opening (welcome.go)
-	winOnce    sync.Once          // the window coming forward and going behind (windowEvent)
-	winWake    chan struct{}      // the worker is woken to take winLast
-	winLast    atomic.Bool        // the window's last state: in front
-	codeTheme  *editor.Theme      // the colors of code, in the window's theme (codecolors.go)
-	codeLangs  codeLangs          // the languages of the page's lines of code, by paragraph (codecolors.go)
-	blink      caretBlink         // when the caret last moved, for it to blink once still (caretBlinkOff)
-	setClock   func(time.Duration) // a test moves the clock
-	backupDir  string // where the backups go, when not the config folder's (a test's)
-	backupBusy atomic.Bool
-	bk         backupUI         // the backups' settings: the last by hand, a delete asked (backup.go)
-	crashDir   string           // where the logs go, when not the config folder's (a test's)
-	crashRT    string           // the runtime's crash log a test has, with crashDir
-	menuPanel  func(ui.Element) // the look of the menus' panels in the frame's theme (popmenu.go)
-	crashMsg   string           // the panic last written, and when: the same one is not written over and over
-	crashAt    time.Time
-	crashPath  string    // its log
-	crashText  string    // what it said
-	testPanic  string    // a test sets it to have a frame panic
-	crashOpen  bool      // the dialog of a crash is shown
-	asking     askState  // a question before an action that cannot be taken back (confirm.go)
-	crashPrev  string    // the last session ended badly: its log, or ""
-	fonts      fontState // the typefaces installed, and the lists of them (fonts.go)
-	fx         []caretFX // the carets of the presets, made as they are used (caretfx.go)
-	jellied    smear     // the jelly of the settings, put on a caret (caretfx_look.go)
-	saveErr      string
-	saveTried    time.Time      // when the open page's save last failed: autosave tries again a while after
-	savingAway   bool           // a big page's autosave is being made away from the frame (saveAway)
-	unsaved      map[*Page]bool // pages left with a save that failed: their texts are kept, and saved again (retryUnsaved)
-	unsavedAt    time.Time
-	shellOpen    func(string, bool) // test seam for opening/revealing attached files (path, reveal)
-	runOnUI      func(func())       // UI-thread dispatcher when the event loop is active (#173)
-	daysStamped  bool               // the journal's pages have their days kept (stampDays)
-	locked       lockKey            // what the journal's past days were locked for (lockDays, #622)
-	spell        spellState         // the spell checker's model (spell.go, #623)
-	spellEng     spellEngineState   // and its engine, and the paragraphs it checked
-	stamping     sync.WaitGroup     // the journal's days being written: a test waits for them
-	stampHold    func()             // a test holds the writing of the journal's days here
-	storeErr     string             // the library store's last write error, as shown
-	trashed      *TrashItem         // just thrown away: a toast offers it back
+	nt          notifyState         // the system's notifications (notify.go)
+	libPath     string              // the library opened: its file, or the folder of a folder library (recent.go)
+	subtasks    subtaskState        // the counts of tasks' subtasks (subtasks.go)
+	wel         welcomeState        // the first opening (welcome.go)
+	winOnce     sync.Once           // the window coming forward and going behind (windowEvent)
+	winWake     chan struct{}       // the worker is woken to take winLast
+	winLast     atomic.Bool         // the window's last state: in front
+	codeTheme   *editor.Theme       // the colors of code, in the window's theme (codecolors.go)
+	codeLangs   codeLangs           // the languages of the page's lines of code, by paragraph (codecolors.go)
+	blink       caretBlink          // when the caret last moved, for it to blink once still (caretBlinkOff)
+	setClock    func(time.Duration) // a test moves the clock
+	backupDir   string              // where the backups go, when not the config folder's (a test's)
+	backupBusy  atomic.Bool
+	bk          backupUI         // the backups' settings: the last by hand, a delete asked (backup.go)
+	crashDir    string           // where the logs go, when not the config folder's (a test's)
+	crashRT     string           // the runtime's crash log a test has, with crashDir
+	menuPanel   func(ui.Element) // the look of the menus' panels in the frame's theme (popmenu.go)
+	crashMsg    string           // the panic last written, and when: the same one is not written over and over
+	crashAt     time.Time
+	crashPath   string    // its log
+	crashText   string    // what it said
+	testPanic   string    // a test sets it to have a frame panic
+	crashOpen   bool      // the dialog of a crash is shown
+	asking      askState  // a question before an action that cannot be taken back (confirm.go)
+	crashPrev   string    // the last session ended badly: its log, or ""
+	fonts       fontState // the typefaces installed, and the lists of them (fonts.go)
+	fx          []caretFX // the carets of the presets, made as they are used (caretfx.go)
+	jellied     smear     // the jelly of the settings, put on a caret (caretfx_look.go)
+	saveErr     string
+	saveTried   time.Time      // when the open page's save last failed: autosave tries again a while after
+	savingAway  bool           // a big page's autosave is being made away from the frame (saveAway)
+	unsaved     map[*Page]bool // pages left with a save that failed: their texts are kept, and saved again (retryUnsaved)
+	unsavedAt   time.Time
+	shellOpen   func(string, bool) // test seam for opening/revealing attached files (path, reveal)
+	runOnUI     func(func())       // UI-thread dispatcher when the event loop is active (#173)
+	daysStamped bool               // the journal's pages have their days kept (stampDays)
+	locked      lockKey            // what the journal's past days were locked for (lockDays, #622)
+	spell       spellState         // the spell checker's model (spell.go, #623)
+	spellEng    spellEngineState   // and its engine, and the paragraphs it checked
+	stamping    sync.WaitGroup     // the journal's days being written: a test waits for them
+	stampHold   func()             // a test holds the writing of the journal's days here
+	storeErr    string             // the library store's last write error, as shown
+	trashed     *TrashItem         // just thrown away: a toast offers it back
 
 	// The journal's days in the sidebar (#685).
 	daysSorted    uint64    // PagesGen when the journals' days were last put in date order (sortJournals)
 	daysSortedLib *Library  // and the library they were in
 	treeToday     time.Time // the day the tree's rows were drawn on, to light up the journal's page of it
 
-	tagRen        tagRename          // the dialog to rename a tag (tags.go)
-	coverW        float32            // the width the picture cover was last laid out at: its height follows it (cover.go)
-	coverMenu     bool               // the cover's menu is open
-	coverFix      *Page              // the page whose cover picture is being repositioned: dragged inside its band (cover.go)
-	coverDrag     bool               // the picture is held, its position not yet written
-	coverAt       float32            // its position while held, finer than the page's whole numbers
-	bannerMenu    bool               // and the collection banner's (banner.go)
-	cellW         map[string]float32 // how wide a cell's text is drawn, by its text (tables.go)
-	win           *mygo.Window       // the window, for its own controls (windowcontrols.go)
-	lightbox      *picHit            // the picture shown large
-	ptags         []string           // the open page's tags, for the side panel
-	ptagsVer      uint64
-	ptagsDoc      *richtext.Document
-	trashItems    []*TrashItem       // what is in it, read when it opens and changes
-	trashPages    map[string][]*Page // the pages each collection in it holds, by its folder in the trash (trash.go)
-	trashUnfold   map[string]bool    // the collections in it whose pages are shown
-	clock         func() time.Time
-	look          string          // the light or dark and the color theme the window was last drawn in
-	afterView     []func()        // what waits for the view to be built
-	rowsLast      []treeEntry     // the tree's rows, last frame
-	treeFocus     any             // the row the arrow keys moved to, to take the focus
-	treeNav       bool            // the focus is kept in the tree as the page opens: the arrow keys are in use
-	treeHeld      bool            // a row has the focus in this frame
-	treeStepped   bool            // Up/Down/Enter already handled at the sidebar level this frame
-	treeSigSeen   uint64
-	treeKeptAt    time.Time // when what is open in the tree was last looked at (keepTree)
-	cdrag         collDragState
-	collRects     map[*Collection]ui.Rect
-	ctx           ctxMenu        // the context menu (ctxmenu.go)
-	frame         func()         // asks for a frame that builds the view
-	web       webLinks       // the web pages links go to, as far as they are known (linkcards.go)
-	listMarks *listMarks     // the lists of the page's text and their looks, read once for each text (listmarks.go)
-	looks         *listMarks     // the lists that have a look, for the paint: none made for a text with no look (listLooks)
-	toggleMu      sync.Mutex     // held by the toggle of a task read and written away from the window (toggleTaskSoon)
-	toggling      sync.WaitGroup // the toggles going on: a test waits for them
-	dateEdit      dateEdit       // the calendar a date chip opens
+	tagRen      tagRename          // the dialog to rename a tag (tags.go)
+	coverW      float32            // the width the picture cover was last laid out at: its height follows it (cover.go)
+	coverMenu   bool               // the cover's menu is open
+	coverFix    *Page              // the page whose cover picture is being repositioned: dragged inside its band (cover.go)
+	coverDrag   bool               // the picture is held, its position not yet written
+	coverAt     float32            // its position while held, finer than the page's whole numbers
+	bannerMenu  bool               // and the collection banner's (banner.go)
+	cellW       map[string]float32 // how wide a cell's text is drawn, by its text (tables.go)
+	win         *mygo.Window       // the window, for its own controls (windowcontrols.go)
+	lightbox    *picHit            // the picture shown large
+	ptags       []string           // the open page's tags, for the side panel
+	ptagsVer    uint64
+	ptagsDoc    *richtext.Document
+	trashItems  []*TrashItem       // what is in it, read when it opens and changes
+	trashPages  map[string][]*Page // the pages each collection in it holds, by its folder in the trash (trash.go)
+	trashUnfold map[string]bool    // the collections in it whose pages are shown
+	clock       func() time.Time
+	look        string      // the light or dark and the color theme the window was last drawn in
+	afterView   []func()    // what waits for the view to be built
+	rowsLast    []treeEntry // the tree's rows, last frame
+	treeFocus   any         // the row the arrow keys moved to, to take the focus
+	treeNav     bool        // the focus is kept in the tree as the page opens: the arrow keys are in use
+	treeHeld    bool        // a row has the focus in this frame
+	treeStepped bool        // Up/Down/Enter already handled at the sidebar level this frame
+	treeSigSeen uint64
+	treeKeptAt  time.Time // when what is open in the tree was last looked at (keepTree)
+	cdrag       collDragState
+	collRects   map[*Collection]ui.Rect
+	ctx         ctxMenu        // the context menu (ctxmenu.go)
+	frame       func()         // asks for a frame that builds the view
+	web         webLinks       // the web pages links go to, as far as they are known (linkcards.go)
+	listMarks   *listMarks     // the lists of the page's text and their looks, read once for each text (listmarks.go)
+	looks       *listMarks     // the lists that have a look, for the paint: none made for a text with no look (listLooks)
+	toggleMu    sync.Mutex     // held by the toggle of a task read and written away from the window (toggleTaskSoon)
+	toggling    sync.WaitGroup // the toggles going on: a test waits for them
+	dateEdit    dateEdit       // the calendar a date chip opens
 
 	// The settings, and the MCP server they turn on (mcp.go). A frame and
 	// an agent's tool each hold mu: the library is theirs one at a time.
@@ -246,11 +246,11 @@ type app struct {
 	settingsStore *Store
 	// inKeychain is each secret of the settings the keychain holds, as it was put there (keychain.go)
 	inKeychain    map[string]string
-	importNote    string                             // what the last import said, in the settings
-	embedCache map[string][]string  // the first lines of the pages embedded (embed.go)
-	chipW      map[string]float32   // how wide the text of each chip is (chips.go)
-	tables     map[string]*tableUI  // the state of each collection table, by collection and view (views.go)
-	exportNote string               // what the last export said, in the settings
+	importNote    string                    // what the last import said, in the settings
+	embedCache    map[string][]string       // the first lines of the pages embedded (embed.go)
+	chipW         map[string]float32        // how wide the text of each chip is (chips.go)
+	tables        map[string]*tableUI       // the state of each collection table, by collection and view (views.go)
+	exportNote    string                    // what the last export said, in the settings
 	docUse        []*Page                   // the pages whose texts are kept, the longest unused first (touchDoc)
 	images        map[string]ui.ImageSource // the pictures read, by their file (images.go), the ones used last (limits.go)
 	imageUsed     map[string]uint64         // when each was used last, by imageClock
@@ -278,11 +278,11 @@ type app struct {
 	settingsAt    time.Time   // when
 	savedAt       time.Time   // the last save of the page, shown in the status bar
 
-	prop        propEdit                                  // the property dialog
-	propBuf     map[string]*string                        // the text of the properties' fields, by page and property
-	propEditing string                                    // the field being typed in
-	propErr     string                                    // the field whose value did not fit
-	invalidate  func()                                    // asks the window for a frame, from any goroutine
+	prop        propEdit                  // the property dialog
+	propBuf     map[string]*string        // the text of the properties' fields, by page and property
+	propEditing string                    // the field being typed in
+	propErr     string                    // the field whose value did not fit
+	invalidate  func()                    // asks the window for a frame, from any goroutine
 	pal         palette                   // the command palette (palette.go)
 	searchCache map[searchKey][]searchHit // the last searches' hits (searchKept)
 	viewCache   struct {                  // the pages of the view shown (viewPages)
@@ -1173,7 +1173,7 @@ func (a *app) viewFrame(c *ui.Context) {
 		a.loadTrash()
 	}
 	a.toastView(c)
-	pn = a.pane() // active pane may have changed during panesView/runLater
+	pn = a.pane()                        // active pane may have changed during panesView/runLater
 	if pn.doc != nil && pn.coll == nil { // the boxes were read as the page's editor was built (pageBody)
 		a.autosave(c)
 	}

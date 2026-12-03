@@ -79,7 +79,6 @@ func TestAttachedFileStoreCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := newApp(lib)
-	a.noSound = true
 	type call struct {
 		path   string
 		reveal bool

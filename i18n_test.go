@@ -79,12 +79,6 @@ func TestEnglishUI(t *testing.T) {
 			t.Errorf("no command %q", want)
 		}
 	}
-	a.pane().statsScreen, a.pane().settingsOpen = true, false
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
-	if !tt.HasText("Statistics") || !tt.HasText("Library health") {
-		t.Fatalf("stats in English: %v", tt.Texts())
-	}
 	withLang(t, "tr")
 	runCmd(t, a, ">dil", "Dil: English")
 	if a.settings.Lang != "en" {
@@ -465,22 +459,6 @@ func TestTagAddedMessage(t *testing.T) {
 	}
 }
 
-// A template's words are English, its help names them, and the Turkish ones are still read (#537).
-func TestTemplateWords(t *testing.T) {
-	now := time.Date(2026, 3, 4, 9, 30, 0, 0, time.UTC)
-	for _, body := range []string{"# {{title}}\n{{date}} {{today}} {{time}}", "# {{başlık}}\n{{tarih}} {{bugün}} {{saat}}"} {
-		if got := expandTemplate(body, "Dune", now, nil); got != "# Dune\n[[2026-03-04]] [[2026-03-04]] 09:30" {
-			t.Errorf("%q: %q", body, got)
-		}
-	}
-	if help := locales.In("en").TemplatesEachChosenByName(); !strings.Contains(help, "{{title}}") || strings.Contains(help, "başlık") {
-		t.Errorf("the English help: %q", help)
-	}
-	if help := locales.In("tr").TemplatesEachChosenByName(); !strings.Contains(help, "{{başlık}}") {
-		t.Errorf("the Turkish help: %q", help)
-	}
-}
-
 // A task that comes again says how often in the window's language (#533).
 func TestRecurLabel(t *testing.T) {
 	cases := map[recur]string{{n: 1, unit: "day"}: "every day", {n: 2, unit: "week"}: "every 2 weeks", {n: 3, unit: "month"}: "every 3 months", {n: 1, unit: "year"}: "every year"}
@@ -490,28 +468,4 @@ func TestRecurLabel(t *testing.T) {
 			t.Errorf("%+v: %q, want %q", r, got, want)
 		}
 	}
-}
-
-// Every hint of the editor names a message the catalogs have: an id they do not know is shown as it is, in any
-// language ("move" for "move2").
-func TestEditorHintsAreMessages(t *testing.T) {
-	af, err := parser.ParseFile(token.NewFileSet(), "blockhints.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ast.Inspect(af, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok || len(call.Args) != 2 {
-			return true
-		}
-		if id, ok := call.Fun.(*ast.Ident); !ok || id.Name != "add" {
-			return true
-		}
-		if bl, ok := call.Args[1].(*ast.BasicLit); ok && bl.Kind == token.STRING {
-			if s, _ := strconv.Unquote(bl.Value); !hasMessage(s) {
-				t.Errorf("hint %q is no message", s)
-			}
-		}
-		return true
-	})
 }

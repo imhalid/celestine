@@ -187,19 +187,6 @@ func TestExportMarkdownRoundTrip(t *testing.T) {
 	}
 }
 
-// What the quick panel draws each frame asks where the note goes, and makes nothing to answer.
-func TestQuickWhereMakesNothing(t *testing.T) {
-	a, _ := newTestApp(t, "x\n")
-	before := len(a.lib.Collections)
-	q := &quickNote{a: a}
-	q.where()
-	q.mode = quickPage
-	q.where()
-	if len(a.lib.Collections) != before {
-		t.Fatalf("collections %d -> %d", before, len(a.lib.Collections))
-	}
-}
-
 // The library is exported away from the window, from a plan taken at once: renaming pages while it is written
 // races with nothing, and the export has every page as it was planned (#201).
 func TestExportLibrarySoon(t *testing.T) {

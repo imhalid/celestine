@@ -5,7 +5,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -157,11 +156,9 @@ func TestParagraphSettings(t *testing.T) {
 	}
 }
 
-// A paragraph begins at the page's left edge, whatever is before it: Enter at the end of one that a table follows
-// puts the new paragraph and the caret where the one above begins, and the table there too, though the settings
-// were saved when a first-line indent could be set (#590).
+// A paragraph begins at the page's left edge, whatever is before it.
 func TestNewParagraphNotIndented(t *testing.T) {
-	a, tt := newTestApp(t, "## Başlık\n\nilk paragraf\n\n"+tableMD)
+	a, tt := newTestApp(t, "## Başlık\n\nilk paragraf\n\nönce\n\nsonra\n")
 	f := filepath.Join(t.TempDir(), "s.json")
 	os.WriteFile(f, []byte(`{"indent":1,"fontSize":19}`), 0o644)
 	a.settingsFile = f
@@ -196,55 +193,10 @@ func TestNewParagraphNotIndented(t *testing.T) {
 	tt.Type("yeni")
 	tt.Frame()
 	txt = a.pane().doc.Text().String()
-	for _, w := range []string{"yeni", "önce", "\ufffc", "sonra"} {
+	for _, w := range []string{"yeni", "önce", "sonra"} {
 		i := len([]rune(txt[:strings.Index(txt, w)]))
 		if x := start(i); math.Abs(float64(x-left)) > 0.5 {
 			t.Fatalf("%q begins at %v, the paragraph above at %v", w, x, left)
-		}
-	}
-}
-
-// White space is drawn over the text, and not at all when it is not asked for.
-func TestWhiteSpaceMarks(t *testing.T) {
-	a, tt := newTestApp(t, "bir iki  üç sekme \n\n"+strings.Repeat("dolgu\n\n", 9)+"son")
-	a.pane().doc.SetSelection(3, 3)
-	a.pane().doc.InsertText("\t") // the page text takes a tab as a space: this one is the editor's own
-	a.pane().doc.SetSelection(a.pane().doc.Text().Len(), a.pane().doc.Text().Len())
-	tt.Advance(100 * time.Millisecond)
-	tt.Advance(100 * time.Millisecond)
-	// the caret and what moves round it are left out: only the marks are looked at
-	last := a.pane().boxes[len(a.pane().boxes)-1].Start
-	a.pane().doc.SetSelection(last, last)
-	tt.Advance(100 * time.Millisecond)
-	tt.Advance(100 * time.Millisecond)
-	cb, ok := locate(a.pane().doc, a.pane().boxes, a.pane().editorR.W, a.font, a.theme)
-	if !ok || cb.r.Y < 100 {
-		t.Fatalf("caret not placed: %+v", cb)
-	}
-	skip := image.Rect(int(a.pane().editorR.X+cb.r.X)-80, int(a.pane().editorR.Y+cb.r.Y)-80, int(a.pane().editorR.X+cb.r.X)+80, int(a.pane().editorR.Y+cb.r.Y+cb.r.H)+80)
-	text := image.Rect(int(a.pane().editorR.X), int(a.pane().editorR.Y), int(a.pane().editorR.X+a.pane().editorR.W), int(a.pane().editorR.Y)+120) // the first lines
-	snap := func() *image.RGBA {
-		tt.Frame() // what the settings changed is painted by a frame
-		tt.Advance(40 * time.Millisecond)
-		im := *tt.Image()
-		im.Pix = append([]byte(nil), im.Pix...)
-		return &im
-	}
-	for name, set := range map[string]func(){
-		"spaces": func() { a.settings.ShowSpaces = true },
-		"tabs":   func() { a.settings.ShowTabs = true },
-		"breaks": func() { a.settings.ShowBreaks = true },
-	} {
-		a.settings = Settings{}
-		off := snap()
-		set()
-		on := snap()
-		if d := pixelsDiffer(off, on, text, skip); d == 0 {
-			t.Errorf("%s: nothing drawn (%d bytes differ) in %v skip %v", name, d, text, skip)
-		}
-		a.settings = Settings{}
-		if d := pixelsDiffer(off, snap(), text, skip); d != 0 {
-			t.Errorf("%s: marks left behind (%d bytes)", name, d)
 		}
 	}
 }
@@ -262,33 +214,6 @@ func TestEditorSettingsDefaults(t *testing.T) {
 	a.loadSettings()
 	if a.fontSize() != 18 {
 		t.Fatal("old file not read")
-	}
-}
-
-// With white space shown only in the selection, a page with nothing selected has no marks, and one selected across
-// the spaces has them there.
-func TestWhiteSpaceOnlyInSelection(t *testing.T) {
-	a, tt := newTestApp(t, "one two three four\n\n"+strings.Repeat("filler\n\n", 9)+"end")
-	end := a.pane().doc.Text().Len()
-	a.pane().doc.SetSelection(end, end) // the caret far from the first line
-	tt.Advance(100 * time.Millisecond)
-	tt.Advance(100 * time.Millisecond)
-	first := image.Rect(int(a.pane().editorR.X), int(a.pane().editorR.Y), int(a.pane().editorR.X+a.pane().editorR.W), int(a.pane().editorR.Y)+40)
-	snap := func() *image.RGBA {
-		tt.Frame()
-		tt.Advance(40 * time.Millisecond)
-		im := *tt.Image()
-		im.Pix = append([]byte(nil), im.Pix...)
-		return &im
-	}
-	plain := snap()
-	a.settings.ShowSpaces, a.settings.WhiteInSel = true, true
-	if n := pixelsDiffer(plain, snap(), first, image.Rectangle{}); n != 0 {
-		t.Fatalf("marks with nothing selected: %d", n)
-	}
-	a.settings.WhiteInSel = false
-	if n := pixelsDiffer(plain, snap(), first, image.Rectangle{}); n == 0 {
-		t.Fatal("no marks at all: the test sees nothing")
 	}
 }
 
@@ -326,8 +251,7 @@ func TestCaretBlink(t *testing.T) {
 	}
 }
 
-// Finding in a long page allocates a few times, not at each place of it, and a Vim key that is no word motion does
-// not copy the page's runes (#198).
+// Finding in a long page allocates a few times, not at each place of it (#198).
 func TestFindAndVimCosts(t *testing.T) {
 	a, tt := newTestApp(t, strings.Repeat("a long line of words to find in, ", 3000)+"\n")
 	tt.Frame()
@@ -338,19 +262,6 @@ func TestFindAndVimCosts(t *testing.T) {
 	})
 	if len(a.pane().find.matches) != 3000 || allocs > 100 {
 		t.Fatalf("%d matches, %v allocations a search", len(a.pane().find.matches), allocs)
-	}
-	a.settings.VimKeys = true
-	if !a.vimOn() {
-		t.Skip("no normal mode here")
-	}
-	var before, after runtime.MemStats
-	runtime.ReadMemStats(&before)
-	for range 20 {
-		a.vimKey('l', 1)
-	}
-	runtime.ReadMemStats(&after)
-	if per := (after.TotalAlloc - before.TotalAlloc) / 20; per > 50_000 { // the page's runes are 400 KB
-		t.Fatalf("a Vim key allocates %d bytes", per)
 	}
 }
 

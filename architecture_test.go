@@ -96,7 +96,7 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 // TestLibraryImportsNoUI: the library and the table package depend on nothing of MyGo's but its Markdown parser,
 // which imports nothing of MyGo's own, and on no catalog of words (CLAUDE.md, #595).
 func TestLibraryImportsNoUI(t *testing.T) {
-	for _, pkg := range []string{"./internal/library", "./internal/table"} {
+	for _, pkg := range []string{"./internal/library"} {
 		out, err := exec.Command("go", "list", "-deps", pkg).Output()
 		if err != nil {
 			t.Fatal(err)

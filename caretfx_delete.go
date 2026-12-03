@@ -334,4 +334,3 @@ func (b *backman) drawEye(p *ui.Painter, f caretFrame, box ui.Rect, bt bite) {
 		p.Fill(ui.Rect{X: f32(ox + gx), Y: f32(oy + cy - size/2 + inset), W: f32(g), H: f32(g)}, ui.RGBA(255, 255, 255, 0.95), 0)
 	}
 }
-

@@ -95,20 +95,13 @@ func TestPasteMarkdownBlocks(t *testing.T) {
 		t.Fatal("⌘V of Markdown was left to the editor's plain paste")
 	}
 	tx := a.pane().doc.Text()
-	heading, code, table := false, false, false
+	heading, code := false, false
 	for _, p := range tx.Paragraphs() {
 		heading = heading || p.Style.Heading == 2
 		code = code || p.Style.ID == codeIDPrefix+"rust"
-		for _, r := range p.Runs {
-			if att := r.Attributes.Attachment; att != nil {
-				if ch, ok := att.Data.(*chip); ok && ch.kind == "table" {
-					table = true
-				}
-			}
-		}
 	}
-	if !heading || !code || !table {
-		t.Fatalf("heading %v, code with its language %v, table %v:\n%s", heading, code, table, bodyMarkdown(tx))
+	if !heading || !code {
+		t.Fatalf("heading %v, code with its language %v:\n%s", heading, code, bodyMarkdown(tx))
 	}
 	a.clipRead = func() string { return "just words, no blocks" }
 	if a.clipKey(a.pane(), ui.KeyV, ui.Cmd) {
@@ -128,7 +121,7 @@ func TestPasteDrawsLinksAndTables(t *testing.T) {
 		tt.Frame()
 		tt.Frame()
 
-		var linkDrawn, tableDrawn bool
+		var linkDrawn bool
 		for _, r := range a.pane().doc.Text().Runs(0, a.pane().doc.Text().Len()) {
 			att := r.Attributes.Attachment
 			if att == nil {
@@ -144,15 +137,9 @@ func TestPasteDrawsLinksAndTables(t *testing.T) {
 				}
 				linkDrawn = true
 			}
-			if ch.kind == "table" {
-				if att.Draw == nil || att.Width <= 1 || att.Height <= 1 {
-					t.Fatalf("%s: pasted table attachment not dressed: draw=%v size=%vx%v", name, att.Draw != nil, att.Width, att.Height)
-				}
-				tableDrawn = true
-			}
 		}
-		if !linkDrawn || !tableDrawn {
-			t.Fatalf("%s: linkDrawn=%v tableDrawn=%v", name, linkDrawn, tableDrawn)
+		if !linkDrawn {
+			t.Fatalf("%s: linkDrawn=%v", name, linkDrawn)
 		}
 		after := tt.Image()
 		box := image.Rect(int(a.pane().editorR.X), int(a.pane().editorR.Y), int(a.pane().editorR.X+a.pane().editorR.W), int(a.pane().editorR.Y+a.pane().editorR.H))

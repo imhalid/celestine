@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -17,7 +16,7 @@ import (
 // don't know is kept.
 func TestPropertiesOptIn(t *testing.T) {
 	lib, ps, one, _ := dragLibrary(t)
-	if len(one.Properties) != 0 || one.View().Type == "board" || len(one.Views) != 3 {
+	if len(one.Properties) != 0 || one.View().Type != "table" || len(one.Views) != 1 {
 		t.Fatalf("a new collection: %+v %+v", one.Properties, one.Views)
 	}
 	src, _ := os.ReadFile(ps["A"].File())
@@ -27,15 +26,15 @@ func TestPropertiesOptIn(t *testing.T) {
 	if _, err := one.AddProperty("Yazar", PropText, nil); err != nil {
 		t.Fatal(err)
 	}
-	if len(one.Views) != 3 {
-		t.Fatal("a board without a choice")
+	if len(one.Views) != 1 {
+		t.Fatal("unexpected view added")
 	}
 	pr, err := one.AddProperty("Durum", PropChoice, []string{"Yapılacak", " Sürüyor", "Bitti", "Bitti"})
 	if err != nil || !equal(pr.Options, []string{"Yapılacak", "Sürüyor", "Bitti"}) {
 		t.Fatalf("choice: %v %+v", err, pr)
 	}
-	if one.Views[3].Type != "board" || one.Views[3].GroupBy != pr.ID {
-		t.Fatalf("no board of it: %+v", one.Views)
+	if len(one.Views) != 1 || one.Views[0].Type != "table" {
+		t.Fatalf("collection must stay table-only: %+v", one.Views)
 	}
 	if _, err := one.AddProperty("durum", PropText, nil); err == nil {
 		t.Fatal("two properties of one name")
@@ -71,17 +70,17 @@ func TestPropertiesOptIn(t *testing.T) {
 	if body, _ := a.Text(); body != "metin\n" {
 		t.Fatalf("the text: %q", body)
 	}
-	// taken away: no board, the values stay in the file
+	// taken away: the values stay in the file
 	if err := c.RemoveProperty("durum"); err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Views) != 3 {
-		t.Fatalf("a board of nothing: %+v", c.Views)
+	if len(c.Views) != 1 || c.Views[0].Type != "table" {
+		t.Fatalf("collection views after remove: %+v", c.Views)
 	}
 }
 
 // TestStatusesMigrate: a collection of the time before properties gets a
-// "Durum" choice of its statuses.
+// "Durum" choice of its statuses and normalizes to a single table view.
 func TestStatusesMigrate(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "eski")
@@ -97,79 +96,12 @@ func TestStatusesMigrate(t *testing.T) {
 	if pr == nil || pr.Name != "Durum" || !equal(pr.Options, []string{"Açık", "Kapalı"}) || c.Statuses != nil {
 		t.Fatalf("migrated: %+v", c.Properties)
 	}
-	if c.Pages[0].Value(pr) != "Kapalı" || c.Views[1].GroupBy != "status" {
+	if c.Pages[0].Value(pr) != "Kapalı" || len(c.Views) != 1 || c.Views[0].Type != "table" {
 		t.Fatalf("value %q, views %+v", c.Pages[0].Value(pr), c.Views)
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, CollectionFile))
 	if strings.Contains(string(data), "statuses") {
 		t.Fatalf("not written back: %s", data)
-	}
-}
-
-// TestBoardOnDisk: a page moved on the board keeps its value and place
-// across a reopening; a page without a value is in the first column.
-func TestBoardOnDisk(t *testing.T) {
-	lib, ps, one, _ := dragLibrary(t)
-	one.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Sürüyor", "Bitti"})
-	if got := titles(one.Column("durum", "")); !equal(got, []string{"A", "B", "B1", "C"}) {
-		t.Fatalf("no value: %v", got)
-	}
-	one.MoveOnBoard(ps["C"], "durum", "Sürüyor", 0)
-	one.MoveOnBoard(ps["A"], "durum", "Sürüyor", 0)
-	one.MoveOnBoard(ps["B1"], "durum", "", 0)
-	again, _ := OpenLibrary(lib.Root)
-	var c *Collection
-	for _, x := range again.Collections {
-		if x.Name == "Bir" {
-			c = x
-		}
-	}
-	if got := titles(c.Column("durum", "Sürüyor")); !equal(got, []string{"A", "C"}) {
-		t.Fatalf("under way: %v", got)
-	}
-	if got := titles(c.Column("durum", "")); !equal(got, []string{"B1", "B"}) {
-		t.Fatalf("no value: %v", got)
-	}
-}
-
-// boardLibrary is viewsLibrary's collection with a "Durum" choice.
-func TestBoardDrag(t *testing.T) {
-	a, tt, coll := viewsLibrary(t)
-	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Sürüyor", "Bitti"})
-	tt.Frame()
-	if err := tt.Click("Pano"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(time.Second)
-	from, ok := tt.Find("Kart: Dune")
-	if !ok {
-		t.Fatalf("no card: %v", tt.Texts())
-	}
-	to, ok := tt.Find("Sürüyor")
-	if !ok {
-		t.Fatal("no column")
-	}
-	x0, y0 := from.X+from.W/2, from.Y+from.H/2
-	x1, y1 := to.X+40, to.Y+60
-	tt.Press(x0, y0)
-	for k := 1; k <= 10; k++ {
-		tt.Move(x0+(x1-x0)*float32(k)/10, y0+(y1-y0)*float32(k)/10)
-		tt.Frame()
-	}
-	tt.Release(x1, y1)
-	tt.Advance(time.Second)
-	if got := titles(coll.Column("durum", "Sürüyor")); !equal(got, []string{"Dune"}) {
-		t.Fatalf("column %v", got)
-	}
-	if a.pane().coll != coll {
-		t.Fatal("the drop opened the page")
-	}
-	if err := tt.Click("Kart: Anna Karenina"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.pane().page == nil || a.pane().page.Title != "Anna Karenina" || a.pane().coll != nil {
-		t.Fatal("a click on a card does not open its page")
 	}
 }
 
@@ -224,68 +156,6 @@ func TestPropertyOnPage(t *testing.T) {
 	}
 }
 
-// TestBoardCardMoveMenu: a card's menu lists the groups; the one chosen takes
-// the card, and the group it is in is marked.
-func TestBoardCardMoveMenu(t *testing.T) {
-	a, tt, coll := viewsLibrary(t)
-	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Sürüyor", "Bitti"})
-	tt.Frame()
-	if err := tt.Click("Pano"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(time.Second)
-	if err := tt.RightClick("Kart: Dune"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.Click("Grubu değiştir"); err != nil {
-		t.Fatal(err, tt.Menu())
-	}
-	tt.Advance(100 * time.Millisecond)
-	if !tt.HasText("Durum yok") || !tt.HasText("şimdi burada") {
-		t.Fatalf("the groups: %v", tt.Texts())
-	}
-	// the names are in the board too: the menu's own item is chosen
-	if err := tt.ChooseMenuItem("Grubu değiştir", "Bitti"); err != nil {
-		t.Fatal(err, tt.Menu())
-	}
-	tt.Advance(300 * time.Millisecond)
-	if got := titles(coll.Column("durum", "Bitti")); !equal(got, []string{"Dune"}) {
-		t.Fatalf("column %v", got)
-	}
-	if a.pane().coll != coll {
-		t.Fatal("the menu opened the page")
-	}
-}
-
-// A board's cards come in three sizes: small, with no cover and one line of title; the middle; and large, wider, every
-// card showing what it says.
-func TestBoardCardSize(t *testing.T) {
-	_, tt, coll := viewsLibrary(t)
-	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Bitti"})
-	tt.Frame()
-	if err := tt.Click("Pano"); err != nil {
-		t.Fatal(err)
-	}
-	width := func(size string) float32 {
-		t.Helper()
-		coll.View().CardSize = size
-		tt.Frame()
-		tt.Advance(time.Second)
-		r, ok := tt.Find("Kart: Dune")
-		if !ok {
-			t.Fatalf("no card: %v", tt.Texts())
-		}
-		return r.W
-	}
-	small, mid, large := width("small"), width(""), width("large")
-	if !(small < mid && mid < large) {
-		t.Fatalf("cards: small %v, middle %v, large %v", small, mid, large)
-	}
-	if !tt.HasText("Çöl gezegeni Arrakis.") {
-		t.Fatal("a large card does not show the start of its text")
-	}
-}
-
 // TestNumberPropertyRefusesLetters: a number takes digits, a sign and one decimal mark as it is typed, and nothing
 // else (#487); a choice's value is drawn as a badge. SHOT=file.png draws the properties.
 func TestNumberPropertyRefusesLetters(t *testing.T) {
@@ -315,36 +185,5 @@ func TestNumberPropertyRefusesLetters(t *testing.T) {
 		f, _ := os.Create(file)
 		png.Encode(f, tt.Image())
 		f.Close()
-	}
-}
-
-// The board's columns are made once while the library is as it was, not a pass and a sort each at every frame, and
-// again when a page moves (#194).
-func TestBoardColumnsKept(t *testing.T) {
-	a, tt, coll := viewsLibrary(t)
-	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Sürüyor", "Bitti"})
-	tt.Frame()
-	if err := tt.Click("Pano"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(time.Second)
-	first := fmt.Sprintf("%p", a.boards.cols)
-	tt.Frame()
-	tt.Frame()
-	if got := fmt.Sprintf("%p", a.boards.cols); got != first || a.boards.cols == nil {
-		t.Fatalf("made again with nothing changed: %s, was %s", got, first)
-	}
-	var dune *Page
-	for _, p := range coll.All() {
-		if p.Title == "Dune" {
-			dune = p
-		}
-	}
-	if err := coll.MoveOnBoard(dune, "durum", "Bitti", 0); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if got := titles(a.boards.cols["Bitti"]); fmt.Sprintf("%p", a.boards.cols) == first || !equal(got, []string{"Dune"}) {
-		t.Fatalf("after a move: %v", got)
 	}
 }

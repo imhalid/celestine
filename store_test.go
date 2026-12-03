@@ -174,12 +174,12 @@ func TestStoreSettings(t *testing.T) {
 	a.settingsStore = st
 	a.loadSettings()
 	token := a.settings.Token
-	a.setCaret(caretMizan)
+	a.setCaret(caretLine())
 	a.saveSettings()
 	b, _ := newTestApp(t, "x")
 	b.settingsStore = st
 	b.loadSettings()
-	if token == "" || b.settings.Token != token || b.settings.Caret != 1 {
+	if token == "" || b.settings.Token != token || b.settings.Caret != int(caretLine()) {
 		t.Fatalf("settings: %+v", b.settings)
 	}
 }

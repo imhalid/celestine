@@ -45,7 +45,8 @@ func TestPressWavesSetting(t *testing.T) {
 		t.Fatal("the waves start off")
 	}
 	a.sidebarClosed = true // room for the rows' switches beside their titles, past the settings' own sidebar (#605)
-	a.pane().settingsOpen, a.pane().settingsTab = true, 0
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = 0
 	tt.Advance(900 * time.Millisecond)
 	title, ok := tt.Find(msg("common_pressWaves"))
 	if !ok {
@@ -83,32 +84,13 @@ func TestSidebarOnGround(t *testing.T) {
 		t.Fatalf("framed %v, on the ground %v", a.wframe.on, a.sideOnGround())
 	}
 	a.sidebarClosed = true
-	a.pane().settingsOpen, a.pane().settingsTab = true, 0
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = 0
 	tt.Advance(900 * time.Millisecond)
 	if _, ok := tt.Find("Sidebar background"); ok {
 		t.Fatal("a Sidebar background row")
 	}
 	if _, ok := tt.Find(locales.SettingsSidebarName()); !ok {
 		t.Fatal("not the Appearance page")
-	}
-}
-
-// TestSettingResetIcon: a setting not as it came has an icon beside its name that puts it back; one as it came has
-// none (#497).
-func TestSettingResetIcon(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1100, 4600)
-	a.settings.ShowSpaces = true
-	a.pane().settingsOpen, a.pane().settingsTab = true, 1
-	tt.Advance(900 * time.Millisecond)
-	if _, ok := tt.Find(locales.SettingsResetThis(msg("showTabs"))); ok {
-		t.Fatal("a reset icon on a setting as it came")
-	}
-	if err := tt.Click(locales.SettingsResetThis(msg("showSpaces"))); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(100 * time.Millisecond)
-	if a.settings.ShowSpaces {
-		t.Fatal("not put back")
 	}
 }

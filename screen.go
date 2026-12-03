@@ -219,6 +219,10 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				pn.topSpace, topPad = topPad, 0
 			}
 			pn.headDragR = ui.Rect{}
+			if h := a.noTabHeaderHeight(); h > 0 {
+				topBar := ui.Box(c.Key("content-top-bar")).FillWidth().Height(h).Shrink(0).DragWindow()
+				pn.headDragR = topBar.LayoutBounds()
+			}
 			pageRow := ui.Row(c).Grow(1).Justify(ui.Center).Padding(topPad, padX, 0, padX)
 			defer func() { pn.pageR = pageRow.LayoutBounds() }()
 			pageRow.Children(func() {

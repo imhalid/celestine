@@ -17,7 +17,7 @@ func TestTopBar(t *testing.T) {
 	if tt.HasText("Test ›") || tt.HasText("›") {
 		t.Fatalf("a path is in the bar: %v", tt.Texts())
 	}
-	a.pane().tasksOpen = true
+	a.pane().show(screenTasks)
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if _, ok := tt.Find("Üst çubuk"); !ok {

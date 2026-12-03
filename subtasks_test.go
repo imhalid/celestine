@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/imhalid/celestine/locales"
 )
 
 const subtaskPage = "- [ ] Launch\n    - [x] Notes\n    - [x] Demo\n    - [ ] Bug\n        - [ ] Reproduce\n        - [x] Test\n    - [ ] Tell\n- [ ] Room\n"
@@ -30,23 +28,7 @@ func TestSubtaskCounts(t *testing.T) {
 	if room != subtaskRoom {
 		t.Fatalf("the room under Launch is %v", room)
 	}
-	label := locales.TasksSubtasksDone(2, 4)
-	if err := tt.Click(label); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(200 * time.Millisecond)
 	a.mu.Lock()
-	ch := foldOf(a.pane().doc.Text(), 0)
-	_, still := a.subtasksOf(a.pane()).count[0]
-	a.mu.Unlock()
-	if ch == nil || still {
-		t.Fatalf("the chip did not fold the subtasks: fold %v, counted %v", ch != nil, still)
-	}
-	if n, done := foldTasks(ch); n != 4 || done != 2 {
-		t.Fatalf("the fold's chip counts %d/%d, not the direct 2/4", done, n)
-	}
-	a.mu.Lock()
-	a.unfold(ch)
 	md := a.currentMarkdown(a.pane().page)
 	a.mu.Unlock()
 	if !strings.Contains(md, "    - [ ] Bug\n        - [ ] Reproduce") || strings.Contains(md, "2/4") {

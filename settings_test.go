@@ -31,7 +31,6 @@ func TestLibraryShowInFolder(t *testing.T) {
 	}
 	a := newApp(lib)
 	a.open(p)
-	a.noSound = true
 	type call struct {
 		path   string
 		reveal bool
@@ -40,7 +39,8 @@ func TestLibraryShowInFolder(t *testing.T) {
 	a.shellOpen = func(path string, reveal bool) { opened <- call{path, reveal} }
 	tt := ui.NewTester(a.view, 1100, 900)
 	tt.Advance(50 * time.Millisecond)
-	a.pane().settingsOpen, a.pane().settingsTab = true, tabLibrary
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = tabLibrary
 	tt.Advance(900 * time.Millisecond)
 	if err := tt.Click(locales.PropsShowFolder()); err != nil {
 		t.Fatalf("no Show in folder: %v", tt.Texts())

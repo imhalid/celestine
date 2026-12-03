@@ -330,38 +330,11 @@ var siteScenes = []siteScene{
 		s.tt.Advance(300 * time.Millisecond)
 		s.window(t, "palette")
 	}},
-	{"history", func(t *testing.T, s *siteShot) {
-		s.page()
-		s.a.openTimeMachine(s.plan)
-		s.tt.Frame()
-		s.tt.Advance(900 * time.Millisecond)
-		s.tt.Key(0, ui.KeyLeft)
-		s.tt.Advance(900 * time.Millisecond)
-		s.window(t, "history")
-	}},
-	{"timelapse", func(t *testing.T, s *siteShot) {
-		s.a.settings.NoLapse = false
-		s.page()
-		for range 200 {
-			s.tt.Advance(20 * time.Millisecond)
-			if len(s.a.lapse.days) == 4 && !s.a.lapse.busy {
-				break
-			}
-		}
-		s.tt.Advance(300 * time.Millisecond)
-		s.window(t, "timelapse")
-	}},
 	{"settings", func(t *testing.T, s *siteShot) {
 		s.page()
 		s.a.openSettings()
 		s.tt.Advance(600 * time.Millisecond)
 		s.window(t, "settings")
-	}},
-	{"split", func(t *testing.T, s *siteShot) {
-		s.page()
-		s.a.openInSide(place{kind: "page", dir: s.named(t, "Design review").Dir})
-		s.tt.Advance(900 * time.Millisecond)
-		s.window(t, "split")
 	}},
 }
 
@@ -402,10 +375,8 @@ func TestSiteShots(t *testing.T) {
 				}
 				lib, plan := siteLibrary(t)
 				a := newApp(lib)
-				a.noSound = true
 				a.clock = func() time.Time { return siteDay }
 				a.settings.Theme = map[string]int{"light": 1, "dark": 2}[theme]
-				a.settings.NoLapse = true // words colored by day only in the picture of the time-lapse
 				tt := ui.NewTester(a.view, shotW, shotH)
 				tt.SetScale(workScale)
 				a.clipRead = tt.Clipboard
@@ -576,18 +547,6 @@ var detailScenes = []siteScene{
 		s.page()
 		s.park()
 		s.crop(t, "sidebar", 0, 0, 230, 380, detailScale)
-	}},
-	{"statusbar-lapse", func(t *testing.T, s *siteShot) {
-		s.a.settings.NoLapse = false
-		s.page()
-		for range 200 {
-			s.tt.Advance(20 * time.Millisecond)
-			if len(s.a.lapse.days) == 4 && !s.a.lapse.busy {
-				break
-			}
-		}
-		s.park()
-		s.crop(t, "statusbar-lapse", shotW-520, shotH-34, 520, 34, detailScale)
 	}},
 }
 

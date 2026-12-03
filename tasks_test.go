@@ -35,8 +35,8 @@ func TestTaskView(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(300 * time.Millisecond)
-	if !a.pane().tasksOpen || !tt.HasText("ilk görev") || !tt.HasText("öteki görev") || tt.HasText("yapılmış") {
-		t.Fatalf("view: open %v %v", a.pane().tasksOpen, tt.Texts())
+	if a.pane().screen != screenTasks || !tt.HasText("ilk görev") || !tt.HasText("öteki görev") || tt.HasText("yapılmış") {
+		t.Fatalf("view: open %v %v", (a.pane().screen == screenTasks), tt.Texts())
 	}
 	if !tt.HasText("Açık 2/3") || !tt.HasText("Tamamlanan 1/3") { // the stats beside the title
 		t.Fatalf("count: %v", tt.Texts())
@@ -169,7 +169,7 @@ func TestTaskGoesToItsLine(t *testing.T) {
 		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(300 * time.Millisecond)
-	if a.pane().page.Title != "Sayfa" || a.pane().tasksOpen {
+	if a.pane().page.Title != "Sayfa" || (a.pane().screen == screenTasks) {
 		t.Fatalf("page %q", a.pane().page.Title)
 	}
 	_, caret := a.pane().doc.Selection()
@@ -319,7 +319,7 @@ func TestTasksViewBuildsOnlyWhatShows(t *testing.T) {
 	}
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1000, 700)
-	a.pane().tasksOpen, a.pane().coll = true, nil
+	a.pane().show(screenTasks)
 	tt.Frame()
 	tt.Advance(500 * time.Millisecond)
 	if !tt.HasText("4000") { // the open ones, beside the title
@@ -373,7 +373,7 @@ func TestTasksFilterSearchFold(t *testing.T) {
 	p2.SaveText("- [ ] boya al\n- [ ] kapak ölç\n")
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1100, 760)
-	a.pane().tasksOpen, a.pane().coll = true, nil
+	a.pane().show(screenTasks)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
 	for _, s := range []string{"baharat siparişi", "boya al", "kapak ölç", "kapak tartışması"} {
@@ -473,7 +473,7 @@ func TestTaskKinds(t *testing.T) {
 	p1.SaveText("- [!] faturayı öde\n- [/] raporu yaz\n- [ ] çiçekleri sula\n")
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1100, 760)
-	a.pane().tasksOpen, a.pane().coll = true, nil
+	a.pane().show(screenTasks)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
 	if !tt.HasText("faturayı öde") || !tt.HasText("raporu yaz") || !tt.HasText("çiçekleri sula") {
@@ -539,68 +539,6 @@ func TestBodyEditsKeepTheRest(t *testing.T) {
 	got = appendBody(before, importMarkdown("yeni not\n"))
 	if !strings.HasPrefix(got, strings.TrimSuffix(before, "]")) || !strings.Contains(got, "yeni not") {
 		t.Fatalf("appended:\n%s", got)
-	}
-}
-
-// The tasks in the running text are in the task view with the lines' tasks: each says the words after its box,
-// a tick there writes its chip and no other, and closing a page's tasks closes them too (#536).
-func TestInlineTasksInView(t *testing.T) {
-	a, tt := newTestApp(t, "Buy [ ] milk and [x] bread.\n\n- [ ] call [ ] Ana\n")
-	tt.Frame()
-	a.save()
-	var got []string
-	for _, k := range a.allTasks(true) {
-		got = append(got, fmt.Sprintf("%d.%d %v %s", k.line, k.inl, k.done, k.text))
-	}
-	want := []string{"0.1 false milk and", "0.2 true bread", "2.0 false call Ana", "2.1 false Ana"}
-	if strings.Join(got, " | ") != strings.Join(want, " | ") {
-		t.Fatalf("tasks:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-	var milk taskItem
-	for _, k := range a.allTasks(true) {
-		if k.inl == 1 && k.line == 0 {
-			milk = k
-		}
-	}
-	a.mu.Lock()
-	a.toggleTaskSoon(milk)
-	a.mu.Unlock()
-	a.toggling.Wait()
-	tt.Frame()
-	_, done := checkChips(a.pane().doc.Text())
-	if fmt.Sprint(done) != "[true true false]" {
-		t.Fatalf("the chips after the tick: %v", done)
-	}
-	if a.pane().doc.Text().ParagraphStyleAt(a.pane().doc.Text().Len() - 1).Checked {
-		t.Fatal("the line's task was ticked too")
-	}
-	// an agent's set_task: by its line and its box, at once (toggleTask)
-	a.linksStale()
-	for _, k := range a.allTasks(true) {
-		if k.line == 0 && k.inl == 2 {
-			a.toggleTask(k)
-		}
-	}
-	if _, done := checkChips(a.pane().doc.Text()); fmt.Sprint(done) != "[true false false]" {
-		t.Fatalf("the chips after the agent's untick: %v", done)
-	}
-	a.linksStale()
-	var open []taskItem
-	for _, k := range a.allTasks(true) {
-		if !k.done {
-			open = append(open, k)
-		}
-	}
-	a.mu.Lock()
-	a.closeTasks(a.pane().page, open)
-	a.mu.Unlock()
-	a.toggling.Wait()
-	tt.Frame()
-	a.linksStale()
-	for _, k := range a.allTasks(true) {
-		if !k.done {
-			t.Errorf("open after closing all: %d.%d %s", k.line, k.inl, k.text)
-		}
 	}
 }
 

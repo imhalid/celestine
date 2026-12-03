@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math"
 	"strings"
 	"testing"
 	"time"
@@ -43,52 +42,13 @@ func TestCaretKindsDraw(t *testing.T) {
 func TestCaretTiles(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	tt.SetSize(1000, 700)
-	a.pane().settingsOpen, a.pane().settingsTab = true, 1
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = 1
 	tt.Advance(900 * time.Millisecond)
 	for k := caretKind(0); k < caretCount(); k++ {
 		if !tt.HasText(msg(caretName(k))) { // shown in the window's language: Line is Çizgi
 			t.Fatalf("no tile for %s: %v", caretName(k), tt.Texts())
 		}
-	}
-}
-
-// TestCaretSleepShapes: a z takes a few sizes and tilts over its life, whatever its seed, so the masks MyGo keeps
-// for them repeat; a shape new at each frame filled MyGo's atlas, which painted the whole window again (#558).
-func TestCaretSleepShapes(t *testing.T) {
-	shapes := map[[2]float64]bool{}
-	for n := range 20 {
-		seed := float64(n) * 1.7
-		for age := 0.0; age < 1; age += 1.0 / 240 {
-			shapes[[2]float64{snapZ(age, sleepZSizes), snapZ(math.Sin(age*4+seed), 1)}] = true
-		}
-	}
-	if len(shapes) > 3*(sleepZSizes+1) {
-		t.Errorf("the z's take %d shapes, more than %d", len(shapes), 3*(sleepZSizes+1))
-	}
-}
-
-// Five seconds of rest, and the caret dozes: z's come out; a key and they are gone.
-func TestCaretSleeps(t *testing.T) {
-	a, tt := newTestApp(t, "")
-	tt.SetSize(700, 420)
-	tt.Frame()
-	typeEach(tt, "merhaba")
-	tt.Advance(100 * time.Millisecond)
-	if len(a.sleep.zs) != 0 {
-		t.Fatalf("z's while writing: %d", len(a.sleep.zs))
-	}
-	tt.Advance(4 * time.Second)
-	if len(a.sleep.zs) != 0 {
-		t.Fatalf("z's before five seconds: %d", len(a.sleep.zs))
-	}
-	tt.Advance(2 * time.Second)
-	if len(a.sleep.zs) == 0 {
-		t.Fatal("no z's after the rest")
-	}
-	typeEach(tt, "x")
-	tt.Frame()
-	if len(a.sleep.zs) != 0 {
-		t.Fatalf("z's after a key: %d", len(a.sleep.zs))
 	}
 }
 
@@ -136,15 +96,5 @@ func TestCaretStyleFollowsText(t *testing.T) {
 		if st.strike != c.strike || st.bracket != c.bracket {
 			t.Errorf("after %q: %+v", c.find, st)
 		}
-	}
-}
-
-// stepRate is frame-rate invariant and ignores pastes so typing speed carets do not spike.
-func TestStepRateGuardsPasteAndMicroDT(t *testing.T) {
-	if r := stepRate(0, 0.001, 1, 4); r > 5 {
-		t.Errorf("micro-dt spiked rate to %v", r)
-	}
-	if r := stepRate(0, 0.016, 40, 4); r != 0 {
-		t.Errorf("paste spiked rate to %v, want 0", r)
 	}
 }

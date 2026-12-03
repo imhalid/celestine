@@ -150,9 +150,6 @@ func TestPageScrollsBelowTheHeader(t *testing.T) {
 	// its pane's bar is the room the card keeps under the window's buttons; where the window draws its own controls the
 	// bar is in the card, under the top edge (panebar.go)
 	top := float32(frameTopH)
-	if ownWindowControls {
-		top += a.paneBarH()
-	}
 	if a.pane().scrollR.Y < top || a.pane().scrollR.Y > top+1 || a.pane().barInset != 0 {
 		t.Fatalf("the page scrolls from y=%v under a bar of %v, not below the header and its pane's bar (%v)", a.pane().scrollR.Y, a.pane().barInset, top)
 	}
@@ -170,7 +167,7 @@ func TestPageScrollsBelowTheHeader(t *testing.T) {
 	if a.pane().barInset != 0 || a.pane().topSpace != pageTop-barH+8 {
 		t.Fatalf("a collection: bar %v, starting %v below", a.pane().barInset, a.pane().topSpace)
 	}
-	a.pane().tasksOpen = true
+	a.pane().show(screenTasks)
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if a.pane().barInset != 0 || a.pane().topSpace != 0 {

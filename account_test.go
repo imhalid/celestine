@@ -280,7 +280,7 @@ func TestAccountSettingsPage(t *testing.T) {
 	a.ac.me = &AcctMe{Username: "ali", Bytes: 5 << 20, Quota: 200 << 20, Devices: []DeviceInfo{{ID: "aaaaaaaaaaaa", Name: "MacBook", Seen: 1, Current: true}, {ID: "bbbbbbbbbbbb", Name: "Telefon", Seen: 1}}}
 	tt.Frame()
 	tt.Advance(100 * time.Millisecond)
-	for _, want := range []string{"Hesap: ali", "Çıkış yap", "Profil", "Bağlantıyı dene"} { // the rest of the account is in the profile
+	for _, want := range []string{"Hesap: ali", "Çıkış yap"} {
 		if !tt.HasText(want) {
 			t.Errorf("signed in: no %q: %v", want, tt.Texts())
 		}

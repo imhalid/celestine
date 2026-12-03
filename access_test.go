@@ -56,6 +56,4 @@ func TestAccessNames(t *testing.T) {
 	}
 	a.openTag("tag")
 	check("tag")
-	a.openStats()
-	check("statistics")
 }

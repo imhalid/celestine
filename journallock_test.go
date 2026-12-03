@@ -216,11 +216,6 @@ func TestJournalLockBypassesClosed(t *testing.T) {
 	if err := a.putCover(day, []byte("fake"), ".png"); err == nil || day.Cover != "" {
 		t.Fatalf("putCover mutated locked page: err=%v cover=%q", err, day.Cover)
 	}
-	pagesBefore := len(a.lib.Collections[0].All())
-	a.extractToPage()
-	if len(a.lib.Collections[0].All()) != pagesBefore {
-		t.Fatal("extractToPage created an orphan page from a locked day")
-	}
 }
 
 // Clicking a locked past day's task on the Tasks screen must show one warning toast, never enter a leaving/toast loop.

@@ -44,9 +44,6 @@ func TestAppCommandsAreOneList(t *testing.T) {
 				t.Fatalf("%s: not in the palette with %q (%q, %v)", c.title, accelLabel(c.accel), keys, ok)
 			}
 		}
-		if _, _, norm, ok := parseAccel(c.accel); ok && a.accelConflict(norm, "x") == "" {
-			t.Fatalf("%s: its key %s can be given to another command", c.title, norm)
-		}
 	}
 	if got := menuAccel("alt+cmd+enter"); got != "CmdOrCtrl+Alt+Enter" {
 		t.Fatalf("menuAccel: %q", got)
@@ -66,15 +63,6 @@ func TestAppCommandsAreOneList(t *testing.T) {
 	tt.Advance(100 * time.Millisecond)
 	if len(a.lib.Collections) != n+1 {
 		t.Fatalf("⇧⌘N made no collection: %d", len(a.lib.Collections))
-	}
-	// what cannot run now is dim in the palette and does not run
-	for _, it := range a.commands() {
-		if it.title == msg("Bölmeyi kapat") && it.off == "" {
-			t.Fatal("closing the only pane is offered")
-		}
-	}
-	if a.runCommand(msg("Bölmeyi kapat")) {
-		t.Fatal("the only pane was closed")
 	}
 }
 

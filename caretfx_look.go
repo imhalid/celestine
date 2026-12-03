@@ -197,4 +197,3 @@ func sgn(v float64) float64 {
 }
 
 func clampf(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
-

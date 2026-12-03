@@ -32,13 +32,12 @@ func TestCollSettings(t *testing.T) {
 	if coll.Name != "Kitaplar" || coll.Icon != "" || a.cs.open {
 		t.Fatalf("cancel: %q %q", coll.Name, coll.Icon)
 	}
-	// again: a property, a template, a page noun, saved
+	// again: a property, a page noun, saved
 	a.openCollSettings(coll, 1)
 	tt.Frame() // opened from outside a frame: ask for one
 	tt.Advance(1500 * time.Millisecond)
 	a.cs.newName, a.cs.newType, a.cs.newTags = "Durum", 0, []string{"Okunacak", "Okundu"}
 	a.addDraftProp()
-	a.cs.draft.Template = "## Notlar\n"
 	a.cs.draft.PageNoun = "kitap"
 	a.cs.draft.Description = "Okuduklarım"
 	tt.Frame()
@@ -49,20 +48,19 @@ func TestCollSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if coll.Prop("durum") == nil || coll.Template != "## Notlar\n" || !tt.HasText("Okuduklarım") || !tt.HasText("Yeni kitap") {
+	if coll.Prop("durum") == nil || !tt.HasText("Okuduklarım") || !tt.HasText("Yeni kitap") {
 		t.Fatalf("saved: %+v %v", coll.Properties, tt.Texts())
 	}
 	data, _ := os.ReadFile(coll.Dir + "/" + CollectionFile)
-	for _, want := range []string{`"pageNoun": "kitap"`, `"template": "## Notlar\n"`, `"name": "Durum"`, `"type": "board"`} {
+	for _, want := range []string{`"pageNoun": "kitap"`, `"name": "Durum"`, `"type": "table"`} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("not on disk: %s", want)
 		}
 	}
-	// a new page starts with the template
 	tt.Click("Yeni kitap")
 	tt.Frame()
-	if body, _ := a.pane().page.Text(); body != "## Notlar\n" {
-		t.Fatalf("template: %q", body)
+	if a.pane().page == nil || a.pane().page.Coll != coll {
+		t.Fatalf("new page not opened: %v", a.pane().page)
 	}
 }
 
@@ -84,37 +82,15 @@ func TestSharedProps(t *testing.T) {
 
 func got(a *app, name string) Property { return a.sharedProps(name)[0].p }
 
-// TestViewOptions: a table shows the view's columns; a board's column folds.
+// TestViewOptions: a table shows the configured columns.
 func TestViewOptions(t *testing.T) {
 	_, tt, coll := viewsLibrary(t)
 	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Bitti"})
 	coll.AddProperty("Yazar", PropText, nil)
-	for i := range coll.Views {
-		if coll.Views[i].Type == "table" {
-			coll.Views[i].Columns = []string{"prop:yazar", "created"}
-		}
-	}
-	tt.Click("Tablo")
+	coll.View().Columns = []string{"prop:yazar", "created"}
 	tt.Advance(300 * time.Millisecond)
 	if !tt.HasText("Yazar") || tt.HasText("Üst sayfa") || tt.HasText("Değiştirilme") {
 		t.Fatalf("columns: %v", tt.Texts())
-	}
-	tt.Click("Pano")
-	tt.Advance(300 * time.Millisecond)
-	if err := tt.Click("Daralt: Bitti"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	v := coll.View()
-	if len(v.Collapsed) != 1 || v.Collapsed[0] != "Bitti" {
-		t.Fatalf("folded: %+v", v.Collapsed)
-	}
-	if err := tt.Click("Aç: Bitti"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if len(coll.View().Collapsed) != 0 {
-		t.Fatal("not unfolded")
 	}
 }
 

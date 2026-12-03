@@ -148,23 +148,11 @@ func TestLinkCardEditRemove(t *testing.T) {
 	if !a.pane().sel.link || a.pane().sel.url != addr || a.pane().sel.linkSel != [2]int{5, 13} {
 		t.Fatalf("the field did not open on the link: %v %q %v", a.pane().sel.link, a.pane().sel.url, a.pane().sel.linkSel)
 	}
-	if len(a.rangeRects(a.pane(), a.pane().editorR, a.pane().sel.linkSel[0], a.pane().sel.linkSel[1])) == 0 {
-		t.Fatal("the text the link is for is not shown")
-	}
 	typeEach(tt, "/y")
 	tt.Key(0, ui.KeyEnter)
 	tt.Advance(100 * time.Millisecond)
 	if got := mdOf(a.pane().doc); got != "Read [the book]("+addr+"/y) now" {
 		t.Fatalf("not changed: %q", got)
-	}
-	if a.pane().sel.wonAt.IsZero() {
-		t.Fatal("no flourish for the link set")
-	}
-	for range 30 {
-		tt.Advance(50 * time.Millisecond)
-	}
-	if !a.pane().sel.wonAt.IsZero() {
-		t.Fatal("the flourish did not end")
 	}
 	tt.Move(5, 5)
 	tt.Advance(500 * time.Millisecond)

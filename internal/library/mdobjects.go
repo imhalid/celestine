@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
-
 )
 
 // The objects of a page in its Markdown (#595): a link to a page or a day ([[Page]], [[2026-11-26]]), a page's card

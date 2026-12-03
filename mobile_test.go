@@ -34,19 +34,9 @@ func TestPhoneLayout(t *testing.T) {
 	if a.pane().page != coll.Pages[0] || a.drawerOpen {
 		t.Fatalf("a page opened from the drawer: page %v, drawer %v", a.pane().page, a.drawerOpen)
 	}
-	a.mu.Lock()
-	a.openInSide(place{kind: "tasks"})
-	a.mu.Unlock()
-	tt.Frame()
-	if a.paneCount() != 1 || !a.pane().tasksOpen {
-		t.Fatalf("beside on a phone: %d panes, tasks %v", a.paneCount(), a.pane().tasksOpen)
-	}
 	for _, it := range a.commands() {
-		switch it.title {
-		case msg("Yan paneli aç/kapat"), msg(locales.NewPaneThisScreen()), msg("Yan bölmede aç: bu ekran"), msg("Bölmeyi ayrı pencereye al"):
-			if it.off == "" {
-				t.Fatalf("%q is offered on a phone", it.title)
-			}
+		if it.title == msg("Yan paneli aç/kapat") && it.off == "" {
+			t.Fatalf("%q is offered on a phone", it.title)
 		}
 	}
 	// a desktop window is not a phone

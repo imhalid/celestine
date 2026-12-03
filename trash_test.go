@@ -107,7 +107,7 @@ func TestTrashUndoAndView(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(300 * time.Millisecond)
-	if !a.pane().trashOpen || !tt.HasText("Çocuk") {
+	if a.pane().screen != screenTrash || !tt.HasText("Çocuk") {
 		t.Fatalf("trash view: %v", tt.Texts())
 	}
 	if err := tt.Click("Geri yükle"); err != nil {

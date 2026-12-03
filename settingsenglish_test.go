@@ -30,11 +30,12 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1200, 1100)
 	tt.Advance(300 * time.Millisecond)
-	a.pane().settingsOpen, a.pane().settingsTab = true, 5
+	a.pane().show(screenSettings)
+	a.pane().settingsTab = 5
 	tt.Advance(900 * time.Millisecond)
 	texts := tt.Texts()
-	from, to := slices.Index(texts, msg("theFilesAndWhereTheyAre")), slices.Index(texts, "search settings")
-	if from < 0 || to < from {
+	from, to := slices.Index(texts, msg("theFilesAndWhereTheyAre")), len(texts)
+	if from < 0 {
 		t.Fatalf("not the Library tab: %q", texts)
 	}
 	turkish := regexp.MustCompile(`[çğıöşüÇĞİÖŞÜ]`)
@@ -52,7 +53,7 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 			t.Errorf("no %q in the Library tab", want)
 		}
 	}
-	for _, tip := range []string{"Switch to the dark theme", "Sidebar (⌘\\)", "Back (⌘[)", "Forward (⌘])", "Settings", "Search settings"} {
+	for _, tip := range []string{"Switch to the dark theme", "Sidebar (⌘\\)", "Back (⌘[)", "Forward (⌘])", "Settings"} {
 		if !slices.Contains(texts, tip) {
 			t.Errorf("no tip %q", tip)
 		}

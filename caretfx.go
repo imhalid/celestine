@@ -16,8 +16,8 @@ import (
 type caretKind int
 
 const (
-	caretSlime caretKind = iota
-	caretFirstFX // the presets of caretPresets follow: each a caret that is always as it is, with nothing to set
+	caretSlime   caretKind = iota
+	caretFirstFX           // the presets of caretPresets follow: each a caret that is always as it is, with nothing to set
 )
 
 // caretFX is a caret of the presets: told what happened each frame, it draws itself.

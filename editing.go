@@ -170,4 +170,3 @@ func (a *app) settingsText(c *ui.Context) {
 		}
 	}
 }
-

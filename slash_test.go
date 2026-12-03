@@ -455,52 +455,6 @@ func TestContextSubmenu(t *testing.T) {
 	}
 }
 
-// TestGearMenuThemeSubmenuCheck verifies that choosing a theme in the quick-settings
-// submenu moves the ✓ trailing mark to the newly active item when the menu is reopened.
-func TestGearMenuThemeSubmenuCheck(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(900, 600)
-
-	// Open the gear menu, select Dark from the Theme submenu, then reopen and open Theme.
-	a.gearMenu(40, 60)
-	tt.Frame()
-	tt.Advance(200 * time.Millisecond)
-	if err := tt.ChooseMenuItem(msg("common_theme"), msg("common_dark")); err != nil {
-		t.Fatal(err, tt.Menu())
-	}
-	if a.settings.Theme != 2 {
-		t.Fatalf("Theme = %d, want 2", a.settings.Theme)
-	}
-	a.gearMenu(40, 60)
-	tt.Frame()
-	tt.Advance(200 * time.Millisecond)
-	tt.Click(msg("common_theme"))
-	tt.Frame()
-	tt.Advance(200 * time.Millisecond)
-	darkR, okDark := tt.Find(msg("common_dark"))
-	sysR, okSys := tt.Find(msg("common_system"))
-	checkR, okChk := tt.Find("✓")
-	if !okDark || !okSys || !okChk {
-		t.Fatalf("missing submenu items: dark=%v sys=%v check=%v texts=%v", okDark, okSys, okChk, tt.Texts())
-	}
-	if checkR.Y < darkR.Y-4 || checkR.Y > darkR.Y+darkR.H+4 {
-		t.Fatalf("✓ bounds Y=%v not aligned with Dark row=%v (System row=%v)", checkR.Y, darkR, sysR)
-	}
-	sub := a.ctx.items[0].items()
-	var darkHint, sysHint string
-	for _, it := range sub {
-		if it.title == "common_dark" {
-			darkHint = it.hint
-		}
-		if it.title == "common_system" {
-			sysHint = it.hint
-		}
-	}
-	if darkHint != "✓" || sysHint != "" {
-		t.Fatalf("reopened ticks: dark=%q sys=%q", darkHint, sysHint)
-	}
-}
-
 // In English, the slash menu's heading is English both before and after a query is typed (#474).
 func TestSlashHeadingInEnglish(t *testing.T) {
 	a, tt := newTestApp(t, "Önce\n")
@@ -550,40 +504,6 @@ func TestSlashFindsWhatNamesContain(t *testing.T) {
 		}
 	}
 	setLang("tr")
-}
-
-// Task chosen from the / menu in a line, after its words, is a task in the running text where it was typed; at the
-// start of a line it makes the line a task, as before (#609).
-func TestSlashTaskInLine(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1000, 800)
-	tt.Frame()
-	tt.Key(ui.Cmd, ui.KeyDown)
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
-	typeEach(tt, "Süt al /görev")
-	tt.Advance(200 * time.Millisecond)
-	if !a.slash.open {
-		t.Fatal("the menu is not open")
-	}
-	tt.Key(0, ui.KeyEnter)
-	tt.Advance(200 * time.Millisecond)
-	if got := mdOf(a.pane().doc); got != "x\n\nSüt al [ ]" {
-		t.Fatalf("in a line: %q", got)
-	}
-	if boxes := checksIn(a); len(boxes) != 1 {
-		t.Fatalf("%d tasks in the running text", len(boxes))
-	}
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
-	typeEach(tt, "/görev")
-	tt.Advance(200 * time.Millisecond)
-	tt.Key(0, ui.KeyEnter)
-	tt.Advance(200 * time.Millisecond)
-	typeEach(tt, "yap")
-	if got := mdOf(a.pane().doc); got != "x\n\nSüt al [ ] \n\n- [ ] yap" { // a space after the box, as after every chip put in
-		t.Fatalf("at a line's start: %q", got)
-	}
 }
 
 func TestSlashTurkishPrefixAndWikiFuzzy(t *testing.T) {

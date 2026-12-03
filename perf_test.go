@@ -104,9 +104,6 @@ func TestPerfBudget(t *testing.T) {
 	if len(items) == 0 {
 		t.Fatal("palette found nothing")
 	}
-	t0 = time.Now()
-	ls := a.libraryStats()
-	health := time.Since(t0)
 	// a key in the text, and the frames it makes: the same keys in a library of a hundred pages and in the big one, by
 	// turns, both warmed up first; what is held is that a key costs about the same in any library (#203, issue #70).
 	// A hundred pages fill the sidebar as the big library's do: one of ten leaves it half empty, and its key is
@@ -120,11 +117,10 @@ func TestPerfBudget(t *testing.T) {
 	}
 	_ = sa
 	key, smallKey := median(bigKeys), median(smallKeys)
-	t.Logf("%d pages: open %v, first frame %v, search %v, index %v, palette %v, library figures %v, a key %v, memory +%.0f MB",
+	t.Logf("%d pages: open %v, first frame %v, search %v, index %v, palette %v, a key %v, memory +%.0f MB",
 		n, open.Round(time.Millisecond), first.Round(time.Millisecond), find.Round(time.Millisecond), index.Round(time.Millisecond),
-		pal.Round(time.Millisecond), health.Round(time.Millisecond), key.Round(100*time.Microsecond), mem)
+		pal.Round(time.Millisecond), key.Round(100*time.Microsecond), mem)
 	t.Logf("a key in a library of 100 pages: %v", smallKey.Round(100*time.Microsecond))
-	_ = ls
 
 	// budgets, per thousand pages; generous, so that a slow machine does not fail them and a real
 	// regression - a loop that went quadratic - does
@@ -138,7 +134,6 @@ func TestPerfBudget(t *testing.T) {
 	check("a search", find, 2*time.Second)
 	check("the link index", index, 2*time.Second)
 	check("a palette query", pal, 600*time.Millisecond)
-	check("the library figures", health, 4*time.Second)
 	if key > smallKey*3/2+5*time.Millisecond { // a ratio: a slower machine is slower at both
 		t.Errorf("a key in the big library took %v, in a small one %v: over one and a half times", key, smallKey)
 	}

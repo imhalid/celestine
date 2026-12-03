@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"strings"
-
 )
 
 // A page's body as the library knows it (#595): a typed document of paragraphs, each with its style and its runs of

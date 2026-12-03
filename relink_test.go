@@ -9,14 +9,13 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// A body's links to a page are written to its new title: chips and embeds, an alias kept, [[links]] in a table's
-// cells; code and other pages' links stay.
+// A body's links to a page are written to its new title: chips and embeds, an alias kept; code and other pages' links stay.
 func TestRelinkBody(t *testing.T) {
-	body := encodeBody(importMarkdown("See [[Dune]], [[dune|the book]], [[Arrakis]] and `[[Dune]]`.\n\n![[Dune]]\n\n| a | b |\n| --- | --- |\n| [[Dune]] | x |\n"))
+	body := encodeBody(importMarkdown("See [[Dune]], [[dune|the book]], [[Arrakis]] and `[[Dune]]`.\n\n![[Dune]]\n"))
 	nb, n := relinkBody(body, map[string]string{"dune": "Dune (1965)"})
 	md := bodyText(nb)
-	if n != 4 || !strings.Contains(md, "[[Dune (1965)]], [[Dune (1965)|the book]], [[Arrakis]]") ||
-		!strings.Contains(md, "`[[Dune]]`") || !strings.Contains(md, "![[Dune (1965)]]") || !strings.Contains(md, `"[[Dune (1965)]]","x"`) {
+	if n != 3 || !strings.Contains(md, "[[Dune (1965)]], [[Dune (1965)|the book]], [[Arrakis]]") ||
+		!strings.Contains(md, "`[[Dune]]`") || !strings.Contains(md, "![[Dune (1965)]]") {
 		t.Fatalf("%d links:\n%s", n, md)
 	}
 	if same, n := relinkBody(body, map[string]string{"arrakis2": "X"}); n != 0 || same != body {
@@ -158,19 +157,6 @@ func TestRenameEndedLater(t *testing.T) {
 	}
 	if len(a.settings.PendingRenames) != 0 {
 		t.Fatalf("still kept: %v", a.settings.PendingRenames)
-	}
-
-	// typed in a side pane, which is closed before the field is left
-	tt.SetSize(1400, 800)
-	third, _ := p.Coll.NewPage(nil, "Gama")
-	other.SaveText("See [[Gama]]\n")
-	a.openInSide(place{"page", third.Dir})
-	tt.Advance(300 * time.Millisecond)
-	a.titleTyped(a.pane(), third, "Delta")
-	a.closePane(a.ps.active)
-	tt.Advance(300 * time.Millisecond)
-	if got, _ := other.Text(); !strings.Contains(got, "[[Delta]]") {
-		t.Fatalf("not written when its pane closed: %q", got)
 	}
 }
 

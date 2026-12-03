@@ -263,17 +263,6 @@ func TestSettingsPrivate(t *testing.T) {
 	if err != nil || fi.Mode().Perm() != 0o600 {
 		t.Fatalf("settings file: %v %v", err, fi)
 	}
-	out := filepath.Join(dir, "disari.json")
-	if err := a.exportSettingsTo(out); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := os.ReadFile(out)
-	if strings.Contains(string(b), "gizli") || strings.Contains(string(b), a.settings.Token) {
-		t.Fatal("a secret is in the export")
-	}
-	if fi, _ := os.Stat(out); fi.Mode().Perm() != 0o600 {
-		t.Fatalf("export mode %v", fi.Mode())
-	}
 	s, err := OpenStore(filepath.Join(dir, "k.db"))
 	if err != nil {
 		t.Fatal(err)

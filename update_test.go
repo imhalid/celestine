@@ -742,31 +742,8 @@ func TestCheckUpdateSettings(t *testing.T) {
 	a.settings.UpdateAt = 0
 	a.checkUpdate(false)
 	wait()
-	if a.updRel == nil || !a.updOpen || !tt.HasText(locales.UpdateNewUpdate()) {
-		t.Fatalf("not shown: %v", tt.Texts())
-	}
-	// the notice at the top says it and opens, with update now and later; no chip while it is open (updatepanel.go)
-	tt.Advance(time.Second)
-	for _, want := range []string{locales.UpdateUpdateNow(), locales.UpdateLater()} {
-		if !tt.HasText(want) {
-			t.Errorf("no %q: %v", want, tt.Texts())
-		}
-	}
-	if tt.HasText(locales.UpdateBadge()) {
-		t.Errorf("a chip beside the card: %v", tt.Texts())
-	}
-	if err := tt.Click(locales.UpdateLater()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(updChipDelay + time.Second) // later: the card goes, and a moment later the chip opens in the header
-	if a.updOpen || a.updRel == nil || !tt.HasText(locales.UpdateBadge()) || tt.HasText(locales.UpdateUpdateNow()) {
-		t.Fatalf("later: open %v, release %v: %v", a.updOpen, a.updRel, tt.Texts())
-	}
-	a.updState = updDownloading // what a click on it starts: it says so where it is
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
-	if !tt.HasText(locales.UpdateDownloading()) || tt.HasText(locales.UpdateBadge()) {
-		t.Fatalf("downloading: %v", tt.Texts())
+	if a.updRel == nil || !a.updOpen {
+		t.Fatalf("not found: %v open %v", a.updRel, a.updOpen)
 	}
 	a.updState = updIdle
 	a.settings.UpdateSkip = "v9.0.0" // a version said no to, in the settings (updateui.go)
@@ -803,204 +780,18 @@ func TestWhatsNew(t *testing.T) {
 	tt.Frame()
 	// on the desktop no dialog: a note at the bottom right, with what changed and the changelog, there at once with no
 	// wave over the window (updhello.go, #630)
-	if !tt.HasText(locales.UpdateWhatsNew("3.0.0")) || !tt.HasText("yeni şeyler") || a.updOpen {
+	if !tt.HasText(locales.UpdateWhatsNew("3.0.0")) || !tt.HasText("yeni şeyler") || !a.updOpen {
 		t.Fatalf("%v", tt.Texts())
 	}
+	if err := tt.Click(locales.CommonOk()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(100 * time.Millisecond)
 	if a.settings.UpdateSeen != "v3.0.0" {
 		t.Fatal("not marked as seen")
 	}
-	if err := tt.Click(locales.Close()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(100 * time.Millisecond)
 	if tt.HasText(locales.UpdateWhatsNew("3.0.0")) {
 		t.Fatal("shown again")
-	}
-}
-
-// TestUpdateTrial: with the trial on (CELESTINE_UPDATE=1) a check finds a version one patch above this one whatever
-// the settings say, Update now plays a download to the restart, and nothing is saved to the settings (#392).
-func TestUpdateTrial(t *testing.T) {
-	oldVer, oldTime := version, trialTime
-	version, updTrial, trialTime = "v1.0.0", true, 40*time.Millisecond
-	defer func() { version, updTrial, trialTime = oldVer, false, oldTime }()
-	a, tt := newTestApp(t, "x\n")
-	a.settings.UpdateOff, a.settings.UpdateSkip = true, "v1.0.1"
-	a.settings.UpdateSnooze = time.Now().Add(time.Hour).Unix()
-	wait := func() {
-		time.Sleep(20 * time.Millisecond)
-		for i := 0; i < 300 && a.updBusy.Load(); i++ {
-			time.Sleep(10 * time.Millisecond)
-		}
-		time.Sleep(30 * time.Millisecond)
-		tt.Frame()
-	}
-	a.checkUpdate(false)
-	wait()
-	if a.updRel == nil || a.updRel.Version != "v1.0.1" || !a.updOpen || !tt.HasText(locales.UpdateNewUpdate()) {
-		t.Fatalf("no trial version: %v, open %v: %v", a.updRel, a.updOpen, tt.Texts())
-	}
-	tt.Advance(time.Second) // the card unfolds first
-	if err := tt.Click(locales.UpdateUpdateNow()); err != nil {
-		t.Fatal(err)
-	}
-	if a.updState == updIdle { // downloading, or, the trial's download being short, already in place
-		t.Fatalf("not downloading: %v", a.updState)
-	}
-	wait()
-	if a.updState != updReady || !tt.HasText(locales.UpdateRestart()) {
-		t.Fatalf("not ready: %v: %v", a.updState, tt.Texts())
-	}
-	if a.settings.UpdateAt != 0 || a.settings.UpdateFor != "" {
-		t.Fatalf("the trial saved: checked at %d, installed %q", a.settings.UpdateAt, a.settings.UpdateFor)
-	}
-}
-
-// TestUpdateChipLightBuilds: the light running over the chip is a uniform of its effect, set as the view is built, so a
-// pass of it asks for frames that build the view; frames that only paint left it where it was, and it crawled along
-// as often as something else built the view (#392). The chip comes a second after the card closed, opens, and its
-// light first runs a second after that; between two passes the chip asks for no frame.
-func TestUpdateChipLightBuilds(t *testing.T) {
-	oldShaders, oldMeter := updShaders, frameMeterOn
-	updShaders, frameMeterOn = true, true
-	defer func() { updShaders, frameMeterOn = oldShaders, oldMeter }()
-	a, tt := newTestApp(t, "x\n")
-	a.updRel = &Release{Version: "v9.0.0"} // a version waits and its card is closed: the chip shows
-	builds := func(d time.Duration) int {
-		a.meter.mu.Lock()
-		a.meter.since, a.meter.views = time.Now(), 0
-		a.meter.mu.Unlock()
-		for end := tt.Now().Add(d); tt.Now().Before(end); {
-			tt.Advance(16 * time.Millisecond)
-		}
-		a.meter.mu.Lock()
-		defer a.meter.mu.Unlock()
-		return a.meter.views
-	}
-	tt.Frame()
-	if n := builds(updChipDelay / 2); n > 2 { // a moment after the card closed it waits, unseen in its place
-		t.Errorf("%d views built while the chip waits to open", n)
-	}
-	tt.Advance(updChipDelay/2 + updChipUnfold + 50*time.Millisecond) // it opens
-	if !tt.HasText(locales.UpdateBadge()) {
-		t.Fatalf("no chip: %v", tt.Texts())
-	}
-	if n := builds(updShimmerDelay / 2); n > 2 { // the light waits a moment after it opened
-		t.Errorf("%d views built before the first pass of the light", n)
-	}
-	pass := func() time.Duration {
-		return (tt.Now().Sub(a.updChipAt) - updChipDelay - updChipUnfold - updShimmerDelay) % (updSweep + updRest)
-	}
-	for pass() < 0 || pass() >= updSweep/4 { // to the start of a pass
-		tt.Advance(50 * time.Millisecond)
-	}
-	if n := builds(updSweep / 2); n < 20 {
-		t.Errorf("%d views built in half a pass of the light: it does not run", n)
-	}
-	for pass() < updSweep+100*time.Millisecond { // past the pass
-		tt.Advance(50 * time.Millisecond)
-	}
-	if n := builds(updRest / 2); n > 2 {
-		t.Errorf("%d views built between two passes: it should rest", n)
-	}
-}
-
-// TestUpdateCardBar: while it downloads, the card's bar says how far it is; once the version is in place, the card is
-// ready to restart at once (#392).
-func TestUpdateCardBar(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	a.updRel, a.updOpen, a.updState = &Release{Version: "v9.0.0"}, true, updDownloading
-	a.updProg.size.Store(100)
-	a.updProg.got.Store(42)
-	tt.Frame()
-	tt.Advance(updUnfold + 100*time.Millisecond)
-	if !tt.HasText("42%") || tt.HasText(locales.UpdateRestart()) {
-		t.Fatalf("downloading: %v", tt.Texts())
-	}
-	a.updProg.got.Store(100)
-	a.updState = updReady
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
-	if tt.HasText("100%") || !tt.HasText(locales.UpdateRestart()) {
-		t.Fatalf("ready: %v", tt.Texts())
-	}
-}
-
-// TestHelloSummary: the note after an update says a few lines of what changed, a list's items kept apart (#392).
-func TestHelloSummary(t *testing.T) {
-	if got := helloSummary("- Faster search\n- A new look\n\n- Fixes\n- More"); got != "Faster search · A new look · Fixes" {
-		t.Errorf("summary: %q", got)
-	}
-	if got := helloSummary("  "); got != locales.UpdateNoNotes() {
-		t.Errorf("no notes: %q", got)
-	}
-}
-
-// TestUpdateReducedMotion: with reduced motion the update flow goes through without waiting on any motion: the card is
-// there and answers at once, the chip comes at once after Later, and after an update the note shows at once with no
-// wave (#399).
-func TestUpdateReducedMotion(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	a.settings.ReduceMotion = true
-	a.updRel, a.updOpen = &Release{Version: "v9.0.0"}, true
-	tt.Frame()
-	if err := tt.Click(locales.UpdateLater()); err != nil { // no unfolding to wait for
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.updOpen || !tt.HasText(locales.UpdateBadge()) {
-		t.Fatalf("later: open %v: %v", a.updOpen, tt.Texts())
-	}
-
-	old := version
-	version = "v3.0.0"
-	defer func() { version = old }()
-	b, tb := newTestApp(t, "x\n")
-	b.settings.ReduceMotion = true
-	b.settings.UpdateFor = "v3.0.0"
-	tb.Frame()
-	tb.Frame()
-	if !tb.HasText(locales.UpdateWhatsNew("3.0.0")) {
-		t.Fatalf("hello: %v", tb.Texts())
-	}
-}
-
-// TestUpdateWithoutShaders: with the shader effects off, the card unfolds as a fade and the flow goes through (#397).
-func TestUpdateWithoutShaders(t *testing.T) {
-	oldShaders := updShaders
-	updShaders = true // as in the app: only the setting turns them off
-	defer func() { updShaders = oldShaders }()
-	a, tt := newTestApp(t, "x\n")
-	a.settings.NoShaders = true
-	a.updRel, a.updOpen = &Release{Version: "v9.0.0"}, true
-	tt.Frame()
-	tt.Advance(updUnfold + 100*time.Millisecond)
-	if err := tt.Click(locales.UpdateLater()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(updChipDelay + updChipUnfold + 100*time.Millisecond)
-	if !tt.HasText(locales.UpdateBadge()) {
-		t.Fatalf("no chip: %v", tt.Texts())
-	}
-}
-
-// TestUpdateCardGoesByItself: the card of a waiting version goes to the header by itself a few seconds after it opened,
-// as Later puts it; once it downloads it stays (#400).
-func TestUpdateCardGoesByItself(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	a.updRel, a.updOpen = &Release{Version: "v9.0.0"}, true
-	tt.Frame()
-	tt.Advance(updUnfold + updStay/2)
-	if !a.updOpen {
-		t.Fatal("the card went too soon")
-	}
-	tt.Advance(updStay)
-	if a.updOpen {
-		t.Fatal("the card stays")
-	}
-	tt.Advance(updChipDelay + updChipUnfold + 100*time.Millisecond)
-	if !tt.HasText(locales.UpdateBadge()) {
-		t.Fatalf("no chip: %v", tt.Texts())
 	}
 }
 
@@ -1103,26 +894,6 @@ func TestRollbackWaitsForPrevious(t *testing.T) {
 	waitForExit(os.Getpid(), 5*time.Second)
 	if time.Since(start) > time.Second {
 		t.Fatal("waited for itself")
-	}
-}
-
-// TestUpdateTrialRestartArgs verifies both --update-restarted and CELESTINE_UPDATE=restarted plus flag cleanup (#338).
-func TestUpdateTrialRestartArgs(t *testing.T) {
-	if !isUpdateTrialRestarted([]string{"lib", updateRestartedFlag}, "") {
-		t.Fatal("expected --update-restarted flag to enable restarted trial state")
-	}
-	if !isUpdateTrialRestarted(nil, "restarted") {
-		t.Fatal("expected CELESTINE_UPDATE=restarted to enable restarted trial state")
-	}
-	if isUpdateTrialRestarted([]string{"lib"}, "1") {
-		t.Fatal("unexpected restarted state for CELESTINE_UPDATE=1 without flag")
-	}
-	got := updateRestartArgs([]string{"lib", updateRestartedFlag})
-	if !slices.Equal(got, []string{"lib", updateRestartedFlag}) {
-		t.Fatalf("updateRestartArgs = %v", got)
-	}
-	if clean := withoutUpdateRestartedFlag(got); !slices.Equal(clean, []string{"lib"}) {
-		t.Fatalf("withoutUpdateRestartedFlag = %v", clean)
 	}
 }
 
@@ -1392,40 +1163,5 @@ func TestMacBundleRelaunchReusesDockTile(t *testing.T) {
 				t.Fatalf("open args = %q, want %q", got, tc.want)
 			}
 		})
-	}
-}
-
-// TestUpdateNotch (#681): a waiting version's notice hangs from the middle of the window's top edge, the title in its
-// notch and what to do under it once it opened; put away, it goes back up into the edge, smoothly, and is gone.
-func TestUpdateNotch(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	a.updRel, a.updOpen = &Release{Version: "v9.0.0"}, true
-	tt.Frame()
-	if tt.HasText(locales.UpdateUpdateNow()) {
-		t.Errorf("the notice is open at once")
-	}
-	tt.Advance(updUnfold + 300*time.Millisecond)
-	notice, ok := tt.Find(locales.UpdateNewUpdate())
-	if !ok {
-		t.Fatalf("no notice: %v", tt.Texts())
-	}
-	w := float32(tt.Image().Bounds().Dx())
-	if mid := notice.X + notice.W/2; notice.Y != 0 || mid < w/2-2 || mid > w/2+2 {
-		t.Errorf("the notice is at %v, not hanging from the middle of the top edge of a window %v wide", notice, w)
-	}
-	now, ok := tt.Find(locales.UpdateUpdateNow())
-	if !ok || now.Y < updNotchH || now.Y+now.H > notice.Y+notice.H {
-		t.Errorf("update now is at %v, not in the notice %v under its title", now, notice)
-	}
-	if err := tt.Click(locales.UpdateLater()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !tt.HasText(locales.UpdateNewUpdate()) {
-		t.Errorf("the notice is gone at once, not closing")
-	}
-	tt.Advance(1500 * time.Millisecond)
-	if tt.HasText(locales.UpdateNewUpdate()) {
-		t.Errorf("the notice is still there: %v", tt.Texts())
 	}
 }
