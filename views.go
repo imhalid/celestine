@@ -27,12 +27,9 @@ const viewMax = 920
 func (a *app) openCollection(c *Collection) { a.openCollectionIn(a.pane(), c) }
 
 func (a *app) openCollectionIn(pn *paneState, c *Collection) {
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.coll, pn.collName, pn.search, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = c, collDisplayName(c), "", false, "", false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenCollection)
+	pn.coll, pn.collName, pn.search = c, collDisplayName(c), ""
 	a.bulkClear(pn)
 	pn.calMonth = time.Time{} // this month, until the calendar goes elsewhere
 	c.Open = true

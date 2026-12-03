@@ -226,13 +226,9 @@ func (a *app) findPages(q string, limit int, snips bool) []searchHit {
 func (a *app) openSearch(q string) { a.openSearchIn(a.pane(), q) }
 
 func (a *app) openSearchIn(pn *paneState, q string) {
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.searchOpen, pn.searchQ, pn.searchFocus = true, q, true
-	pn.tag, pn.coll, pn.trashOpen, pn.tasksOpen, pn.settingsOpen = "", nil, false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenSearch)
+	pn.searchQ, pn.searchFocus = q, true
 	a.linksStale()
 	a.visitIn(pn)
 }

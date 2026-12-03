@@ -219,7 +219,7 @@ func (a *app) sidebar(c *ui.Context) float32 {
 					a.rowsLast = append(a.rowsLast[:0], a.rows...)
 					a.treeStepped = false
 					a.treeStepNav(c)
-					if b := a.bars[a.ps.paneKey(nil)+"/sidebar:133"]; b != nil { // where the tree is scrolled, after any step
+					if b := a.bars["app/sidebar:133"]; b != nil { // where the tree is scrolled, after any step
 						a.treeTop, a.treeView = b.st.Y, b.view
 					}
 					a.rows = a.rows[:0]
@@ -916,7 +916,6 @@ func (a *app) trashPage(p *Page) {
 		return
 	}
 	open := pageUnder(a.pane().page, p)
-	a.flushPanes()
 	if open {
 		a.flush()
 	}
@@ -926,7 +925,7 @@ func (a *app) trashPage(p *Page) {
 		return
 	}
 	a.trashed = item
-	a.dropFromPanes(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
+	a.dropFromView(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
 	if open {
 		a.pane().page, a.pane().doc = nil, nil
 		if p.Parent != nil {
@@ -963,7 +962,7 @@ func (a *app) trashCollection(c *Collection) {
 		return
 	}
 	a.trashed = item
-	a.dropFromPanes(func(*Page) bool { return false }, func(x *Collection) bool { return x == c })
+	a.dropFromView(func(*Page) bool { return false }, func(x *Collection) bool { return x == c })
 	if a.pane().coll == c {
 		a.pane().coll = nil
 	}
@@ -1140,9 +1139,6 @@ func (a *app) collDrag(r ui.Element, coll *Collection) {
 			y := b.Y + py
 			cd.pos = ui.Point{X: b.X + px, Y: y}
 			cd.before = nil
-			if cd.dock = a.carryDock(place{"coll", coll.Dir}, collDisplayName(coll), collGlyph(coll), cd.pos); cd.dock {
-				break // over the panes: the Dock's, not the list's
-			}
 			for _, g := range a.lib.Collections {
 				if g == coll || g.Pinned != coll.Pinned {
 					continue
@@ -1154,9 +1150,7 @@ func (a *app) collDrag(r ui.Element, coll *Collection) {
 			}
 		}
 	case !pressed && cd.coll == coll:
-		if cd.active && a.letCarry() { // let go over the panes: the Dock places it
-			cd.dropped = coll
-		} else if cd.active {
+		if cd.active {
 			before := cd.before
 			a.later(func() { // not while the tree is being built from the list it changes
 				if err := a.lib.MoveCollectionBefore(coll, before); err != nil {
@@ -1173,10 +1167,6 @@ func (a *app) collDrag(r ui.Element, coll *Collection) {
 func (a *app) collDragView(c *ui.Context) {
 	cd := &a.cdrag
 	if !cd.active || cd.coll == nil {
-		return
-	}
-	if cd.dock { // over the panes: its name by the pointer, the Dock showing where it would go
-		a.carryChip(c, cd.pos)
 		return
 	}
 	var y float32
@@ -1213,7 +1203,7 @@ func (a *app) treeStepNav(c *ui.Context) {
 	if !a.treeNav || a.sidebarClosed || a.renaming != nil || a.modal() || a.ctx.open || c.FocusTakesText() {
 		return
 	}
-	if pn.tasksOpen || pn.trashOpen || pn.filesOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen {
+	if pn.screen != screenPage && pn.screen != screenCollection {
 		return
 	}
 	switch {
@@ -1286,7 +1276,7 @@ func (a *app) stepNoteFrom(item any, dir int) {
 // scrollTreeRowIntoView keeps row j comfortably visible in the sidebar scroll viewport, clear of any sticky
 // collection header at the top.
 func (a *app) scrollTreeRowIntoView(j int) {
-	b := a.bars[a.ps.paneKey(nil)+"/sidebar:133"]
+	b := a.bars["app/sidebar:133"]
 	if b == nil || b.view <= 0 {
 		return
 	}

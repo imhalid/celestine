@@ -214,9 +214,6 @@ func (a *app) coverPicH(p *Page) float32 {
 // coverTopOf is the room above a picture cover: right under the pane's bar when the window has one (it is a row above
 // the page), else under the title bar that lies over the page's top, and coverTop beyond it.
 func (a *app) coverTopOf() float32 {
-	if a.paneBarH() > 0 {
-		return coverTop
-	}
 	return barH + coverTop
 }
 

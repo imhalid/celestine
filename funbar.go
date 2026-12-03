@@ -7,7 +7,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // The app's own scroll bar, for every scroll area, in place of MyGo's (whose thumb is always a pill
@@ -65,7 +64,11 @@ func (a *app) bar(pn *paneState, key string, st *ui.ScrollState) *funBar {
 	if a.bars == nil {
 		a.bars = map[string]*funBar{}
 	}
-	key = a.ps.paneKey(pn) + "/" + key // each pane its own
+	if pn == nil {
+		key = "app/" + key
+	} else {
+		key = "main/" + key
+	}
 	b := a.bars[key]
 	if b == nil {
 		b = &funBar{w: funBarRest}
@@ -356,32 +359,26 @@ func (a *app) barAccent(p *ui.Painter) ui.Color {
 // cardRadius is the radius of the corners of the pane's card: the window's frame makes the panes cards, a lone pane
 // one of the frame's and the Dock's areas its own.
 func (a *app) cardRadius(c *ui.Context) float32 {
-	switch {
-	case !a.wframe.on:
+	if !a.wframe.on {
 		return 0
-	case a.ps.layout == nil:
-		return a.cardR()
 	}
-	return ryugo.From(c).R(ryugo.RadiusControl)
+	return a.cardR()
 }
 
-// cardCorners are the radii of area r's top and bottom right corners where they are a pane card's, of radius R:
-// where r's right edge is the card's, and its top (or its bottom) too. Zero where they are not.
 func (a *app) cardCorners(r ui.Rect, R float32) (top, bottom float32) {
-	if R <= 0 {
+	if R <= 0 || a.panesR.W <= 0 {
 		return 0, 0
 	}
 	near := func(x, y float32) bool { return math.Abs(float64(x-y)) <= 1.5 }
-	for _, pr := range a.ps.rects {
-		if !near(r.X+r.W, pr.X+pr.W) || r.Y < pr.Y-1.5 || r.Y+r.H > pr.Y+pr.H+1.5 {
-			continue
-		}
-		if near(r.Y, pr.Y) {
-			top = R
-		}
-		if near(r.Y+r.H, pr.Y+pr.H) {
-			bottom = R
-		}
+	pr := a.panesR
+	if !near(r.X+r.W, pr.X+pr.W) || r.Y < pr.Y-1.5 || r.Y+r.H > pr.Y+pr.H+1.5 {
+		return 0, 0
+	}
+	if near(r.Y, pr.Y) {
+		top = R
+	}
+	if near(r.Y+r.H, pr.Y+pr.H) {
+		bottom = R
 	}
 	return top, bottom
 }

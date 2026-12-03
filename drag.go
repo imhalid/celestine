@@ -118,11 +118,6 @@ func (a *app) dragRow(c *ui.Context, r ui.Element, p *Page) {
 		d.pressed, d.moved = nil, 0
 	}
 	if mine && !pressed {
-		if a.letCarry() { // let go over the panes: the Dock places it, and nothing moves in the tree
-			d.page, d.pressed, d.target = nil, nil, nil
-			d.dropped = 2
-			return
-		}
 		// let go: the copy stays where it is until the page's row is laid out
 		d.land = ui.Point{X: d.pos.X - d.grab.X, Y: d.pos.Y - d.grab.Y}
 		d.pending, d.landing, d.destOK = d.target, p, false
@@ -213,13 +208,6 @@ func (a *app) placeRow(c *ui.Context, r ui.Element, i int, item any) {
 // aim works out where the dragged page would go, from the pointer.
 func (a *app) aim() {
 	a.aimTree()
-	d := &a.drag
-	switch {
-	case d.page != nil && a.carryDock(place{"page", d.page.Dir}, d.page.Title, iconPage, d.pos): // over the panes: the Dock's, not the tree's
-		d.target = nil
-	case d.page == nil && !a.cdrag.active && !a.paneDrag.active: // nor a pane carried by its bar (panebar.go)
-		a.dropCarry()
-	}
 }
 
 // aimTree is where the page held would go in the tree.

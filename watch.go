@@ -260,15 +260,14 @@ func (a *app) applyDisk(disk diskState, late bool) {
 	if pages != len(disk.pages) {
 		reload = true
 	}
-	// the open pages first: what is typed in them is never lost
-	for _, st := range a.ps.states {
-		if p := st.page; p != nil && st.dirty {
-			if _, ok := disk.pages[p.Dir]; !ok {
-				if err := a.lib.FS.MkdirAll(p.Dir); err == nil {
-					a.savePane(st)
-					a.say(toastOK, locales.PageRestoredAfterDelete(p.Title))
-					return // the next look sees it back
-				}
+	// the open page first: what is typed in it is never lost
+	if st := a.pane(); st.page != nil && st.dirty {
+		p := st.page
+		if _, ok := disk.pages[p.Dir]; !ok {
+			if err := a.lib.FS.MkdirAll(p.Dir); err == nil {
+				a.savePane(st)
+				a.say(toastOK, locales.PageRestoredAfterDelete(p.Title))
+				return // the next look sees it back
 			}
 		}
 	}
@@ -293,11 +292,8 @@ func (a *app) takeOutside(p *Page) {
 	p.Modified = ModTime(p.FS(), p.File())
 	// what was shown of a page that could not be read is not the page: nothing of it is kept over the file
 	var ours *paneState
-	for _, st := range a.ps.states {
-		if st.page == p && st.dirty && p.Unreadable == "" {
-			ours = st
-			break
-		}
+	if st := a.pane(); st.page == p && st.dirty && p.Unreadable == "" {
+		ours = st
 	}
 	if bad != nil && ours == nil { // a file that cannot be read now: its meta and text are not taken for
 		// the page's, it is shown read-only, and nothing is written over it (#125)
@@ -307,10 +303,8 @@ func (a *app) takeOutside(p *Page) {
 	if t := meta["title"]; bad == nil && t != "" {
 		p.Title = t
 		PagesChanged()
-		for _, st := range a.ps.states {
-			if st.page == p && !st.dirty && !(st.blank && untitled(t)) { // a new page's empty field stays empty
-				st.title = t
-			}
+		if st := a.pane(); st.page == p && !st.dirty && !(st.blank && untitled(t)) { // a new page's empty field stays empty
+			st.title = t
 		}
 	}
 	if bad == nil {
@@ -336,13 +330,11 @@ func (a *app) takeOutside(p *Page) {
 		return
 	}
 	doc.SetText(a.parsePage(p, body))
-	for _, st := range a.ps.states {
-		if st.page == p {
-			st.dirty, a.saveErr = false, ""
-			_, caret := doc.Selection()
-			st.version, st.length, st.caretAt = doc.Version(), doc.Text().Len(), caret
-			st.lastSave, st.lastWords = encodeBody(doc.Text()), len(strings.Fields(doc.Text().PlainText()))
-		}
+	if st := a.pane(); st.page == p {
+		st.dirty, a.saveErr = false, ""
+		_, caret := doc.Selection()
+		st.version, st.length, st.caretAt = doc.Version(), doc.Text().Len(), caret
+		st.lastSave, st.lastWords = encodeBody(doc.Text()), len(strings.Fields(doc.Text().PlainText()))
 	}
 }
 
@@ -366,16 +358,26 @@ func (a *app) reloadLibrary() {
 			}
 		}
 	}
-	refs := a.paneRefs()
-	activePageDir := refs[a.ps.active].page
+	pn := a.pane()
+	activePageDir, activeCollDir := "", ""
+	if pn.page != nil {
+		activePageDir = pn.page.Dir
+	}
+	if pn.coll != nil {
+		activeCollDir = pn.coll.Dir
+	}
 	*a.lib = *fresh
 	a.locked = lockKey{} // re-evaluate past day locks against the reloaded pages
 	a.lockDays()
 	a.docs = map[*Page]*richtext.Document{}
 	a.docUse = nil // the pages are new ones: what is kept is listed again below
+	pn.page, pn.doc, pn.coll = nil, nil, nil
 	for _, c := range a.lib.Collections {
 		if o, ok := open[c.Dir]; ok {
 			c.Open = o
+		}
+		if activeCollDir != "" && c.Dir == activeCollDir {
+			pn.coll, pn.collName = c, c.Name
 		}
 		for _, p := range c.All() {
 			if o, ok := open[p.Dir]; ok {
@@ -385,16 +387,18 @@ func (a *app) reloadLibrary() {
 				a.docs[p] = d
 				a.docUse = append(a.docUse, p)
 			}
+			if activePageDir != "" && p.Dir == activePageDir {
+				pn.page, pn.doc, pn.title = p, a.docFor(p), p.Title
+			}
 		}
 	}
-	a.restorePanes(refs)
 	a.agentRemap() // what the agents changed, followed to the new pages (#180)
 	// what was being done to what is gone is let go
 	a.drag = dragState{}
 	a.renaming = nil
 	a.prop.open = false
 	a.loadTrash()
-	if pn := a.pane(); pn.page == nil && activePageDir != "" && !a.noPage() { // the open page is gone: its collection, or the first
+	if pn.page == nil && activePageDir != "" && !a.noPage() { // the open page is gone: its collection, or the first
 		for _, c := range a.lib.Collections {
 			a.openCollection(c)
 			break

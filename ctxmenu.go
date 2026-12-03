@@ -84,7 +84,7 @@ func (a *app) contextView(c *ui.Context) {
 // title and the "…" of the bar (#267). inPlace is a row that turns into a field to rename the page; elsewhere the
 // page is opened and the caret put in its title.
 func (a *app) pageMenu(p *Page, inPlace bool) []menuItem {
-	out := []menuItem{{title: "common_open", glyph: iconPage, run: func() { a.open(p) }}, {title: "openInASidePane", glyph: iconPanel, run: func() { a.openInSide(place{"page", p.Dir}) }}}
+	out := []menuItem{{title: "common_open", glyph: iconPage, run: func() { a.open(p) }}}
 	if !phone { // a phone has no side panel
 		out = append(out, menuItem{title: "page_info", glyph: iconInfo, run: func() { a.open(p); a.showPanel() }})
 	}
@@ -123,7 +123,6 @@ func (a *app) pageMenu(p *Page, inPlace bool) []menuItem {
 func (a *app) collectionMenu(coll *Collection) []menuItem {
 	out := []menuItem{
 		{title: "common_open", glyph: iconStack, run: func() { a.openCollection(coll) }},
-		{title: "openInASidePane", glyph: iconPanel, run: func() { a.openInSide(place{"coll", coll.Dir}) }},
 		{title: "common_rename", glyph: iconEdit, run: func() { a.startRename(coll, collDisplayName(coll)) }},
 		{title: newPageLabel(coll), glyph: iconPlus, run: func() { a.newPage(coll, nil) }},
 		{title: "settings2", glyph: iconSettings, run: func() { a.openCollSettings(coll, 0) }},

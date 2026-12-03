@@ -169,7 +169,6 @@ func (a *app) commands() []palItem {
 	mark()
 	out = append(out, a.moveCommands(cmd)...)
 	mark()
-	out = append(out, a.paneCommands(cmd)...)
 	out = append(out,
 		cmd("common_tasks", "", iconTask, a.openTasks),
 		cmd("common_syncNow", "", iconSync, func() {

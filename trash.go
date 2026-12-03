@@ -42,12 +42,8 @@ func trashDaysLeft(item *TrashItem, now time.Time) int {
 func (a *app) openTrash() { a.openTrashIn(a.pane()) }
 
 func (a *app) openTrashIn(pn *paneState) {
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.trashOpen, pn.coll, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = true, nil, "", false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenTrash)
 	a.purgeTrash()
 	a.loadTrash()
 	a.visitIn(pn)
@@ -61,7 +57,7 @@ func (a *app) restore(item *TrashItem) {
 		return
 	}
 	a.loadTrash()
-	if a.pane().trashOpen {
+	if a.pane().screen == screenTrash {
 		a.say(toastOK, locales.TrashRestored(item.Title))
 		return
 	}
@@ -103,7 +99,7 @@ func (a *app) trashRow(c *ui.Context) {
 		if n > 0 {
 			dot = c.Theme().TextMuted
 		}
-		a.footButton(c, "trash", locales.CommonTrash(), iconTrash, a.pane().trashOpen, dot, func() {
+		a.footButton(c, "trash", locales.CommonTrash(), iconTrash, a.pane().screen == screenTrash, dot, func() {
 			if n > 0 {
 				ryugo.Badge(c, strconv.Itoa(n), ryugo.ToneNeutral)
 			}
@@ -254,7 +250,7 @@ func (a *app) tasksRow(c *ui.Context) {
 	case today > 0:
 		dot = cl.Warn
 	}
-	a.footButton(c, "tasks", locales.CommonTasks(), iconTask, a.pane().tasksOpen, dot, func() {
+	a.footButton(c, "tasks", locales.CommonTasks(), iconTask, a.pane().screen == screenTasks, dot, func() {
 		switch {
 		case late > 0:
 			ryugo.Badge(c.Key("due-badge"), strconv.Itoa(late+today), ryugo.ToneUp)

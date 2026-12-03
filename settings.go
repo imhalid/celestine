@@ -85,21 +85,17 @@ func (a *app) openSettings() {
 }
 
 func (a *app) openSettingsIn(pn *paneState) {
-	if pn.settingsOpen {
+	if pn.screen == screenSettings {
 		return
 	}
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.settingsOpen, pn.coll, pn.tag, pn.trashOpen, pn.tasksOpen, pn.searchOpen = true, nil, "", false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenSettings)
 	a.visitIn(pn)
 }
 
 // toggleSettings opens the settings, or, shown, goes back to where they were opened from.
 func (a *app) toggleSettings() {
-	if a.pane().settingsOpen {
+	if a.pane().screen == screenSettings {
 		a.closeSettings()
 		return
 	}
@@ -109,7 +105,7 @@ func (a *app) toggleSettings() {
 // closeSettings goes back to the place before the settings, or, with none, to no page.
 func (a *app) closeSettings() {
 	if !a.step(-1) {
-		a.pane().settingsOpen = false
+		a.pane().show(screenPage)
 	}
 }
 

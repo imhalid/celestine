@@ -231,7 +231,7 @@ func (a *app) bulkTrash(pn *paneState, pages []*Page) {
 		}
 		if _, err := a.lib.TrashPage(p); err == nil {
 			n++
-			a.dropFromPanes(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
+			a.dropFromView(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
 			if ap := a.pane(); pageUnder(ap.page, p) {
 				ap.page, ap.doc = nil, nil
 			}

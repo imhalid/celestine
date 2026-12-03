@@ -47,13 +47,13 @@ func (a *app) hints() []hint {
 		return []hint{{"↵", "next"}, {"⇧↵", "previous"}, {"Esc", "off3"}}
 	case a.slash.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
-	case a.pane().settingsOpen:
+	case a.pane().screen == screenSettings:
 		return []hint{{"Esc", "back3"}}
-	case a.pane().trashOpen, a.pane().tasksOpen, a.pane().searchOpen, a.pane().tag != "":
+	case a.pane().screen == screenTrash, a.pane().screen == screenTasks, a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "back3"}}
-	case a.pane().coll != nil:
+	case a.pane().screen == screenCollection:
 		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "sidebar3"}}
-	case a.pane().page != nil && !a.noPage() && a.pane().titleFocused:
+	case a.pane().screen == screenPage && a.pane().page != nil && a.pane().titleFocused:
 		return []hint{{"↵", "intoTheText"}}
 	}
 	return nil

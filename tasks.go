@@ -296,12 +296,8 @@ func paraText(p richtext.Paragraph) string {
 func (a *app) openTasks() { a.openTasksIn(a.pane()) }
 
 func (a *app) openTasksIn(pn *paneState) {
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.tasksOpen, pn.tag, pn.coll, pn.trashOpen, pn.searchOpen, pn.settingsOpen = true, "", nil, false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenTasks)
 	a.links.taskRank, a.links.sorted = nil, nil // the pages as they are now, the changed last first
 	a.linksStale()
 	a.visitIn(pn)
@@ -449,10 +445,8 @@ func (a *app) applyToggle(j taskToggle) {
 		return
 	}
 	if err := p.Save(j.saved); err != nil {
-		for _, pn := range a.ps.states {
-			if pn.taskLeaving != nil {
-				delete(pn.taskLeaving, taskKey(j.t))
-			}
+		if pn := a.pane(); pn.taskLeaving != nil {
+			delete(pn.taskLeaving, taskKey(j.t))
 		}
 		a.fail(err)
 		a.linksStale()
@@ -567,10 +561,7 @@ func (a *app) closeTasks(p *Page, ts []taskItem) {
 		}
 	}
 	if !stillNow() {
-		for _, pn := range a.ps.states {
-			if pn.taskFilter != 0 {
-				continue
-			}
+		if pn := a.pane(); pn.taskFilter == 0 {
 			if pn.taskLeaving == nil {
 				pn.taskLeaving = map[string]time.Time{}
 			}

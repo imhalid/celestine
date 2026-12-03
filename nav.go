@@ -40,37 +40,33 @@ func (a *app) placeNow(v visited) place {
 }
 
 func (a *app) hereOf(pn *paneState) place {
-	switch {
-	case pn.settingsOpen:
+	switch pn.screen {
+	case screenSettings:
 		return place{kind: "settings"}
-	case pn.statsScreen:
-		return place{kind: "stats"}
-	case pn.profileScreen:
-		return place{kind: "profile"}
-	case pn.trashOpen:
+	case screenTrash:
 		return place{kind: "trash"}
-	case pn.filesOpen:
-		return place{kind: "files"}
-	case pn.searchOpen:
+	case screenSearch:
 		return place{"search", pn.searchQ}
-	case pn.tasksOpen:
+	case screenTasks:
 		return place{kind: "tasks"}
-	case pn.tag != "":
+	case screenTag:
 		return place{"tag", pn.tag}
-	case pn.coll != nil:
-		return place{"coll", pn.coll.Dir}
-	case pn.page != nil:
-		return place{"page", pn.page.Dir}
+	case screenCollection:
+		if pn.coll != nil {
+			return place{"coll", pn.coll.Dir}
+		}
+	case screenPage:
+		if pn.page != nil {
+			return place{"page", pn.page.Dir}
+		}
 	}
 	return place{}
 }
 
-// visit notes the place now shown in the active pane, unless it was reached by going back or
-// forward: what was ahead of it is forgotten.
+// visit notes the place now shown, unless it was reached by going back or forward.
 func (a *app) visit() { a.visitIn(a.pane()) }
 
 func (a *app) visitIn(pn *paneState) {
-	a.noteVisitIn(pn)
 	if a.going {
 		return
 	}
@@ -110,7 +106,7 @@ func (a *app) goToIn(pn *paneState, p place) bool {
 		return true
 	}
 	if p.kind == "settings" {
-		pn.settingsOpen = false
+		pn.show(screenPage)
 		a.openSettingsIn(pn)
 		return true
 	}

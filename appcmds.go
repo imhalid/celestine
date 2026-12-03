@@ -36,14 +36,6 @@ func noPageOff(a *app) string {
 	return ""
 }
 
-// onePaneOff is why a command of the panes cannot run: there is one pane.
-func onePaneOff(a *app) string {
-	if a.paneCount() < 2 {
-		return locales.CommandsThereOnePane()
-	}
-	return ""
-}
-
 // appCommands is the list. It is made anew each time: the commands are closures on nothing but the app.
 func appCommands() []appCmd {
 	caret := func(a *app) int { _, c := a.pane().doc.Selection(); return c }
@@ -81,21 +73,6 @@ func appCommands() []appCmd {
 		{title: "biggerText", accel: "alt+cmd+=", menu: "view", glyph: iconEditing, run: func(a *app) { a.stepFont(1) }},
 		{title: "smallerText", accel: "alt+cmd+-", menu: "view", glyph: iconEditing, run: func(a *app) { a.stepFont(-1) }},
 		{title: "resetTheFontSize", menu: "view", glyph: iconEditing, run: (*app).resetFont},
-		{title: "panes_openHereInSide", accel: "alt+cmd+enter", menu: "view", sep: true, glyph: iconPanel, run: (*app).openHereInSide, off: phoneOff},
-		{title: "newPaneThisScreen", menu: "view", glyph: iconPanel, run: (*app).newPaneHere, off: phoneOff},
-		{title: "switchPane", accel: "alt+cmd+right", menu: "view", glyph: iconPanel, run: (*app).nextPane, off: onePaneOff},
-		{title: "closeThePane", accel: "alt+cmd+w", menu: "view", glyph: iconClose, run: (*app).closeThisPane, off: onePaneOff},
-		{title: "moveThePaneToAWindow", menu: "view", glyph: iconPanel, run: (*app).tearOffPane, off: func(a *app) string {
-			switch {
-			case phone:
-				return locales.CommonNotPhone()
-			case a.dockHost == nil:
-				return locales.CommandsNoWindowOwnCan()
-			case a.activeElsewhere():
-				return locales.CommandsThisPaneWindowOwn()
-			}
-			return ""
-		}},
 
 		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, -1) }, off: noPageOff},
 		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, 1) }, off: noPageOff},

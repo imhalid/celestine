@@ -152,21 +152,10 @@ func (a *app) drawTags(pn *paneState, p *ui.Painter, r ui.Rect) {
 func (a *app) openTag(key string) { a.openTagIn(a.pane(), key) }
 
 func (a *app) openTagIn(pn *paneState, key string) {
-	if pn == a.pane() {
-		a.flush()
-	}
-	pn.tag, pn.coll, pn.trashOpen, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = key, nil, false, false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	a.flush()
+	pn.show(screenTag)
+	pn.tag = key
 	a.visitIn(pn)
-}
-
-// noPage reports that something other than a page is shown in the active pane: a collection,
-// the trash, a tag.
-func (a *app) noPage() bool { return a.noPageOf(a.pane()) }
-
-func (a *app) noPageOf(pn *paneState) bool {
-	return pn.coll != nil || pn.trashOpen || pn.filesOpen || pn.tag != "" || pn.tasksOpen || pn.searchOpen || pn.settingsOpen || pn.statsScreen || pn.profileScreen
 }
 
 // tagList is every tag of the library, the most used first.
@@ -542,10 +531,8 @@ func (a *app) applyTagRename() {
 		}
 		r.open = false
 		a.say(toastOK, locales.TagsChangedIn(n))
-		for _, pn := range a.ps.states {
-			if pn.tag == key {
-				a.openTagIn(pn, tagKey(strings.TrimPrefix(strings.TrimSpace(name), "#")))
-			}
+		if pn := a.pane(); pn.tag == key {
+			a.openTagIn(pn, tagKey(strings.TrimPrefix(strings.TrimSpace(name), "#")))
 		}
 	})
 }

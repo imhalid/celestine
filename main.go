@@ -32,7 +32,6 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
-	"github.com/imhalid/ryu-go/dockwin"
 )
 
 const welcome = `Here you **don't see Markdown's marks**: what you type turns into structure as you type it.
@@ -96,7 +95,7 @@ type titleCaretSpec struct {
 type app struct {
 	lib *Library
 
-	ps paneSet // the panes of the window (panes.go); a.pane() is the one in use
+	cur *paneState // active screen state (screen.go); a.pane() returns it
 
 	// The state of the app grouped by what it is about (appstate.go, #596): their fields are the app's own,
 	// a.links as before, and each says which lock holds it.
@@ -112,7 +111,6 @@ type app struct {
 	census       census                  // the sidebar's tree, counted once a frame (sidebar.go)
 	frameSeq     uint64                  // the frames built, counted
 	frameNow     time.Time               // the window's time this frame (c.Now): what the app's own animations are timed by
-	paneDrag     paneDragState           // a pane carried by its bar (panebar.go)
 	edBuilt      map[uint64]uint64       // the frame each editor (by its element) was last built in (editorIsNew)
 	meter        frameMeter              // what CELESTINE_FRAMES counts and the debug mode shows (framemeter.go)
 	wframe       frameState              // the window's frame (windowframe.go)
@@ -129,7 +127,6 @@ type app struct {
 	sidePal           sidePalette   // sidebar row colors precomputed once per sidebar frame (sidebar.go)
 	titleCache        [6]titleEntry // recent title layouts cached so steady frames avoid Pango shaping (titlesize.go)
 	titleCacheNext    int
-	dockHost          *dockwin.Host // the windows of the panes torn off (panewin.go)
 
 	docs map[*Page]*richtext.Document
 
@@ -264,7 +261,6 @@ type app struct {
 	clipWrite     func(string, mygo.ClipboardOptions) error // overrides mygo.Clipboard.Write in tests; nil uses system clipboard
 	clipRead      func() string                             // and to read
 	ownClip       ownClip                                   // the blocks or chips of the last copy in the editor (clipmodes.go)
-	carry         dockCarry                                 // a page or a collection carried from the sidebar over the panes (dockdrop.go)
 	rowsBuilt     int                                       // the rows of the tree built in the last frame: the others are gaps (#581)
 	nextFrame     []func()                                  // what goroutines found that the paint reads: done as the next frame starts (doNextFrame)
 	keychainErr   error                                     // the keychain did not answer as the settings were read: said, not taken for a sign-out
@@ -313,9 +309,8 @@ type app struct {
 }
 
 func newApp(lib *Library) *app {
-	a := &app{lib: lib, docs: map[*Page]*richtext.Document{}, jelly: newSlime(), clock: time.Now,
+	a := &app{lib: lib, cur: newPaneState(), docs: map[*Page]*richtext.Document{}, jelly: newSlime(), clock: time.Now,
 		indexState: indexState{sx: newSearchIndex(), firstFrame: make(chan struct{})}}
-	a.ps.states = []*paneState{newPaneState()}
 	a.histAt = -1
 	a.meter.hud.Store(debugOnStart)
 	a.loadSettings()
@@ -328,7 +323,6 @@ func newApp(lib *Library) *app {
 			break
 		}
 	}
-	a.restorePaneLayout()
 	return a
 }
 
@@ -502,7 +496,6 @@ func main() {
 		a.loadSettings()
 		a.seedNew(empty && store != nil)
 		a.applyTree()
-		a.restorePaneLayout()
 		a.finishRenames()         // a title being typed when the app last went: its links follow now (#560)
 		if a.keychainErr != nil { // its secrets not read: said, as no sign-out is (#163)
 			a.say(toastWarn, locales.KeychainNoAnswer())
@@ -543,7 +536,6 @@ func main() {
 			a.mu.Lock()
 			a.flush()
 			a.keepTree(true)
-			a.keepPanes()
 			if a.settingsDirty {
 				a.saveSettings()
 			}
@@ -563,9 +555,7 @@ func main() {
 			a.relinkRenamed(r.p, r.from, false)
 		}
 		a.flush()
-		a.keepTree(true)     // what was opened in the tree in its last second
-		a.ps.kept.ok = false // made whatever it was made from: the last word on the panes
-		a.keepPanes()
+		a.keepTree(true)        // what was opened in the tree in its last second
 		a.keepPageIndexes(true) // the pages read again since the last write, for the next start (#594)
 		if a.settingsDirty {    // what saveSettingsSoon left
 			a.saveSettings()
@@ -635,10 +625,6 @@ func main() {
 		a.win = w // the settings' window beside it, the app icon's look, the wallpaper's place: on every system (#629)
 		a.invalidate = w.Invalidate
 		a.runOnUI = mygo.RunOnMain
-		if runtime.GOOS != "js" { // a browser has one window: the panes stay in it
-			a.newDockHost(w)
-			a.dockHost.Sync() // the windows of the panes, as they were left
-		}
 		mygo.App.OnSecondInstance(func(args []string, _ string) {
 			a.handleSecondInstance(args)
 		})
@@ -859,9 +845,7 @@ func (a *app) open(p *Page) { a.openIn(a.pane(), p) }
 // openIn shows page p in pn, saving the page that was open first.
 func (a *app) openIn(pn *paneState, p *Page) {
 	defer a.visitIn(pn)
-	pn.coll, pn.trashOpen, pn.tag, pn.tasksOpen, pn.searchOpen, pn.settingsOpen = nil, false, "", false, false, false
-	pn.filesOpen = false
-	pn.statsScreen, pn.profileScreen = false, false
+	pn.show(screenPage)
 	if p == pn.page {
 		return
 	}
@@ -942,9 +926,6 @@ func (a *app) touchDoc(p *Page) {
 	for q := range a.unsaved { // a text not yet saved is not let go
 		shown[q] = true
 	}
-	for _, st := range a.ps.states {
-		shown[st.page] = true
-	}
 	for i := 0; len(a.docs) > maxDocs && i < len(a.docUse); {
 		if q := a.docUse[i]; shown[q] {
 			i++
@@ -994,7 +975,6 @@ func (a *app) flush() {
 	if len(a.unsaved) > 0 {
 		a.retryUnsaved()
 	}
-	a.flushPanes()
 }
 
 // view is a frame of the window. A panic in it is written to the crash log, and the window shows what
@@ -1099,7 +1079,7 @@ func (a *app) viewFrame(c *ui.Context) {
 		a.appKeys(c)
 	}
 	// Esc leaves the settings, back to where they were opened from
-	if pn.settingsOpen && !a.modal() && c.Shortcut(0, ui.KeyEscape) {
+	if pn.screen == screenSettings && !a.modal() && c.Shortcut(0, ui.KeyEscape) {
 		a.closeSettings()
 	}
 	// ⌘V with a picture alone on the clipboard (watchClipboard): the editor
@@ -1122,7 +1102,7 @@ func (a *app) viewFrame(c *ui.Context) {
 			if !framed { // in the frame, its top edge has the header's buttons (windowframe.go)
 				a.header(c)
 			}
-			a.panesView(c, th)
+			a.screenView(c, th)
 			if !framed && !a.settings.HideStatus { // in the frame, the status bar is its bottom edge
 				a.status(c)
 			}
@@ -1147,10 +1127,7 @@ func (a *app) viewFrame(c *ui.Context) {
 		}
 	})
 	a.collDragView(c)
-	a.paneDragView(c)         // a pane carried by its bar (panebar.go)
-	if !a.activeElsewhere() { // the pane in use is in a window of its own, which draws these (panewin.go)
-		a.textOverlays(c)
-	}
+	a.textOverlays(c)
 	a.taskPickerView(c) // the picker of a task's status, ⌥-click on its box (taskstyle.go)
 	a.contextView(c)
 	// The mouse's back and forward buttons step through the places visited, as ⌘[ and ⌘] do
