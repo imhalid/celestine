@@ -169,7 +169,7 @@ func (a *app) bulkMoveMenu(pn *paneState, pages []*Page) []menuItem {
 	var out []menuItem
 	for _, co := range a.lib.Collections {
 		co := co
-		if co.Dynamic() || co.Journal {
+		if co.Journal {
 			continue
 		}
 		out = append(out, menuItem{title: collDisplayName(co), glyph: collGlyph(co), run: func() { a.later(func() { a.bulkMove(pn, pages, co) }) }})

@@ -23,7 +23,7 @@ func TestManualOrder(t *testing.T) {
 			t.Fatal(err)
 		}
 		p.Created = base.Add(time.Duration(i) * time.Hour)
-		p.Rank = 7
+		p.oldRank = "7"
 		byName[title] = p
 	}
 	order := func(c *Collection) []string {
@@ -56,8 +56,8 @@ func TestManualOrder(t *testing.T) {
 		t.Fatalf("read again: %v", got)
 	}
 	for _, p := range again.Collections[0].All() {
-		if p.Rank != 7 || p.Props["manualrank"] != "" {
-			t.Fatalf("%s: rank %d, props %v", p.Title, p.Rank, p.Props)
+		if p.oldRank != "7" || p.Props["manualrank"] != "" || p.Props["rank"] != "" {
+			t.Fatalf("%s: rank %q, props %v", p.Title, p.oldRank, p.Props)
 		}
 	}
 }

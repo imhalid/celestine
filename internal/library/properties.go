@@ -410,7 +410,7 @@ func (c *Collection) migrate() bool {
 
 // ReadMeta takes a page's values from its front matter.
 func (p *Page) ReadMeta(meta map[string]string) {
-	fmt.Sscan(meta["rank"], &p.Rank)
+	p.oldRank = meta["rank"]
 	fmt.Sscan(meta["manualrank"], &p.Manual)
 	p.Cover = meta["cover"]
 	p.CoverShift = 0
@@ -616,9 +616,6 @@ func (p *Page) SetValue(id, v string) error {
 		if v == p.Value(pr) {
 			return nil
 		}
-		if p.Coll.Prop(id) != nil { // the collection's choice has a board, with the page's place in it
-			return p.Coll.MoveOnBoard(p, pr.ID, v, len(p.Coll.Column(pr.ID, v)))
-		}
 	case PropNumber:
 		if _, err := strconv.ParseFloat(strings.ReplaceAll(v, ",", "."), 64); v != "" && err != nil {
 			return fmt.Errorf("%s is a number", pr.Name)
@@ -647,100 +644,6 @@ func (p *Page) SetValue(id, v string) error {
 		defer PagesChanged()
 	}
 	return p.saveMeta()
-}
-
-// Column is the pages whose choice id is v ("": none of its options), in
-// their order on the board.
-func (c *Collection) Column(id, v string) []*Page {
-	pr := c.Prop(id)
-	var out []*Page
-	for _, p := range c.All() {
-		if pr != nil && p.Value(pr) == v {
-			out = append(out, p)
-		}
-	}
-	slices.SortStableFunc(out, byRank)
-	return out
-}
-
-// Columns are all the columns of choice property id at once, by value ("" for the pages with none), in one pass
-// over the pages: a board asked for each with Column, a pass each (#194).
-func (c *Collection) Columns(id string) map[string][]*Page {
-	out := map[string][]*Page{}
-	pr := c.Prop(id)
-	if pr == nil {
-		return out
-	}
-	for _, p := range c.All() {
-		v := p.Value(pr)
-		out[v] = append(out[v], p)
-	}
-	for _, col := range out {
-		slices.SortStableFunc(col, byRank)
-	}
-	return out
-}
-
-// byRank orders a column's pages: by their place on the board, those not yet placed after the others, in the order
-// they were made.
-func byRank(a, b *Page) int {
-	switch {
-	case a.Rank == b.Rank:
-		return a.Created.Compare(b.Created)
-	case a.Rank == 0: // not yet placed: after the placed ones
-		return 1
-	case b.Rank == 0:
-		return -1
-	}
-	return a.Rank - b.Rank
-}
-
-// MoveOnBoard gives p value v of choice id and puts it at index among that
-// column's other pages; the pages whose place changed are written.
-func (c *Collection) MoveOnBoard(p *Page, id, v string, index int) error {
-	if p.Locked != "" {
-		return fmt.Errorf("%w: %s", ErrLocked, p.Locked)
-	}
-	col := slices.DeleteFunc(c.Column(id, v), func(q *Page) bool { return q == p })
-	index = max(0, min(index, len(col)))
-	col = slices.Insert(col, index, p)
-	if p.Props == nil {
-		p.Props = map[string]string{}
-	}
-	oldVal, hadVal := p.Props[id]
-	wasRank := make([]int, len(col))
-	for i, q := range col {
-		wasRank[i] = q.Rank
-	}
-	p.Props[id] = v
-	// one change of the store: all of them or none (#138); locked pages in the column are left untouched
-	err := InBatch(c.FS, func(tx FS) error {
-		for i, q := range col {
-			if q != p && (q.Locked != "" || q.Rank == i+1) {
-				continue
-			}
-			q.Rank = i + 1
-			body, err := q.bodyFrom(tx)
-			if err != nil {
-				return err
-			}
-			if err := q.saveTo(tx, body); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		if hadVal {
-			p.Props[id] = oldVal
-		} else {
-			delete(p.Props, id)
-		}
-		for i, q := range col {
-			q.Rank = wasRank[i]
-		}
-	}
-	return err
 }
 
 // CompareManual orders two pages by their place in the collection's own order: placed ones first, by place, the

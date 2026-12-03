@@ -699,7 +699,7 @@ func (a *app) collectionRow(c *ui.Context, coll *Collection) {
 	sticky := coll.Open && len(coll.Pages) > 0 && !a.moving() && !a.cdrag.active
 	top, n := float32(len(a.rows))*rowH, float32(collRows(coll))*rowH // where its rows lie in the tree
 	row, chev, add := a.treeRow(c, rowSpec{key: "coll:" + coll.Dir, sticky: sticky, stuck: sticky && a.treeTop > top+0.5 && a.treeTop < top+n, label: lblColl.format(locales.CommonCollectionLabel, name), glyph: collGlyph(coll), tint: tint, name: name,
-		strong: true, selected: coll == a.pane().coll, has: len(coll.Pages) > 0, open: coll.Open, plus: !coll.Dynamic(), item: coll,
+		strong: true, selected: coll == a.pane().coll, has: len(coll.Pages) > 0, open: coll.Open, plus: true, item: coll,
 		pin: func() { a.pinCollection(coll, !coll.Pinned) }, pinned: coll.Pinned,
 		menu: func() []menuItem { return a.collectionMenu(coll) }})
 	switch {

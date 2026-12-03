@@ -197,7 +197,6 @@
   "collection_theNewPropertysName": "Yeni özelliğin adı",
   "collection_theNewPropertysType": "Yeni özelliğin türü",
   "collection_thePagesName": "Sayfalarına verilen ad",
-  "collection_thisCollectionShowsPages": "Bu koleksiyon, aramanın bulduğu sayfaları gösterir: kelime, \"tam ifade\", VEYA, -kelime, başlık:, koleksiyon:, #etiket, @todo, created:, özellik:değer.",
   "collection_titleFormat": "Başlık biçimi",
   "collection_todayIs": "Bugün: {date}",
   "collection_typeNameOtherCollections": "Bir ad yaz; diğer koleksiyonlardaki adlar önerilir",

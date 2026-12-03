@@ -345,8 +345,6 @@ type collInfo struct {
 	Pages      int        `json:"pages"`
 	Properties []Property `json:"properties"`
 	SubPages   bool       `json:"subPages"`
-	Templates  []string   `json:"templates,omitempty"`
-	Query      string     `json:"query,omitempty"`
 }
 
 func (a *app) idOf(dir string) string {

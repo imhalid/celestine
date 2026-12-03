@@ -136,11 +136,6 @@ func (a *app) csGeneral(c *ui.Context) {
 	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
 		a.fieldMenu(ryugo.Input(c.Key("cs-name"), &d.Name, ryugo.InputOptions{Label: locales.CollectionTheCollectionsName()}), &d.Name, fieldOpts{oneLine: true})
 	})
-	if d.Dynamic() {
-		ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonQuery(), Help: locales.CollectionThisCollectionShowsPages()}, func() {
-			a.fieldMenu(ryugo.Input(c.Key("cs-query"), &d.Query, ryugo.InputOptions{Label: locales.CommonQuery(), Placeholder: "#fikir koleksiyon:Notlar"}), &d.Query, fieldOpts{oneLine: true})
-		})
-	}
 	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionDescription(), Help: locales.CollectionDescriptionHelp()}, func() {
 		a.fieldMenu(ryugo.Input(c.Key("cs-desc"), &d.Description, ryugo.InputOptions{Label: locales.CollectionDescription(), Placeholder: locales.CollectionWhatThisCollectionFor()}), &d.Description, fieldOpts{oneLine: true})
 	})

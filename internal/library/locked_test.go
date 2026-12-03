@@ -111,7 +111,7 @@ func TestLockedPagePropertyAndBoardSafety(t *testing.T) {
 		t.Fatalf("today prop: %q", today.Props[pr.ID])
 	}
 	if afterPast, _ := os.ReadFile(past.File()); string(afterPast) != string(beforePast) {
-		t.Fatal("locked past day file changed during MoveOnBoard")
+		t.Fatal("locked past day file changed when a page of its collection was given a choice")
 	}
 
 	// Even today's unlocked journal day cannot be moved out of the journal collection.

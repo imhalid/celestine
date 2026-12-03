@@ -55,9 +55,6 @@ func (l *Library) PlanExport() ExportPlan {
 		return out
 	}
 	for _, c := range l.Collections {
-		if c.Dynamic() { // a search: its pages are found, not kept
-			continue
-		}
 		plan.colls = append(plan.colls, exportColl{c.Name, pages(c.Pages)})
 	}
 	return plan

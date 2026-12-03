@@ -127,11 +127,9 @@ func (a *app) commands() []palItem {
 	}
 	if c := a.currentColl(); c != nil {
 		cname := collDisplayName(c)
-		if !c.Dynamic() {
-			it := cmd(newPageLabel(c)+": "+cname, "⌘N", iconPlus, func() { a.newPage(c, nil) })
-			it.coll = c
-			out = append(out, it)
-		}
+		it := cmd(newPageLabel(c)+": "+cname, "⌘N", iconPlus, func() { a.newPage(c, nil) })
+		it.coll = c
+		out = append(out, it)
 		cs := cmd("collectionSettings: "+cname, "", iconSettings, func() { a.openCollSettings(c, 0) })
 		cs.coll = c
 		out = append(out, cs)

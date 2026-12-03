@@ -387,12 +387,6 @@ func TestMCPMoveTargetByDirJournalReorderAndHiddenCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dynColl, err := a.lib.NewCollection("Dinamik")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dynColl.Query = "#etiket"
-
 	call(t, cs, "move_page", map[string]any{"page": a.idOf(j2.Dir), "index": 0}, nil)
 	if journalColl.Pages[0] != j2 || journalColl.Pages[1] != j1 {
 		t.Fatalf("journal reorder failed: got %q, %q", journalColl.Pages[0].Title, journalColl.Pages[1].Title)
@@ -408,13 +402,6 @@ func TestMCPMoveTargetByDirJournalReorderAndHiddenCommands(t *testing.T) {
 	})
 	if err == nil && (res == nil || !res.IsError) {
 		t.Fatal("expected error moving a page into a journal collection")
-	}
-	res, err = cs.CallTool(ctx, &mcp.CallToolParams{
-		Name:      "move_page",
-		Arguments: map[string]any{"page": a.idOf(normalPage.Dir), "collection": a.idOf(dynColl.Dir)},
-	})
-	if err == nil && (res == nil || !res.IsError) {
-		t.Fatal("expected error moving a page into a dynamic collection")
 	}
 }
 

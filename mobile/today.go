@@ -462,9 +462,7 @@ func wordCount(text string) int { return len(strings.Fields(text)) }
 func (a *app) allPages() []*library.Page {
 	var out []*library.Page
 	for _, c := range a.lib.Collections {
-		if !c.Dynamic() {
-			out = append(out, c.All()...)
-		}
+		out = append(out, c.All()...)
 	}
 	return out
 }

@@ -174,11 +174,7 @@ func (a *app) newMCPServer() *mcp.Server {
 					if !a.mcpSees(c) { // one agents may not see is not listed
 						continue
 					}
-					ci := collInfo{ID: a.idOf(c.Dir), Name: c.Name, Pages: len(c.All()), Properties: c.Properties, SubPages: c.SubPages, Query: c.Query}
-					for _, t := range c.AllTemplates() {
-						ci.Templates = append(ci.Templates, t.Name)
-					}
-					out = append(out, ci)
+					out = append(out, collInfo{ID: a.idOf(c.Dir), Name: c.Name, Pages: len(c.All()), Properties: c.Properties, SubPages: c.SubPages})
 				}
 				return nil
 			})
@@ -458,8 +454,8 @@ func (a *app) newMCPServer() *mcp.Server {
 					}
 					c = parent.Coll
 				}
-				if c.Dynamic() || (c.Journal && c != p.Coll) {
-					return errors.New("cannot move a page into a journal or dynamic collection")
+				if c.Journal && c != p.Coll {
+					return errors.New("cannot move a page into a journal")
 				}
 				siblings := c.Pages
 				if parent != nil {

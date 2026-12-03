@@ -58,12 +58,12 @@ type Collection struct {
 	PageNoun string `json:"pageNoun,omitempty"`
 	// Template is the Markdown a new page of it starts with.
 	Template string `json:"template,omitempty"`
-	// Templates are more of them, each with a name (templates.go).
-	Templates []NamedTemplate `json:"templates,omitempty"`
-	// Query makes the collection a saved search (dynamic.go): it has no pages of
-	// its own, and shows the pages of the library that the search finds.
-	Query    string `json:"query,omitempty"`
-	SubPages bool   `json:"subPages"`
+	// OldTemplates and OldQuery are the "templates" (named templates) and "query" (a saved search) an earlier
+	// version wrote, of features no longer here: nothing reads them, and they are written back as they were, for a
+	// version that still does (#697).
+	OldTemplates json.RawMessage `json:"templates,omitempty"`
+	OldQuery     string          `json:"query,omitempty"`
+	SubPages     bool            `json:"subPages"`
 	// Journal marks the collection of the days' pages (journal.go): every
 	// library has one, and it is not thrown away.
 	Journal bool `json:"journal,omitempty"`
@@ -201,7 +201,6 @@ type Page struct {
 	Writes     int               // how many times it was written here: two writes in one tick of the file's clock are still two
 	Order      int               // its place among its siblings, from 1; 0: not yet placed (by creation)
 	Props      map[string]string // its properties' values, by id, and other front matter kept as it was
-	Rank       int               // its place in its column on the board, from 1; 0: not yet placed
 	Manual     int               // its place in a view in its own order (sort "manual"), from 1; 0: not yet placed
 	Cover      string            // the picture across its top: a file of its folder (cover.go)
 	CoverShift int               // where the cover picture lies in its band: -100 shows its top, 100 its bottom, 0 the middle (cover.go)
@@ -231,6 +230,9 @@ type Page struct {
 	// that had that id before it was reserved, or what a newer client wrote): written back as it was, never
 	// dropped (#531).
 	ownText string
+	// oldRank is the "rank" of its file, its place on a board of an earlier version: nothing reads it, and it is
+	// written back as it was, for a version that still does (#697).
+	oldRank string
 	// reservedMeta is what its file holds under the keys of the page itself that were once property ids
 	// (renamedKeys), as written: the values a property with that id had (#531).
 	reservedMeta map[string]string
@@ -385,9 +387,6 @@ func (c *Collection) NewPage(parent *Page, title string) (*Page, error) {
 	defer PagesChanged()
 	if parent != nil && !c.SubPages {
 		return nil, errors.New("this collection has no sub-pages")
-	}
-	if c.Dynamic() {
-		return nil, errors.New("arama koleksiyonuna sayfa eklenmez: sayfalarını sorgusu bulur")
 	}
 	if c.Journal && !c.Creating {
 		return nil, errors.New("günlüğe yalnız bugünün sayfası eklenir")
@@ -570,8 +569,8 @@ func (p *Page) saveTo(fsys FS, body string) error {
 	if p.Order != 0 {
 		meta["order"] = strconv.Itoa(p.Order)
 	}
-	if p.Rank != 0 {
-		meta["rank"] = strconv.Itoa(p.Rank)
+	if p.oldRank != "" {
+		meta["rank"] = p.oldRank
 	}
 	if p.Manual != 0 {
 		meta["manualrank"] = strconv.Itoa(p.Manual)
@@ -945,7 +944,7 @@ func (l *Library) Restore(item *TrashItem) (*Collection, *Page, error) {
 		}
 		if coll == nil { // gone for good: the first collection that takes pages, never the journal's days (#482)
 			for _, c := range l.Collections {
-				if !c.Journal && !c.Dynamic() {
+				if !c.Journal {
 					coll = c
 					break
 				}
@@ -968,7 +967,7 @@ func (l *Library) RestoreOutOf(item *TrashItem, p *Page) (*Collection, *Page, er
 	}
 	var coll *Collection
 	for _, c := range l.Collections {
-		if !c.Journal && !c.Dynamic() {
+		if !c.Journal {
 			coll = c
 			break
 		}
@@ -1295,9 +1294,6 @@ func (l *Library) MoveCollectionBefore(c, before *Collection) error {
 	return nil
 }
 
-// Dynamic reports whether the collection is a search: its pages are what its query finds.
-func (c *Collection) Dynamic() bool { return strings.TrimSpace(c.Query) != "" }
-
 // Parents is the titles of the pages above p, for a sub-page in a flat view.
 func Parents(p *Page) string {
 	var parts []string
@@ -1305,12 +1301,6 @@ func Parents(p *Page) string {
 		parts = append([]string{q.Title}, parts...)
 	}
 	return strings.Join(parts, " › ")
-}
-
-// NamedTemplate is a template of a collection.
-type NamedTemplate struct {
-	Name string `json:"name"`
-	Body string `json:"body"`
 }
 
 // configFields are the fields of a collection's collection.json, without
@@ -1326,9 +1316,9 @@ func (c *Collection) SetConfig(data []byte) error {
 	if err := json.Unmarshal(data, &fresh); err != nil {
 		return err
 	}
-	c.Name, c.Icon, c.Color, c.Description, c.PageNoun, c.Template, c.Templates = fresh.Name, fresh.Icon, fresh.Color, fresh.Description, fresh.PageNoun, fresh.Template, fresh.Templates
+	c.Name, c.Icon, c.Color, c.Description, c.PageNoun, c.Template = fresh.Name, fresh.Icon, fresh.Color, fresh.Description, fresh.PageNoun, fresh.Template
 	c.SubPages, c.Views, c.Properties, c.ActiveView = fresh.SubPages, fresh.Views, fresh.Properties, fresh.ActiveView
-	c.Query = fresh.Query
+	c.OldTemplates, c.OldQuery = fresh.OldTemplates, fresh.OldQuery
 	c.JournalFormat, c.Banner = fresh.JournalFormat, fresh.Banner // c.Pinned and c.Order are the sidebar's, not the settings'
 	// c.Journal stays as it is: the settings do not take it away
 	if c.Name == "" {
@@ -1336,20 +1326,6 @@ func (c *Collection) SetConfig(data []byte) error {
 	}
 	c.Normalize()
 	return nil
-}
-
-// templatesOf are the templates a collection offers, the first one first.
-func (c *Collection) AllTemplates() []NamedTemplate {
-	var out []NamedTemplate
-	if strings.TrimSpace(c.Template) != "" {
-		out = append(out, NamedTemplate{Name: "Varsayılan", Body: c.Template})
-	}
-	for _, t := range c.Templates {
-		if strings.TrimSpace(t.Name) != "" {
-			out = append(out, t)
-		}
-	}
-	return out
 }
 
 // ImageCover reports whether the page has a picture of its own as its cover.

@@ -67,7 +67,7 @@ func (a *app) moveCommands(cmd func(title, keys string, glyph *ui.SVG, run func(
 		}
 		for _, c := range a.lib.Collections {
 			c := c
-			if c == p.Coll || c.Dynamic() || c.Journal {
+			if c == p.Coll || c.Journal {
 				continue
 			}
 			it := cmd("moveThePage: "+c.Name, "", iconStack, func() {

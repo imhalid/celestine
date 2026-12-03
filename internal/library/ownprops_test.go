@@ -30,8 +30,8 @@ func TestOwnProperties(t *testing.T) {
 	if err := dune.SetValue(shared.ID, "Herbert"); err != nil {
 		t.Fatal(err)
 	}
-	if dune.Rank != 0 || dune.Props[mood.ID] != "Dark" {
-		t.Fatalf("own choice: rank %d, %q", dune.Rank, dune.Props[mood.ID])
+	if dune.Props[mood.ID] != "Dark" {
+		t.Fatalf("own choice: %q", dune.Props[mood.ID])
 	}
 	if err := emma.SetValue(mood.ID, "Calm"); err == nil {
 		t.Fatal("another page took a value of a property it doesn't have")

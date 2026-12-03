@@ -16,16 +16,6 @@
   },
   "account_changePassword": "Change password",
   "account_computersSignedThisAccount": "Devices signed in to this account",
-  "@account_connectionWorks": {
-    "placeholders": {
-      "files": {
-        "type": "int"
-      },
-      "ms": {
-        "type": "int"
-      }
-    }
-  },
   "account_currentPassword": "Current password",
   "account_delete": "Delete…",
   "account_deleteAccount": "Delete account",
@@ -59,13 +49,6 @@
   "account_remove": "Remove",
   "account_sign": "Sign in",
   "account_signOut": "Sign out",
-  "@account_syncState": {
-    "placeholders": {
-      "state": {
-        "type": "String"
-      }
-    }
-  },
   "account_theAccountEveryFile": "Your account and every file on the server will be deleted; the library on this computer stays. This can't be undone.",
   "account_typeYourPassword": "Enter your password",
   "account_youSignAgainYour": "You'll need to sign in again on your other computers. Your data keeps the same key.",
@@ -164,27 +147,6 @@
   "backup_everyDay": "Every day",
   "backup_everyWeek": "Every week",
   "backup_everyMonth": "Every month",
-  "@backup_restorePages": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@backup_restoredPages": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@backup_pickPage": {
-    "placeholders": {
-      "page": {
-        "type": "String"
-      }
-    }
-  },
   "backup_deleteSure": "Sure? Delete",
   "backup_deleted": "The backup of {date} is deleted.",
   "backup_backups": "Backups",
@@ -294,32 +256,11 @@
       }
     }
   },
-  "@blocks_foldedLines": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "blocks_heading1": "Heading 1",
   "blocks_heading2": "Heading 2",
   "blocks_heading3": "Heading 3",
   "blocks_infoBox": "Info box",
   "blocks_infoTitle": "Info",
-  "@blocks_linesAbove": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@blocks_linesBelow": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "blocks_move": "Move…",
   "blocks_noteBox": "Note box",
   "blocks_noteTitle": "Note",
@@ -512,7 +453,6 @@
   "collection_theNewPropertysName": "New property name",
   "collection_theNewPropertysType": "New property type",
   "collection_thePagesName": "What its pages are called",
-  "collection_thisCollectionShowsPages": "This collection shows the pages the search finds: words, \"an exact phrase\", OR, -word, title:, in:, #tag, @todo, created:, property:value.",
   "collection_titleFormat": "Title format",
   "collection_todayIs": "Today: {date}",
   "@collection_todayIs": {
@@ -773,13 +713,6 @@
   "editor": "Editor",
   "editorTypeface": "Editor typeface",
   "editor_aPlainLineDrawn": "The caret is a plain line with no effects, whichever caret you've chosen.",
-  "@editor_characters": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "editor_couldNotSave": "couldn't save: {error}",
   "@editor_couldNotSave": {
     "placeholders": {
@@ -826,14 +759,6 @@
   "encryptionIsOnWriteTheRecovery": "Encryption is on. Write down the recovery key somewhere.",
   "exportAsMarkdownFolder": "Export as Markdown (folder)",
   "exportAsMarkdownZip": "Export as Markdown (zip)",
-  "@extract_done": {
-    "description": "A notice after blocks were moved to a new page and a link put where they were.",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "failedTask": "Failed task",
   "filesAndSync": "Files and sync",
   "findAPage4": "Find a page…",
@@ -895,82 +820,7 @@
   "goToAPageCommandTag": "Go to a page… > command · # tag · : line · / find · ? help",
   "graphite": "Graphite",
   "groups": "Groups",
-  "@help_ctrlSpace": {
-    "description": "The key Control and the space bar, as the help writes keys."
-  },
   "hideTheStatusBar": "Hide status bar",
-  "@history_backBeforeSave": {
-    "placeholders": {
-      "page": {
-        "type": "String"
-      }
-    }
-  },
-  "@history_backTo": {
-    "placeholders": {
-      "page": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@history_dayWords": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@history_diffCounts": {
-    "placeholders": {
-      "adds": {
-        "type": "int"
-      },
-      "dels": {
-        "type": "int"
-      }
-    }
-  },
-  "@history_pageHistoryAt": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "@history_sameLines": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@history_todayAt": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "@history_versionLabel": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@history_versionN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "icon_appIcon": "App icon",
   "ifYouWereApprovedFromThe": "If you've been approved from the waitlist, you got an access code by email.",
   "importAMarkdownFolder2": "Import a Markdown folder…",
@@ -1015,78 +865,6 @@
   "journal_dayCannotBeTrashed": "A day of the journal can't be moved to the trash: its words can be deleted, not the day.",
   "journal_pastDayLocked": "Past days of the journal are locked: this one stays as it was written.",
   "journal_lockedBadge": "A past day: locked",
-  "@keys_commandNotFound": {
-    "placeholders": {
-      "command": {
-        "type": "String"
-      },
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_errKey": {
-    "placeholders": {
-      "key": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_errNoCommand": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_errTaken": {
-    "placeholders": {
-      "key": {
-        "type": "String"
-      },
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_macroMissingCommand": {
-    "placeholders": {
-      "macro": {
-        "type": "String"
-      },
-      "command": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_markSet": {
-    "placeholders": {
-      "mark": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_noMark": {
-    "placeholders": {
-      "mark": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_noSuchShortcut": {
-    "placeholders": {
-      "key": {
-        "type": "String"
-      }
-    }
-  },
-  "@keys_theCommand": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "letterCount": "Character count",
   "letterCountInTheStatusBar": "Character count in the status bar",
   "letterSpacing": "Letter spacing",
@@ -1189,27 +967,6 @@
   "mcp_takeBackAgentsChanges": "Undo the agent's changes",
   "mcp_writesAppIntoApps": "Adds Celestine to that app's list of servers (over stdio) without touching anything else there. Then restart that app.",
   "menusTheSidebarHeadingsAndButtons": "Menus, the sidebar, headings and buttons.",
-  "@mentions_count": {
-    "description": "How many pages name the open one without a link, beside the section’s heading.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@mentions_link": {
-    "description": "The button that turns a page’s mention of the open page’s name into a [[link]]."
-  },
-  "@mentions_linked": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "@mentions_title": {
-    "description": "Under a page: the pages whose text names it (its title or an alias) without a [[link]] to it."
-  },
   "midnight": "Midnight",
   "mobile_menu": "Menu",
   "moveDown": "Move down",
@@ -1389,13 +1146,6 @@
   "pages": "Pages",
   "palette_collection": "Collection",
   "palette_command": "Command",
-  "@palette_goToParagraph": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "palette_groupPages": "Pages",
   "palette_inputLabel": "Search or command",
   "palette_modeCommands": "Commands",
@@ -1413,51 +1163,13 @@
   "palette_modeTags": "Tags",
   "palette_modeTagsHelp": "go to a tag's pages",
   "palette_more": "More",
-  "@palette_newFromTemplate": {
-    "placeholders": {
-      "template": {
-        "type": "String"
-      }
-    }
-  },
   "palette_noPageOpen": "No page is open",
   "palette_noRecent": "You haven't run any commands yet",
   "palette_noRecentHelp": "The commands you run are listed here.",
-  "@palette_noSuchPage": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@palette_noSuchSetting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "palette_noSuchTag": "No tag like that yet.",
-  "@palette_noSuchTheme": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "palette_noTags": "No tags",
   "palette_noTagsSub": "Write #tag on a page and it shows up here",
   "palette_nothingMatches": "Nothing matches.",
-  "@palette_ofParagraphs": {
-    "placeholders": {
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "palette_openPageToSearch": "Open a page to search it.",
   "palette_options": "{count, plural, one {# option} other {# options}}",
   "@palette_options": {
@@ -1496,13 +1208,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "@palette_unknownCommand": {
-    "placeholders": {
-      "command": {
-        "type": "String"
       }
     }
   },
@@ -1600,75 +1305,17 @@
     }
   },
   "query2": "Query…",
-  "@query_named": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
-  "@query_pagesMore": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "query_pagesWithEveryWord": "Pages containing all the words. You can use \"an exact phrase\", OR, -word, (…), title:, in:, #tag, @todo, @done, @today, created:>2026-11-01, property:value.",
   "query_replaceAll": "Replace all",
   "query_replaceWith": "Replace with",
   "query_searchPagesTitlesText": "Search page titles and text…",
   "question": "Question",
-  "@quick_pageAdded": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "collection": {
-        "type": "String"
-      }
-    }
-  },
-  "@quick_target": {
-    "placeholders": {
-      "collection": {
-        "type": "String"
-      }
-    }
-  },
   "quietUpdateMode": "Quiet updates",
   "randomDay": "Random day",
   "reading": "Reading",
   "recentlyOpened": "Recently opened",
   "redo": "Redo",
   "resetTheFontSize": "Reset the font size",
-  "@replace_done": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "pages": {
-        "type": "int"
-      }
-    }
-  },
-  "@replace_here": {
-    "description": "On a search result, while the search’s replace shows: replaces what was searched for in that page only."
-  },
-  "@replace_inPages": {
-    "description": "The button that replaces what was searched for in every page of the library.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "pages": {
-        "type": "int"
-      }
-    }
-  },
-  "@replace_show": {
-    "description": "In the search: shows the field to replace what is searched for across the library."
-  },
   "restoreFromABackup": "Restore from a backup",
   "ring": "Ring",
   "row": "row",
@@ -1716,20 +1363,6 @@
   "settings_sidebarNamePlaceholder": "None",
   "settings_linkPreviews": "Link previews",
   "settings_linkPreviewsHelp": "A web link shows its site's icon in the text, and its page's picture and title when the pointer rests on it. Each site is asked for them once.",
-  "@settings_resetThis": {
-    "placeholders": {
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "@settings_applyProfile": {
-    "placeholders": {
-      "profile": {
-        "type": "String"
-      }
-    }
-  },
   "settings_aPressedButtonSends": "Buttons ripple out from where you press them. Off when Reduce motion is on in your system settings.",
   "settings_allCornersAreWorked": "All corners follow one value: 0 is square, 100 is the original design, 200 is twice as round.",
   "settings_alreadyDefault": "{setting} is already at its default ({value})",
@@ -1787,20 +1420,6 @@
   "settings_doesntSee": "Hidden",
   "settings_everyCaretStretchesWay": "Every caret stretches as it moves and springs into place. Slime is already jelly.",
   "settings_exportAsMarkdown": "Export as Markdown",
-  "@settings_goLabel": {
-    "placeholders": {
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "@settings_imported": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "settings_key": "Key",
   "settings_makeNewKey": "Make a new key",
   "settings_markdownAsZip": "Markdown in a zip",
@@ -1809,37 +1428,9 @@
   "settings_oneIdeaOnePage": "One idea, one page. As you type, lines take shape on their own: heading, list, task. This is how the line spacing and text size will look.",
   "settings_onlyFromThisComputer": "Connections only from this computer, with this key.",
   "settings_preview": "Preview",
-  "@settings_profileOn": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "settings_readSettingsFile": "Import a settings file",
   "settings_readsOnly": "Read only",
   "settings_readsWrites": "Read and write",
-  "@settings_resetAllCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@settings_resetDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@settings_resetLabel": {
-    "placeholders": {
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
   "settings_setTo": "{setting} → {value}",
   "@settings_setTo": {
     "placeholders": {
@@ -2042,27 +1633,6 @@
   "spacesAndLineEndsAreNot": "Spaces and line ends are not counted.",
   "speedDemon": "Speed demon",
   "starredTask": "Starred task",
-  "@stats_avgMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_brokenLinkCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@snippets_remove": {
-    "placeholders": {
-      "abbr": {
-        "type": "String"
-      }
-    }
-  },
   "spell_title": "Spell check (Turkish)",
   "spell_help": "Fixes the words it is sure of as you type, and underlines those it is not, with suggestions. Offline: your text never leaves this device.",
   "spell_ignore": "Ignore “{word}”",
@@ -2076,168 +1646,7 @@
   "spell_downloaded": "The spell checker's model is downloaded.",
   "spell_deleted": "The spell checker's model is deleted.",
   "spell_credits": "tinyfix-tr. Word counts from Turkish Wikipedia and OpenSubtitles (CC BY-SA 4.0); morphology from Zemberek-NLP (Apache 2.0).",
-  "@snippets_title": {
-    "description": "A setting: abbreviations of the user’s own that are replaced by their text as they are typed."
-  },
   "sounds_blurb": "Notification chimes and cinematic startup music",
-  "@stats_dailyGoalProgress": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "goal": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_healthCount": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_healthNone": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_longestSessionWords": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_more": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_mostFruitful": {
-    "placeholders": {
-      "day": {
-        "type": "String",
-        "example": "Monday"
-      },
-      "hour": {
-        "type": "String",
-        "example": "2:00 PM"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_neverUsedList": {
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_oldestNewest": {
-    "placeholders": {
-      "oldest": {
-        "type": "String"
-      },
-      "oldestDate": {
-        "type": "String"
-      },
-      "newest": {
-        "type": "String"
-      },
-      "newestDate": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_sameTitleList": {
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_streakNote": {
-    "placeholders": {
-      "streak": {
-        "type": "int"
-      },
-      "next": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_weekPages": {
-    "placeholders": {
-      "opened": {
-        "type": "int"
-      },
-      "created": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_weekTitle": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_weekTopCollections": {
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_weekUse": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "@stats_weekWords": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_wordsLeft": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_wordsPerMinute": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@stats_writtenTo": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
   "statusBar": "Status bar",
   "strikeTheSelectionThrough": "Strike through the selection",
   "strikethrough": "strikethrough",
@@ -2423,37 +1832,6 @@
   "tables_calcMin": "Smallest",
   "tables_calcNone": "No total",
   "tables_calcSum": "Sum",
-  "@tables_columnKind": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "@tables_columnN": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "@tables_footer": {
-    "placeholders": {
-      "calc": {
-        "type": "String"
-      }
-    }
-  },
-  "@tables_rowsShown": {
-    "placeholders": {
-      "shown": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "tags4": "tags",
   "tags_changedIn": "{count, plural, one {Changed the tag in # page} other {Changed the tag in # pages}}",
   "@tags_changedIn": {
@@ -2617,19 +1995,6 @@
       }
     }
   },
-  "@templates_fillIn": {
-    "description": "The title of the dialog that asks for the values a template’s {{prompt:Name}} fields want, as it is used."
-  },
-  "@templates_templateLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@templates_use": {
-    "description": "The button of the dialog that fills in a template: makes the page, or puts the template in, with the values typed."
-  },
   "text": "Text",
   "textLineSpacingAndCaret": "Text, line spacing and caret",
   "thatEmailAddressIsntValid": "That email address isn't valid.",
@@ -2742,32 +2107,6 @@
     }
   },
   "trash_thrownAwayPagesCollections": "Deleted pages and collections stay here for 30 days, then they're deleted for good. Restore one to put it back where it was.",
-  "@triage_done": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@triage_linkToday": {
-    "description": "In the triage: puts a link to the page in today’s page of the journal."
-  },
-  "@triage_sortThePages": {
-    "description": "A command: goes through a collection’s pages one at a time, each moved, tagged, linked from today or trashed with one key."
-  },
-  "@triage_title": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "at": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tryAnotherWordOrTakeThe": "Try another word, or remove the filters.",
   "turnOnEncryption": "Turn on encryption",
   "typeAPassword": "Enter a passphrase.",
@@ -2780,12 +2119,6 @@
   "updateCheckInterval": "Update check interval",
   "update_auto": "Download and install automatically",
   "update_autoHelp": "A new version is downloaded without asking, its signature is checked, and it's installed; you're then asked to restart.",
-  "@update_badge": {
-    "description": "The chip at the top right while a new version waits."
-  },
-  "@update_badgeReady": {
-    "description": "The chip once the new version is in place."
-  },
   "update_cannotCheck": "This build was made by hand, without an update address: new versions are on the releases page.",
   "update_localBuild": "Version {version}, a local build: it does not check for updates. New versions are on the releases page.",
   "@update_localBuild": {
@@ -2796,9 +2129,6 @@
     }
   },
   "update_releases": "Releases",
-  "@update_changelog": {
-    "description": "The link to the changelog on the website, in the note shown once after an update."
-  },
   "update_check": "Check for updates",
   "update_checkFailed": "Couldn't check for updates: {error}",
   "@update_checkFailed": {
@@ -3017,42 +2347,14 @@
   "view_zoom": "Zoom",
   "view_zoomIn": "Zoom in",
   "view_zoomOut": "Zoom out",
-  "@views_cardLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "views_clear": "Clear",
   "views_clearSearch": "Clear the search",
-  "@views_collapseLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "views_collectionName": "Collection name",
   "views_current": "current",
   "views_details": "Details",
   "views_doneSelecting": "Done selecting",
   "views_emptyHelp": "Write the first page in the line below.",
   "views_emptyTitle": "This collection is empty",
-  "@views_filterCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@views_focusLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "views_loadError": "The pages couldn't be read",
   "views_nextPage": "Next page",
   "views_noMatchHelp": "“{query}” doesn't match any page in this collection.",
@@ -3065,13 +2367,6 @@
   },
   "views_noMatchTitle": "No matching pages",
   "views_noRows": "No pages",
-  "@views_noValue": {
-    "placeholders": {
-      "property": {
-        "type": "String"
-      }
-    }
-  },
   "views_openLabel": "Open {title}",
   "@views_openLabel": {
     "placeholders": {
@@ -3090,13 +2385,6 @@
   "views_selectAll": "Select all",
   "views_selectRow": "Select the row",
   "views_selectedFormat": "%d selected",
-  "@views_sortHandle": {
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
   "views_tryAgain": "Try again",
   "views_typeBoard": "Board",
   "views_typeCalendar": "Calendar",
@@ -3308,80 +2596,5 @@
   },
   "account_thisComputerName": "This computer's name",
   "panes_filesBeside": "Open beside: Files",
-  "files_title": "Files",
-  "@files_download": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_added": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_badName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_deleteGroupConfirm": {
-    "placeholders": {
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_groupExists": {
-    "placeholders": {
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_noMatch": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_moved": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      },
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_trashed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@files_previewCut": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  }
+  "files_title": "Files"
 }

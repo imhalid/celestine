@@ -15,11 +15,11 @@ import (
 
 // dropCollection is the collection a dropped file's page is made in.
 func (a *app) dropCollection() *Collection {
-	if c := a.currentColl(); c != nil && !c.Journal && !c.Dynamic() {
+	if c := a.currentColl(); c != nil && !c.Journal {
 		return c
 	}
 	for _, c := range a.lib.Collections {
-		if !c.Journal && !c.Dynamic() {
+		if !c.Journal {
 			return c
 		}
 	}
