@@ -561,9 +561,13 @@ func (a *app) dateEditView(c *ui.Context) {
 			d.open = false
 			return
 		}
-		panel := ui.Column(c.Key("date-edit")).Absolute().Left(left).Top(top).Width(260).Padding(8).
-			Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline).Label(locales.BlocksDateLabel())
-		t.Shadows.ShadowPop.Apply(panel)
+		panel := ui.Column(c.Key("date-edit")).Absolute().Left(left).Top(top).Width(260).Padding(8).Label(locales.BlocksDateLabel())
+		if a.onWave() { // the PS3's glass (#698)
+			xmbPanel(panel)
+		} else {
+			panel.Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline)
+			t.Shadows.ShadowPop.Apply(panel)
+		}
 		panel.Children(func() {
 			if xmbButton(c.Key("date-day"), locales.BlocksOpenDaysPage(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPage}).Clicked() {
 				d.open = false

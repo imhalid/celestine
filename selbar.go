@@ -105,22 +105,28 @@ func (a *app) selectionBar(c *ui.Context) {
 			return
 		}
 		bar := ui.Row(c.Key("selbar")).Absolute().Left(left).Top(top).Width(w).Height(h).Padding(selPad).Gap(2).AlignItems(ui.Center).Clip().
-			Radius(tth.R(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline).Label(locales.SelectionFormatBar()).KeepFocus()
-		tth.Shadows.ShadowPop.Apply(bar)
+			Label(locales.SelectionFormatBar()).KeepFocus()
+		if a.onWave() { // the PS3's glass (#698)
+			xmbPanel(bar)
+		} else {
+			bar.Radius(tth.R(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline)
+			tth.Shadows.ShadowPop.Apply(bar)
+		}
 		bar.Children(func() {
 			btn := func(key string, glyph *ui.SVG, label string, on bool, fn func()) {
 				e := ui.Box(c.Key(key)).Size(selBtn, selBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Role(ui.RoleButton).
 					Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 100 * 1e6, Colors: true})
 				xmbTip(c, e, label)
+				col := cl.Text2
 				switch {
+				case on && a.onWave(): // a format the text has: a white plate, its mark dark, as the PS3 lit what was set
+					e.Background(ui.RGBA(255, 255, 255, 0.88))
+					col = ui.RGB(10, 14, 28)
 				case on:
 					e.Background(cl.Accent.Alpha(0.18))
+					col = cl.Accent
 				case e.Hovered():
 					e.Background(cl.Fill)
-				}
-				col := cl.Text2
-				if on {
-					col = cl.Accent
 				}
 				e.Children(func() { ui.Icon(c, glyph).Width(15).Height(15).TextColor(col) })
 				if e.Clicked() {
@@ -146,9 +152,13 @@ func (a *app) linkField(c *ui.Context, b *selBar, page *linkInfo, address string
 	tth := ryugo.From(c)
 	cl := tth.Colors
 	box := ui.Column(c.Key("selbar")).Absolute().Left(left).Top(top).Width(w).Clip().
-		Radius(tth.R(ryugo.RadiusControl)+2).Background(cl.Card).Border(1, cl.Hairline).Label(locales.SelectionFormatBar()).KeepFocus().
-		Transition(ui.ElementTransition{Duration: 160 * time.Millisecond, Size: true})
-	tth.Shadows.ShadowPop.Apply(box)
+		Label(locales.SelectionFormatBar()).KeepFocus().Transition(ui.ElementTransition{Duration: 160 * time.Millisecond, Size: true})
+	if a.onWave() { // the PS3's glass (#698)
+		xmbPanel(box)
+	} else {
+		box.Radius(tth.R(ryugo.RadiusControl)+2).Background(cl.Card).Border(1, cl.Hairline)
+		tth.Shadows.ShadowPop.Apply(box)
+	}
 	box.Children(func() {
 		ui.Row(c.Key("selbar-link")).Height(h).Padding(0, 8, 0, 12).Gap(9).AlignItems(ui.Center).Children(func() {
 			ui.Box(c.Key("selbar-link-icon")).Width(15).Height(15).Draw(func(p *ui.Painter, r ui.Rect) {

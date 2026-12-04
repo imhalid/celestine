@@ -65,6 +65,26 @@ func xmbEscape(panel, anchor ui.Element, open *bool) {
 	}
 }
 
+// xmbCard gives el, a card that stays on a screen or a dialog (a property of a collection), the PS3's quiet glass: a
+// faint white over the wave, edged with a fainter line.
+func xmbCard(el ui.Element) ui.Element {
+	return el.Background(ui.RGBA(255, 255, 255, 0.05)).Border(1, ui.RGBA(255, 255, 255, 0.13))
+}
+
+// xmbPick gives el, one of a row of choices (an icon, a color, a format), its look: chosen, a brighter glass edged
+// with light and glowing; under the pointer or the keys, a faint glass.
+func xmbPick(el ui.Element, chosen bool) ui.Element {
+	switch {
+	case chosen:
+		el.Background(ui.RGBA(255, 255, 255, 0.16)).Border(1.5, crossInk.Alpha(0.9)).Shadow(0, 0, 12, 0, crossBloom(1, 0.4))
+	case el.Hovered() || xmbShowsFocus(el):
+		el.Background(ui.RGBA(255, 255, 255, 0.09)).Border(1, ui.RGBA(255, 255, 255, 0.3))
+	default:
+		el.Border(1, ui.RGBA(255, 255, 255, 0.1))
+	}
+	return el
+}
+
 // xmbMenuList builds an xmbMenu's lines.
 type xmbMenuList struct {
 	c      *ui.Context

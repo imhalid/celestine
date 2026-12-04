@@ -84,6 +84,26 @@ func xmbNavMove(from, by int) bool {
 // xmbStop makes e, a control built while xmbNav is on, one of its stops: focused as it is built when the arrows came
 // to it, and taking ↓ and ↑ while it has the focus. It returns its place among them, -1 when xmbNav is off.
 func xmbStop(c *ui.Context, e ui.Element) int {
+	i := xmbStopKeys(e)
+	if i < 0 {
+		return -1
+	}
+	switch {
+	case e.Shortcut(0, ui.KeyDown):
+		xmbNavMove(i, 1)
+		c.Invalidate()
+	case e.Shortcut(0, ui.KeyUp):
+		if xmbNavMove(i, -1) {
+			c.Invalidate() // built already: it takes the focus in the next frame
+		}
+	}
+	return i
+}
+
+// xmbStopKeys makes e one of xmbNav's stops as xmbStop does, but leaves the arrows to e, which goes on to the stops
+// around it itself (xmbNavMove): a calendar's day goes to the next week with ↓. It returns its place, -1 when
+// xmbNav is off.
+func xmbStopKeys(e ui.Element) int {
 	if !xmbNav.on {
 		return -1
 	}
@@ -95,15 +115,6 @@ func xmbStop(c *ui.Context, e ui.Element) int {
 	}
 	if e.FocusWithin() {
 		xmbNav.at = i
-	}
-	switch {
-	case e.Shortcut(0, ui.KeyDown):
-		xmbNavMove(i, 1)
-		c.Invalidate()
-	case e.Shortcut(0, ui.KeyUp):
-		if xmbNavMove(i, -1) {
-			c.Invalidate() // built already: it takes the focus in the next frame
-		}
 	}
 	return i
 }

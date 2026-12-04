@@ -142,14 +142,11 @@ func (a *app) csGeneral(c *ui.Context) {
 	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionIcon()}, func() {
 		ui.Row(c).Wrap().Gap(6).Children(func() {
 			for _, ic := range collIcons {
-				b := ui.Box(c.Key("cs-icon:"+ic.Name)).Size(34, 34).Radius(rad(8)).AlignItems(ui.Center).Justify(ui.Center).
-					Label(locales.CollectionIconLabel(map[bool]string{true: locales.CollectionIconStack(), false: ic.Name}[ic.Name == ""])).Role(ui.RoleButton)
-				switch {
-				case d.Icon == ic.Name:
-					b.Background(cl.Accent.Alpha(0.16)).Border(1.5, cl.Accent)
-				case b.Hovered():
-					b.Background(cl.Fill)
-				}
+				// a button, which the keys reach and press as the pointer does
+				b := ui.ButtonBase(c.Key("cs-icon:"+ic.Name)).Size(34, 34).Radius(rad(8)).AlignItems(ui.Center).Justify(ui.Center).
+					Label(locales.CollectionIconLabel(map[bool]string{true: locales.CollectionIconStack(), false: ic.Name}[ic.Name == ""])).
+					Checked(d.Icon == ic.Name).Cursor(ui.CursorPointer).FocusRing(false)
+				xmbPick(b, d.Icon == ic.Name)
 				tint := cl.Text2
 				if col, ok := colorOf(t, d.Color); ok {
 					tint = col
@@ -165,14 +162,18 @@ func (a *app) csGeneral(c *ui.Context) {
 		ui.Row(c).Gap(8).Children(func() {
 			for _, name := range collColors {
 				col, ok := colorOf(t, name)
-				b := ui.Box(c.Key("cs-color:"+name)).Size(24, 24).Radius(12).Label(locales.CollectionColorLabel(map[bool]string{true: locales.CommonNone(), false: name}[name == ""])).Role(ui.RoleButton)
+				b := ui.ButtonBase(c.Key("cs-color:"+name)).Size(24, 24).Radius(12).Label(locales.CollectionColorLabel(map[bool]string{true: locales.CommonNone(), false: name}[name == ""])).
+					Checked(d.Color == name).Cursor(ui.CursorPointer).FocusRing(false)
 				if ok {
 					b.Background(col)
 				} else {
-					b.Border(1.5, cl.Hairline).Background(cl.Card)
+					b.Border(1.5, ui.RGBA(255, 255, 255, 0.3))
 				}
-				if d.Color == name {
-					b.Border(2.5, cl.Text)
+				switch {
+				case d.Color == name:
+					b.Border(2.5, crossInk).Shadow(0, 0, 10, 0, crossBloom(1, 0.45))
+				case b.Hovered() || xmbShowsFocus(b):
+					b.Border(2, crossInk.Alpha(0.55))
 				}
 				if b.Clicked() {
 					d.Color = name
@@ -187,15 +188,9 @@ func (a *app) csGeneral(c *ui.Context) {
 					for _, f := range journalFormats {
 						f := f
 						on := formatOrDefault(d.JournalFormat) == f
-						b := ui.Row(c.Key("cs-fmt:"+f)).Padding(5, 10).Radius(rad(8)).Label(locales.CollectionFormatLabel(f)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-						switch {
-						case on:
-							b.Background(cl.Accent.Alpha(0.16)).Border(1.5, cl.Accent)
-						case b.Hovered():
-							b.Background(cl.Fill)
-						default:
-							b.Border(1, cl.Hairline)
-						}
+						b := ui.ButtonBase(c.Key("cs-fmt:"+f)).Row().Padding(5, 10).Radius(rad(8)).Label(locales.CollectionFormatLabel(f)).
+							Checked(on).Cursor(ui.CursorPointer).FocusRing(false)
+						xmbPick(b, on)
 						b.Children(func() { ui.Text(c, formatDay(f, a.clock())).FontSize(13) })
 						if b.Clicked() {
 							d.JournalFormat = f
@@ -229,8 +224,8 @@ func (a *app) csProperties(c *ui.Context) {
 	ui.Column(c).FillWidth().Gap(6).Children(func() {
 		for _, b := range builtins {
 			b := b
-			ui.Row(c.Key("cs-builtin:"+b.key)).FillWidth().Height(48).Padding(0, 12, 0, 10).Gap(10).Radius(rad(12)).AlignItems(ui.Center).
-				Background(cl.Card).Border(1, cl.Hairline).Opacity(0.55).Label(locales.CollectionBuiltInLabel(b.name())).Children(func() {
+			xmbCard(ui.Row(c.Key("cs-builtin:"+b.key))).FillWidth().Height(48).Padding(0, 12, 0, 10).Gap(10).Radius(rad(12)).AlignItems(ui.Center).
+				Opacity(0.55).Label(locales.CollectionBuiltInLabel(b.name())).Children(func() {
 				ui.Icon(c, iconLock).Width(15).Height(15).TextColor(cl.Muted)
 				ui.Text(c, b.name()).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text).MaxLines(1).Shrink(0)
 				ui.Text(c, locales.CollectionBuiltInKind(b.kind())).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1)
@@ -243,10 +238,14 @@ func (a *app) csProperties(c *ui.Context) {
 				i := i
 				p := d.Properties[i]
 				sel := cs.prop == p.ID
-				card := ui.Column(c.Key("cs-prop:"+p.ID)).FillWidth().Radius(rad(12)).Background(cl.Card).Border(1, cl.Hairline)
+				card := xmbCard(ui.Column(c.Key("cs-prop:" + p.ID))).FillWidth().Radius(rad(12))
 				card.Children(func() {
-					row := ui.Row(c.Key("cs-prop-row:"+p.ID)).FillWidth().Height(48).Padding(0, 10, 0, 12).Gap(8).AlignItems(ui.Center).
-						Label(locales.CollectionPropertyLabel(p.Name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					// a row the keys reach (Tab) and open with Return or Space, its buttons its own
+					row := ui.Row(c.Key("cs-prop-row:"+p.ID)).Focusable().FillWidth().Height(48).Padding(0, 10, 0, 12).Gap(8).AlignItems(ui.Center).
+						Label(locales.CollectionPropertyLabel(p.Name)).Role(ui.RoleButton).Expanded(sel).Cursor(ui.CursorPointer).Radius(rad(12)).FocusRing(false)
+					if row.Hovered() || xmbShowsFocus(row) {
+						row.Background(ui.RGBA(255, 255, 255, 0.06))
+					}
 					row.Children(func() {
 						ui.Text(c, p.Name).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text).MaxLines(1).Shrink(0)
 						ui.Text(c, "· "+PropTypeName(p.Type)).FontSize(ryugo.FsSm).TextColor(cl.Muted).MaxLines(1).Shrink(0)
@@ -261,7 +260,7 @@ func (a *app) csProperties(c *ui.Context) {
 							d.Properties[i+1], d.Properties[i] = d.Properties[i], d.Properties[i+1]
 						}
 					})
-					if row.Clicked() {
+					if row.Clicked() || row.Focused() && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace)) {
 						cs.prop = map[bool]string{true: "", false: p.ID}[sel]
 					}
 					if sel {
@@ -323,17 +322,17 @@ func (a *app) csAddProperty(c *ui.Context) {
 		})
 		return
 	}
-	ui.Column(c).Gap(10).Padding(12).Radius(rad(12)).Border(1, cl.Hairline).Children(func() {
+	xmbCard(ui.Column(c)).Gap(10).Padding(12).Radius(rad(12)).Children(func() {
 		ui.Text(c, locales.CommonAddProperty()).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text)
 		a.fieldMenu(xmbInput(c.Key("cs-new-name"), &cs.newName, ryugo.InputOptions{Label: locales.CollectionTheNewPropertysName(), Placeholder: locales.CollectionTypeNameOtherCollections(), Size: ryugo.Sm}), &cs.newName, fieldOpts{oneLine: true})
 		// the properties of the other collections, as the name is typed
 		if sugg := a.sharedProps(cs.newName); len(sugg) > 0 {
 			ui.Column(c).Gap(2).Children(func() {
 				for _, sp := range sugg {
-					b := ui.Row(c.Key("cs-sugg:"+sp.from+":"+sp.p.ID)).Height(32).Gap(8).Padding(0, 10).Radius(rad(8)).AlignItems(ui.Center).
-						Label(locales.CollectionSuggestionLabel(sp.p.Name)).Role(ui.RoleButton)
-					if b.Hovered() {
-						b.Background(cl.Fill)
+					b := ui.ButtonBase(c.Key("cs-sugg:"+sp.from+":"+sp.p.ID)).Row().Height(32).Gap(8).Padding(0, 10).Radius(rad(8)).AlignItems(ui.Center).
+						Label(locales.CollectionSuggestionLabel(sp.p.Name)).Cursor(ui.CursorPointer).FocusRing(false)
+					if b.Hovered() || xmbShowsFocus(b) {
+						xmbLit(b)
 					}
 					b.Children(func() {
 						ui.Icon(c, iconPlus).Width(14).Height(14).TextColor(cl.Muted)

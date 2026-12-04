@@ -254,10 +254,11 @@ func safeFile(s string) string {
 func (a *app) barButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	label = msg(label) // its tip, in the window's language
 	t := c.Theme()
-	b := ui.Box(c).Width(22).Height(18).Radius(rad(5)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	// a button the keys reach and press as the pointer does, lit as glass (#698)
+	b := ui.ButtonBase(c).Width(22).Height(18).Radius(rad(5)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Cursor(ui.CursorPointer).FocusRing(false)
 	xmbTip(c, b, label)
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
+	if b.Hovered() || xmbShowsFocus(b) {
+		b.Background(ui.RGBA(255, 255, 255, 0.12))
 	}
 	b.Children(func() { ui.Icon(c, glyph).Width(15).Height(15).TextColor(t.TextMuted) })
 	return b.Clicked()

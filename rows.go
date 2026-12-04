@@ -140,17 +140,19 @@ func (a *app) chevron(c *ui.Context, has, open, active bool) bool {
 // iconButton is a small square button of an icon, named for assistive technology.
 func (a *app) iconButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	t := c.Theme()
-	b := ui.Box(c).Width(touchSize(26)).Height(touchSize(26)).Radius(rad(7)).AlignItems(ui.Center).Justify(ui.Center).
-		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
+	// a button, which the keys reach and press (Return, Space) as the pointer does; lit as glass (#698)
+	b := ui.ButtonBase(c).Width(touchSize(26)).Height(touchSize(26)).Radius(rad(7)).AlignItems(ui.Center).Justify(ui.Center).
+		Label(label).Cursor(ui.CursorPointer).FocusRing(false).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	if !phone { // a finger has no hover to show a tooltip with
 		xmbTip(c, b, label)
 	}
+	xmbStop(c, b) // one of the arrows' stops on a screen that has them (xmbNav)
 	ink := t.TextMuted
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
+	if b.Hovered() || xmbShowsFocus(b) {
+		b.Background(ui.RGBA(255, 255, 255, 0.12))
 		ink = t.Text
 	} else {
-		b.Background(t.SurfaceHover.Alpha(0))
+		b.Background(ui.RGBA(255, 255, 255, 0))
 	}
 	b.Children(func() { ui.Icon(c, glyph).Width(17).Height(17).TextColor(ink) })
 	return b.Clicked()

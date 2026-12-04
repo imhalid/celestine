@@ -688,9 +688,14 @@ func (a *app) blockPreview(c *ui.Context) {
 	const pad = 6 // the card's edge, round the text
 	open := min(1, h/g.roomH)
 	cardH := min(h, g.textH+2*pad)
-	card := ui.Box(c.Key("block-preview")).Absolute().Left(r.X-pad*2).Top(r.Y+top-pad).Width(r.W+pad*4).Height(cardH).
-		Radius(rad(8)).Background(cl.Card.Alpha(0.96)).Border(1, cl.Accent.Alpha(0.6)).PassThrough().Clip().Opacity(open)
-	t.Shadows.ShadowPop.Apply(card)
+	card := ui.Box(c.Key("block-preview")).Absolute().Left(r.X - pad*2).Top(r.Y + top - pad).Width(r.W + pad*4).Height(cardH).
+		PassThrough().Clip().Opacity(open)
+	if a.onWave() { // the PS3's glass, edged with light (#698)
+		xmbPanel(card).Radius(rad(8)).Border(1, crossInk.Alpha(0.5))
+	} else {
+		card.Radius(rad(8)).Background(cl.Card.Alpha(0.96)).Border(1, cl.Accent.Alpha(0.6))
+		t.Shadows.ShadowPop.Apply(card)
+	}
 	ink := g.text
 	card.Draw(func(p *ui.Painter, _ ui.Rect) {
 		for _, ln := range g.lines {
@@ -715,8 +720,13 @@ func (a *app) blockGhost(c *ui.Context) {
 		first = "…"
 	}
 	gh := ui.Row(c.Key("block-ghost")).Absolute().Left(g.pos.X-12).Top(g.pos.Y-16).MaxWidth(420).Padding(6, 12).Gap(8).
-		Radius(10).Background(cl.Card).Border(1, cl.Hairline).PassThrough().AlignItems(ui.Center)
-	t.Shadows.ShadowPop.Apply(gh)
+		PassThrough().AlignItems(ui.Center)
+	if a.onWave() { // the PS3's glass (#698)
+		xmbPanel(gh).Radius(10)
+	} else {
+		gh.Radius(10).Background(cl.Card).Border(1, cl.Hairline)
+		t.Shadows.ShadowPop.Apply(gh)
+	}
 	gh.Rotate(gh.AnimateTo("tilt", -1.2, springTilt)).Scale(1.02, 1.02)
 	gh.Children(func() {
 		gripDots(c, cl.Muted)

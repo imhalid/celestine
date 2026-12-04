@@ -254,9 +254,10 @@ func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl r
 		})
 		ui.Text(c, t.text).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).Grow(1).MinWidth(0).MaxLines(3)
 		if t.fn != nil {
-			b := ui.Row(c.Key("toast-act:"+id)).Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
-				Background(ui.RGBA(255, 255, 255, 0.08)).Role(ui.RoleButton).Label(t.action).Cursor(ui.CursorPointer).Shrink(0)
-			if b.Hovered() {
+			// a button, which the keys reach and press as the pointer does
+			b := ui.ButtonBase(c.Key("toast-act:"+id)).Row().Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
+				Background(ui.RGBA(255, 255, 255, 0.08)).Label(t.action).Cursor(ui.CursorPointer).Shrink(0).FocusRing(false)
+			if b.Hovered() || xmbShowsFocus(b) {
 				b.Background(ui.RGBA(255, 255, 255, 0.2)).Border(1, ui.RGBA(255, 255, 255, 0.8))
 			}
 			b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(600).TextColor(crossInk) })

@@ -84,14 +84,11 @@ func vaultIsKeyEntry(v VaultEntry) bool {
 	return vaultKindOf(v.Name) == kindKey || vaultIsSensitive(v.Name)
 }
 
-// vaultTagPills renders compact tinted pills for entry tags.
+// vaultTagPills renders an entry's tags as small badges of the PS3's glass (#698).
 func vaultTagPills(c *ui.Context, tags []string) {
-	cl := ryugo.From(c).Colors
 	ui.Row(c.Key("tags")).Gap(4).AlignItems(ui.Center).MinWidth(0).Clip().Children(func() {
 		for _, tag := range tags {
-			ui.Box(c.Key("tag:"+tag)).Padding(1, 7).Radius(rad(10)).Background(cl.Accent.Alpha(0.12)).Shrink(0).Children(func() {
-				ui.Text(c, tag).FontSize(11).FontWeight(580).TextColor(cl.Accent).NoWrap()
-			})
+			xmbBadge(c.Key("tag:"+tag), tag, crossInk).Shrink(0)
 		}
 	})
 }

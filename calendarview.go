@@ -47,6 +47,11 @@ type calendarState struct {
 	calGrid   ui.Rect
 	calMonth  time.Time
 	calFilter string // the folder of the collection shown alone; "" all of them
+	// calKeys is the day the arrows went to, which takes the focus as it is built (zero for none), and calStop the
+	// arrows' stop of the grid (xmbNav), its day today's or the month's first: ↑ from its first week goes on to the
+	// stop before it
+	calKeys time.Time
+	calStop int
 }
 
 // calEntry is a page on a day of the calendar: on its own day (a journal's day, or the day it was made), on the
@@ -209,7 +214,7 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 		cardTo := ui.Rect{X: gb.X + float32(c0)*(colW+calGap), Y: gb.Y + float32(r0)*(calRow+calGap),
 			W: openCols*colW + (openCols-1)*calGap, H: float32(openRows)*calRow + float32(openRows-1)*calGap}
 		cardFrom := ui.Rect{X: gb.X + float32(oc)*(colW+calGap), Y: gb.Y + float32(orow)*(calRow+calGap), W: colW, H: calRow}
-		grid.Children(func() {
+		grid.Children(func() { // pn.calStop is the last frame's for the days built before the grid's stop
 			for w := 0; w < weeks; w++ {
 				ui.Row(c.Key("week:" + start.AddDate(0, 0, 7*w).Format("2006-01-02"))).FillWidth().Gap(calGap).Children(func() {
 					for i := 0; i < 7; i++ {
@@ -246,9 +251,57 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 	today := sameDay(d, now)
 	inMonth := d.Month() == month.Month()
 	canMake := canMakeJournalToday(d, now, list, daysShown)
-	cell := ui.Column(c.Key("day:"+key)).Grow(1).Basis(0).MinWidth(0).Height(calRow).Padding(8).Gap(6).Radius(rad(10)).Border(1, cl.Hairline).
-		Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	cell := ui.Column(c.Key("day:"+key)).Focusable().Grow(1).Basis(0).MinWidth(0).Height(calRow).Padding(8).Gap(6).Radius(rad(10)).Border(1, cl.Hairline).
+		Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer).FocusRing(false)
+	// the keys: the grid is one of the arrows' stops (xmbNav), its day today's or the month's first; ← and → go a day,
+	// ↑ and ↓ a week, into the months around it; ↑ from the first week goes on to the stop before the grid
+	if sameDay(d, now) && inMonth || d.Day() == 1 && inMonth && !(now.Month() == month.Month() && now.Year() == month.Year()) {
+		pn.calStop = xmbStopKeys(cell)
+	}
+	if !pn.calKeys.IsZero() && sameDay(pn.calKeys, d) {
+		cell.Focus()
+		pn.calKeys, xmbKeyed = time.Time{}, true
+	}
+	pressed := false
+	if cell.Focused() {
+		step := 0
+		switch {
+		case cell.Shortcut(0, ui.KeyLeft):
+			step = -1
+		case cell.Shortcut(0, ui.KeyRight):
+			step = 1
+		case cell.Shortcut(0, ui.KeyUp):
+			step = -7
+		case cell.Shortcut(0, ui.KeyDown):
+			step = 7
+		case cell.Shortcut(0, ui.KeyEnter), cell.Shortcut(0, ui.KeySpace):
+			pressed = true
+		}
+		switch to := d.AddDate(0, 0, step); {
+		case step == -7 && row == 0 && pn.calStop >= 0:
+			xmbNavMove(pn.calStop, -1)
+			c.Invalidate()
+		case step != 0:
+			pn.calKeys = to
+			if to.Month() != month.Month() || to.Year() != month.Year() {
+				pn.calMonth, pn.calOpen, pn.calNext = time.Date(to.Year(), to.Month(), 1, 0, 0, 0, 0, time.Local), false, time.Time{}
+			}
+			c.Invalidate()
+		}
+	}
+	lit := (cell.Hovered() || xmbShowsFocus(cell)) && prog < 0.5
 	switch {
+	case a.onWave(): // the PS3's glass: today edged with light, the day the pointer or the keys are on lit (#698)
+		switch {
+		case lit:
+			cell.Background(ui.RGBA(255, 255, 255, 0.16)).Border(1, crossInk.Alpha(0.75)).Shadow(0, 0, 14, 0, crossBloom(1, 0.35))
+		case today:
+			cell.Background(ui.RGBA(255, 255, 255, 0.1)).Border(1, crossInk.Alpha(0.55))
+		case !inMonth:
+			cell.Background(ui.RGBA(255, 255, 255, 0.015)).Border(1, ui.RGBA(255, 255, 255, 0.05))
+		default:
+			cell.Background(ui.RGBA(255, 255, 255, 0.045)).Border(1, ui.RGBA(255, 255, 255, 0.1))
+		}
 	case today:
 		cell.Background(ryugo.Mix(cl.Card, cl.Accent, 0.09)).Border(1, cl.Accent.Alpha(0.6))
 	case !inMonth:
@@ -256,7 +309,7 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 	default:
 		cell.Background(cl.Card)
 	}
-	if cell.Hovered() && prog < 0.5 {
+	if lit && !a.onWave() {
 		cell.Background(cl.Fill)
 	}
 	inCard := row >= at[0] && row < at[0]+size[0] && col >= at[1] && col < at[1]+size[1]
@@ -274,9 +327,12 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 			numCol = cl.Muted.Alpha(0.6)
 		}
 		if today {
-			numCol = cl.Accent
+			numCol = map[bool]ui.Color{true: crossInk, false: cl.Accent}[a.onWave()]
 		}
-		ui.Text(c, pad(d.Day(), 0)).FontSize(12.5).FontWeight(map[bool]int{true: 700, false: 560}[today]).TextColor(numCol)
+		num := ui.Text(c, pad(d.Day(), 0)).FontSize(12.5).FontWeight(map[bool]int{true: 700, false: 560}[today]).TextColor(numCol)
+		if today && a.onWave() {
+			xmbBloom(num)
+		}
 		if len(list) > 0 {
 			ui.Row(c).Wrap().Gap(3).Children(func() {
 				for i, e := range list {
@@ -285,7 +341,7 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 						break
 					}
 					p := e.p
-					dot := cl.Accent
+					dot := map[bool]ui.Color{true: crossInk.Alpha(0.85), false: cl.Accent}[a.onWave()] // a day of the journal
 					if p.Coll != nil && !p.Coll.Journal {
 						if col, ok := colorOf(ryugo.From(c), p.Coll.Color); ok {
 							dot = col
@@ -303,7 +359,7 @@ func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.T
 			})
 		}
 	})
-	if cell.Clicked() {
+	if cell.Clicked() || pressed {
 		switch {
 		case !pn.calDay.IsZero() && pn.calOpen && sameDay(pn.calDay, d):
 			pn.calOpen = false
@@ -334,9 +390,13 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []cal
 	r := ui.Rect{X: lerp(from.X, to.X), Y: lerp(from.Y, to.Y), W: lerp(from.W, to.W), H: lerp(from.H, to.H)}
 	ui.Overlay(c, func() {
 		seen := min(1, prog*2.4)
-		card := ui.Box(c.Key("day-card")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).Radius(rad(12)).Clip().
-			Background(cl.Card).Border(1, cl.Hairline).Opacity(seen)
-		t.Shadows.ShadowPop.Apply(card)
+		card := ui.Box(c.Key("day-card")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).Radius(rad(12)).Clip().Opacity(seen)
+		if a.onWave() { // the PS3's glass (#698)
+			xmbPanel(card).Radius(rad(12))
+		} else {
+			card.Background(cl.Card).Border(1, cl.Hairline)
+			t.Shadows.ShadowPop.Apply(card)
+		}
 		card.Children(func() {
 			ui.Column(c.Key("day-card-in")).Width(to.W).Height(to.H).Padding(10).Gap(6).Children(func() {
 				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {

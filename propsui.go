@@ -293,6 +293,9 @@ func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen, cur time.Tim
 						Role(ui.RoleButton).Label(shortDate(day)).Cursor(ui.CursorPointer)
 					color := t.Text
 					switch {
+					case sameDay(day, chosen) && a.onWave(): // a plate of white light, as the PS3 lit what was set (#698)
+						b.Background(ui.RGBA(255, 255, 255, 0.9))
+						color = ui.RGB(10, 14, 28)
 					case sameDay(day, chosen):
 						b.Background(t.Accent)
 						color = ui.RGB(255, 255, 255)
@@ -306,6 +309,9 @@ func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen, cur time.Tim
 						color = t.TextMuted.Alpha(0.45)
 					} else if sameDay(day, now) && !sameDay(day, chosen) {
 						color = t.Accent
+						if a.onWave() {
+							color = crossInk
+						}
 					}
 					b.Children(func() {
 						ui.Text(c, strconv.Itoa(day.Day())).FontSize(12.5).TextColor(color).FontFeatures("tnum")

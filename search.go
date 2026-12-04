@@ -309,7 +309,7 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 						for _, sg := range h.snip {
 							sp := ui.Span{Text: sg.text, Size: 13, Color: cl.Muted}
 							if sg.hit {
-								sp.Color, sp.Weight, sp.Background, sp.Radius = cl.Text, 650, cl.Accent.Alpha(0.2), 3
+								sp.Color, sp.Weight, sp.Background, sp.Radius = cl.Text, 650, map[bool]ui.Color{true: ui.RGBA(255, 255, 255, 0.18), false: cl.Accent.Alpha(0.2)}[a.onWave()], 3
 							}
 							spans = append(spans, sp)
 						}

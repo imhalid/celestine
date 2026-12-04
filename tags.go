@@ -134,6 +134,9 @@ func (a *app) drawTags(pn *paneState, p *ui.Painter, r ui.Rect) {
 			key := tagKey(sp.name)
 			hot := key == a.hoverTag
 			pill := th.Accent
+			if a.onWave() { // a plate of white glass over the wave (#698)
+				pill = crossInk
+			}
 			if para.Style.List == richtext.Tasks { // a task's status tag: in its status's color (taskstyle.go, #597)
 				if c, ok := a.tagStatusColor(strings.TrimPrefix(sp.name, "#")); ok {
 					pill = c
@@ -259,16 +262,23 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 
 // tagPill is a tag as a small button: its name and how many pages have it.
 func (a *app) tagPill(c *ui.Context, cl ryugo.Colors, pn *paneState, ti tagInfo, on bool) {
-	pill := ui.Row(c.Key("tag:"+ti.key)).Padding(3, 9).Gap(6).Radius(rad(11)).AlignItems(ui.Center).
-		Label(locales.TagsTagLabel(ti.name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	// a button, which the keys reach and press as the pointer does
+	pill := ui.ButtonBase(c.Key("tag:"+ti.key)).Row().Padding(3, 9).Gap(6).Radius(rad(11)).AlignItems(ui.Center).
+		Label(locales.TagsTagLabel(ti.name)).Cursor(ui.CursorPointer).FocusRing(false)
 	hot := pill.AnimateTo("on", map[bool]float32{true: 1, false: 0}[on], fadeQuick)
-	if on || pill.Hovered() {
+	ink := ryugo.Mix(cl.Text2, cl.Accent, hot)
+	switch {
+	case a.onWave(): // glass: brighter, edged with light, as it is chosen or the pointer or the keys are on it (#698)
+		lit := max(hot, map[bool]float32{true: 1, false: 0}[pill.Hovered() || xmbShowsFocus(pill)])
+		pill.Background(ui.RGBA(255, 255, 255, 0.07+0.11*lit)).Border(1, ui.RGBA(255, 255, 255, 0.14+0.4*lit))
+		ink = crossInk
+	case on || pill.Hovered():
 		pill.Background(cl.Accent.Alpha(0.12 + 0.12*hot))
-	} else {
+	default:
 		pill.Background(cl.Fill)
 	}
 	pill.Children(func() {
-		ui.Text(c, "#"+ti.name).FontSize(12.5).FontWeight(580).TextColor(ryugo.Mix(cl.Text2, cl.Accent, hot))
+		ui.Text(c, "#"+ti.name).FontSize(12.5).FontWeight(580).TextColor(ink)
 		ui.Text(c, strconv.Itoa(len(ti.pages))).FontSize(11.5).TextColor(cl.Muted)
 	})
 	if pill.Clicked() {

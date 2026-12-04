@@ -191,8 +191,12 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 	if pn.pageR.W > 0 {
 		w = min(w, pn.pageR.W-32)
 	}
-	bar := ui.Column(c.Key("find-bar")).Absolute().Top(pn.barInset+8).Right(18).Width(w).Gap(6).Padding(8).
-		Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline)
+	bar := ui.Column(c.Key("find-bar")).Absolute().Top(pn.barInset + 8).Right(18).Width(w).Gap(6).Padding(8)
+	if a.onWave() { // the PS3's glass (#698)
+		xmbPanel(bar)
+	} else {
+		bar.Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline)
+	}
 	bar.Transition(findDrop) // it comes down from above, in a breath, and goes up again
 	bar.Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -301,8 +305,19 @@ func (a *app) drawMatches(pn *paneState, p *ui.Painter, r ui.Rect) {
 			if i == cur {
 				col = warn.Alpha(0.6)
 			}
+			wave := a.onWave() // over the wave a match is lit white, the one shown edged with light, as the PS3 lit (#698)
+			if wave {
+				col = ui.RGBA(255, 255, 255, 0.16)
+				if i == cur {
+					col = ui.RGBA(255, 255, 255, 0.34)
+				}
+			}
 			for _, rc := range rects {
-				p.Fill(ui.Rect{X: r.X + left + rc.X, Y: r.Y + b.Top + rc.Y, W: rc.W, H: rc.H}, col, rad(3))
+				box := ui.Rect{X: r.X + left + rc.X, Y: r.Y + b.Top + rc.Y, W: rc.W, H: rc.H}
+				p.Fill(box, col, rad(3))
+				if wave && i == cur {
+					p.Stroke(box, crossInk.Alpha(0.85), rad(3), 1)
+				}
 			}
 		}
 	}
