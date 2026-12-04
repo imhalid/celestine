@@ -73,59 +73,6 @@ func (a *app) toggleSettings() {
 	a.crossShow(a.pane(), "settings")
 }
 
-// elevatedCard gives a card on Settings, Statistics, or Profile a tactile top-lit OKLCH sheen, crisp hairline border,
-// inner specular highlight, and gentle layered ambient shadow in both light and dark appearances.
-func elevatedCard(c *ui.Context, el ui.Element, radius float32) {
-	t := ryugo.From(c)
-	cl := t.Colors
-	base := groupBg(cl)
-	el.Radius(radius)
-	if t.Dark {
-		top := ryugo.Mix(base, cl.Text, 0.032)
-		el.Background(base).
-			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: base})).
-			Border(1, ui.RGBA(255, 255, 255, 0.085)).
-			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.06)).
-			Shadow(0, 2, 6, 0, ui.RGBA(0, 0, 0, 0.22)).
-			Shadow(0, 8, 22, -6, ui.RGBA(0, 0, 0, 0.18))
-	} else {
-		top := ryugo.Mix(ui.RGB(255, 255, 255), base, 0.35)
-		el.Background(base).
-			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: base})).
-			Border(1, cl.WellBorder).
-			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.85)).
-			Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.03)).
-			Shadow(0, 4, 14, -4, ui.RGBA(0, 0, 0, 0.04))
-	}
-}
-
-// accentHeroCard gives a featured banner or summary card a soft wash of tint in OKLCH with a matching border and glow.
-func accentHeroCard(c *ui.Context, el ui.Element, tint ui.Color, radius float32) {
-	t := ryugo.From(c)
-	cl := t.Colors
-	base := groupBg(cl)
-	el.Radius(radius)
-	if t.Dark {
-		top := ryugo.Mix(base, tint, 0.16)
-		bot := ryugo.Mix(base, tint, 0.05)
-		el.Background(bot).
-			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 155, From: top, To: bot})).
-			Border(1, tint.Alpha(0.28)).
-			InsetShadow(0, 1, 0, 0, ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.4).Alpha(0.14)).
-			Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.24)).
-			Shadow(0, 10, 26, -8, tint.Alpha(0.18))
-	} else {
-		top := ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.08)
-		bot := ryugo.Mix(ui.RGB(255, 255, 255), tint, 0.025)
-		el.Background(bot).
-			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 155, From: top, To: bot})).
-			Border(1, tint.Alpha(0.22)).
-			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.9)).
-			Shadow(0, 1, 3, 0, tint.Alpha(0.08)).
-			Shadow(0, 6, 18, -6, ui.RGBA(0, 0, 0, 0.05))
-	}
-}
-
 // iconBadge draws a rounded square icon badge in col with top-lit OKLCH sheen and optional glow.
 func iconBadge(c *ui.Context, key string, glyph *ui.SVG, col ui.Color, size, glow float32) {
 	b := ui.Box(c.Key(key)).Size(size, size).Shrink(0).Radius(rad(size*0.28)).Justify(ui.Center).AlignItems(ui.Center).
@@ -138,18 +85,21 @@ func iconBadge(c *ui.Context, key string, glyph *ui.SVG, col ui.Color, size, glo
 	b.Children(func() { ui.Icon(c, glyph).Width(size * 0.58).Height(size * 0.58).TextColor(ui.Hex("#ffffff")) })
 }
 
-// settingGroup is an elevated card of settings, a soft inset hairline between its rows.
+// settingGroup is a group of settings as the PS3 listed them (#698): no card, but rows of white words on the dark,
+// parted by lines of light that fade out to their ends, and one under the group, which parts it from the next.
 func settingGroup(c *ui.Context, key string, rows ...func()) {
-	cl := ryugo.From(c).Colors
-	card := ui.Column(c.Key(key)).FillWidth()
-	elevatedCard(c, card, rad(16))
-	card.Children(func() {
+	line := func(i int) {
+		ui.Box(c.Key(key + "-d" + strconv.Itoa(i))).Height(1).AlignSelf(ui.Stretch).PassThrough().
+			Draw(func(p *ui.Painter, r ui.Rect) { p.FillGradient(r, lightLine(0.22), 0) })
+	}
+	ui.Column(c.Key(key)).FillWidth().Children(func() {
 		for i, r := range rows {
 			if i > 0 {
-				ui.Box(c.Key(key+"-d"+strconv.Itoa(i))).Height(1).Margin(0, 20).AlignSelf(ui.Stretch).Background(cl.Text.Alpha(0.08))
+				line(i)
 			}
-			ui.Column(c.Key(key+"-r"+strconv.Itoa(i))).FillWidth().Padding(15, 20).Children(r)
+			ui.Column(c.Key(key+"-r"+strconv.Itoa(i))).FillWidth().Padding(14, 6).Children(r)
 		}
+		line(len(rows))
 	})
 }
 
@@ -170,9 +120,14 @@ func settingRow(c *ui.Context, title, help string, control func()) {
 // settingNarrow is the width under which a setting's control goes under its name.
 const settingNarrow = 430
 
-// settingTitle is a setting's name.
+// settingTitle is a setting's name, white on the dark as the cross's rows are, a shadow under it.
 func settingTitle(c *ui.Context, cl ryugo.Colors, title string) {
-	ui.Text(c, title).FontSize(15).FontWeight(620).TextColor(cl.Text)
+	ui.Text(c, title).FontSize(15.5).FontWeight(500).TextColor(crossInk).TextShadow(0, 1, 4, crossBloom(0, 0.5))
+}
+
+// settingHelp is what a setting's name says more of, fainter under it.
+func settingHelp(c *ui.Context, help string) {
+	ui.Text(c, help).FontSize(ryugo.FsSm).TextColor(crossInk.Alpha(0.6))
 }
 
 func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow bool, control func()) {
@@ -181,7 +136,7 @@ func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow boo
 			ui.Column(c).FillWidth().Gap(3).Children(func() {
 				settingTitle(c, cl, title)
 				if help != "" {
-					ui.Text(c, help).FontSize(ryugo.FsSm).TextColor(cl.Muted)
+					settingHelp(c, help)
 				}
 			})
 			ui.Row(c).Children(control) // as wide as it is, not stretched across the row
@@ -192,7 +147,7 @@ func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow boo
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 			settingTitle(c, cl, title)
 			if help != "" {
-				ui.Text(c, help).FontSize(ryugo.FsSm).TextColor(cl.Muted)
+				settingHelp(c, help)
 			}
 		})
 		control()
@@ -337,18 +292,4 @@ func (a *app) settingsMCPAccess(c *ui.Context) {
 	}
 	rows = append(rows, row("*", locales.SettingsTheOthersNewOnes()))
 	settingGroup(c, "set-mcp-access", rows...)
-}
-
-// settingStack is a setting whose control is wide: the control under the words, not beside them.
-func settingStack(c *ui.Context, title, help string, control func()) {
-	cl := ryugo.From(c).Colors
-	ui.Column(c).Gap(8).Children(func() {
-		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, msg(title)).FontSize(15).FontWeight(620).TextColor(cl.Text)
-			if help != "" {
-				ui.Text(c, msg(help)).FontSize(ryugo.FsSm).TextColor(cl.Muted)
-			}
-		})
-		control()
-	})
 }
