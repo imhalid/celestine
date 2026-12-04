@@ -304,46 +304,50 @@ func TestEmptyStates(t *testing.T) {
 	}
 }
 
-// A table's columns stay as the user leaves them: a width dragged, a column moved or hidden goes into the view and is
-// saved once still (not on each frame of the drag), and comes back on the table of a library opened again.
+// A table's columns are as the view has them (#698): its widths, its order and what it hides, here and on the table of
+// a library opened again. They are no longer dragged, so the view's are set as the columns menu and a library's
+// file set them.
 func TestTableColumnsRemembered(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
-	tt.Frame()
 	v := coll.View()
-	tu := a.tableOf(coll, v)
-	tu.st.Widths = map[string]float32{"created": 220}
-	tu.st.Order = []string{"modified", "created"}
-	tu.st.Hidden = map[string]bool{"parent": true}
-	tt.Frame()
-	saved := func() View {
-		data, _ := os.ReadFile(filepath.Join(coll.Dir, CollectionFile))
-		var c Collection
-		json.Unmarshal(data, &c)
-		for _, sv := range c.Views {
-			if sv.ID == v.ID {
-				return sv
+	v.Widths = map[string]float32{"created": 220}
+	v.Order = []string{"modified", "created"}
+	v.Hidden = []string{columnID("parent")}
+	if err := coll.Save(); err != nil {
+		t.Fatal(err)
+	}
+	label := func(field string) string {
+		for _, col := range tableColumns(coll, v) {
+			if col.field == field {
+				return msg(col.label)
 			}
 		}
-		return View{}
+		t.Fatalf("no column %q", field)
+		return ""
 	}
-	if v.Widths["created"] != 220 || saved().Widths != nil {
-		t.Fatalf("taken into the view %v, or saved at once %v", v.Widths, saved().Widths)
+	check := func(tt *ui.Tester, how string) {
+		t.Helper()
+		tt.Frame()
+		tt.Advance(300 * time.Millisecond)
+		created, ok := tt.Find(label("created"))
+		modified, ok2 := tt.Find(label("modified"))
+		if !ok || !ok2 || modified.X >= created.X {
+			t.Fatalf("%s: modified %v before created %v", how, modified, created)
+		}
+		if _, shown := tt.Find(columnID("parent")); shown {
+			t.Fatalf("%s: the parent's column is hidden but shown", how)
+		}
 	}
-	tt.Advance(layoutSettle + 200*time.Millisecond)
-	sv := saved()
-	if sv.Widths["created"] != 220 || !slices.Equal(sv.Order, []string{"modified", "created"}) || !slices.Equal(sv.Hidden, []string{"parent"}) {
-		t.Fatalf("not saved once still: %+v", sv)
-	}
+	check(tt, "the table")
 	again, _ := OpenLibrary(a.lib.Root)
 	b := newApp(again)
 	ac := again.Collections[0]
+	if w := ac.View().Widths["created"]; w != 220 || !slices.Equal(ac.View().Order, []string{"modified", "created"}) {
+		t.Fatalf("the view opened again: %+v", ac.View())
+	}
 	tt2 := ui.NewTester(b.view, 1180, 900)
 	b.openCollection(ac)
-	tt2.Frame()
-	st := b.tableOf(ac, ac.View()).st
-	if st.Widths["created"] != 220 || !st.Hidden["parent"] || !slices.Equal(st.Order, []string{"modified", "created"}) {
-		t.Fatalf("the table opened again: %+v", st)
-	}
+	check(tt2, "the table opened again")
 }
 
 // A table's foot says what the view asks under its columns.
@@ -548,9 +552,7 @@ func TestTableCellEdits(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(300 * time.Millisecond)
 
-	if err := tt.Click("Anna Karenina"); err != nil {
-		t.Fatal(err)
-	}
+	tt.ClickAt(row.X+30, row.Y+row.H/2) // the row's title
 	tt.Advance(300 * time.Millisecond)
 	if a.pane().page != anna {
 		t.Fatalf("the title did not open the page: %v", a.pane().page)
@@ -596,5 +598,78 @@ func TestTableCellEditCommitsOnOpen(t *testing.T) {
 	}
 	if a.propEditing != "" {
 		t.Fatalf("stale propEditing left set: %q", a.propEditing)
+	}
+}
+
+// TestCollectionKeys: a collection is gone through without a mouse (#698): its first row has the focus as it comes,
+// ↓ and ↑ go along the rows and on to the toolbar, → goes into a row's values, a choice's menu takes the arrows while
+// it is open and gives the focus back as an option is chosen, a date's calendar goes along its days with the arrows,
+// ← comes back to the row, and ↵ on the row opens its page.
+func TestCollectionKeys(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	coll.Open = false
+	state, _ := coll.AddProperty("Durum", PropChoice, []string{"Okunacak", "Okunuyor"})
+	due, _ := coll.AddProperty("Teslim", PropDate, nil)
+	v := coll.View()
+	v.Columns = []string{"prop:" + state.ID, "prop:" + due.ID}
+	tt.SetSize(1600, 900)
+	a.openCollection(coll)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	anna := coll.Pages[1]
+	key := func(k ui.Key) {
+		t.Helper()
+		tt.Key(0, k)
+		tt.Advance(300 * time.Millisecond)
+	}
+	focused := func(label, how string) {
+		t.Helper()
+		if !tt.Focused(label) {
+			t.Fatalf("%s: %q has not the focus (stop %d of %d)", how, label, xmbNav.at, xmbNav.n)
+		}
+	}
+	focused("Anna Karenina", "as the collection came")
+	key(ui.KeyDown)
+	focused("Dune", "↓")
+	key(ui.KeyUp)
+	key(ui.KeyUp)
+	focused(newPageLabel(coll), "↑ past the first row")
+	key(ui.KeyDown)
+	focused("Anna Karenina", "↓ from the toolbar")
+
+	key(ui.KeyRight)
+	focused(locales.PropsValueLabel("Durum"), "→ into the row")
+	key(ui.KeyEnter)
+	if !tt.HasText("Okunuyor") {
+		t.Fatalf("↵ did not open the choice's menu: %v", tt.Texts())
+	}
+	key(ui.KeyDown) // from the menu's first line, "empty", to the first option
+	if tt.Focused("Dune") {
+		t.Fatal("↓ in the menu went to the next row")
+	}
+	key(ui.KeyEnter)
+	if anna.Value(state) != "Okunacak" {
+		t.Fatalf("the menu chose %q", anna.Value(state))
+	}
+	focused(locales.PropsValueLabel("Durum"), "an option chosen")
+
+	key(ui.KeyRight)
+	focused(locales.PropsValueLabel("Teslim"), "→ along the row")
+	key(ui.KeyEnter) // the calendar, on today
+	key(ui.KeyRight)
+	key(ui.KeyDown)
+	key(ui.KeyEnter)
+	want := a.clock().AddDate(0, 0, 8).Format("2006-01-02")
+	if got := anna.Props[due.ID]; got != want {
+		t.Fatalf("the calendar's keys chose %q, not %q", got, want)
+	}
+	focused(locales.PropsValueLabel("Teslim"), "a day chosen")
+
+	key(ui.KeyLeft)
+	key(ui.KeyLeft)
+	focused("Anna Karenina", "← back to the row")
+	key(ui.KeyEnter)
+	if a.pane().page != anna {
+		t.Fatalf("↵ on the row did not open its page: %v", a.pane().screen)
 	}
 }

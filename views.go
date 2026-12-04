@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"encoding/json"
-	"maps"
 	"slices"
 	"sort"
 	"strconv"
@@ -65,7 +64,14 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 	t := c.Theme()
 	coll := pn.coll
 	v := coll.View()
-	ui.Column(c).Fill().Children(func() {
+	root := ui.Column(c.Key("coll-screen:" + coll.Dir))
+	entered := ui.Local(root, "entered", func() bool { return false })
+	if pn == a.pane() { // the arrows go along its controls and its rows (xmbNav), the first row's as it comes
+		xmbNavBegin(!*entered, a.navSound)
+		defer xmbNavEnd(c)
+	}
+	*entered = true
+	root.Fill().Children(func() {
 		a.scrolledPane(c, pn, "coll-scroll:"+coll.Dir, nil, ui.Scroll(c.Key("coll-scroll:"+coll.Dir)).Grow(1), func() {
 			if pn.topSpace > 0 { // below the title bar, which lies over the top
 				ui.Box(c.Key("coll-top")).FillWidth().Height(pn.topSpace).DragWindow()
@@ -90,6 +96,9 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 								a.fail(err)
 							}
 						}})
+						if i := xmbStop(c, name); i >= 0 {
+							name.OnTextKey(func(k ui.TextKey) bool { return xmbNavKey(i, k) })
+						}
 						if name.Changed() {
 							n := strings.TrimSpace(pn.collName)
 							if n == "" {
@@ -342,83 +351,6 @@ func tableColumns(coll *Collection, v *View) []column {
 	return cols
 }
 
-const (
-	tablePageSize = 50
-	tableTitleMin = 200
-)
-
-type tableUI struct {
-	st      ryugo.TableState
-	applied []ryugo.SortKey
-	layout  tableLayout
-	dirtyAt time.Time
-}
-
-type tableLayout struct {
-	widths map[string]float32
-	order  []string
-	hidden []string
-}
-
-func (l tableLayout) equal(o tableLayout) bool {
-	return maps.Equal(l.widths, o.widths) && slices.Equal(l.order, o.order) && slices.Equal(l.hidden, o.hidden)
-}
-
-func layoutOf(st *ryugo.TableState) tableLayout {
-	l := tableLayout{widths: maps.Clone(st.Widths), order: slices.Clone(st.Order)}
-	for id, h := range st.Hidden {
-		if h {
-			l.hidden = append(l.hidden, id)
-		}
-	}
-	slices.Sort(l.hidden)
-	return l
-}
-
-func (a *app) takeLayout(c *ui.Context, coll *Collection, v *View, tu *tableUI) {
-	now := c.Now()
-	got := layoutOf(&tu.st)
-	switch {
-	case !got.equal(tu.layout):
-		v.Widths, v.Order, v.Hidden = got.widths, got.order, got.hidden
-		tu.layout, tu.dirtyAt = got, now
-		c.After(layoutSettle + 50*time.Millisecond)
-	case !tu.dirtyAt.IsZero():
-		if now.Sub(tu.dirtyAt) < layoutSettle {
-			c.After(layoutSettle - now.Sub(tu.dirtyAt) + 20*time.Millisecond)
-			return
-		}
-		tu.dirtyAt = time.Time{}
-		if err := coll.Save(); err != nil {
-			a.fail(err)
-		}
-	default:
-		want := tableLayout{widths: v.Widths, order: v.Order, hidden: v.Hidden}
-		if !want.equal(tu.layout) {
-			tu.st.Widths, tu.st.Order = maps.Clone(v.Widths), slices.Clone(v.Order)
-			tu.st.Hidden = nil
-			for _, id := range v.Hidden {
-				if tu.st.Hidden == nil {
-					tu.st.Hidden = map[string]bool{}
-				}
-				tu.st.Hidden[id] = true
-			}
-			tu.layout = layoutOf(&tu.st)
-		}
-	}
-}
-
-const layoutSettle = 400 * time.Millisecond
-
-func tableLabels() ryugo.TableLabels {
-	return ryugo.TableLabels{
-		Search: locales.ViewsSearch(), Selected: locales.ViewsSelectedFormat(), Clear: locales.ViewsClear(),
-		SelectRow: locales.ViewsSelectRow(), SelectAll: locales.ViewsSelectAll(), Details: locales.ViewsDetails(),
-		NoRows: locales.ViewsNoRows(), LoadError: locales.ViewsLoadError(), TryAgain: locales.ViewsTryAgain(),
-		Pagination: ryugo.PaginationLabels{Group: locales.ViewsPages(), Of: "/", Previous: locales.ViewsPreviousPage(), Next: locales.ViewsNextPage(), Page: locales.ViewsPage(), Current: locales.ViewsCurrent()},
-	}
-}
-
 func pagesCalc(calc string, col column, rows []*Page) string {
 	var vals []string
 	for _, p := range rows {
@@ -456,186 +388,6 @@ func pagesCalc(calc string, col column, rows []*Page) string {
 	return calcName(calc) + " " + out
 }
 
-func (a *app) tableOf(coll *Collection, v *View) *tableUI {
-	if a.tables == nil {
-		a.tables = map[string]*tableUI{}
-	}
-	key := coll.Dir + "|" + v.ID
-	tu := a.tables[key]
-	if tu == nil {
-		tu = &tableUI{}
-		a.tables[key] = tu
-	}
-	return tu
-}
-
-func viewSortKeys(v *View) []ryugo.SortKey {
-	if v.Sort == "" || v.Sort == "manual" {
-		return nil
-	}
-	return []ryugo.SortKey{{Column: v.Sort, Desc: v.Desc}}
-}
-
-func (a *app) takeSort(coll *Collection, v *View, tu *tableUI) {
-	want := viewSortKeys(v)
-	switch {
-	case !slices.Equal(tu.st.Sort, tu.applied):
-		if k := tu.st.Sort; len(k) > 0 {
-			v.Sort, v.Desc = k[0].Column, k[0].Desc
-		} else if v.Sort != "manual" {
-			v.Sort, v.Desc = "title", false
-		}
-		if err := coll.Save(); err != nil {
-			a.fail(err)
-		}
-		tu.st.Sort = viewSortKeys(v)
-	case !slices.Equal(want, tu.applied):
-		tu.st.Sort = want
-	}
-	tu.applied = slices.Clone(tu.st.Sort)
-}
-
-func pageSortValue(col column, p *Page) any {
-	switch {
-	case col.field == "title":
-		return p.Title
-	case col.field == "created":
-		return p.Created
-	case col.field == "modified":
-		return p.Modified
-	case col.prop != nil:
-		v := p.Value(col.prop)
-		if v == "" {
-			return nil
-		}
-		switch col.prop.Type {
-		case PropChoice:
-			return float64(slices.Index(col.prop.Options, v))
-		case PropNumber:
-			f, _ := strconv.ParseFloat(strings.ReplaceAll(v, ",", "."), 64)
-			return f
-		}
-		return v
-	}
-	return nil
-}
-
-func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View, pages []*Page) {
-	t := c.Theme()
-	now := a.clock()
-	tu := a.tableOf(coll, v)
-	a.takeSort(coll, v, tu)
-	a.takeLayout(c, coll, v, tu)
-	var cols []ryugo.Column[*Page]
-	for i, col := range tableColumns(coll, v) {
-		col, first := col, i == 0
-		id := col.field
-		if id == "" {
-			id = col.label
-		}
-		rc := ryugo.Column[*Page]{ID: id, Title: msg(col.label), Sortable: col.field != "", Width: col.width,
-			Value: func(p *Page) any { return pageSortValue(col, p) },
-			Cell: func(c *ui.Context, p *Page) {
-				if col.prop != nil && inTableEdit(col.prop.Type) && !pn.bulk.on { // changed where it is (#693)
-					a.propValue(c, p, col.prop, "tbl:"+p.Dir+"|"+col.prop.ID, true)
-					return
-				}
-				if col.prop != nil && col.prop.Type == PropChoice {
-					if val := p.Value(col.prop); val != "" {
-						xmbBadge(c, val, choiceInk(c, val))
-					}
-					return
-				}
-				if col.prop != nil && IsList(col.prop.Type) {
-					ui.Row(c).Gap(4).AlignItems(ui.Center).Clip().Children(func() {
-						for _, tag := range SplitTags(p.Value(col.prop)) {
-							xmbBadge(c.Key(tag), tag, crossInk)
-						}
-					})
-					return
-				}
-				text := col.cell(p, now)
-				if col.prop != nil {
-					text = a.propLabel(p, col.prop)
-				}
-				tx := ui.Text(c, text).FontSize(13.5).SingleLine().Ellipsis("…")
-				if col.right {
-					tx.FontFeatures("tnum")
-				}
-				if first {
-					tx.FontWeight(560)
-				} else {
-					tx.TextColor(t.TextMuted)
-				}
-			}}
-		if col.width == 0 {
-			rc.MinWidth = tableTitleMin
-		}
-		if calc := v.Calcs[id]; calc != "" {
-			rc.Foot = func(rows []*Page) string { return pagesCalc(calc, col, rows) }
-		}
-		if col.right {
-			rc.Align = ui.End
-		}
-		cols = append(cols, rc)
-	}
-	tu.st.Selected = nil
-	if pn.bulk.on && len(pn.bulk.sel) > 0 {
-		tu.st.Selected = map[any]bool{}
-		for p := range pn.bulk.sel {
-			tu.st.Selected[p] = true
-		}
-	}
-	head, row := ryugo.TableSize(ryugo.From(c).Size)
-	from := min(tu.st.Page*tablePageSize, len(pages))
-	shown := pages[from:min(from+tablePageSize, len(pages))]
-	height := head + float32(len(shown))*row
-	if len(v.Calcs) > 0 {
-		height += row
-	}
-	if len(pages) > tablePageSize {
-		height += ryugo.PaginationHeight(c, ryugo.From(c).Size) + 10
-	}
-	xmbTable(c, func() { a.pagesTable(c, pn, coll, v, tu, cols, pages, height) })
-	if pn.bulk.on {
-		pn.bulk.sel = map[*Page]bool{}
-		for k := range tu.st.Selected {
-			if p, ok := k.(*Page); ok {
-				pn.bulk.sel[p] = true
-			}
-		}
-	}
-}
-
-// pagesTable is Ryugo's Table of a collection's pages in a view, height high, with the columns cols.
-func (a *app) pagesTable(c *ui.Context, pn *paneState, coll *Collection, v *View, tu *tableUI, cols []ryugo.Column[*Page], pages []*Page, height float32) {
-	ryugo.Table(c.Key("table:"+coll.Dir+"|"+v.ID), &tu.st, cols, pages, ryugo.TableOptions[*Page]{
-		Key: func(p *Page) any { return p }, Label: locales.Pages(), Height: height + 2,
-		Selectable: pn.bulk.on, HideSelectionBar: true, PageSize: tablePageSize, Labels: tableLabels(),
-		Pin:     true,
-		Striped: true,
-		Open: func(p *Page) {
-			if pn.bulk.on {
-				a.bulkToggle(pn, p)
-				if tu.st.Selected == nil {
-					tu.st.Selected = map[any]bool{}
-				}
-				if pn.bulk.sel[p] {
-					tu.st.Selected[p] = true
-				} else {
-					delete(tu.st.Selected, p)
-				}
-				return
-			}
-			a.openIn(pn, p)
-		},
-		Row: func(row ui.Element, p *Page) {
-			a.contextOn(row, func() []menuItem { return a.pageMenu(p, false) })
-		},
-	})
-}
-
-// choiceInk is the words' color of an option's badge: the option's color, as its column's on the board, a step
 // toward white so that it reads on the dark glass.
 func choiceInk(c *ui.Context, v string) ui.Color { return ryugo.Mix(columnTone(c, v), crossInk, 0.35) }
 

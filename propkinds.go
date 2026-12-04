@@ -42,9 +42,12 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
 	open := ui.Local(tr, "open", func() bool { return false })
 	if tr.Clicked() {
-		*open = !*open
+		if *open = !*open; *open { // its field takes the keys
+			rowCellWant = "prop-tags:" + key
+		}
 	}
 	tr.Expanded(*open)
+	cellFocus(tr, key)
 	hot := tr.Hovered() || tr.FocusVisible() || *open
 	propCell(c, tr, hot, true)
 	tags := SplitTags(p.Props[pr.ID])

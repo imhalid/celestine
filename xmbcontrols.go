@@ -72,9 +72,8 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 		if o.Password && !*reveal {
 			field.Password()
 		}
-		if xmbNav.on { // ↑ and ↓ go on to the control before or after it
-			xmbStop(field)
-			field.OnTextKey(xmbNavKey)
+		if i := xmbStop(c, field); i >= 0 { // ↑ and ↓ go on to the control before or after it
+			field.OnTextKey(func(k ui.TextKey) bool { return xmbNavKey(i, k) })
 		}
 		if o.Suffix != "" {
 			ui.Text(c, o.Suffix).FontSize(13.5).TextColor(faint).NoWrap()
@@ -199,7 +198,7 @@ func xmbSwitch(c *ui.Context, on *bool, o ryugo.SwitchOptions) ui.Element {
 		if !o.Disabled && sw.Clicked() {
 			*on = !*on
 		}
-		xmbStop(sw)
+		xmbStop(c, sw)
 		lit := sw.Hovered() || sw.FocusVisible()
 		sw.Children(func() {
 			for i, w := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
@@ -267,7 +266,7 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 		Role(ui.RoleComboBox).Label(o.Label).Value(shown)
 	if !o.Disabled {
 		box.Focusable()
-		xmbStop(box)
+		xmbStop(c, box)
 	}
 	xmbWell(box, box.Focused(), o.Invalid)
 	if box.Focused() {
@@ -328,7 +327,7 @@ func xmbCheck(c *ui.Context, on *bool, label string, disabled bool) ui.Element {
 		*on = !*on
 	}
 	if !disabled {
-		xmbStop(b)
+		xmbStop(c, b)
 	}
 	lit := b.Hovered() || b.FocusVisible()
 	b.Children(func() {

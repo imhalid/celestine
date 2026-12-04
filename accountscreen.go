@@ -30,16 +30,16 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 	if who == "" {
 		who = locales.CrossSignedOut()
 	}
-	// ↓ and ↑ go among what is set, as the PS3 went down its settings (xmbNav)
-	xmbNavBegin()
-	defer xmbNavEnd()
-	switch {
-	case c.Shortcut(0, ui.KeyDown):
-		a.navSound(xmbNavMove(1))
-	case c.Shortcut(0, ui.KeyUp):
-		a.navSound(xmbNavMove(-1))
+	// ↓ and ↑ go among what is set, as the PS3 went down its settings, from its first as the screen comes (xmbNav)
+	root := ui.Row(c.Key("account-screen"))
+	entered := ui.Local(root, "entered", func() bool { return false })
+	if pn == a.pane() {
+		xmbNavBegin(!*entered, a.navSound)
+		defer xmbNavEnd(c)
+		xmbNavEntry()
 	}
-	ui.Row(c).Fill().MaxWidth(980).Gap(48).Padding(24, 8, 0, 8).AlignItems(ui.Stretch).Children(func() {
+	*entered = true
+	root.Fill().MaxWidth(980).Gap(48).Padding(24, 8, 0, 8).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c).Width(220).Shrink(0).AlignSelf(ui.Start).Gap(10).AlignItems(ui.Center).Padding(24, 0, 0, 0).Children(func() {
 			ui.Box(c).Width(96).Height(96).Children(func() {
 				ui.Box(c).Absolute().Left(0).Top(0).Blur(5).Opacity(0.7).PassThrough().Children(func() {

@@ -37,6 +37,7 @@ func TestPropertyKinds(t *testing.T) {
 		}
 	}
 	a.open(dune)
+	tt.Frame() // opened from outside a frame, as the list is still
 	tt.Advance(400 * time.Millisecond)
 	if !tt.HasText("Anna Karenina") || !tt.HasText("klasik") {
 		t.Fatalf("the page's properties: %v", tt.Texts())

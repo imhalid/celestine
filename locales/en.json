@@ -2168,12 +2168,9 @@
   "views_clear": "Clear",
   "views_clearSearch": "Clear the search",
   "views_collectionName": "Collection name",
-  "views_current": "current",
-  "views_details": "Details",
   "views_doneSelecting": "Done selecting",
   "views_emptyHelp": "Write the first page in the line below.",
   "views_emptyTitle": "This collection is empty",
-  "views_loadError": "The pages couldn't be read",
   "views_nextPage": "Next page",
   "views_noMatchHelp": "“{query}” doesn't match any page in this collection.",
   "@views_noMatchHelp": {
@@ -2184,7 +2181,6 @@
     }
   },
   "views_noMatchTitle": "No matching pages",
-  "views_noRows": "No pages",
   "views_openLabel": "Open {title}",
   "@views_openLabel": {
     "placeholders": {
@@ -2193,7 +2189,6 @@
       }
     }
   },
-  "views_page": "Page",
   "views_pages": "Pages",
   "views_parent": "Parent page",
   "views_previousPage": "Previous page",
@@ -2201,9 +2196,6 @@
   "views_searchPlaceholder": "Search this collection…",
   "views_select": "Select",
   "views_selectAll": "Select all",
-  "views_selectRow": "Select the row",
-  "views_selectedFormat": "%d selected",
-  "views_tryAgain": "Try again",
   "views_typeBoard": "Board",
   "views_typeCalendar": "Calendar",
   "views_typeGallery": "Gallery",

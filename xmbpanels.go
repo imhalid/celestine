@@ -12,8 +12,8 @@ import (
 
 // What floats over the window and what holds values, as the PS3 drew them (#698): a panel of dark glass with a line
 // of light along its top for a popover and a menu, the line under the pointer a bar of light whose words bloom, a tip
-// of the same glass, tags and badges of glass with white words, and a table on the same dark glass. They take the
-// place of Ryugo's Popover, Menu, Tooltip, Badge, TagInput and EmptyState, and give Ryugo's Table the PS3's colors.
+// of the same glass, tags and badges of glass with white words. They take the place of Ryugo's Popover, Menu,
+// Tooltip, Badge, TagInput and EmptyState; a collection's pages are rows of the PS3's own (pagerows.go).
 
 // xmbPanel gives panel the PS3's glass: dark, a faint line around it, a line of light along its top, and a shadow
 // that lifts it off the wave.
@@ -46,20 +46,31 @@ var xmbRise = ui.ElementTransition{Duration: 160 * time.Millisecond,
 	Enter: &ui.Motion{Y: -4, Scale: 0.97}, Exit: &ui.Motion{Y: -2, Scale: 0.98}}
 
 // xmbPopover shows a panel of glass under anchor while *open is true, as Ryugo's Popover does: a press outside it
-// or Escape closes it. Build anchor before it, in the same frame.
+// or Escape closes it, Escape giving the focus back to anchor. Build anchor before it, in the same frame.
 func xmbPopover(c *ui.Context, anchor ui.Element, open *bool, body func()) ui.Element {
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+		xmbEscape(panel, anchor, open)
 		xmbPanel(panel.Margin(6, 0, 0, 0)).MinWidth(200).MaxWidth(360).Padding(12).Gap(8).FontSize(13.5).
 			TransformOrigin(0, 0).Transition(xmbRise).Children(body)
 	})
 }
 
+// xmbEscape closes panel, open over anchor, with Escape while the focus is in it, and gives anchor the focus again,
+// so that the keys go on from where the panel was opened rather than from nowhere.
+func xmbEscape(panel, anchor ui.Element, open *bool) {
+	if panel.Shortcut(0, ui.KeyEscape) {
+		*open = false
+		anchor.Focus()
+	}
+}
+
 // xmbMenuList builds an xmbMenu's lines.
 type xmbMenuList struct {
-	c     *ui.Context
-	open  *bool
-	n     int
-	first bool
+	c      *ui.Context
+	open   *bool
+	anchor ui.Element // what opened it, which has the focus again as a line is chosen
+	n      int
+	first  bool
 }
 
 // Item adds a line, ticked when checked is, and reports whether it was chosen, which closes the menu.
@@ -89,19 +100,22 @@ func (m *xmbMenuList) Item(label string, checked bool) bool {
 	})
 	if e.Clicked() {
 		*m.open = false
+		m.anchor.Focus()
 		return true
 	}
 	return false
 }
 
 // xmbMenu shows a list of lines on glass under anchor while *open is true, as Ryugo's Menu does: the arrows move
-// between the lines, Enter or a click chooses one, Escape or a press outside closes it.
+// between the lines, Enter or a click chooses one, Escape or a press outside closes it; anchor has the focus again
+// as a line is chosen or Escape is pressed.
 func xmbMenu(c *ui.Context, anchor ui.Element, open *bool, build func(m *xmbMenuList)) ui.Element {
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+		xmbEscape(panel, anchor, open)
 		xmbPanel(panel.Margin(6, 0, 0, 0)).Role(ui.RoleMenu).MinWidth(max(180, anchor.Bounds().W)).Padding(5).Gap(1).
 			FocusGroup(ui.Vertical).TransformOrigin(0, 0).Transition(xmbRise).Children(func() {
 			ui.Scroll(c.Key("menu-list")).MaxHeight(420).Children(func() {
-				ui.Column(c).FillWidth().Gap(1).Children(func() { build(&xmbMenuList{c: c, open: open, first: true}) })
+				ui.Column(c).FillWidth().Gap(1).Children(func() { build(&xmbMenuList{c: c, open: open, anchor: anchor, first: true}) })
 			})
 		})
 	})
@@ -204,32 +218,4 @@ func xmbTagInput(c *ui.Context, tags *[]string, o ryugo.TagInputOptions) ui.Elem
 		field.Focus()
 	}
 	return field
-}
-
-// xmbTableAccent is the accent of the tables' own scope of Ryugo's: near white, which Ryugo takes at its own
-// lightness steps, so that what its Table fills with the accent (a chosen row's box, the focus) is a light gray rather
-// than blue, and a key no other scope has, so that xmbTable can give that scope's colors the PS3's and change no
-// other's.
-var xmbTableAccent = ui.RGB(236, 240, 250)
-
-// xmbTinted are the scopes whose colors xmbTable has made the PS3's, each once.
-var xmbTinted = map[*ryugo.Tokens]bool{}
-
-// xmbTable builds body, a Ryugo Table, on the PS3's glass: a scope of its own whose table is dark and see-through a
-// little, its lines faint light, its words white. Ryugo has no way to give a scope colors of its own, but its
-// components read them only from the scope's tokens, which From gives.
-func xmbTable(c *ui.Context, body func()) ui.Element {
-	return ryugo.Scope(c, ryugo.Options{Mode: ryugo.Dark, Accent: xmbTableAccent}).FillWidth().Children(func() {
-		if t := ryugo.From(c); !xmbTinted[t] {
-			xmbTinted[t] = true
-			cl := &t.Colors
-			cl.TableBg = ui.RGBA(8, 11, 26, 0.9)
-			cl.Hairline = ui.RGBA(255, 255, 255, 0.1)
-			cl.Fill = ui.RGBA(255, 255, 255, 0.07)
-			cl.Text, cl.Text2, cl.Muted = crossInk, crossInk.Alpha(0.85), crossInk.Alpha(0.55)
-			cl.ControlTop, cl.ControlBottom = ui.RGBA(255, 255, 255, 0.12), ui.RGBA(255, 255, 255, 0.04)
-			cl.ControlBorder = ui.RGBA(255, 255, 255, 0.26)
-		}
-		body()
-	})
 }

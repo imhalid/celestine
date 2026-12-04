@@ -163,6 +163,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 		*open = !*open
 	}
 	tr.Expanded(*open)
+	cellFocus(tr, key)
 	hot := tr.Hovered() || tr.FocusVisible() || *open
 	propCell(c, tr, hot, fill)
 	v := p.Value(pr)
@@ -199,13 +200,44 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
 	open := ui.Local(tr, "open", func() bool { return false })
 	month := ui.Local(tr, "month", func() time.Time { return time.Time{} })
+	cur := ui.Local(tr, "cur", func() time.Time { return time.Time{} }) // the day the keys are on
+	pick := func(day time.Time) {
+		a.setValue(p, pr.ID, day.Format("2006-01-02"))
+		*open = false
+		tr.Focus()
+	}
+	if *open { // the arrows go along the days, a week up or down; ↵ chooses the day, ⌫ takes the date away
+		step := 0
+		switch {
+		case tr.Shortcut(0, ui.KeyEnter), tr.Shortcut(0, ui.KeySpace):
+			pick(*cur)
+		case tr.Shortcut(0, ui.KeyLeft):
+			step = -1
+		case tr.Shortcut(0, ui.KeyRight):
+			step = 1
+		case tr.Shortcut(0, ui.KeyUp):
+			step = -7
+		case tr.Shortcut(0, ui.KeyDown):
+			step = 7
+		case tr.Shortcut(0, ui.KeyBackspace) || tr.Shortcut(0, ui.KeyDelete):
+			a.setValue(p, pr.ID, "")
+			*open = false
+		}
+		if step != 0 {
+			*cur = cur.AddDate(0, 0, step)
+			*month = *cur
+		}
+	}
 	if tr.Clicked() {
-		*open = !*open
-		if *month = d; d.IsZero() {
-			*month = a.clock()
+		if *open = !*open; *open {
+			if *month = d; d.IsZero() {
+				*month = a.clock()
+			}
+			*cur = *month
 		}
 	}
 	tr.Expanded(*open)
+	cellFocus(tr, key)
 	hot := tr.Hovered() || tr.FocusVisible() || *open
 	propCell(c, tr, hot, fill)
 	tr.Children(func() {
@@ -218,19 +250,18 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		ui.Text(c, shortDate(d)).FontSize(propFs).TextColor(t.Text).NoWrap().FontFeatures("tnum")
 	})
 	xmbPopover(kc, tr, open, func() {
-		a.miniCalendar(c, month, d, func(day time.Time) {
-			a.setValue(p, pr.ID, day.Format("2006-01-02"))
-			*open = false
-		})
+		a.miniCalendar(c, month, d, *cur, pick)
 		if !d.IsZero() && a.quietButton(c.Key("prop-date-clear"), iconClose, locales.PropsRemoveDate()) {
 			a.setValue(p, pr.ID, "")
 			*open = false
+			tr.Focus()
 		}
 	})
 }
 
-// miniCalendar is a month's days to choose one from, with the buttons to the months around it.
-func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen time.Time, pick func(time.Time)) {
+// miniCalendar is a month's days to choose one from, with the buttons to the months around it; cur, the day the keys
+// are on, has a ring of light.
+func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen, cur time.Time, pick func(time.Time)) {
 	t := c.Theme()
 	now := a.clock()
 	first := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
@@ -267,6 +298,9 @@ func (a *app) miniCalendar(c *ui.Context, month *time.Time, chosen time.Time, pi
 						color = ui.RGB(255, 255, 255)
 					case b.Hovered():
 						b.Background(t.SurfaceHover)
+					}
+					if sameDay(day, cur) {
+						b.Border(1.5, crossInk).Shadow(0, 0, 8, 0, crossBloom(1, 0.5))
 					}
 					if day.Month() != first.Month() && !sameDay(day, chosen) {
 						color = t.TextMuted.Alpha(0.45)
@@ -311,6 +345,7 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	if pr.Type == PropNumber { // a number takes what a number is made of, and nothing else as it is typed (#487)
 		*buf = numberOnly(*buf)
 	}
+	cellFocus(in, key)
 	propCell(c, cell, cell.Hovered() || in.Focused(), fill)
 	if a.propErr == key {
 		cell.Border(1, ryugo.From(c).Colors.Up)

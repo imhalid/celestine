@@ -74,7 +74,7 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 	}
 	cl := ryugo.From(c).Colors
 	chosen := a.bulkPages(pn, pages)
-	ui.Row(c.Key("bulk-bar")).FillWidth().Gap(8).Padding(6, 10).Radius(rad(12)).AlignItems(ui.Center).Wrap().Background(cl.Accent.Alpha(0.1)).Border(1, cl.Accent.Alpha(0.3)).Children(func() {
+	ui.Row(c.Key("bulk-bar")).FillWidth().Gap(8).Padding(6, 10).Radius(rad(12)).AlignItems(ui.Center).Wrap().Background(ui.RGBA(255, 255, 255, 0.06)).Border(1, ui.RGBA(255, 255, 255, 0.16)).Children(func() { // the PS3's glass (#698)
 		msg := locales.BulkSelectedCount(len(chosen))
 		if len(chosen) == 0 {
 			msg = locales.BulkClickRows()

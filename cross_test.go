@@ -418,24 +418,20 @@ func TestAccountScreen(t *testing.T) {
 	}
 }
 
-// TestAccountArrows: on the account's screen ↓ and ↑ go among its controls, as the PS3 went down its settings, ↓
-// from none to the first, staying at the ends, and out of a box one types into too.
+// TestAccountArrows: on the account's screen ↓ and ↑ go among its controls, as the PS3 went down its settings, from
+// the first as the screen comes, staying at the ends, and out of a box one types into too.
 func TestAccountArrows(t *testing.T) {
 	a, tt := crossApp(t)
 	a.openAccount()
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	if xmbNav.count < 3 || xmbNav.at != -1 {
-		t.Fatalf("the screen's stops: %d, focused %d", xmbNav.count, xmbNav.at)
-	}
-	press(tt, ui.KeyDown)
-	if xmbNav.at != 0 {
-		t.Fatalf("↓ from none went to %d", xmbNav.at)
+	if xmbNav.n < 3 || xmbNav.at != 0 {
+		t.Fatalf("the screen's stops: %d, focused %d", xmbNav.n, xmbNav.at)
 	}
 	press(tt, ui.KeyDown)
 	press(tt, ui.KeyDown)
 	if xmbNav.at != 2 {
-		t.Fatalf("↓ twice more went to %d", xmbNav.at)
+		t.Fatalf("↓ twice went to %d", xmbNav.at)
 	}
 	press(tt, ui.KeyUp)
 	if xmbNav.at != 1 {
@@ -446,20 +442,26 @@ func TestAccountArrows(t *testing.T) {
 	if xmbNav.at != 0 {
 		t.Fatalf("↑ past the first went to %d", xmbNav.at)
 	}
+	for range xmbNav.n + 2 {
+		press(tt, ui.KeyDown)
+	}
+	if xmbNav.at != xmbNav.n-1 {
+		t.Fatalf("↓ past the last went to %d of %d", xmbNav.at, xmbNav.n)
+	}
 	// down to a box one types into, and on out of it
 	a.settings.SyncMode = "dir"
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	for i := 0; i < xmbNav.count && !tt.Focused(msg("folder")); i++ {
+	for i := 0; i < xmbNav.n && !tt.Focused(msg("folder")); i++ {
 		press(tt, ui.KeyDown)
 	}
 	if !tt.Focused(msg("folder")) {
-		t.Fatalf("↓ never came to the folder's box: at %d of %d", xmbNav.at, xmbNav.count)
+		t.Fatalf("↓ never came to the folder's box: at %d of %d", xmbNav.at, xmbNav.n)
 	}
 	in := xmbNav.at
 	press(tt, ui.KeyDown)
 	if xmbNav.at != in+1 {
-		t.Fatalf("↓ in the box stayed at %d (of %d)", xmbNav.at, xmbNav.count)
+		t.Fatalf("↓ in the box stayed at %d (of %d)", xmbNav.at, xmbNav.n)
 	}
 	press(tt, ui.KeyUp)
 	if xmbNav.at != in || !tt.Focused(msg("folder")) {

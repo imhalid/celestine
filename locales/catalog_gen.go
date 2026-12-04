@@ -10055,26 +10055,6 @@ func (msgs Messages) ViewsCollectionName() string {
 	return Catalog.Format(msgs.locale, "views_collectionName", nil)
 }
 
-// ViewsCurrent says "current"
-// in the language the app shows.
-func ViewsCurrent() string { return In(i18n.Locale()).ViewsCurrent() }
-
-// ViewsCurrent says "current"
-// in the language of msgs.
-func (msgs Messages) ViewsCurrent() string {
-	return Catalog.Format(msgs.locale, "views_current", nil)
-}
-
-// ViewsDetails says "Details"
-// in the language the app shows.
-func ViewsDetails() string { return In(i18n.Locale()).ViewsDetails() }
-
-// ViewsDetails says "Details"
-// in the language of msgs.
-func (msgs Messages) ViewsDetails() string {
-	return Catalog.Format(msgs.locale, "views_details", nil)
-}
-
 // ViewsDoneSelecting says "Done selecting"
 // in the language the app shows.
 func ViewsDoneSelecting() string { return In(i18n.Locale()).ViewsDoneSelecting() }
@@ -10103,16 +10083,6 @@ func ViewsEmptyTitle() string { return In(i18n.Locale()).ViewsEmptyTitle() }
 // in the language of msgs.
 func (msgs Messages) ViewsEmptyTitle() string {
 	return Catalog.Format(msgs.locale, "views_emptyTitle", nil)
-}
-
-// ViewsLoadError says "The pages couldn't be read"
-// in the language the app shows.
-func ViewsLoadError() string { return In(i18n.Locale()).ViewsLoadError() }
-
-// ViewsLoadError says "The pages couldn't be read"
-// in the language of msgs.
-func (msgs Messages) ViewsLoadError() string {
-	return Catalog.Format(msgs.locale, "views_loadError", nil)
 }
 
 // ViewsNextPage says "Next page"
@@ -10145,16 +10115,6 @@ func (msgs Messages) ViewsNoMatchTitle() string {
 	return Catalog.Format(msgs.locale, "views_noMatchTitle", nil)
 }
 
-// ViewsNoRows says "No pages"
-// in the language the app shows.
-func ViewsNoRows() string { return In(i18n.Locale()).ViewsNoRows() }
-
-// ViewsNoRows says "No pages"
-// in the language of msgs.
-func (msgs Messages) ViewsNoRows() string {
-	return Catalog.Format(msgs.locale, "views_noRows", nil)
-}
-
 // ViewsOpenLabel says "Open {title}"
 // in the language the app shows.
 func ViewsOpenLabel(title string) string { return In(i18n.Locale()).ViewsOpenLabel(title) }
@@ -10163,16 +10123,6 @@ func ViewsOpenLabel(title string) string { return In(i18n.Locale()).ViewsOpenLab
 // in the language of msgs.
 func (msgs Messages) ViewsOpenLabel(title string) string {
 	return Catalog.Format(msgs.locale, "views_openLabel", map[string]any{"title": title})
-}
-
-// ViewsPage says "Page"
-// in the language the app shows.
-func ViewsPage() string { return In(i18n.Locale()).ViewsPage() }
-
-// ViewsPage says "Page"
-// in the language of msgs.
-func (msgs Messages) ViewsPage() string {
-	return Catalog.Format(msgs.locale, "views_page", nil)
 }
 
 // ViewsPages says "Pages"
@@ -10243,36 +10193,6 @@ func ViewsSelectAll() string { return In(i18n.Locale()).ViewsSelectAll() }
 // in the language of msgs.
 func (msgs Messages) ViewsSelectAll() string {
 	return Catalog.Format(msgs.locale, "views_selectAll", nil)
-}
-
-// ViewsSelectRow says "Select the row"
-// in the language the app shows.
-func ViewsSelectRow() string { return In(i18n.Locale()).ViewsSelectRow() }
-
-// ViewsSelectRow says "Select the row"
-// in the language of msgs.
-func (msgs Messages) ViewsSelectRow() string {
-	return Catalog.Format(msgs.locale, "views_selectRow", nil)
-}
-
-// ViewsSelectedFormat says "%d selected"
-// in the language the app shows.
-func ViewsSelectedFormat() string { return In(i18n.Locale()).ViewsSelectedFormat() }
-
-// ViewsSelectedFormat says "%d selected"
-// in the language of msgs.
-func (msgs Messages) ViewsSelectedFormat() string {
-	return Catalog.Format(msgs.locale, "views_selectedFormat", nil)
-}
-
-// ViewsTryAgain says "Try again"
-// in the language the app shows.
-func ViewsTryAgain() string { return In(i18n.Locale()).ViewsTryAgain() }
-
-// ViewsTryAgain says "Try again"
-// in the language of msgs.
-func (msgs Messages) ViewsTryAgain() string {
-	return Catalog.Format(msgs.locale, "views_tryAgain", nil)
 }
 
 // ViewsTypeBoard says "Board"
