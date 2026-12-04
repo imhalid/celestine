@@ -27,8 +27,8 @@ func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 	if frameW != 8 || frameR != 8 {
 		t.Fatalf("frame constants = (%d, %d), want (8, 8)", frameW, frameR)
 	}
-	if !ownWindowControls && (a.panesR.Y != frameW || a.pane().scrollR.Y != frameTopH+1) {
-		t.Fatalf("single-pane card = (%v, %v), want (%d, %d)", a.panesR.Y, a.pane().scrollR.Y, frameW, frameTopH+1)
+	if !ownWindowControls && (a.panesR.Y != frameW || a.pane().scrollR.Y != frameTopH+cardEdge(a)) {
+		t.Fatalf("single-pane card = (%v, %v), want (%d, %v)", a.panesR.Y, a.pane().scrollR.Y, frameW, frameTopH+cardEdge(a))
 	}
 	sbBtn, ok := tt.Find(locales.CrossHome())
 	if !ok {
@@ -140,13 +140,13 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	// Settings also clears topLeft, keeps a non-scrolling top DragWindow strip, and stays clean when scrolled.
 	a.pane().show(screenSettings)
 	tt.Advance(300 * time.Millisecond)
-	if !ownWindowControls && (a.pane().headDragR.Y != frameW+1 || a.pane().headDragR.H != frameTopH-frameW || a.pane().headDragR.W < 300) {
-		t.Fatalf("Settings top DragWindow strip = %+v, want Y=%d H=%d W>300", a.pane().headDragR, frameW+1, frameTopH-frameW)
+	if !ownWindowControls && (a.pane().headDragR.Y != frameW+cardEdge(a) || a.pane().headDragR.H != frameTopH-frameW || a.pane().headDragR.W < 300) {
+		t.Fatalf("Settings top DragWindow strip = %+v, want Y=%v H=%d W>300", a.pane().headDragR, frameW+cardEdge(a), frameTopH-frameW)
 	}
 	beforeSet := tt.Image()
 	tt.Wheel(420, 300, 0, 400)
 	tt.Advance(300 * time.Millisecond)
-	if !ownWindowControls && (a.pane().headDragR.Y != frameW+1 || a.pane().headDragR.H != frameTopH-frameW) {
+	if !ownWindowControls && (a.pane().headDragR.Y != frameW+cardEdge(a) || a.pane().headDragR.H != frameTopH-frameW) {
 		t.Fatalf("Settings top DragWindow strip moved while scrolling: %+v", a.pane().headDragR)
 	}
 	afterSet := tt.Image()
@@ -156,10 +156,20 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	checkNoTextOverlap("scrolled Settings")
 }
 
+// cardEdge is the line around a screen's card, which what is in it starts under: none on the wave, which has no
+// cards (#698).
+func cardEdge(a *app) float32 {
+	if a.onWave() {
+		return 0
+	}
+	return 1
+}
+
 // Liquid Glass updates glassTint only when theme/dark changes, shows its restart note in Settings, applies
 // glass.Glass to the palette only on darwin with Vibrancy enabled, and clears glassTint when turned off.
 func TestGlassSyncAndToggle(t *testing.T) {
 	a, tt := newTestApp(t, "hello\n")
+	offWave(t, a)
 	tt.SetSize(900, 620)
 	tt.SetVibrancy(true)
 	a.setGlass(true)

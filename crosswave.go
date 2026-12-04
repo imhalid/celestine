@@ -26,23 +26,33 @@ type waveState struct {
 	shown   [15]float32
 	shownAt time.Time
 	has     bool
+	light   float32 // how lit the wave is now, gliding to 1 under the cross and to waveDim under a screen
 	specks  shader.Instances
 }
 
-// paintWave paints the wave in r, in coloring n (cross.Of), moving or still.
-func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool) {
+// waveDim is how lit the wave is under a screen: dimmed, as the PS3's was under what it opened, for the words over it.
+const waveDim = 0.55
+
+// waveFade is how long the wave takes to dim and to light up again.
+const waveFade = 300 * time.Millisecond
+
+// paintWave paints the wave in r, in coloring n (cross.Of), moving or still, lit to light (1 whole, waveDim under a
+// screen).
+func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool, light float32) {
 	w := &a.wave
 	now := p.Now()
 	target := cross.Ground(n, a.clock())
 	flat := !crossShaders || fx.noShaders
 	if !w.has || !moving || flat { // a gradient asks for no frames to glide in: it takes the coloring at once
-		w.shown = target
+		w.shown, w.light = target, light
 	} else {
 		w.shown = cross.Glide(w.shown, target, now.Sub(w.shownAt))
+		step := float32(now.Sub(w.shownAt)) / float32(waveFade)
+		w.light += max(-step, min(step, light-w.light))
 	}
 	w.shownAt, w.has = now, true
 	if flat {
-		paintWaveFlat(p, r, w.shown)
+		paintWaveFlat(p, r, w.shown, w.light)
 		return
 	}
 	var at time.Duration
@@ -53,12 +63,12 @@ func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool) {
 		at = w.clock.Now()
 	}
 	t := float32(at.Seconds())
-	waveGround.Draw(p, r, shader.Options{Uniforms: map[string]any{"Ground": w.shown[:], "Time": t}})
-	a.paintSpecks(p, r, float64(t))
+	waveGround.Draw(p, r, shader.Options{Uniforms: map[string]any{"Ground": w.shown[:], "Time": t, "Light": w.light}})
+	a.paintSpecks(p, r, float64(t), w.light)
 }
 
-// paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it.
-func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64) {
+// paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it, lit to light.
+func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64, light float32) {
 	in := &a.wave.specks
 	in.Rects, in.Data, in.Stride = in.Rects[:0], in.Data[:0], 1
 	px := r.H / 640 // a speck's size is in pixels of a window 640 high
@@ -68,16 +78,17 @@ func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64) {
 		x := r.X + (s.X+1)/2*r.W
 		y := r.Y + (1-s.Y)/2*r.H
 		in.Rects = append(in.Rects, ui.Rect{X: x - size/2, Y: y - size/2, W: size, H: size})
-		in.Data = append(in.Data, s.Light)
+		in.Data = append(in.Data, s.Light*light)
 	}
 	waveSpeck.DrawInstances(p, *in, shader.Options{})
 }
 
 // paintWaveFlat is the wave without shaders: its colors in a gradient from the top left corner through the center to
-// the bottom right, as dim as the shader's.
-func paintWaveFlat(p *ui.Painter, r ui.Rect, g [15]float32) {
+// the bottom right, as dim as the shader's, lit to light.
+func paintWaveFlat(p *ui.Painter, r ui.Rect, g [15]float32, light float32) {
+	k := 0.8 * light * 255
 	col := func(i int) ui.Color {
-		return ui.RGB(uint8(g[i*3]*0.8*255), uint8(g[i*3+1]*0.8*255), uint8(g[i*3+2]*0.8*255))
+		return ui.RGB(uint8(g[i*3]*k), uint8(g[i*3+1]*k), uint8(g[i*3+2]*k))
 	}
 	p.FillGradient(r, ui.LinearGradient{Angle: 135, Stops: []ui.GradientStop{{Color: col(0), At: 0}, {Color: col(4), At: 0.5}, {Color: col(3), At: 1}}}, 0)
 }
@@ -89,6 +100,7 @@ func paintWaveFlat(p *ui.Painter, r ui.Rect, g [15]float32) {
 var waveGround = shader.MustCompile(`package main
 var Ground [5]vec3
 var Time float
+var Light float
 
 func Fragment(dst vec4, pos vec2) vec4 {
 	sz := rectSize()
@@ -101,7 +113,7 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	// grain: without it, the blend shows in bands
 	k += (fract(sin(dot(dst.xy, vec2(12.99, 78.23)))*43758.5) - 0.5) / 200
 	k += vec3(veil(u.x*2-1, u.y*2-1, 1/(sz.y*pixelScale())))
-	return vec4(k, 1)
+	return vec4(k*Light, 1)
 }
 
 func veil(xs float, ys float, hp float) float {
@@ -151,17 +163,21 @@ func Fragment(dst vec4, pos vec2) vec4 {
 }
 `)
 
-// waveGround makes the wave el's ground: moving, and still with reduced motion.
-func (a *app) waveGround(el ui.Element) {
-	n, moving := a.settings.Wave, !fx.still
-	el.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWave(p, r, n, moving) })
+// waveGround makes the wave el's ground: moving, and still with reduced motion; lit under the cross (home), dimmed
+// under a screen.
+func (a *app) waveGround(el ui.Element, home bool) {
+	n, moving, light := a.settings.Wave, !fx.still, float32(waveDim)
+	if home {
+		light = 1
+	}
+	el.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWave(p, r, n, moving, light) })
 }
 
-// onWave reports whether the window's ground is the wave, the screens' cards letting it show through: always, but for
-// the wallpaper chosen in its place (Settings.WallpaperFrame). The glass is under it, unseen: the PS3's ground was its
-// wave (#698).
+// onWave reports whether the screens are drawn straight on the wave, dark, with no card: always, but for the
+// wallpaper chosen in its place (Settings.WallpaperFrame), whose screens keep their cards and the theme chosen while it
+// is still looked for. The glass is under the wave, unseen: the PS3's ground was its wave (#698).
 func (a *app) onWave() bool {
-	return !a.wallChosen()
+	return !a.settings.WallpaperFrame || !a.wallActive()
 }
 
 // wallChosen reports whether the desktop's wallpaper, chosen in the settings and read, is the ground in place of the
@@ -169,6 +185,3 @@ func (a *app) onWave() bool {
 func (a *app) wallChosen() bool {
 	return a.settings.WallpaperFrame && a.wallActive() && a.wall.ok
 }
-
-// waveCard is how opaque a screen's card is over the wave: the wave shows through it, faintly, under the words.
-const waveCard = 0.7

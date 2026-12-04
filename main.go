@@ -109,6 +109,9 @@ type app struct {
 func (a *app) frameTheme(c *ui.Context) (*ryugo.Tokens, *richtext.Theme) {
 	a.applyZoom(c) // the window's zoom, before anything is laid out (winzoom.go)
 	mode := []ryugo.Mode{ryugo.ModeInherit, ryugo.Light, ryugo.Dark}[a.settings.Theme%3]
+	if a.onWave() { // white words over the wave, as the PS3's were (#698)
+		mode = ryugo.Dark
+	}
 	radiusScale = float32(a.cornerPercent()) / 100
 	// Ryugo's theme, its components' tokens, for the appearance; a pressed button's wave as the settings say
 	opts := ryugo.Options{Mode: mode, Size: ryugo.Sm, Corners: a.ryugoCorners(), CornerScale: a.ryugoScale(), Waves: !a.settings.NoWaves && !fx.still}
@@ -237,11 +240,11 @@ func (a *app) viewFrame(c *ui.Context) {
 		if g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; !home && a.wallChosen() { // the wallpaper chosen in place of the wave (#606)
 			root.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWallGround(p, r, g, dark) })
 		} else { // the wave, over the glass too: the PS3's ground (#698)
-			a.waveGround(root)
+			a.waveGround(root, home)
 		}
 	} else { // without the frame a screen fills the window, on the wave too (screenView)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch)
-		a.waveGround(root)
+		a.waveGround(root, home)
 	}
 	a.welcomeRoot(c, root) // and the app hidden, then opened by a shader
 	// the sync's asks rest while nobody is here
@@ -408,7 +411,9 @@ func (a *app) status(c *ui.Context) {
 				st.TextColor(ryugo.From(c).Colors.Up)
 			}
 		}
-		a.themeButton(c)
+		if !a.onWave() { // the wave is always dark (#698)
+			a.themeButton(c)
+		}
 		a.pageButtons(c)
 	})
 }

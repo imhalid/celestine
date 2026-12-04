@@ -24,9 +24,12 @@ func (a *app) headerHeight(c *ui.Context) float32 {
 	return max(a.titleBar(c).Height, headerH)
 }
 
-// headerBg is the header's color: the page's, letting the wave show through as the screen's card does (#698).
+// headerBg is the header's color: none on the wave, the screen's own on it too (#698); the page's over the wallpaper.
 func (a *app) headerBg() ui.Color {
-	return a.pageBg.Alpha(waveCard)
+	if a.onWave() {
+		return ui.Transparent
+	}
+	return a.pageBg
 }
 
 // header draws the header.
@@ -42,7 +45,9 @@ func (a *app) header(c *ui.Context) {
 			}
 			ui.Box(c).Width(a.titleBar(c).Left + barLead) // after the window's own buttons
 			ui.Row(c.Key("header-shell-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() { a.shellButtons(c) })
-			if title := a.headerTitle(); title != "" {
+			if a.onWave() { // the PS3's top: where the screen is, and the time (#698)
+				ui.Box(c.Key("header-cross")).Grow(1).MinWidth(0).Height(h).Children(func() { a.crossTop(c) })
+			} else if title := a.headerTitle(); title != "" {
 				ui.Text(c, title).FontSize(12).FontWeight(560).TextColor(t.TextMuted).MaxLines(1).Grow(1).MinWidth(0)
 			} else {
 				ui.Box(c).Grow(1)

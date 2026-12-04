@@ -73,8 +73,10 @@ func (a *app) syncWallpaper(dark bool) {
 			}
 		}
 		a.do(func() error {
+			if a.wall.ok || ok { // the glass's tint is made again, of the wallpaper's color; none found twice changes nothing
+				a.glassHasTint = false
+			}
 			a.wall = wallState{src: src, dark: dark, img: img, color: col, ok: ok && img != nil, checked: a.wall.checked}
-			a.glassHasTint = false // the glass's tint is made again, of the wallpaper's color
 			return nil
 		})
 	}()

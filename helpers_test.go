@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/wallpaper"
 )
 
 // The toasts' light and the cross's wave are off in the tests: the CPU renderer would run their shaders on every
@@ -56,4 +58,17 @@ func crossOpen(t *testing.T, a *app, tt *ui.Tester, name string) {
 		}
 	}
 	t.Fatalf("the row %q did not open", name)
+}
+
+// offWave chooses the desktop's wallpaper as the window's ground in place of the wave, none of it to be found: the
+// look then follows the theme chosen and the screens have their cards, what a test of those looks at (#698).
+func offWave(t *testing.T, a *app) {
+	t.Helper()
+	find := wallFind
+	wallFind = func(bool) (wallpaper.Source, error) { return wallpaper.Source{}, errors.New("no wallpaper in a test") }
+	t.Cleanup(func() { wallFind = find })
+	a.settings.WallpaperFrame = true
+	if a.onWave() {
+		t.Fatal("still on the wave: the window has no frame")
+	}
 }

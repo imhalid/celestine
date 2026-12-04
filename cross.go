@@ -29,8 +29,10 @@ type crossState struct {
 	crossCat     string
 	crossFolders []string
 	crossRows    map[string]int
-	crossR       ui.Rect // where the cross was laid out, last frame
-	crossBuilt   int     // the rows of the column built, last frame: the debug card shows it
+	crossR       ui.Rect   // where the cross was laid out, last frame
+	crossBuilt   int       // the rows of the column built, last frame: the debug card shows it
+	crossMinute  int64     // the minute the window's top shows (crossTop)
+	crossTick    time.Time // when, in the window's time, the next minute's frame is due (crossTop)
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -475,7 +477,7 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if it.wave > 0 {
 		g := cross.Ground(it.wave-1, a.clock())
 		ui.Box(c).Width(size).Height(size).Radius(rad(8)).Border(1.5, ui.RGBA(255, 255, 255, 0.7)).Shadow(0, 3, 12, 0, crossShadow).
-			Draw(func(p *ui.Painter, r ui.Rect) { paintWaveFlat(p, r, g) })
+			Draw(func(p *ui.Painter, r ui.Rect) { paintWaveFlat(p, r, g, 1) })
 		return
 	}
 	ink := crossInk
@@ -516,3 +518,38 @@ func (a *app) shellButtons(c *ui.Context) {
 
 // iconHome is the cross's own button: a cross of rows.
 var iconHome = icon(`<path d="M4 9h16M9 4v16M13 13h6M13 17h4"/>`)
+
+// crossTop is the top of the window over the wave, as the PS3's was: where a screen opened from the cross is, the
+// category's glyph and name and the screen's, on the left, and the day and the time on the right. It fills the room
+// the window's top keeps between its buttons (#698).
+func (a *app) crossTop(c *ui.Context) {
+	pn := a.pane()
+	now := a.clock()
+	// the next minute's time: a frame at its start, asked for again by each frame before it, once for each minute
+	if m := now.Unix() / 60; m != pn.crossMinute {
+		pn.crossMinute = m
+		pn.crossTick = c.Now().Add(now.Truncate(time.Minute).Add(time.Minute).Sub(now) + 50*time.Millisecond)
+	}
+	if wait := pn.crossTick.Sub(c.Now()); wait > 0 {
+		c.After(wait)
+	}
+	ui.Row(c.Key("cross-top")).Fill().MinWidth(0).AlignItems(ui.Center).Gap(8).Children(func() {
+		if !a.atHome(pn) {
+			for _, k := range a.crossCategories(c) {
+				if k.id != pn.crossCat {
+					continue
+				}
+				ui.Icon(c, k.glyph).Width(15).Height(15).TextColor(crossInk).Shrink(0)
+				words := k.label
+				if t := a.paneTitleOf(pn); t != k.label {
+					words += "  ›  " + t
+				}
+				ui.Text(c, words).FontSize(13).FontWeight(560).TextColor(crossInk).TextShadow(0, 1, 6, crossShadow).
+					MaxLines(1).MinWidth(0)
+			}
+		}
+		ui.Box(c).Grow(1)
+		ui.Text(c, dateTime(now, false)).FontSize(13).FontWeight(560).TextColor(crossInk).
+			TextShadow(0, 1, 6, crossShadow).NoWrap().Shrink(0).Key("cross-clock")
+	})
+}

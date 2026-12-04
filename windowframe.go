@@ -345,6 +345,9 @@ func (a *app) frameTop(c *ui.Context) {
 		if !ownWindowControls {
 			space.PassThrough()
 		}
+		if a.onWave() {
+			space.Padding(0, 14, 0, 6).Children(func() { a.crossTop(c) })
+		}
 		a.windowControls(c)
 	})
 }

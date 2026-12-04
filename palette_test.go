@@ -155,6 +155,7 @@ func TestFindInPage(t *testing.T) {
 // follows it.
 func TestAppTheme(t *testing.T) {
 	a, tt := newTestApp(t, "metin\n")
+	offWave(t, a) // on the wave the look is always the dark one
 	tt.Frame()
 	if a.appTheme().name != "default" {
 		t.Fatalf("the first theme is %s", a.appTheme().name)

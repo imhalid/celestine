@@ -119,17 +119,17 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	pn := a.pane()
 	el := ui.Row(c).Grow(1).AlignItems(ui.Stretch)
 	switch {
+	case a.onWave(): // no card: the screen is on the wave, dimmed under it, as the PS3's were (#698)
+		el.Clip()
 	case !phone && a.wframe.on:
 		cardBg := a.pageBg
-		if a.onWave() { // the wave goes on under it, as the PS3's did under what it opened (#698)
-			cardBg = cardBg.Alpha(waveCard)
-		} else if a.glassLive(c) {
+		if a.glassLive(c) {
 			cardBg = cardBg.Alpha(glassOpacity(c, 0.50))
 		}
 		a.frameCard(c, el, cardBg, a.cardR(), 1)
 		el.Clip()
-	default: // the window's whole width, over the wave
-		el.Background(a.pageBg.Alpha(waveCard))
+	default:
+		el.Background(a.pageBg)
 	}
 	el.Children(func() {
 		col := ui.Column(c.Key("pane:main")).Grow(1).MinWidth(0).Focusable().FocusRing(false).Role(ui.RoleRegion).Label(a.paneTitleOf(pn))

@@ -30,7 +30,9 @@ func TestLightLevels(t *testing.T) {
 	}
 	// the app's page in Ryugo's own light is that card
 	a, tt := newTestApp(t, "x\n")
+	offWave(t, a) // on the wave the look is always the dark one
 	a.settings.Theme = 1
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	a.mu.Lock()
 	defer a.mu.Unlock()
