@@ -257,7 +257,7 @@ func (a *app) noTabHeaderHeight() float32 {
 // forward and the settings have no buttons there: the cross, Escape and ⌘\, ⌘[ and ⌘] are those (#698). The side
 // panel is opened from the page's menu ("Page info").
 func (a *app) frameTop(c *ui.Context) {
-	a.barLeft = a.titleBar(c).Left
+	a.barLeft = c.TitleBar().Left
 	left := max(a.barLeft-frameW+barLead, 6) // after macOS's window buttons, with room between
 	row := ui.Row(c.Key("frame-top")).FillWidth().Height(frameTopH).Shrink(0).Padding(0, 4, 0, 0).Gap(10).AlignItems(ui.Center).Label(locales.SidebarTopBar())
 	if ownWindowControls {

@@ -812,36 +812,33 @@ const (
 	clockRadius = 10
 )
 
-// xmbClockLook is the look of the pane of the day and the time: glass, as the cross's pictures are (crossglass.go),
-// lighter at its top and darker at its bottom, a thin edge of light along its top and a fainter one all round, and a
-// soft shadow under it, no glow.
+// xmbClockLook is the look of the pane of the day and the time: smoked glass, dark enough that the white words on it
+// read over any wave, the light ones and the red ones too, with a thin edge of light along its top and a fainter one
+// all round, and a soft shadow under it, no glow.
 func xmbClockLook(e ui.Element) ui.Element {
 	return e.Radius(clockRadius).
 		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 255, 255, 0.17), At: 0}, {Color: ui.RGBA(150, 170, 220, 0.08), At: 0.45},
-			{Color: ui.RGBA(4, 8, 24, 0.26), At: 1}}}).
-		Border(1, ui.RGBA(255, 255, 255, 0.2)).
-		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.5)).
-		Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.32))
+			{Color: ui.RGBA(40, 46, 64, 0.62), At: 0}, {Color: ui.RGBA(8, 11, 22, 0.66), At: 0.5},
+			{Color: ui.RGBA(2, 4, 12, 0.74), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.16)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.34)).
+		Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.4))
 }
 
-// clockLine is the line of the day and the time in their pane, at its right: the day quieter, the time in full white,
-// and the clock's face, glass, at the end, as the PS3 had it.
+// clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, the time in
+// full white, and the clock's face, white, at the end, as the PS3 had it.
 func clockLine(c *ui.Context, now time.Time) {
 	day, at := crossDay(now)
 	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 8, 0, 14).Gap(7).AlignItems(ui.Center).
 		Justify(ui.End).Label(dateTime(now, false)).Children(func() {
 		if day != "" {
-			ui.Text(c, day).FontSize(13).FontWeight(500).TextColor(crossInk.Alpha(0.7)).FontFeatures("tnum").NoWrap().
-				TextShadow(0, 1, 3, crossShadow)
+			ui.Text(c, day).FontSize(14).FontWeight(560).TextColor(crossInk.Alpha(0.86)).FontFeatures("tnum").NoWrap().
+				TextShadow(0, 1, 2, crossShadow)
 		}
-		ui.Text(c, at).FontSize(15.5).FontWeight(620).TextColor(crossInk).FontFeatures("tnum").NoWrap().
-			TextShadow(0, 1, 3, crossShadow)
-		ui.Box(c).Width(20).Height(20).Shrink(0).Margin(0, 0, 0, 3).Children(func() {
-			glassIcon(c, iconClockDisk, crossInk, 20)
-			ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
-				Draw(func(p *ui.Painter, r ui.Rect) { paintClockHands(p, r, now) })
-		})
+		ui.Text(c, at).FontSize(16).FontWeight(650).TextColor(crossInk).FontFeatures("tnum").NoWrap().
+			TextShadow(0, 1, 2, crossShadow)
+		ui.Box(c).Width(21).Height(21).Shrink(0).Margin(0, 0, 0, 3).
+			Draw(func(p *ui.Painter, r ui.Rect) { paintClock(p, r, now) })
 	})
 }
 
@@ -851,15 +848,22 @@ func crossDay(t time.Time) (day, at string) {
 	return i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Md"}), i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "jm"})
 }
 
-// iconClockDisk is the clock's face: a disk, which glassIcon makes glass.
-var iconClockDisk = solidIcon(`<circle cx="12" cy="12" r="11"/>`)
-
-// paintClockHands paints a clock's hands at t over its face in r: the wave's blue, as if seen through its glass,
-// with round ends, and a dot where they turn.
-func paintClockHands(p *ui.Painter, r ui.Rect, t time.Time) {
+// paintClock paints a clock at t in r, as the PS3's at the top right: a white face, lit a little from above, its
+// quarters marked, and dark hands with round ends and a dot where they turn, which read at a glance on the dark pane.
+func paintClock(p *ui.Painter, r ui.Rect, t time.Time) {
 	d := min(r.W, r.H)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	ink := ui.RGBA(14, 22, 50, 0.9)
+	face := ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}
+	p.Shadow(face, d/2, 0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.45))
+	p.FillRadialGradient(face, ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.3}, Radius: d * 0.75, Stops: []ui.GradientStop{
+		{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(236, 240, 248), At: 0.6}, {Color: ui.RGB(200, 208, 224), At: 1}}}, d/2)
+	p.Stroke(face, ui.RGBA(255, 255, 255, 0.9), d/2, 1)
+	ink := ui.RGB(16, 22, 42)
+	for q := range 4 {
+		a := float64(q) * math.Pi / 2
+		sx, sy := float32(math.Sin(a)), -float32(math.Cos(a))
+		p.Line(cx+sx*d*0.36, cy+sy*d*0.36, cx+sx*d*0.43, cy+sy*d*0.43, 1.1, ink.Alpha(0.55))
+	}
 	h, m := float64(t.Hour()%12)+float64(t.Minute())/60, float64(t.Minute())
 	hand := func(turns float64, length, width float32) {
 		a := 2 * math.Pi * turns

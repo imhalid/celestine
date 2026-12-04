@@ -39,7 +39,12 @@ const waveFade = 300 * time.Millisecond
 // paintWave paints the wave in r, in coloring n (cross.Of), moving or still, lit to light (1 whole, waveDim under a
 // screen).
 func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool, light float32) {
-	w := &a.wave
+	a.paintWaveOf(&a.wave, p, r, n, moving, light)
+}
+
+// paintWaveOf is paintWave from the wave w: the cross's, or the welcome's, which comes out of the dark on its own
+// while the app's window, hidden, draws the cross's.
+func (a *app) paintWaveOf(w *waveState, p *ui.Painter, r ui.Rect, n int, moving bool, light float32) {
 	now := p.Now()
 	target := cross.Ground(n, a.clock())
 	flat := !crossShaders || fx.noShaders
@@ -64,14 +69,14 @@ func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool, light floa
 	}
 	t := float32(at.Seconds())
 	waveGround.Draw(p, r, shader.Options{Uniforms: map[string]any{"Ground": w.shown[:], "Time": t, "Light": w.light}})
-	a.paintSpecks(p, r, float64(t), w.light, n == cross.Shimmer)
+	paintSpecks(w, p, r, float64(t), w.light, n == cross.Shimmer)
 }
 
 // paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it, lit to light. Over
 // Twilight (shimmer) they are its light: more of them, larger and brighter, violet, and a cross of light glints
 // through each as it turns to the light.
-func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64, light float32, shimmer bool) {
-	in := &a.wave.specks
+func paintSpecks(w *waveState, p *ui.Painter, r ui.Rect, t float64, light float32, shimmer bool) {
+	in := &w.specks
 	in.Rects, in.Data, in.Stride = in.Rects[:0], in.Data[:0], 1
 	px := r.H / 640 // a speck's size is in pixels of a window 640 high
 	count, grow, lift, square := cross.Specks, float32(1), float32(1), float32(1)

@@ -228,7 +228,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.look = look
 	c.Key("look:" + look)
-	a.welcomeBackdrop(c, false) // the first opening's circles, under the app
+	a.welcomeBackdrop(c) // the first opening's circles, under the app
 	framed := a.framed()
 	a.wframe.on = framed
 	home := a.atHome(pn) // the cross, over the wave, in place of a screen (cross.go)
@@ -307,7 +307,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.Key2) && !a.settings.PanelOpen {
 		a.togglePanel()
 	}
-	a.welcomeView(c, false)
+	a.welcomeView(c)
 	a.updateView(c)
 	a.collSettingsView(c)
 	a.propDialog(c)

@@ -248,9 +248,7 @@ func main() {
 		a.markPristine()
 	}
 	a.wel.on = a.wantWelcome() // the first opening, if it is one
-	if !a.wel.on {             // the app opens on the cross, as the PS3 did on its own (#698)
-		a.goHome()
-	}
+	a.goHome()                 // the app opens on the cross, as the PS3 did, after its welcome too (#698)
 	if runtime.GOOS != "js" {
 		go func() { defer a.guard(); clearOpenedCopies() }() // the copies a session that ended badly left
 	}
@@ -334,19 +332,12 @@ func main() {
 			// display's rounded corners (#446, #600)
 			opts.CornerRadius = winCorner(a.cornerPercent())
 		}
-		if a.wel.on && runtime.GOOS == "darwin" { // the first opening: the window waits, hidden, under the stage (welcome.go)
-			opts.Hidden, opts.DisableShadow = true, true
-			a.wel.clear = true
-		}
-		fadeIn := !a.wel.clear && runtime.GOOS != "js" // a browser's tab is there already
+		fadeIn := runtime.GOOS != "js" // a browser's tab is there already
 		if fadeIn {
 			opts.Hidden = true
 		}
 		w := mygo.NewWindow(opts)
 		a.wel.win = w
-		if a.wel.clear {
-			a.openStage()
-		}
 		if fadeIn { // shown once its first frame is drawn, and faded in: no blank window, no flash of the system's ground
 			show := onlyOnce(func() {
 				w.SetOpacity(0)
@@ -675,13 +666,9 @@ func (a *app) handleSecondInstance(args []string) {
 }
 
 // bringToFront is the app started again while it runs: its window comes to the front, out of the Dock if it was
-// there - or, while the welcome plays, the welcome's.
+// there.
 func (a *app) bringToFront() {
 	a.do(func() error {
-		if a.wel.clear && a.wel.stage != nil {
-			a.wel.stage.Focus()
-			return nil
-		}
 		if w := a.wel.win; w != nil {
 			if w.IsMinimized() {
 				w.Restore()

@@ -18,9 +18,9 @@ const headerH = 38
 // headerHeight is the header's height: the window's title bar, at least headerH.
 func (a *app) headerHeight(c *ui.Context) float32 {
 	if phone { // a finger's buttons
-		return max(a.titleBar(c).Height, 50)
+		return max(c.TitleBar().Height, 50)
 	}
-	return max(a.titleBar(c).Height, headerH)
+	return max(c.TitleBar().Height, headerH)
 }
 
 // headerBg is the header's color: none on the wave, the screen's own on it too (#698); the page's over the wallpaper.
@@ -42,7 +42,7 @@ func (a *app) header(c *ui.Context) {
 				a.phoneHeader(c)
 				return
 			}
-			ui.Box(c).Width(a.titleBar(c).Left + barLead) // after the window's own buttons
+			ui.Box(c).Width(c.TitleBar().Left + barLead) // after the window's own buttons
 			// the PS3's top: where the screen is, and the time (#698)
 			if a.onWave() {
 				ui.Box(c.Key("header-cross")).Grow(1).MinWidth(0).Height(h).Children(func() { a.crossTop(c) })

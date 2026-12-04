@@ -118,7 +118,7 @@ folders (`kitaplar/dune`); text is Markdown. What an agent does shows in the win
 | `journal.go`, `dayextras.go`, `naturaldate.go`, `dates.go`, `taskkinds.go`, `subtasks.go` | Daily journal, past-day lock, natural date parsing, task kinds, and subtask counts |
 | `listmarks.go` | Custom emoji bullet markers for bullet lists |
 | `taskstyle.go`, `taskfaces.go` | Stylized task boxes (Neon Glass, Vivid Solid, Minimal Crisp), tag statuses, and burst animations |
-| `welcome.go` | First-run welcome screen |
+| `welcome.go` | First-run welcome screen, as the PS3 started (#698), in the app's own window on every system: the window darkens to black, the wave comes up out of the dark, the name in white, blooming, and a box of white glass that opens the app on the cross |
 | `icons.go` | SVG icons |
 | `shown.go`, `caret.go` | Visible paragraph slicing and caret placement |
 | `web_js.go`, `web_other.go` | Web/WASM browser bridges and desktop no-op stubs |

@@ -3,7 +3,6 @@ package main
 import (
 	"math"
 	"os"
-	"runtime"
 	"sync/atomic"
 	"time"
 
@@ -14,18 +13,12 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The first opening. There is no window to be seen: the desktop itself darkens, most at its edges, and a mesh of
-// colors comes up slowly in the middle of it; the words of the app rise into it one after another, from below; when the last is there a button
-// says "Başla". Pressed, the app's own window opens out of the button, a ring of light running over it (a
-// shader on the whole window, reveal below), and the colors go.
-//
-// On macOS that is three windows (a first run, or CELESTINE_WELCOME=1): the stage, frameless and clear, over the
-// whole display, which has the colors and the words; the app's window, built all along but hidden; and, for
-// the opening only, a frameless clear window just over the app's, in which the app is drawn inside the ring.
-// The app's window has its traffic lights from the moment it is made, and nothing takes them away, so it is
-// not what the ring opens: it is shown unseen (no opacity) under the opening's window, and when the ring has
-// run over all of it, it is seen, lights, shadow and all, and the opening's window goes. Started again from the
-// settings it is the same. On Linux and Windows the welcome is drawn in the app's window, on a plain ground.
+// The first opening, as the PS3 started (#698), in the app's own window on every system (a first run, the settings'
+// button, or CELESTINE_WELCOME=1): the window's ground darkens to black, and out of the dark the wave comes up, slowly,
+// the one the cross lies on (crosswave.go); the app's name rises into it in white, blooming, and when it is there a box
+// of glass says "Başla". Pressed, the app opens out of the button on the cross, a ring of light running over it (a
+// shader on the whole window, reveal below), and the wave goes. It was once a layer of its own over the desktop, a
+// window without a frame over the whole display: it is the app's now, as the PS3's start was the console's.
 
 // welcomeShaders is false in the tests, whose CPU renderer runs a shader far too slowly to step through a
 // few seconds of frames: they check where the welcome is, not how it looks (that is looked at in the app).
@@ -38,27 +31,20 @@ type welcomeState struct {
 	goAt     time.Time // when Başla was pressed; zero until then
 	origin   ui.Point  // where the opening runs out from: the button
 	win      *mygo.Window
-	stage    *mygo.Window // the clear window over the display that has the colors and the words (clear only)
-	opening  *mygo.Window // the frameless window the app opens in, over its own (clear only)
-	inOpen   bool         // the frame being built is the opening window's
-	opened   bool         // the opening window has drawn its first frame: the opening's clock runs from then
-	chosen   bool         // the welcome has started: the ground comes, and then the opening, by itself
-	chosenAt time.Time    // when
-	sounded  bool         // soundWelcome has already played for this welcome session
-	bar      ui.TitleBar  // the app's window's title bar, which the opening window has not (titleBar)
-	clear    bool         // the welcome is on the stage, and the app's window waits unseen until it has opened
+	chosen   bool      // the welcome has started: the ground comes, and then the opening, by itself
+	chosenAt time.Time // when
+	sounded  bool      // soundWelcome has already played for this welcome session
+	wave     waveState // the wave it comes up on, its own: the cross under it, hidden, draws the cross's
 }
 
 const (
-	welVeil   = 0.8  // the desktop darkens over this long
+	welVeil   = 0.8  // the window darkens over this long
 	welMeshAt = 0.25 // and the ground's colors come in from here, over welMesh
 	welMesh   = 1.2
 	welPause  = 0.0  // the ground starts at once
 	welHead   = 0.60 // then the words rise in, and Başla
 	welButton = 0.90
 	welOpen   = 2.1 // the opening takes this long, in seconds, unless its look says otherwise
-	welSwap   = 0.6 // and the app's window takes the opening's place over this long
-	welCorner = 9   // the opening window's corners, as the app's window has them (macOS)
 )
 
 // wantWelcome: the first run of a library that keeps its settings, or when asked (CELESTINE_WELCOME=1, or 0 for never).
@@ -72,17 +58,10 @@ func (a *app) wantWelcome() bool {
 	return !a.settings.WelcomeDone && (a.settingsFile != "" || a.settingsStore != nil)
 }
 
-// welcomeAgain is the command, and the button of the settings: the welcome, once more. On macOS it is the first run's: the app's
-// window goes, and the colors come onto the desktop; elsewhere it sits in the window, on a ground.
+// welcomeAgain is the command, and the button of the settings: the welcome, once more, in the window.
 func (a *app) welcomeAgain() {
 	a.wel = welcomeState{on: true, win: a.wel.win}
 	a.settings.WelcomeDone = false
-	if runtime.GOOS == "darwin" && a.wel.win != nil {
-		a.wel.clear = true
-		a.wel.win.SetHasShadow(false)
-		a.wel.win.Hide()
-		a.openStage()
-	}
 }
 
 // welcomeUp: the welcome has the window.
@@ -114,19 +93,6 @@ func (a *app) welcomeProgressAt(now time.Time) float64 {
 	return easeOut(now.Sub(a.wel.goAt).Seconds() / 2.3)
 }
 
-// openStage puts up the stage: a window over the whole display the app's window is on, with no frame, no
-// shadow and no ground, so that only what the welcome draws is seen on the desktop.
-func (a *app) openStage() {
-	d := mygo.Screen.DisplayMatching(a.wel.win.Bounds()).Bounds
-	opts := mygo.WindowOptions{Title: "celestine", X: d.X, Y: d.Y, Width: d.Width, Height: d.Height,
-		Frameless: true, Transparent: true, DisableShadow: true, DisableResize: true, DisableMove: true,
-		DisableMinimize: true, DisableMaximize: true, DisableFullScreen: true, Content: ui.View(a.stageView)}
-	st := mygo.NewWindow(opts)
-	st.SetBounds(d) // a centered window would be kept off the menu bar
-	st.Focus()
-	a.wel.stage = st
-}
-
 // welcomeContinue starts the welcome: the ground comes, and then the opening, by itself (welcomeView).
 func (a *app) welcomeContinue(c *ui.Context) {
 	if a.wel.chosen {
@@ -137,23 +103,10 @@ func (a *app) welcomeContinue(c *ui.Context) {
 	c.AnimationFrame()
 }
 
-// welcomeSkip is Esc: no welcome, the app's window at once, faded in as on any start.
+// welcomeSkip is Esc: no welcome, the app at once.
 func (a *app) welcomeSkip(c *ui.Context) {
 	a.wel.on = false
 	a.welcomeSeen()
-	if a.wel.clear && a.wel.win != nil {
-		w := a.wel.win
-		w.SetHasShadow(true)
-		w.SetOpacity(0)
-		w.Show()
-		w.Focus()
-		w.Invalidate()
-		a.fadeWindow(w, 0, 1, 0, 0.25)
-		if st := a.wel.stage; st != nil {
-			st.Close()
-		}
-		a.wel.stage, a.wel.clear = nil, false
-	}
 	c.Invalidate()
 }
 
@@ -202,90 +155,57 @@ func onlyOnce(fn func()) func() {
 	}
 }
 
-// stageView is the stage's frame: the colors and the words, and nothing under them.
-func (a *app) stageView(c *ui.Context) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.frameTheme(c)
-	c.Root().Background(ui.Transparent)
-	a.welcomeBackdrop(c, true)
-	a.welcomeView(c, true)
-}
-
-// welcomeBackdrop draws the ground (the veil and the colors): in the app's window built before its own root, so that it is under it.
-// onStage is the stage's frame; each is drawn in one window only.
-func (a *app) welcomeBackdrop(c *ui.Context, onStage bool) {
-	if !a.wel.on || a.wel.clear != onStage {
+// welcomeBackdrop draws the ground (the veil and the wave on it), built before the app's own root, so that it is under it.
+func (a *app) welcomeBackdrop(c *ui.Context) {
+	if !a.wel.on {
 		return
 	}
 	a.welcomeClock(c) // its first frame starts the clock
 	tok := ryugo.From(c)
-	if onStage {
-		c.Root().Background(ui.Transparent) // the desktop is the ground
-	}
 	if !a.wel.chosen { // the window asks first: the ground comes with Devam
 		return
 	}
-	base := tok.Colors.Card // in the app's window: the colors sit on the app's ground
-	baseV := []float32{float32(base.R) / 255, float32(base.G) / 255, float32(base.B) / 255, 1}
-	if onStage { // the desktop as it is: only the veil and the colors on it
-		baseV = []float32{0, 0, 0, 0}
-	}
-	dark, inWin := float32(0), float32(0)
+	base := tok.Colors.Card // the veil darkens the app's own ground
+	dark := float32(0)
 	if tok.Dark {
 		dark = 1
 	}
-	if !onStage { // the app's own window, with no desktop under it
-		inWin = 1
-	}
-	// while the app opens, the ground keeps to outside the ring that shows it; on the stage the app's window
-	// is over it, and it goes as the window opens
+	// while the app opens, the ground keeps to outside the ring that shows it
 	open, radius, prog := float32(0), float32(0), float32(0)
-	if !onStage && !a.wel.goAt.IsZero() {
+	if !a.wel.goAt.IsZero() {
 		p := a.welcomeProgress(c)
 		open, radius, prog = 1, float32(a.welcomeRadius(c, p)), float32(p)
 	}
-	win := []float32{0, 0, 0, 0} // the app's window, in the ground's window: on the stage, where it will open
-	if onStage && a.wel.stage != nil && a.wel.win != nil {
-		sb, wb := a.wel.stage.ContentBounds(), a.wel.win.ContentBounds()
-		win = []float32{float32(wb.X - sb.X), float32(wb.Y - sb.Y), float32(wb.Width), float32(wb.Height)}
-	}
 	ui.Box(c.Key("welcome-ground")).Absolute().Fill().Draw(func(p *ui.Painter, r ui.Rect) {
-		if win[2] == 0 { // the app's own window: all of it
-			win = []float32{0, 0, r.W, r.H}
-		}
 		if !welcomeShaders || !shadersOn() {
 			return
 		}
 		// the steps are timed by the paint's own frame: the view is built again only now and then (welcomeView)
 		t := p.Now().Sub(a.wel.start).Seconds()
-		veil, mesh, fade := smoothstep(t/welVeil), smoothstep((t-welMeshAt)/welMesh), 1.0
-		if onStage {
-			fade = 1 - smoothstep((a.welcomeProgressAt(p.Now())-0.15)/0.85)
-		}
 		welcomeDefaultGround.Draw(p, r, shader.Options{Uniforms: map[string]any{
-			"Time": float32(t), "Fade": float32(fade), "Veil": float32(veil), "Mesh": float32(mesh), "Dark": dark, "InWin": inWin,
-			"Open": open, "Origin": []float32{a.wel.origin.X, a.wel.origin.Y}, "Radius": radius, "Prog": prog,
-			"Base": []float32{baseV[0] * baseV[3], baseV[1] * baseV[3], baseV[2] * baseV[3], baseV[3]},
-			"Win":  win,
+			"Time": float32(t), "Fade": float32(1), "Veil": float32(smoothstep(t / welVeil)), "Mesh": float32(0), "Dark": dark,
+			"InWin": float32(1), "Open": open, "Origin": []float32{a.wel.origin.X, a.wel.origin.Y}, "Radius": radius, "Prog": prog,
+			"Base": []float32{float32(base.R) / 255, float32(base.G) / 255, float32(base.B) / 255, 1},
+			"Win":  []float32{0, 0, r.W, r.H},
 		}})
 		p.AnimationFrame()
 	})
+	// the wave, coming up out of the dark as the veil comes; the app, opening in the ring, covers it
+	if welcomeShaders && shadersOn() {
+		shown := smoothstep(c.Now().Sub(a.wel.start).Seconds() / welVeil)
+		ui.Box(c.Key("welcome-wave")).Absolute().Fill().PassThrough().Opacity(float32(shown)).
+			Draw(func(p *ui.Painter, r ui.Rect) {
+				light := smoothstep((p.Now().Sub(a.wel.start).Seconds() - welMeshAt) / welMesh)
+				a.paintWaveOf(&a.wel.wave, p, r, a.settings.Wave, !fx.still, float32(light))
+				p.AnimationFrame()
+			})
+	}
 }
 
 // welcomeRoot hides the app until Başla, and then opens it with the shader.
 func (a *app) welcomeRoot(c *ui.Context, root ui.Element) {
 	if !a.wel.on {
 		return
-	}
-	if a.wel.clear && !a.wel.inOpen { // the app's own window: hidden, then itself, unseen under the opening
-		if a.wel.goAt.IsZero() {
-			root.Hidden(true)
-		}
-		return
-	}
-	if a.wel.clear { // the opening window is clear outside the ring
-		c.Root().Background(ui.Transparent)
 	}
 	if a.wel.goAt.IsZero() {
 		root.Hidden(true)
@@ -317,41 +237,14 @@ func (a *app) welcomeRadius(c *ui.Context, prog float64) float64 {
 	return prog * (far + 160)
 }
 
-// welcomeEnd: the app is all there. The welcome is done and not shown again; the glass goes.
+// welcomeEnd: the app is all there. The welcome is done and not shown again.
 func (a *app) welcomeEnd(c *ui.Context) {
 	a.wel.on = false
 	a.welcomeSeen()
-	if a.wel.clear && a.wel.win != nil {
-		// The app's own window takes the opening's place without anything coming all at once. It has the focus first,
-		// while it is still unseen: it comes in front of the opening's window, and its traffic lights are in color
-		// already (a window without the focus has them grey). Then it fades in over that window, which shows the
-		// same, so that only what is its own - the traffic lights and the shadow - is seen coming; and the opening's
-		// window, under it, is closed.
-		w, op, st := a.wel.win, a.wel.opening, a.wel.stage
-		a.wel.opening, a.wel.stage, a.wel.clear = nil, nil, false
-		w.SetHasShadow(true)
-		w.Focus()
-		w.Invalidate()
-		a.fadeWindow(w, 0, 1, 0, welSwap, func() {
-			if op != nil {
-				op.Close()
-			}
-		})
-		if st != nil {
-			a.fadeWindow(st, st.Opacity(), 0, 0, welSwap, st.Close)
-		}
-	}
-	for _, w := range []**mygo.Window{&a.wel.opening, &a.wel.stage} {
-		if *w != nil {
-			(*w).Close()
-			*w = nil
-		}
-	}
 	c.Invalidate()
 }
 
-// welcomeStart: Başla (or Esc, or Enter), from where the button is. On the stage that is where it is in the
-// app's window, which comes up now and opens.
+// welcomeStart: Başla (or Enter), from where the button is.
 func (a *app) welcomeStart(c *ui.Context, from ui.Rect) {
 	if !a.wel.goAt.IsZero() {
 		return
@@ -362,52 +255,15 @@ func (a *app) welcomeStart(c *ui.Context, from ui.Rect) {
 	}
 	a.wel.origin = ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2}
 	a.wel.goAt = c.Now()
-	if a.wel.clear && a.wel.stage != nil && a.wel.win != nil {
-		s, w := a.wel.stage.ContentBounds(), a.wel.win.ContentBounds()
-		a.wel.origin.X += float32(s.X - w.X)
-		a.wel.origin.Y += float32(s.Y - w.Y)
-		a.wel.win.SetOpacity(0) // drawn, ready, and not seen until the ring has run
-		a.wel.win.Show()
-		op := mygo.NewWindow(mygo.WindowOptions{Title: "celestine", X: w.X, Y: w.Y, Width: w.Width, Height: w.Height,
-			Frameless: true, Transparent: true, DisableShadow: true, DisableResize: true, CornerRadius: welCorner,
-			Content: ui.View(a.openingView)})
-		op.SetContentBounds(w)
-		op.Focus()
-		a.wel.opening = op
-	}
 	c.AnimationFrame()
-}
-
-// titleBar is the window's title bar, where the header keeps clear of the traffic lights. The opening window
-// is frameless and has none: it is given the app's window's, so that nothing moves when the one takes the
-// other's place.
-func (a *app) titleBar(c *ui.Context) ui.TitleBar {
-	if a.wel.inOpen {
-		return a.wel.bar
-	}
-	tb := c.TitleBar()
-	if a.wel.clear {
-		a.wel.bar = tb
-	}
-	return tb
-}
-
-// openingView is the opening window's frame: the app, as in its own window, inside the ring.
-func (a *app) openingView(c *ui.Context) {
-	if !a.wel.opened { // the window took a moment to come: the opening starts now, so that none of it is missed
-		a.wel.opened, a.wel.goAt = true, c.Now()
-	}
-	a.wel.inOpen = true
-	defer func() { a.wel.inOpen = false }()
-	a.view(c)
 }
 
 // welcomeView is the app's logo and its name (the same in every language) and Başla, over the ground, and nothing
 // else, which keeps the welcome quiet (#507): the ground starts on the first frame, and the words and the button rise in one after another as it
 // comes. Başla (or Enter) starts the opening from the button; Esc goes straight to the app. They lift off as the
 // app opens.
-func (a *app) welcomeView(c *ui.Context, onStage bool) {
-	if !a.wel.on || a.wel.clear != onStage {
+func (a *app) welcomeView(c *ui.Context) {
+	if !a.wel.on {
 		return
 	}
 	a.welcomeClock(c)
@@ -445,8 +301,10 @@ func (a *app) welcomeView(c *ui.Context, onStage bool) {
 				rises(ui.Image(c.Key("w-logo"), logo).Size(112, 112), welHead)
 				ui.Box(c.Key("w-gap1")).Height(4)
 			}
-			rises(ui.Text(c.Key("w-head"), "Celestine").FontSize(40).FontWeight(720).TextColor(ryugo.From(c).Colors.Text).TextAlign(ui.Center), welHead+0.08)
-			ui.Box(c.Key("w-gap2")).Height(10) // Başla's box has its glow's room round it
+			// the name as the cross writes its words: white, a glow close about its letters, the PS3's bloom
+			rises(ui.Text(c.Key("w-head"), "Celestine").FontSize(44).FontWeight(500).LetterSpacing(1).TextColor(crossInk).
+				TextShadow(0, 0, 10, crossBloom(1, 0.55)).TextAlign(ui.Center), welHead+0.08)
+			ui.Box(c.Key("w-gap2")).Height(18)
 			glow, b := a.welcomeButton(c)
 			rises(glow, welButton)
 			button = b
@@ -466,49 +324,47 @@ func (a *app) welcomeView(c *ui.Context, onStage bool) {
 	}
 }
 
-// welcomeButton is Başla: a pill of the accent's color, lighter at its top, a thin light running round its edge and a
-// glow under it that breathes; brighter under the pointer, pressed in when pressed. The glow comes in slowly once
-// the pill has risen, spreading as it brightens. The pill and its glow are drawn by a shader (welcomeButtonShader) on
-// a box larger than the pill, for the glow's room; the button - what is pressed, and has the pointer - is the pill
-// alone, in the middle of it.
+// welcomeButton is Başla as the PS3's chosen button was: a box of white glass, lighter at its top and edged with
+// white, its words dark, and a soft light about it that breathes once the box has risen; brighter under the pointer,
+// pressed in when pressed. glow is the box with the room its light takes round it, which rises; button is the box,
+// what is pressed and has the pointer.
 func (a *app) welcomeButton(c *ui.Context) (glow, button ui.Element) {
-	cl := ryugo.From(c).Colors
-	const pad = 56 // the glow's room round the pill: it is gone well before the box's edge
-	bw, bh := float32(168), float32(50)
-	var hover, down bool
+	const pad = 28 // the light's room round the box
+	bw, bh := float32(176), float32(46)
+	var hover bool
 	glow = ui.Box(c.Key("w-go-glow")).Width(bw + 2*pad).Height(bh + 2*pad).AlignItems(ui.Center).Justify(ui.Center)
 	glow.Draw(func(p *ui.Painter, r ui.Rect) {
-		if !welcomeShaders || !shadersOn() {
+		in := smoothstep((p.Now().Sub(a.wel.chosenAt).Seconds() - welButton - 0.2) / 1.1) // the light, after the box
+		if in <= 0 {
+			p.AnimationFrameRate(30)
 			return
 		}
-		hv, dn := float32(0), float32(0)
+		breath := 0.5 + 0.5*math.Sin(p.Now().Sub(a.wel.start).Seconds()*2*math.Pi/2.8)
+		light := float32(in * (0.22 + 0.18*breath))
 		if hover {
-			hv = 1
+			light += 0.12
 		}
-		if down {
-			dn = 1
+		box := ui.Rect{X: r.X + pad, Y: r.Y + pad, W: bw, H: bh}
+		p.Shadow(box, 10, 0, 0, 22, 2, ui.RGBA(255, 255, 255, light))
+		if !fx.still {
+			p.AnimationFrameRate(30)
 		}
-		in := smoothstep((p.Now().Sub(a.wel.chosenAt).Seconds() - welButton - 0.2) / 1.1) // the glow, after the pill
-		welcomeButtonShader.Draw(p, r, shader.Options{Uniforms: map[string]any{
-			"Time": float32(p.Now().Sub(a.wel.start).Seconds()), "Pad": float32(pad), "Hover": hv, "Down": dn, "In": float32(in), "Accent": cl.Accent,
-		}})
-		p.AnimationFrame()
 	})
 	glow.Children(func() {
-		button = ui.Box(c.Key("w-go")).Width(bw).Height(bh).Radius(bh / 2).AlignItems(ui.Center).Justify(ui.Center).
-			Role(ui.RoleButton).Label(locales.WelcomeStart()).Cursor(ui.CursorPointer)
-		hover, down = button.Hovered(), button.Pressed()
-		if hover {
-			c.AnimationFrame()
+		button = ui.Box(c.Key("w-go")).Width(bw).Height(bh).Radius(10).AlignItems(ui.Center).Justify(ui.Center).
+			Role(ui.RoleButton).Label(locales.WelcomeStart()).Cursor(ui.CursorPointer).
+			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(212, 218, 230), At: 1}}}).
+			Border(1, ui.RGB(255, 255, 255))
+		hover = button.Hovered()
+		if button.Pressed() {
+			button.Scale(0.97, 0.97)
 		}
+		ink := ui.RGB(10, 14, 28)
 		button.Children(func() {
-			scale := float32(1)
-			if down {
-				scale = 0.97
-			}
-			ui.Row(c.Key("w-go-label")).AlignItems(ui.Center).Gap(8).Scale(scale, scale).Children(func() {
-				ui.Text(c, locales.WelcomeStart()).FontSize(16).FontWeight(680).TextColor(ui.RGB(255, 255, 255))
-				ui.Icon(c, iconArrowRight).Width(16).Height(16).TextColor(ui.RGB(255, 255, 255))
+			ui.Row(c.Key("w-go-label")).AlignItems(ui.Center).Gap(8).Children(func() {
+				ui.Text(c, locales.WelcomeStart()).FontSize(16.5).FontWeight(600).TextColor(ink)
+				ui.Icon(c, iconArrowRight).Width(16).Height(16).TextColor(ink)
 			})
 		})
 	})
@@ -516,55 +372,6 @@ func (a *app) welcomeButton(c *ui.Context) (glow, button ui.Element) {
 }
 
 var iconArrowRight = icon(`<path d="M5 12h14M13 6l6 6-6 6"/>`)
-
-// welcomeButtonShader draws Başla's pill on a box Pad larger than it on each side: its body the accent, lighter at
-// the top and a little glassy; a thin line of light going round its edge; a glow under it that breathes, more under
-// the pointer; a little darker, and smaller, pressed. In (0..1) brings the glow and the running light in.
-var welcomeButtonShader = shader.MustCompile(`package main
-
-var Time float
-var Pad float
-var Hover float
-var Down float
-var In float
-var Accent vec4
-
-func pill(p vec2, half vec2) float {
-	r := half.y
-	q := abs(p) - (half - vec2(r))
-	return length(max(q, vec2(0))) + min(max(q.x, q.y), 0) - r
-}
-
-func Fragment(dst vec4, pos vec2) vec4 {
-	sz := rectSize()
-	half := sz*0.5 - vec2(Pad)
-	half *= 1 - Down*0.03
-	p := pos - sz*0.5
-	sd := pill(p, half)
-	acc := Accent.rgb
-	// the glow under it, breathing
-	breath := 0.5 + 0.5*sin(Time*2.2)
-	reach := (9 + 5*breath + 5*Hover) * mix(0.35, 1.0, In) // it spreads as it comes
-	glow := exp(-max(sd, 0)/reach) * (0.35 + 0.20*breath + 0.35*Hover) * In * step(0, sd)
-	glow *= 1 - smoothstep(Pad*0.45, Pad-4, sd) // and nothing of it at the box's edge, so no square shows
-	out := vec4(acc*glow, glow)
-	// the body: lighter at the top, a sheen across it
-	inside := 1 - smoothstep(-0.8, 0.8, sd)
-	t := clamp(p.y/(half.y*2)+0.5, 0, 1)
-	body := mix(mix(acc, vec3(1), 0.32), acc*0.86, t)
-	body += vec3(1) * 0.10 * exp(-((p.y+half.y*0.45)*(p.y+half.y*0.45))/(half.y*half.y*0.18)) // the sheen
-	body *= 1 + 0.12*Hover - 0.10*Down
-	// the edge: a thin line of light running round it
-	ang := atan2(p.y, p.x)
-	run := pow(0.5+0.5*cos(ang-Time*1.6), 6.0)
-	edge := exp(-abs(sd+1.0)/0.9) * (0.25 + 0.9*run*In)
-	body += vec3(1) * edge * 0.9
-	out = vec4(body, 1)*inside + out*(1-inside)
-	rimOut := exp(-abs(sd)/1.2) * run * 0.5 * In * (1 - inside)
-	out += vec4(vec3(rimOut), rimOut)
-	return out
-}
-`)
 
 var welcomeLogoCached ui.ImageSource
 
