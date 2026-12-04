@@ -150,7 +150,7 @@ func (a *app) crossCategories(c *ui.Context) []crossCategory {
 // crossProfile is the profile's column: the account, and the wave's colorings.
 func (a *app) crossProfile() []crossItem {
 	return []crossItem{
-		{key: "account", label: locales.AccountAccount(), glyph: iconUser, open: func() { a.openSettingsAt(tabSync) }},
+		{key: "account", label: locales.AccountAccount(), glyph: iconUser, act: func() { a.openBand("account") }},
 		{key: "wave", label: locales.CrossBackground(), sub: waveName(a.settings.Wave), glyph: iconTheme, wave: a.settings.Wave + 1, kids: a.crossWaves},
 	}
 }

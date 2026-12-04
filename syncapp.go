@@ -779,8 +779,8 @@ func (a *app) syncBadge(c *ui.Context) {
 		b.Background(c.Theme().SurfaceHover)
 	}
 	b.Children(func() { ui.Text(c, "⇅ "+a.sy.status).FontSize(11.5).TextColor(col) })
-	if b.Clicked() {
-		a.openSettingsAt(tabSync)
+	if b.Clicked() { // the account's band, over where it was clicked
+		a.openBand("account")
 	}
 }
 

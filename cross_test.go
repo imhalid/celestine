@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -389,5 +390,48 @@ func TestCrossSettingBands(t *testing.T) {
 	if !has(tabGeneral, "welcome-again") || !has(tabAppearance, "band:typefaces") || !has(tabEditor, "band:taskTags") ||
 		!has(tabLibrary, "library-folder") || !has(tabAdvanced, "update-check") {
 		t.Fatal("a section's rows are missing")
+	}
+}
+
+// TestCrossBackups: the library's backups are a folder of the cross, the last first, each with its options: delete
+// asks first, and deletes its file once asked.
+func TestCrossBackups(t *testing.T) {
+	st := testStore(t)
+	lib, _ := OpenLibraryIn(st, StoreRoot)
+	a := newApp(lib)
+	a.backupDir = t.TempDir()
+	path := touchBackup(t, a.backupDir, a.clock().Add(-time.Hour), "elle")
+	var folder *crossItem
+	for _, it := range a.crossSettingRows(tabLibrary) {
+		if it.key == "backups" {
+			folder = &it
+		}
+	}
+	if folder == nil || folder.kids == nil {
+		t.Fatal("no folder of the backups")
+	}
+	kids := folder.kids()
+	if len(kids) != 1 || kids[0].key != "backup:"+path || kids[0].menu == nil {
+		t.Fatalf("the backups: %+v", kids)
+	}
+	var del *menuItem
+	for _, m := range kids[0].menu() {
+		if m.danger {
+			del = &m
+		}
+	}
+	if del == nil {
+		t.Fatal("no delete among the options")
+	}
+	del.run()
+	if !a.asking.open {
+		t.Fatal("delete did not ask first")
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal("deleted before it was asked")
+	}
+	a.asking.run()
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("the backup is still there")
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"time"
 
@@ -134,9 +135,11 @@ func (a *app) crossLibraryRows() []crossItem {
 		}
 	}
 	store, inFile := a.lib.FS.(*Store)
-	if !inFile { // a folder of plain files: where it is
+	if !inFile { // a folder of plain files: where it is, and the settings' file
 		return []crossItem{{key: "library-folder", label: msg("libraryFolder"), sub: a.lib.Root, glyph: iconLibrary,
-			act: func() { a.shellOpenSoon(a.lib.Root, false) }, menu: copyMenu(a.lib.Root)}}
+			act: func() { a.shellOpenSoon(a.lib.Root, false) }, menu: copyMenu(a.lib.Root)},
+			{key: "settings-file", label: msg("settingsFile"), sub: a.settingsFile, glyph: iconFile,
+				act: func() { a.shellOpenSoon(a.settingsFile, true) }, menu: copyMenu(a.settingsFile)}}
 	}
 	note := func(n *string, def string) string {
 		if *n != "" {
@@ -157,8 +160,9 @@ func (a *app) crossLibraryRows() []crossItem {
 	}
 	dir := a.backupDirOf()
 	out := []crossItem{
-		{key: "library-folder", label: msg("libraryFolder"), sub: store.File, glyph: iconLibrary,
-			act: func() { a.shellOpenSoon(store.File, true) }, menu: copyMenu(store.File)},
+		// where it is, not its file's name, which says nothing to a user (#408)
+		{key: "library-folder", label: msg("libraryFolder"), sub: filepath.Dir(store.File), glyph: iconLibrary,
+			act: func() { a.shellOpenSoon(store.File, true) }, menu: copyMenu(filepath.Dir(store.File))},
 		importRow,
 		{key: "export-md", label: locales.SettingsExportAsMarkdown(), sub: note(&a.exportNote, msg("asAFolderOfPlainMd")), glyph: iconExport,
 			act: func() {
