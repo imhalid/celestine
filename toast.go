@@ -126,10 +126,10 @@ func toastTone(cl ryugo.Colors, k toastKind) (ui.Color, *ui.SVG) {
 }
 
 var (
-	iconToastOK   = icon(`<path d="M5 12.5l4.2 4.2L19 7"/>`)
-	iconToastWarn = icon(`<path d="M12 7.5v6"/><path d="M12 17h.01"/>`)
-	iconToastErr  = icon(`<path d="M7 7l10 10M17 7L7 17"/>`)
-	iconToastInfo = icon(`<path d="M12 11v6"/><path d="M12 7.5h.01"/>`)
+	iconToastOK   = icon(`<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7 5.5-5.5"/>`)
+	iconToastWarn = icon(`<path d="M10.3 4.6a2 2 0 0 1 3.4 0l7.4 12.8a2 2 0 0 1-1.7 3H4.6a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4.2M12 16.9h.01"/>`)
+	iconToastErr  = icon(`<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>`)
+	iconToastInfo = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/>`)
 )
 
 // toastMoves reports whether the toasts move as they come and go.
@@ -244,9 +244,14 @@ func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl r
 		}
 	}
 	card.Children(func() {
-		ui.Box(c.Key("toast-mark:"+id)).Width(24).Height(24).Radius(12).Background(tone.Alpha(0.22)).Border(1, tone.Alpha(0.5)).
-			AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
-			Children(func() { ui.Icon(c, mark).Width(14).Height(14).TextColor(crossInk) })
+		// its mark, in its color lightened, blooming as the cross's chosen picture does
+		ink := ryugo.Mix(tone, ui.RGB(255, 255, 255), 0.35)
+		ui.Box(c.Key("toast-mark:"+id)).Width(22).Height(22).Shrink(0).Children(func() {
+			ui.Box(c).Absolute().Left(0).Top(0).Blur(3).Opacity(0.8).PassThrough().Children(func() {
+				ui.Icon(c, mark).Width(22).Height(22).TextColor(ink)
+			})
+			ui.Icon(c, mark).Width(22).Height(22).TextColor(ink)
+		})
 		ui.Text(c, t.text).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).Grow(1).MinWidth(0).MaxLines(3)
 		if t.fn != nil {
 			b := ui.Row(c.Key("toast-act:"+id)).Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
