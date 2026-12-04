@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -73,6 +74,169 @@ func (a *app) trashOptions(item *TrashItem) []menuItem {
 	for _, p := range a.trashPages[item.Dir] {
 		out = append(out[:len(out)-1], menuItem{title: locales.TrashRestoreAlone(p.Title), glyph: iconRestore, run: func() { a.restoreOutOf(item, p) }},
 			out[len(out)-1])
+	}
+	return out
+}
+
+// iconTaskOpen is an open task's box, empty.
+var iconTaskOpen = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/>`)
+
+// crossTasks is the tasks' column: folders of the open ones by their day, all the open ones, the done ones, and the
+// open ones by collection and by kind, each folder of a task's rows. A task's row ticks it off with Return, or on
+// again; its options go to it in its page or complete all of its page's. The tasks are read as allTasks keeps them,
+// sorted again as the category is chosen (openTasksIn).
+func (a *app) crossTasks() []crossItem {
+	all := a.allTasks(a.links.stale) // a tick shows at once
+	if len(all) == 0 {
+		return []crossItem{{key: "no-tasks", label: locales.TasksEmptyTitle(), sub: locales.TasksEmptyHelp(), glyph: iconTaskOpen}}
+	}
+	now := a.clock()
+	var open, done []taskItem
+	for _, k := range all {
+		if k.done {
+			done = append(done, k)
+		} else {
+			open = append(open, k)
+		}
+	}
+	due := func(group int) []taskItem {
+		var out []taskItem
+		for _, k := range open {
+			if dueMatches(k, group, now) {
+				out = append(out, k)
+			}
+		}
+		return out
+	}
+	folder := func(key, label string, glyph *ui.SVG, list []taskItem, none string) crossItem {
+		return crossItem{key: "tasks:" + key, label: label, sub: locales.CrossTaskCount(len(list)), glyph: glyph,
+			kids: func() []crossItem { return a.crossTaskRows(list, none) }}
+	}
+	late := folder("late", locales.TasksDueLate(), iconCalendar, due(3), locales.TasksNoneOpen())
+	if late.sub != locales.CrossTaskCount(0) {
+		red := ui.Hex("#FB7185")
+		late.tint = &red
+	}
+	out := []crossItem{
+		folder("today", locales.TasksDueToday(), iconCalendar, due(1), locales.TasksNoneOpen()),
+		folder("week", locales.TasksDueWeek(), iconCalendar, due(2), locales.TasksNoneOpen()),
+		late,
+		folder("open", locales.TasksOpen(), iconTaskOpen, open, locales.TasksNoneOpen()),
+		folder("done", locales.TasksDone(), iconTask, done, locales.TasksNoneDoneHelp()),
+	}
+	// the open ones by collection and by kind, each that has some
+	byColl := map[*Collection][]taskItem{}
+	byKind := map[string][]taskItem{}
+	for _, k := range open {
+		byColl[k.page.Coll] = append(byColl[k.page.Coll], k)
+		byKind[taskKindKey(k)] = append(byKind[taskKindKey(k)], k)
+	}
+	out = append(out, crossItem{key: "tasks:by-coll", label: locales.CrossByCollection(), glyph: iconStack, kids: func() []crossItem {
+		var kids []crossItem
+		for _, co := range a.lib.Collections {
+			if list := byColl[co]; len(list) > 0 {
+				kids = append(kids, folder("coll:"+co.Dir, collDisplayName(co), collGlyph(co), list, ""))
+			}
+		}
+		if len(kids) == 0 {
+			return a.crossTaskRows(nil, locales.TasksNoneOpen())
+		}
+		return kids
+	}})
+	out = append(out, crossItem{key: "tasks:by-kind", label: locales.CrossByKind(), glyph: iconFilter, kids: func() []crossItem {
+		var kids []crossItem
+		if list := byKind["plain"]; len(list) > 0 {
+			kids = append(kids, folder("kind:plain", locales.TasksPlainTask(), iconTaskOpen, list, ""))
+		}
+		for _, tk := range taskKinds {
+			if list := byKind[tk.id]; len(list) > 0 {
+				f := folder("kind:"+tk.id, msg(tk.name), tk.icon, list, "")
+				col := ui.Hex(tk.color)
+				f.tint = &col
+				kids = append(kids, f)
+			}
+		}
+		if len(kids) == 0 {
+			return a.crossTaskRows(nil, locales.TasksNoneOpen())
+		}
+		return kids
+	}})
+	return out
+}
+
+// crossTaskRows are the rows of the tasks list, a task's page, day and how it comes again under it; none is the one
+// row there is with none.
+func (a *app) crossTaskRows(list []taskItem, none string) []crossItem {
+	if len(list) == 0 {
+		return []crossItem{{key: "tasks-none", label: none, glyph: iconTaskOpen}}
+	}
+	today := startOfDay(a.clock())
+	out := make([]crossItem, 0, len(list))
+	for _, k := range list {
+		sub := k.page.Title
+		if !k.due.IsZero() {
+			sub += "  ·  " + shortDate(k.due)
+		}
+		if k.every != "" {
+			sub += "  ·  ↻ " + k.every
+		}
+		it := crossItem{key: "task:" + taskKey(k), label: k.text, sub: sub, glyph: iconTaskOpen,
+			act: func() { a.crossTick(k) }, menu: func() []menuItem { return a.taskOptions(k) }}
+		switch {
+		case k.done:
+			it.glyph = iconTask
+		case k.kind != "":
+			for _, tk := range taskKinds {
+				if tk.id == k.kind {
+					col := ui.Hex(tk.color)
+					it.glyph, it.tint = tk.icon, &col
+				}
+			}
+		case !k.due.IsZero() && k.due.Before(today):
+			red := ui.Hex("#FB7185")
+			it.tint = &red
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// crossTick ticks task k off, or on again, from the cross, with its sound; a past day's is not.
+func (a *app) crossTick(k taskItem) {
+	if a.pageLocked(k.page) {
+		a.sound(cross.CueLimit)
+		a.sayLocked()
+		return
+	}
+	if k.done {
+		a.sound(cross.CueOff)
+	} else {
+		a.sound(cross.CueOn)
+	}
+	a.toggleTaskSoon(k)
+}
+
+// taskOptions are task k's options: tick it off or on again, go to it in its page, and complete every open task of
+// its page, after asking, when it has more than one (#505).
+func (a *app) taskOptions(k taskItem) []menuItem {
+	tick := locales.CrossTickOff()
+	if k.done {
+		tick = locales.CrossTickOn()
+	}
+	out := []menuItem{
+		{title: tick, glyph: iconCheck, run: func() { a.crossTick(k) }},
+		{title: locales.CrossGoToTask(), glyph: iconPage, run: func() { a.openTask(k) }},
+	}
+	var open []taskItem
+	for _, x := range a.allTasks(false) {
+		if x.page == k.page && !x.done {
+			open = append(open, x)
+		}
+	}
+	if p := k.page; len(open) > 1 && !a.pageLocked(p) {
+		out = append(out, menuItem{title: locales.TasksCloseAllLabel(p.Title), glyph: iconTask, run: func() {
+			a.ask(locales.TasksCloseAllTitle(), locales.TasksCloseAllBody(len(open), p.Title), locales.TasksCloseAll(), func() { a.closeTasks(p, open) })
+		}})
 	}
 	return out
 }

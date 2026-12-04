@@ -50,8 +50,6 @@ func (a *app) hereOf(pn *paneState) place {
 		return place{kind: "files"}
 	case screenSearch:
 		return place{"search", pn.searchQ}
-	case screenTasks:
-		return place{kind: "tasks"}
 	case screenTag:
 		return place{"tag", pn.tag}
 	case screenCollection:

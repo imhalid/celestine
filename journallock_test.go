@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/celestine/locales"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -236,11 +235,9 @@ func TestTasksScreenLockedPastDayNoToastLoop(t *testing.T) {
 	if err := past.SaveText("- [ ] dünkü iş\n"); err != nil {
 		t.Fatal(err)
 	}
-	a.openTasks()
-	tt.Frame()
-	if err := tt.Click(locales.TasksTaskLabel("dünkü iş")); err != nil {
-		t.Fatalf("click locked task: %v", err)
-	}
+	a.linksStale()
+	crossTo(t, a, tt, "tasks", msg("tasks_open"))
+	crossAct(t, a, tt, "dünkü iş")
 	for i := 0; i < 10; i++ {
 		tt.Advance(50 * time.Millisecond)
 	}

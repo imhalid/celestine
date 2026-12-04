@@ -45,7 +45,7 @@ func TestNoIDShown(t *testing.T) {
 		look("settings", tt.Texts())
 	}
 	a.pane().show(screenPage)
-	a.pane().show(screenTasks)
+	a.openTasks()
 	frame()
 	look("tasks", tt.Texts())
 	a.pane().show(screenPage)

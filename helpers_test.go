@@ -85,3 +85,29 @@ func crossOptions(a *app) []string {
 	}
 	return out
 }
+
+// crossChoose chooses the cross's row named name, by a click unless it is chosen already: a click on a chosen row
+// does what it does.
+func crossChoose(t *testing.T, a *app, tt *ui.Tester, name string) {
+	t.Helper()
+	for range 2 {
+		if a.pane().crossChosen == name {
+			return
+		}
+		if err := tt.Click(name); err != nil {
+			t.Fatal(err, tt.Texts())
+		}
+		tt.Advance(300 * time.Millisecond)
+	}
+	t.Fatalf("the row %q was not chosen: %q is", name, a.pane().crossChosen)
+}
+
+// crossAct does what the cross's row named name does in place (a task ticked off): chosen, then a click on it.
+func crossAct(t *testing.T, a *app, tt *ui.Tester, name string) {
+	t.Helper()
+	crossChoose(t, a, tt, name)
+	if err := tt.Click(name); err != nil {
+		t.Fatal(err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+}

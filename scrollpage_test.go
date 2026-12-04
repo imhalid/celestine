@@ -167,12 +167,6 @@ func TestPageScrollsBelowTheHeader(t *testing.T) {
 	if a.pane().barInset != 0 || a.pane().topSpace != pageTop-barH+8 {
 		t.Fatalf("a collection: bar %v, starting %v below", a.pane().barInset, a.pane().topSpace)
 	}
-	a.pane().show(screenTasks)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if a.pane().barInset != 0 || a.pane().topSpace != 0 {
-		t.Fatalf("the tasks have a head of their own: bar %v, top %v", a.pane().barInset, a.pane().topSpace)
-	}
 }
 
 // TestPageOpensInPlace: a page opened stays at its top, and its text takes the keyboard. The editor's focus used to

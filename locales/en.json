@@ -1829,10 +1829,6 @@
   },
   "takeThePageOutOfIts": "Move the page out of its parent",
   "taskInProgress": "Task in progress",
-  "tasks_all": "All",
-  "tasks_allCollections": "All collections",
-  "tasks_allDone": "All done.",
-  "tasks_allKinds": "All kinds",
   "tasks_billable": "Billable",
   "tasks_blocked": "Waiting",
   "tasks_burst": "Effect when done",
@@ -1872,7 +1868,6 @@
   "tasks_tint": "Row tint",
   "tasks_tintHelp": "A soft tint of the status's color along a task's line.",
   "tasks_toggleNotMade": "The task couldn't be ticked: its page changed meanwhile. Try again.",
-  "tasks_clearFilters": "Clear filters",
   "tasks_closeAll": "Complete all",
   "tasks_closeAllBody": "{count, plural, one{{count} open task of {page} is ticked off.} other{{count} open tasks of {page} are ticked off.}}",
   "@tasks_closeAllBody": {
@@ -1894,22 +1889,12 @@
     }
   },
   "tasks_closeAllTitle": "Complete these tasks?",
-  "tasks_day": "Day",
   "tasks_done": "Done",
-  "tasks_dueAll": "All",
   "tasks_dueLate": "Overdue",
   "tasks_dueToday": "Today",
   "tasks_dueWeek": "This week",
   "tasks_emptyHelp": "Type [] on a page to make a task. They all show up here, by page.",
   "tasks_emptyTitle": "No tasks yet",
-  "tasks_foldLabel": "Hide the tasks: {page}",
-  "@tasks_foldLabel": {
-    "placeholders": {
-      "page": {
-        "type": "String"
-      }
-    }
-  },
   "tasks_foldSubtasks": "Fold the subtasks",
   "tasks_goToLineLabel": "Go to line: {text}",
   "@tasks_goToLineLabel": {
@@ -1919,15 +1904,10 @@
       }
     }
   },
-  "tasks_loosenFilterTheyShow": "Loosen the filter to see them here.",
-  "tasks_noTaskFitsThis": "No tasks match this filter",
-  "tasks_noneDone": "No finished tasks",
   "tasks_noneDoneHelp": "Check off a task and it comes here.",
   "tasks_noneOpen": "No open tasks left",
   "tasks_open": "Open",
   "tasks_plainTask": "Plain task",
-  "tasks_searchTasks": "Search tasks",
-  "tasks_searchTasks2": "Search tasks…",
   "tasks_subtasksDone": "{done} of {total, plural, one {# subtask} other {# subtasks}} done",
   "@tasks_subtasksDone": {
     "placeholders": {
@@ -1943,14 +1923,6 @@
   "@tasks_taskLabel": {
     "placeholders": {
       "text": {
-        "type": "String"
-      }
-    }
-  },
-  "tasks_unfoldLabel": "Show the tasks: {page}",
-  "@tasks_unfoldLabel": {
-    "placeholders": {
-      "page": {
         "type": "String"
       }
     }
@@ -2723,7 +2695,6 @@
   "cross_chosen": "Chosen",
   "cross_openCollection": "Open the collection",
   "cross_openPage": "Open the page",
-  "cross_allTasks": "All tasks",
   "cross_noTags": "No tags yet",
   "cross_home": "Home",
   "cross_goHome": "Go to the home screen",
@@ -2748,5 +2719,19 @@
   "cross_wave10": "Amber",
   "cross_wave11": "Bronze",
   "cross_wave12": "Red",
-  "cross_wave13": "Black"
+  "cross_wave13": "Black",
+  "cross_taskCount": "{count, plural, one {# task} other {# tasks}}",
+  "cross_byCollection": "By collection",
+  "cross_byKind": "By kind",
+  "cross_tickOff": "Tick it off",
+  "cross_tickOn": "Open it again",
+  "cross_goToTask": "Go to it in its page",
+  "@cross_taskCount": {
+    "description": "How many tasks a folder of the tasks has, under its row on the home screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

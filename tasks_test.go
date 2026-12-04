@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/locales"
 )
 
 func TestTasksOf(t *testing.T) {
@@ -21,8 +22,8 @@ func TestTasksOf(t *testing.T) {
 	}
 }
 
-// TestTaskView: the tasks of every page in one view; ticking one writes the
-// page, open or not, and the filter tells the done from the open.
+// TestTaskView: the tasks of every page are in the cross's column, the open ones in a folder of it; ticking one
+// writes its page, open or not, and it goes to the done ones (#698).
 func TestTaskView(t *testing.T) {
 	a, tt := newTestApp(t, "- [ ] ilk görev\n- [x] yapılmış\n\nmetin\n")
 	tt.SetSize(1100, 800)
@@ -31,29 +32,23 @@ func TestTaskView(t *testing.T) {
 	a.linksStale()
 	a.links.built = time.Time{}
 	tt.Frame()
-	crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
-	if a.pane().screen != screenTasks || !tt.HasText("ilk görev") || !tt.HasText("öteki görev") || tt.HasText("yapılmış") {
-		t.Fatalf("view: open %v %v", (a.pane().screen == screenTasks), tt.Texts())
-	}
-	if !tt.HasText("Açık 2/3") || !tt.HasText("Tamamlanan 1/3") { // the stats beside the title
-		t.Fatalf("count: %v", tt.Texts())
+	crossTo(t, a, tt, "tasks", msg("tasks_open"))
+	if !tt.HasText("ilk görev") || !tt.HasText("öteki görev") || tt.HasText("yapılmış") {
+		t.Fatalf("the open ones: %v", tt.Texts())
 	}
 	// ticked in a page that is not open: its file
-	if err := tt.Click("Görev: öteki görev"); err != nil {
-		t.Fatal(err)
-	}
+	crossAct(t, a, tt, "öteki görev")
+	a.toggling.Wait()
 	tt.Advance(300 * time.Millisecond)
 	if body, _ := other.Text(); !strings.Contains(body, "- [x] öteki görev") {
 		t.Fatalf("file: %q", body)
 	}
-	tt.Advance(time.Second) // it goes out of the open ones, its letters flying off (#494)
 	if tt.HasText("öteki görev") {
-		t.Fatal("a done task stays in the open list")
+		t.Fatal("a done task stays in the open ones")
 	}
 	// ticked in the page that is open: the file and the editor's text
-	if err := tt.Click("Görev: ilk görev"); err != nil {
-		t.Fatal(err)
-	}
+	crossAct(t, a, tt, "ilk görev")
+	a.toggling.Wait()
 	tt.Advance(300 * time.Millisecond)
 	body, _ := a.pane().page.Text()
 	src, _ := os.ReadFile(a.pane().page.File())
@@ -66,21 +61,20 @@ func TestTaskView(t *testing.T) {
 	if !a.lib.Collections[0].Pages[0].Modified.IsZero() && a.pane().dirty {
 		t.Fatal("left dirty")
 	}
-	// the filter: done ones
-	if err := tt.Click("Tamamlanan"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
+	// the done ones
+	crossTo(t, a, tt, "tasks", msg("tasks_done"))
 	if !tt.HasText("ilk görev") || !tt.HasText("yapılmış") || !tt.HasText("öteki görev") {
 		t.Fatalf("done: %v", tt.Texts())
 	}
-	// back and the palette
+	// the command and a place go to the column
+	a.open(other)
 	a.openTasks()
-	if got := a.goTo(place{"tasks", ""}); !got {
-		t.Fatal("no place")
+	if !a.atHome(a.pane()) || a.pane().crossCat != "tasks" {
+		t.Fatalf("the command: screen %v, %q", a.pane().screen, a.pane().crossCat)
 	}
-	if a.here().kind != "tasks" {
-		t.Fatalf("here %v", a.here())
+	a.open(other)
+	if got := a.goTo(place{"tasks", ""}); !got || a.pane().crossCat != "tasks" || !a.atHome(a.pane()) {
+		t.Fatal("no place")
 	}
 }
 
@@ -151,7 +145,7 @@ func TestTaskDue(t *testing.T) {
 	}
 }
 
-// TestTaskGoesToItsLine: a task's text opens its page with the caret on it.
+// TestTaskGoesToItsLine: a task's option opens its page with the caret on it.
 func TestTaskGoesToItsLine(t *testing.T) {
 	a, tt := newTestApp(t, "- [ ] ilk\n\nmetin\n\n- [ ] ikinci [[2026-11-10]]\n- [ ] üçüncü\n")
 	other, _ := a.pane().page.Coll.NewPage(nil, "Öteki")
@@ -160,12 +154,16 @@ func TestTaskGoesToItsLine(t *testing.T) {
 	a.linksStale()
 	a.links.built = time.Time{}
 	tt.Frame()
-	crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
-	if err := tt.Click("Satıra git: üçüncü"); err != nil {
+	crossTo(t, a, tt, "tasks", msg("tasks_open"))
+	if err := tt.RightClick("üçüncü"); err != nil { // its options
 		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(300 * time.Millisecond)
-	if a.pane().page.Title != "Sayfa" || (a.pane().screen == screenTasks) {
+	if err := tt.Click(msg("cross_goToTask")); err != nil {
+		t.Fatal(err, crossOptions(a))
+	}
+	tt.Advance(300 * time.Millisecond)
+	if a.pane().page.Title != "Sayfa" || a.pane().screen != screenPage {
 		t.Fatalf("page %q", a.pane().page.Title)
 	}
 	_, caret := a.pane().doc.Selection()
@@ -297,8 +295,8 @@ func TestRecurringMonthEnd(t *testing.T) {
 	}
 }
 
-// A library of thousands of tasks builds only the rows in view, and the tasks
-// are still all there: the list scrolls on, and a click on a task goes to its line.
+// A library of thousands of tasks builds only the rows in view of the cross's column, and the tasks are still all
+// there: End goes to the last.
 func TestTasksViewBuildsOnlyWhatShows(t *testing.T) {
 	lib, err := OpenLibrary(t.TempDir())
 	if err != nil {
@@ -315,48 +313,30 @@ func TestTasksViewBuildsOnlyWhatShows(t *testing.T) {
 	}
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1000, 700)
-	a.pane().show(screenTasks)
-	tt.Frame()
-	tt.Advance(500 * time.Millisecond)
-	if !tt.HasText("4000") { // the open ones, beside the title
-		t.Fatalf("not 4000 tasks: %v", tt.Texts()[:min(8, len(tt.Texts()))])
+	crossTo(t, a, tt, "tasks")
+	crossChoose(t, a, tt, msg("tasks_open"))
+	if !tt.HasText(locales.CrossTaskCount(4000)) { // the open ones, under their folder
+		t.Fatalf("not 4000 tasks: %v", tt.Texts())
 	}
+	crossOpen(t, a, tt, msg("tasks_open"))
 	built := 0
 	for _, s := range tt.Texts() {
 		if strings.HasPrefix(s, "görev ") {
 			built++
 		}
 	}
-	if built == 0 || built > 120 {
-		t.Fatalf("%d tasks built of 4000", built)
+	if built == 0 || built > 40 || a.pane().crossBuilt > 40 {
+		t.Fatalf("%d tasks built of 4000 (%d rows)", built, a.pane().crossBuilt)
 	}
-	// the wheel takes the list on: others show
-	first := ""
-	for _, s := range tt.Texts() {
-		if strings.HasPrefix(s, "görev ") {
-			first = s
-			break
-		}
-	}
-	for i := 0; i < 20; i++ {
-		tt.Wheel(500, 400, 0, 2000)
-		tt.Advance(100 * time.Millisecond)
-	}
-	later := ""
-	for _, s := range tt.Texts() {
-		if strings.HasPrefix(s, "görev ") {
-			later = s
-			break
-		}
-	}
-	if later == "" || later == first {
-		t.Fatalf("the list did not scroll on: %q then %q", first, later)
+	first := a.pane().crossChosen
+	press(tt, ui.KeyEnd)
+	if last := a.pane().crossChosen; !strings.HasPrefix(last, "görev ") || last == first || !tt.HasText(last) || tt.HasText(first) {
+		t.Fatalf("End did not go to the last: %q from %q", last, first)
 	}
 }
 
-// The tasks are searched, chosen by collection, and a page's folded away; with
-// nothing to show the view says why and offers to clear what narrows it.
-func TestTasksFilterSearchFold(t *testing.T) {
+// The open tasks are also in folders of their collections.
+func TestTasksByCollection(t *testing.T) {
 	lib, err := OpenLibrary(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -369,60 +349,13 @@ func TestTasksFilterSearchFold(t *testing.T) {
 	p2.SaveText("- [ ] boya al\n- [ ] kapak ölç\n")
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1100, 760)
-	a.pane().show(screenTasks)
-	tt.Frame()
-	tt.Advance(400 * time.Millisecond)
-	for _, s := range []string{"baharat siparişi", "boya al", "kapak ölç", "kapak tartışması"} {
-		if !tt.HasText(s) {
-			t.Fatalf("no task %q: %v", s, tt.Texts())
-		}
+	crossTo(t, a, tt, "tasks", msg("cross_byCollection"))
+	if !tt.HasText("Kitaplar") || !tt.HasText("Projeler") {
+		t.Fatalf("no collections: %v", tt.Texts())
 	}
-	a.pane().taskQuery = "kapak"
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if tt.HasText("baharat siparişi") || tt.HasText("boya al") || !tt.HasText("kapak ölç") || !tt.HasText("kapak tartışması") {
-		t.Fatalf("search kapak: %v", tt.Texts())
-	}
-	a.pane().taskQuery = "TADİLAT" // a page's title, folded once a frame (#195)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("boya al") || !tt.HasText("kapak ölç") || tt.HasText("baharat siparişi") {
-		t.Fatalf("search by a page's title: %v", tt.Texts())
-	}
-	a.pane().taskQuery = "KAPAK"
-	a.pane().taskColl = k2.Dir
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if tt.HasText("kapak tartışması") || !tt.HasText("kapak ölç") {
-		t.Fatalf("search kapak in Projeler: %v", tt.Texts())
-	}
-	a.pane().taskQuery = "yok böyle bir şey"
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("Bu filtreye uyan görev yok") || !tt.HasText("Filtreleri temizle") {
-		t.Fatalf("no empty state: %v", tt.Texts())
-	}
-	if err := tt.Click("Filtreleri temizle"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	if a.pane().taskQuery != "" || a.pane().taskColl != "" || !tt.HasText("baharat siparişi") {
-		t.Fatalf("filters not cleared: %q %q", a.pane().taskQuery, a.pane().taskColl)
-	}
-	// a page's tasks fold away, and come back
-	if err := tt.Click("Görevleri kapat: Dune"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	if tt.HasText("baharat siparişi") || !tt.HasText("boya al") {
-		t.Fatalf("Dune's tasks did not fold: %v", tt.Texts())
-	}
-	if err := tt.Click("Görevleri aç: Dune"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("baharat siparişi") {
-		t.Fatalf("Dune's tasks did not unfold: %v", tt.Texts())
+	crossOpen(t, a, tt, "Projeler")
+	if tt.HasText("baharat siparişi") || tt.HasText("kapak tartışması") || !tt.HasText("boya al") || !tt.HasText("kapak ölç") {
+		t.Fatalf("Projeler's: %v", tt.Texts())
 	}
 }
 
@@ -450,7 +383,7 @@ func TestTickingABoxKeepsThePage(t *testing.T) {
 	}
 }
 
-// TestTaskKinds: a task knows its kind from its box, and the view shows the open tasks of one kind.
+// TestTaskKinds: a task knows its kind from its box, and the cross has a folder of the open tasks of each kind.
 func TestTaskKinds(t *testing.T) {
 	got := tasksOf(&Page{}, "- [!] acil\n- [/] sürüyor\n- [ ] düz\n- [x] bitti\n- [?] soru\n")
 	kinds := []string{}
@@ -468,17 +401,10 @@ func TestTaskKinds(t *testing.T) {
 	p1, _ := k1.NewPage(nil, "Plan")
 	p1.SaveText("- [!] faturayı öde\n- [/] raporu yaz\n- [ ] çiçekleri sula\n")
 	a := newApp(lib)
-	tt := ui.NewTester(a.view, 1100, 760)
-	a.pane().show(screenTasks)
-	tt.Frame()
-	tt.Advance(400 * time.Millisecond)
-	if !tt.HasText("faturayı öde") || !tt.HasText("raporu yaz") || !tt.HasText("çiçekleri sula") {
-		t.Fatalf("not all: %v", tt.Texts())
-	}
-	for kind, want := range map[string]string{"important": "faturayı öde", "progress": "raporu yaz", "plain": "çiçekleri sula"} {
-		a.pane().taskKindF = kind
-		tt.Frame()
-		tt.Advance(300 * time.Millisecond)
+	tt := ui.NewTester(a.view, 1100, 1200) // tall enough for the folder's row
+	crossTo(t, a, tt, "tasks", msg("cross_byKind"))
+	for kind, want := range map[string]string{"importantTask": "faturayı öde", "taskInProgress": "raporu yaz", "tasks_plainTask": "çiçekleri sula"} {
+		crossOpen(t, a, tt, msg(kind))
 		n := 0
 		for _, s := range []string{"faturayı öde", "raporu yaz", "çiçekleri sula"} {
 			if tt.HasText(s) {
@@ -488,12 +414,7 @@ func TestTaskKinds(t *testing.T) {
 		if n != 1 || !tt.HasText(want) {
 			t.Fatalf("%s: %v", kind, tt.Texts())
 		}
-	}
-	// a kind no open task is any more is let go
-	a.pane().taskKindF = "error"
-	tt.Frame()
-	if a.pane().taskKindF != "" {
-		t.Fatalf("kept %q", a.pane().taskKindF)
+		press(tt, ui.KeyEscape) // out of it
 	}
 }
 
@@ -538,41 +459,39 @@ func TestBodyEditsKeepTheRest(t *testing.T) {
 	}
 }
 
-// TestTasksGlide: a ticked task that leaves the open ones lets the rows under it glide up to their places, no frame
-// moving them far (#577); with reduced motion they are there at once.
+// TestTasksGlide: a task ticked off leaves the open ones, and the rows under it glide up to their places, no frame
+// moving them far (#577).
 func TestTasksGlide(t *testing.T) {
-	for _, still := range []bool{false, true} {
-		a, tt := newTestApp(t, "- [ ] birinci\n- [ ] ikinci\n- [ ] üçüncü\n")
-		tt.SetSize(1100, 800)
-		a.settings.ReduceMotion = still
-		a.linksStale()
-		a.links.built = time.Time{}
-		tt.Frame()
-		crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
-		from, ok := tt.Find("Görev: üçüncü")
-		if !ok {
-			t.Fatalf("no row: %v", tt.Texts())
+	a, tt := newTestApp(t, "- [ ] birinci\n- [ ] ikinci\n- [ ] üçüncü\n- [ ] dördüncü\n")
+	tt.SetSize(1100, 800)
+	a.linksStale()
+	a.links.built = time.Time{}
+	tt.Frame()
+	crossTo(t, a, tt, "tasks", msg("tasks_open"))
+	crossChoose(t, a, tt, "ikinci")
+	from, ok := tt.Find("dördüncü")
+	if !ok {
+		t.Fatalf("no row: %v", tt.Texts())
+	}
+	if err := tt.Click("ikinci"); err != nil {
+		t.Fatal(err)
+	}
+	ys := []float32{from.Y}
+	for range 60 {
+		tt.Advance(8 * time.Millisecond)
+		if r, ok := tt.Find("dördüncü"); ok {
+			ys = append(ys, r.Y)
 		}
-		if err := tt.Click("Görev: birinci"); err != nil {
-			t.Fatal(err)
-		}
-		ys := []float32{from.Y}
-		for range 250 {
-			tt.Advance(8 * time.Millisecond)
-			if r, ok := tt.Find("Görev: üçüncü"); ok {
-				ys = append(ys, r.Y)
-			}
-		}
-		end := ys[len(ys)-1]
-		if end >= from.Y {
-			t.Fatalf("still %v: the row did not go up: %v to %v", still, from.Y, end)
-		}
-		jump := float32(0)
-		for i := 1; i < len(ys); i++ {
-			jump = max(jump, ys[i-1]-ys[i])
-		}
-		if still && jump != from.Y-end || !still && jump > 3 {
-			t.Fatalf("reduce motion %v: a frame moved the row %v (%v to %v): %v", still, jump, from.Y, end, ys)
-		}
+	}
+	end := ys[len(ys)-1]
+	if end >= from.Y {
+		t.Fatalf("the row did not go up: %v to %v", from.Y, end)
+	}
+	jump := float32(0)
+	for i := 1; i < len(ys); i++ {
+		jump = max(jump, ys[i-1]-ys[i])
+	}
+	if jump > (from.Y-end)/2 {
+		t.Fatalf("a frame moved the row %v (%v to %v): %v", jump, from.Y, end, ys)
 	}
 }

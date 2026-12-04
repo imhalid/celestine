@@ -14,7 +14,6 @@ const (
 	screenCollection
 	screenSettings
 	screenFiles
-	screenTasks
 	screenSearch
 	screenTag
 	screenHome // the cross (cross.go)
@@ -34,7 +33,7 @@ type paneState struct {
 	editorState     // screenPage (page_editor.go)
 	collectionState // screenCollection (views.go)
 	calendarState   // the journal's calendar (calendarview.go)
-	tasksState      // screenTasks (tasks.go)
+	tasksState      // the tasks of a journal's day (tasks.go)
 	filesState      // screenFiles (vault.go)
 	searchState     // screenSearch (search.go)
 	settingsState   // screenSettings (settings.go)
@@ -43,7 +42,7 @@ type paneState struct {
 }
 
 func newPaneState() *paneState {
-	return &paneState{screen: screenHome, editorState: newEditorState(), tasksState: newTasksState()}
+	return &paneState{screen: screenHome, editorState: newEditorState()}
 }
 
 // show switches the active screen; the collection and the tag shown are let go when their screen is left.
@@ -79,8 +78,6 @@ func (a *app) paneTitleOf(pn *paneState) string {
 		return locales.CommonSettings()
 	case screenFiles:
 		return locales.FilesTitle()
-	case screenTasks:
-		return locales.CommonTasks()
 	case screenSearch:
 		return locales.CommonSearch()
 	case screenTag:
@@ -167,8 +164,6 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 					a.filesView(c, pn)
 				case screenTag:
 					a.tagView(c, pn)
-				case screenTasks:
-					a.tasksView(c, pn)
 				case screenSearch:
 					a.searchView(c, pn)
 				case screenCollection:

@@ -42,16 +42,7 @@ func trashDaysLeft(item *TrashItem, now time.Time) int {
 // openTrash shows the trash in the active pane: the cross, at its category (crosslists.go).
 func (a *app) openTrash() { a.openTrashIn(a.pane()) }
 
-func (a *app) openTrashIn(pn *paneState) {
-	a.flush()
-	a.purgeTrash()
-	a.loadTrash()
-	pn.crossCat, pn.crossFolders, pn.crossPick = "trash", nil, nil
-	if pn.screen != screenHome {
-		pn.show(screenHome)
-		a.visitIn(pn)
-	}
-}
+func (a *app) openTrashIn(pn *paneState) { a.crossShow(pn, "trash") }
 
 // restore puts item back, and opens it unless it was put back from the cross.
 func (a *app) restore(item *TrashItem) {

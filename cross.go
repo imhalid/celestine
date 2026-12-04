@@ -39,6 +39,7 @@ type crossState struct {
 	crossPick    *crossPicker // a setting's values open on the panel at the right, nil with none (crosssettings.go)
 	crossLit     string       // the chosen row's key, and when, in the window's time, it was chosen: its light (crossfx.go)
 	crossLitAt   time.Time
+	crossChosen  string // the chosen row's words, last frame
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -47,6 +48,7 @@ type crossCategory struct {
 	label string
 	glyph *ui.SVG
 	items func() []crossItem
+	enter func() // what is read again as it is chosen; nil for nothing
 }
 
 // crossItem is a row of the column: what opens a screen, or a folder of more rows.
@@ -54,6 +56,7 @@ type crossItem struct {
 	key     string
 	label   string
 	sub     string
+	act     func() // what Return does in place, the cross staying, with its own sound: a task ticked off
 	glyph   *ui.SVG
 	tint    *ui.Color
 	wave    int                // a coloring of the wave, drawn as its square: 1 + its number, 0 for none
@@ -110,21 +113,35 @@ func (a *app) goHome() {
 	a.visitIn(pn)
 }
 
+// crossShow shows the cross in pn at the category id, at its top, what it shows read again: what the trash, the tasks
+// and the files commands do.
+func (a *app) crossShow(pn *paneState, id string) {
+	a.flush()
+	pn.crossCat, pn.crossFolders, pn.crossPick = id, nil, nil
+	for _, k := range a.crossCategories(nil) {
+		if k.id == id && k.enter != nil {
+			k.enter()
+		}
+	}
+	if pn.screen != screenHome {
+		pn.show(screenHome)
+		a.visitIn(pn)
+	}
+}
+
 // crossCategories are the categories of the bar, in their order.
 func (a *app) crossCategories(c *ui.Context) []crossCategory {
 	return []crossCategory{
-		{"profile", locales.CrossProfile(), iconUser, a.crossProfile},
-		{"settings", locales.CommonSettings(), iconSettings, a.crossSettings},
-		{"journal", locales.CommonJournal(), iconCalendar, a.crossJournal},
-		{"collections", locales.CrossCollections(), iconStack, func() []crossItem { return a.crossCollections(ryugo.From(c)) }},
-		{"tasks", locales.CommonTasks(), iconTask, func() []crossItem {
-			return []crossItem{{key: "tasks", label: locales.CrossAllTasks(), glyph: iconTask, open: a.openTasks}}
-		}},
-		{"tags", locales.CrossTags(), iconTag, a.crossTags},
+		{"profile", locales.CrossProfile(), iconUser, a.crossProfile, nil},
+		{"settings", locales.CommonSettings(), iconSettings, a.crossSettings, nil},
+		{"journal", locales.CommonJournal(), iconCalendar, a.crossJournal, nil},
+		{"collections", locales.CrossCollections(), iconStack, func() []crossItem { return a.crossCollections(ryugo.From(c)) }, nil},
+		{"tasks", locales.CommonTasks(), iconTask, a.crossTasks, a.freshTasks},
+		{"tags", locales.CrossTags(), iconTag, a.crossTags, nil},
 		{"files", locales.FilesTitle(), iconFolder, func() []crossItem {
 			return []crossItem{{key: "files", label: locales.FilesTitle(), glyph: iconVaultLok, open: a.openFiles}}
-		}},
-		{"trash", locales.CommonTrash(), iconTrash, a.crossTrash},
+		}, nil},
+		{"trash", locales.CommonTrash(), iconTrash, a.crossTrash, func() { a.trashItems = nil }},
 	}
 }
 
@@ -309,6 +326,9 @@ func (a *app) crossView(c *ui.Context) {
 	items, folder := a.crossColumn(cat, cs)
 	key := strings.Join(append([]string{cat.id}, cs.crossFolders...), "/")
 	row := max(0, min(cs.crossRows[key], len(items)-1))
+	if cs.crossChosen = ""; row < len(items) {
+		cs.crossChosen = items[row].label
+	}
 
 	// what the keys and the clicks do, each with its sound
 	setRow := func(to int) {
@@ -327,8 +347,8 @@ func (a *app) crossView(c *ui.Context) {
 		}
 		a.sound(cross.CueTab)
 		cs.crossCat, cs.crossFolders = cats[to].id, nil
-		if cats[to].id == "trash" { // read again, what was thrown away since in it
-			a.trashItems = nil
+		if enter := cats[to].enter; enter != nil {
+			enter()
 		}
 	}
 	leave := func() {
@@ -357,6 +377,8 @@ func (a *app) crossView(c *ui.Context) {
 			if pn.crossPick != nil {
 				pn.crossPick.col = key
 			}
+		case it.act != nil:
+			it.act()
 		case it.open == nil && it.menu != nil: // a row that only has options: Return shows them
 			options(it)
 		case it.open != nil:

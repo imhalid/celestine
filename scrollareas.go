@@ -46,17 +46,6 @@ func (a *app) scrolledSidewaysPane(c *ui.Context, pn *paneState, key string, st 
 	return a.scrolledOn(pn, key, st, el, children)
 }
 
-// scrolledList is scrolled for a ui.List, whose rows are its children: list builds the list in wrap, a box it fills.
-func (a *app) scrolledList(c *ui.Context, key string, st *ui.ScrollState, wrap ui.Element, list func() ui.Element) ui.Element {
-	return a.scrolledListPane(c, nil, key, st, wrap, list)
-}
-
-func (a *app) scrolledListPane(c *ui.Context, pn *paneState, key string, st *ui.ScrollState, wrap ui.Element, list func() ui.Element) ui.Element {
-	s := a.scrollOf(pn, key, st)
-	wrap.Children(func() { list().TrackScroll(s).Scrollbars(false) })
-	return wrap
-}
-
 func (a *app) scrolledOn(pn *paneState, key string, st *ui.ScrollState, el ui.Element, children func()) ui.Element {
 	el.TrackScroll(a.scrollOf(pn, key, st)).Scrollbars(false)
 	el.Children(children)

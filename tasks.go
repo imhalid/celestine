@@ -4,7 +4,6 @@ import (
 	"github.com/imhalid/celestine/internal/library"
 	"github.com/imhalid/celestine/internal/textnorm"
 	"regexp"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -292,15 +291,16 @@ func paraText(p richtext.Paragraph) string {
 	return sb.String()
 }
 
-// openTasks shows the task view in the active pane.
+// openTasks shows the tasks in the active pane: the cross, at their category (crosslists.go).
 func (a *app) openTasks() { a.openTasksIn(a.pane()) }
 
-func (a *app) openTasksIn(pn *paneState) {
-	a.flush()
-	pn.show(screenTasks)
-	a.links.taskRank, a.links.sorted = nil, nil // the pages as they are now, the changed last first
+func (a *app) openTasksIn(pn *paneState) { a.crossShow(pn, "tasks") }
+
+// freshTasks has the tasks read again and sorted as the pages are now, the changed last first, as their category is
+// chosen; while it stays chosen, a page whose task is ticked off stays where it was.
+func (a *app) freshTasks() {
+	a.links.taskRank, a.links.sorted = nil, nil
 	a.linksStale()
-	a.visitIn(pn)
 }
 
 // taskToggle is a task ticked off, or on again, as its page's new body: made away from the window (prepareToggle),
@@ -561,14 +561,13 @@ func (a *app) closeTasks(p *Page, ts []taskItem) {
 		}
 	}
 	if !stillNow() {
-		if pn := a.pane(); pn.taskFilter == 0 {
-			if pn.taskLeaving == nil {
-				pn.taskLeaving = map[string]time.Time{}
-			}
-			for _, t := range ts {
-				if open[taskKey(t)] {
-					pn.taskLeaving[taskKey(t)] = a.frameNow
-				}
+		pn := a.pane()
+		if pn.taskLeaving == nil {
+			pn.taskLeaving = map[string]time.Time{}
+		}
+		for _, t := range ts {
+			if open[taskKey(t)] {
+				pn.taskLeaving[taskKey(t)] = a.frameNow
 			}
 		}
 	}
@@ -754,351 +753,6 @@ func withInlineBox(md string, t taskItem, done bool) (string, bool) {
 	return md[:at] + box + md[at+3:], true
 }
 
-// tasksView is the view: a filter, and the tasks under their pages.
-// tasksState is the tasks screen's state (screenTasks): its filters, its search, its list and the groups folded, and
-// the rows on their way out (#694).
-type tasksState struct {
-	taskDue     int
-	taskFilter  int
-	taskList    *ui.ListState
-	taskQuery   string
-	taskColl    string
-	taskKindF   string
-	taskFolded  map[*Page]bool
-	taskLeaving map[string]time.Time
-}
-
-func newTasksState() tasksState { return tasksState{taskList: &ui.ListState{MoveAnimation: &rowGlide}} }
-
-func (a *app) tasksView(c *ui.Context, pn *paneState) {
-	cl := ryugo.From(c).Colors
-	all := a.allTasks(a.links.stale) // a tick shows at once
-	now := a.clock()
-	var st taskStats
-	for _, k := range all {
-		st.count(k, now)
-	}
-	// the collections that have tasks, and the kinds the tasks are, to choose among
-	colls := map[*Collection]int{}
-	kinds := map[string]int{}
-	for _, k := range all {
-		colls[k.page.Coll]++
-		if !k.done {
-			kinds[taskKindKey(k)]++
-		}
-	}
-	if pn.taskKindF != "" && kinds[pn.taskKindF] == 0 {
-		pn.taskKindF = "" // no open task of that kind now
-	}
-	if pn.taskColl != "" && !slices.ContainsFunc(a.lib.Collections, func(co *Collection) bool { return co.Dir == pn.taskColl && colls[co] > 0 }) {
-		pn.taskColl = "" // that collection has no tasks now
-	}
-	ui.Column(c).Fill().MaxWidth(viewMax).Gap(10).Children(func() {
-		ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Center).Wrap().Padding(2, 0, 4, 0).Children(func() {
-			ui.Text(c, locales.CommonTasks()).FontSize(32).FontWeight(720).Grow(1)
-			a.taskStatBars(c, cl, pn, st)
-		})
-		ui.Row(c).Gap(12).AlignItems(ui.Center).Wrap().Children(func() {
-			ryugo.Segmented(c.Key("task-filter"), &pn.taskFilter, []string{locales.TasksOpen(), locales.TasksDone(), locales.TasksAll()}, ryugo.SegmentedOptions{Label: locales.CommonTasks(), Size: ryugo.Sm})
-			if pn.taskFilter == 0 { // the open ones by their day
-				ryugo.Segmented(c.Key("task-due"), &pn.taskDue, []string{locales.TasksDueAll(), locales.TasksDueToday(), locales.TasksDueWeek(), locales.TasksDueLate()}, ryugo.SegmentedOptions{Label: locales.TasksDay(), Size: ryugo.Sm})
-			}
-			ui.Spacer(c)
-			if len(kinds) > 1 || pn.taskKindF != "" {
-				opts := []ryugo.Option[string]{{Value: "", Label: locales.TasksAllKinds()}, {Value: "plain", Label: locales.TasksPlainTask() + "  ·  " + strconv.Itoa(kinds["plain"])}}
-				for _, tk := range taskKinds {
-					if kinds[tk.id] > 0 {
-						opts = append(opts, ryugo.Option[string]{Value: tk.id, Label: msg(tk.name) + "  ·  " + strconv.Itoa(kinds[tk.id])})
-					}
-				}
-				ui.Box(c.Key("task-kind-wrap")).Width(176).Children(func() {
-					ryugo.Select(c.Key("task-kind"), &pn.taskKindF, opts, ryugo.SelectOptions{Label: locales.CommonKind(), Size: ryugo.Sm})
-				})
-			}
-			if len(colls) > 1 {
-				opts := []ryugo.Option[string]{{Value: "", Label: locales.TasksAllCollections()}}
-				for _, co := range a.lib.Collections {
-					if colls[co] > 0 {
-						opts = append(opts, ryugo.Option[string]{Value: co.Dir, Label: collDisplayName(co) + "  ·  " + strconv.Itoa(colls[co])})
-					}
-				}
-				ui.Box(c.Key("task-coll-wrap")).Width(176).Children(func() {
-					ryugo.Select(c.Key("task-coll"), &pn.taskColl, opts, ryugo.SelectOptions{Label: locales.Collection(), Size: ryugo.Sm})
-				})
-			}
-			a.fieldMenu(ryugo.Input(c.Key("task-q"), &pn.taskQuery, ryugo.InputOptions{Label: locales.TasksSearchTasks(), Placeholder: locales.TasksSearchTasks2(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.taskQuery, fieldOpts{oneLine: true}).Width(176)
-		})
-		q := foldText(strings.TrimSpace(pn.taskQuery))
-		titles := map[*Page]string{} // each page's title folded once a frame, not once a task
-		titleHas := func(p *Page) bool {
-			t, ok := titles[p]
-			if !ok {
-				t = foldText(p.Title)
-				titles[p] = t
-			}
-			return strings.Contains(t, q)
-		}
-		var shown []taskItem
-		for _, k := range all {
-			_, leaving := pn.taskLeaving[taskKey(k)]
-			switch {
-			case leaving && pn.taskFilter == 0 && k.done: // just done: it stays while it goes out (#494)
-				shown = append(shown, k)
-			case pn.taskFilter != 2 && (pn.taskFilter == 0) == k.done:
-			case pn.taskFilter == 0 && !dueMatches(k, pn.taskDue, now):
-			case pn.taskColl != "" && k.page.Coll.Dir != pn.taskColl:
-			case pn.taskKindF != "" && (k.done || taskKindKey(k) != pn.taskKindF):
-			case q != "" && !strings.Contains(k.folded, q) && !titleHas(k.page):
-			default:
-				shown = append(shown, k)
-			}
-		}
-		if len(shown) == 0 {
-			a.noTasks(c, pn, len(all) == 0)
-			return
-		}
-		// 20000 tasks are 20000 rows: only those in view are built (ui.List), the pages' heads and
-		// their tasks in one list
-		rows := taskRows(shown, pn.taskFolded)
-		pn.taskList.Key = func(i int) any {
-			if i == len(rows) {
-				return "end"
-			}
-			return rows[i].key()
-		}
-		a.scrolledListPane(c, pn, "tasks-list", nil, ui.Box(c.Key("tasks-wrap")).FillWidth().Grow(1).MinHeight(0), func() ui.Element {
-			return ui.List(c.Key("tasks-list"), pn.taskList, len(rows)+1, func(i int) {
-				switch {
-				case i == len(rows): // the room under the last task
-					ui.Box(c.Key("tasks-end")).FillWidth().Height(taskEndRoom)
-				case rows[i].head:
-					a.taskHead(c, cl, pn, rows[i], i > 0)
-				default:
-					a.taskRow(c, cl, pn, rows[i].task)
-				}
-			}).Fill()
-		})
-	})
-}
-
-// taskEndRoom is the room under the last task, so that it does not end at the window's edge.
-const taskEndRoom = 56
-
-// taskStats are how many tasks there are, open and done, and of the open ones how many are of today and late.
-type taskStats struct{ open, done, today, late int }
-
-// count counts task k in, on the day of now.
-func (s *taskStats) count(k taskItem, now time.Time) {
-	if k.done {
-		s.done++
-		return
-	}
-	s.open++
-	if !k.due.IsZero() {
-		today := startOfDay(now)
-		switch {
-		case sameDay(k.due, today):
-			s.today++
-		case k.due.Before(today):
-			s.late++
-		}
-	}
-}
-
-// taskStatBars are the small stats beside the title: the open and the done tasks, of all of them, and the
-// open ones of today and late, of the open ones, each a card of ticks in a bright color of its own, the same in
-// both themes. A click on one shows those.
-func (a *app) taskStatBars(c *ui.Context, cl ryugo.Colors, pn *paneState, s taskStats) {
-	all, open := max(1, s.open+s.done), max(1, s.open)
-	stats := []struct {
-		key, label string
-		n, of      int
-		col        ui.Color
-		filter     int
-		due        int
-	}{
-		{"open", locales.TasksOpen(), s.open, all, ui.Hex("#3b82f6"), 0, 0},
-		{"done", locales.TasksDone(), s.done, all, ui.Hex("#84cc16"), 1, 0},
-		{"today", locales.TasksDueToday(), s.today, open, ui.Hex("#f59e0b"), 0, 1},
-		{"late", locales.TasksDueLate(), s.late, open, ui.Hex("#f43f5e"), 0, 3},
-	}
-	ui.Row(c.Key("task-stats")).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-		for _, st := range stats {
-			on := pn.taskFilter == st.filter && (st.filter != 0 || pn.taskDue == st.due)
-			a.taskStatCard(c, cl, st.key, st.label, st.n, st.of, st.col, on, func() { pn.taskFilter, pn.taskDue = st.filter, st.due })
-		}
-	})
-}
-
-// taskStatTicks is how many ticks a stat's bar has.
-const taskStatTicks = 18
-
-// taskStatCard is one stat: a small card, its name and n of of on it, over an inset well of ticks, as many in its
-// color as n is of of. The card is tinted in the color, and a border in it says the list shows those; a click
-// shows them.
-func (a *app) taskStatCard(c *ui.Context, cl ryugo.Colors, key, label string, n, of int, col ui.Color, on bool, show func()) {
-	card := ui.Column(c.Key("task-stat:"+key)).Width(138).Padding(5, 5, 5, 5).Gap(4).Radius(rad(11)).
-		Background(mix(cl.Card, col, 0.07)).Border(1, col.Alpha(0.16)).Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.05)).
-		Cursor(ui.CursorPointer).Role(ui.RoleButton).Label(label + " " + strconv.Itoa(n) + "/" + strconv.Itoa(of))
-	switch {
-	case on: // the border keeps its width, so that the ticks inside stay where they are
-		card.Border(1, col.Alpha(0.85))
-	case card.Hovered():
-		card.Border(1, col.Alpha(0.4))
-	}
-	lit := 0
-	if n > 0 {
-		lit = max(1, int(float64(n)/float64(max(1, of))*taskStatTicks+0.5))
-	}
-	card.Children(func() {
-		ui.Row(c).FillWidth().Padding(1, 5, 0, 5).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Text(c, label).FontSize(12).FontWeight(560).TextColor(cl.Text2).MaxLines(1).Grow(1).MinWidth(0)
-			ui.Row(c).AlignItems(ui.Baseline).Children(func() {
-				ui.Text(c, strconv.Itoa(n)).FontSize(13).FontWeight(700).TextColor(cl.Text).FontFeatures("tnum")
-				ui.Text(c, "/"+strconv.Itoa(of)).FontSize(11).TextColor(cl.Muted).FontFeatures("tnum")
-			})
-		})
-		well := ui.Box(c.Key("ticks")).FillWidth().Height(20).Radius(rad(6)).Background(mix(cl.Well, col, 0.06))
-		well.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			// on whole pixels, the run of ticks centered: a tick between two pixels looks wider than the others
-			const padX, padY = 7, 5
-			pitch := float32(int((r.W - 2*padX) / taskStatTicks))
-			w := max(2, float32(int(pitch*0.46+0.5)))
-			x0 := float32(int(r.X + (r.W-pitch*taskStatTicks)/2 + float32(int((pitch-w)/2)) + 0.5))
-			y, h := float32(int(r.Y+padY+0.5)), float32(int(r.H-2*padY+0.5))
-			for i := range taskStatTicks {
-				tc := cl.Muted.Alpha(0.2)
-				if i < lit {
-					tc = mix(col, ui.RGBA(255, 255, 255, 1), 0.12*float64(i)/taskStatTicks)
-				}
-				p.Fill(ui.Rect{X: x0 + float32(i)*pitch, Y: y, W: w, H: h}, tc, w/2)
-			}
-		})
-	})
-	if card.Clicked() {
-		show()
-	}
-}
-
-// noTasks says there are no tasks to show: none at all, or none with the filters.
-func (a *app) noTasks(c *ui.Context, pn *paneState, none bool) {
-	o := ryugo.EmptyStateOptions{Icon: iconTask, Title: locales.TasksNoTaskFitsThis(), Description: locales.TasksLoosenFilterTheyShow()}
-	switch {
-	case none:
-		o.Title, o.Description = locales.TasksEmptyTitle(), locales.TasksEmptyHelp()
-	case pn.taskFilter == 1:
-		o.Title, o.Description = locales.TasksNoneDone(), locales.TasksNoneDoneHelp()
-	case pn.taskFilter == 0 && pn.taskDue == 0 && pn.taskColl == "" && pn.taskKindF == "" && strings.TrimSpace(pn.taskQuery) == "":
-		o.Title, o.Description = locales.TasksNoneOpen(), locales.TasksAllDone()
-	}
-	if !none && (pn.taskColl != "" || strings.TrimSpace(pn.taskQuery) != "" || pn.taskDue != 0 || pn.taskKindF != "") {
-		o.Action = func() {
-			if ryugo.Button(c.Key("task-clear-filters"), locales.TasksClearFilters(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-				pn.taskColl, pn.taskQuery, pn.taskDue, pn.taskKindF = "", "", 0, ""
-			}
-		}
-	}
-	ui.Column(c).FillWidth().Children(func() { ryugo.EmptyState(c, o) })
-}
-
-// taskGroup is a page and its tasks.
-// taskListRow is a row of the list of tasks: the head of a page's tasks, or one task.
-type taskListRow struct {
-	head  bool
-	task  taskItem
-	n     int        // of a head: how many tasks its page has here
-	tasks []taskItem // and they
-}
-
-// key is what the row is known by, as the list keeps its place by it.
-func (r taskListRow) key() string {
-	if r.head {
-		return "h:" + r.task.page.Dir
-	}
-	return "t:" + r.task.page.Dir + ":" + strconv.Itoa(r.task.line)
-}
-
-// taskRows are the tasks as the rows of a list: the head of each page, and its tasks under it.
-func taskRows(shown []taskItem, folded map[*Page]bool) []taskListRow {
-	rows := make([]taskListRow, 0, len(shown)+len(shown)/4)
-	for i := 0; i < len(shown); {
-		j := i
-		for j < len(shown) && shown[j].page == shown[i].page {
-			j++
-		}
-		rows = append(rows, taskListRow{head: true, task: shown[i], n: j - i, tasks: shown[i:j]})
-		if !folded[shown[i].page] {
-			for _, k := range shown[i:j] {
-				rows = append(rows, taskListRow{task: k})
-			}
-		}
-		i = j
-	}
-	return rows
-}
-
-// taskHead is the head of a page's tasks: a chevron that folds them away, its title
-// and collection, which open it, and how many tasks it has.
-func (a *app) taskHead(c *ui.Context, cl ryugo.Colors, pn *paneState, r taskListRow, gap bool) {
-	p := r.task.page
-	folded := pn.taskFolded[p]
-	c.Key("tgh:" + p.Dir)
-	head := ui.Row(c).FillWidth().Padding(2, 8, 2, 2).Gap(4).Radius(rad(8)).AlignItems(ui.Center).
-		Label(locales.CommonPageLabel(p.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-	if gap {
-		head.Margin(14, 0, 0, 0) // the room between two pages' tasks
-	}
-	if head.Hovered() {
-		head.Background(cl.Fill)
-	}
-	a.contextOn(head, func() []menuItem { return a.pageMenu(p, false) })
-	var fold ui.Element
-	head.Children(func() {
-		fold = ui.Box(c.Key("tgh-fold")).Size(26, 26).Shrink(0).Radius(rad(7)).Center().Cursor(ui.CursorPointer).
-			Label(map[bool]string{true: locales.TasksUnfoldLabel(p.Title), false: locales.TasksFoldLabel(p.Title)}[folded]).Role(ui.RoleButton)
-		if fold.Hovered() {
-			fold.Background(cl.Fill)
-		}
-		angle := fold.AnimateTo("turn", map[bool]float32{true: 0, false: 90}[folded], springTurn)
-		fold.Children(func() { ui.Icon(c, iconChevron).Width(13).Height(13).TextColor(cl.Muted).Rotate(angle) })
-		ui.Icon(c, iconPage).Width(15).Height(15).TextColor(cl.Muted).Margin(0, 4, 0, 2)
-		ui.Text(c, p.Title).FontSize(13.5).FontWeight(650).TextColor(cl.Text).MaxLines(1).Shrink(1)
-		ui.Text(c, collDisplayName(p.Coll)).FontSize(12).TextColor(cl.Muted).MaxLines(1).Shrink(2).Grow(1).Margin(0, 0, 0, 8)
-		ui.Text(c, strconv.Itoa(r.n)).FontSize(12).TextColor(cl.Muted).FontFeatures("tnum")
-		open := 0
-		for _, k := range r.tasks {
-			if !k.done {
-				open++
-			}
-		}
-		if open > 1 && !a.pageLocked(p) { // every open task shown under it, ticked off at once (#505)
-			all := ui.Row(c.Key("tgh-all")).Height(24).Padding(0, 8).Gap(5).Radius(rad(6)).AlignItems(ui.Center).Cursor(ui.CursorPointer).
-				Role(ui.RoleButton).Label(locales.TasksCloseAllLabel(p.Title))
-			if all.Hovered() {
-				all.Background(cl.Fill)
-			}
-			all.Children(func() {
-				ui.Icon(c, kindIcon["tasks"]).Width(13).Height(13).TextColor(cl.Muted)
-				ui.Text(c, locales.TasksCloseAll()).FontSize(12).TextColor(cl.Text2).NoWrap()
-			})
-			if all.Clicked() {
-				tasks := r.tasks
-				a.ask(locales.TasksCloseAllTitle(), locales.TasksCloseAllBody(open, p.Title), locales.TasksCloseAll(), func() { a.closeTasks(p, tasks) })
-			}
-		}
-	})
-	switch {
-	case fold.Clicked():
-		if pn.taskFolded == nil {
-			pn.taskFolded = map[*Page]bool{}
-		}
-		pn.taskFolded[p] = !folded
-	case head.Clicked():
-		a.openIn(pn, p)
-	}
-}
-
-// taskRow is one task: its box, its words (a click goes to its line), its day.
 // taskKey is what a task is known by between frames: its page and its line.
 func taskKey(k taskItem) string {
 	if k.inl > 0 {
@@ -1107,10 +761,17 @@ func taskKey(k taskItem) string {
 	return k.page.Dir + ":" + strconv.Itoa(k.line)
 }
 
-// taskLeave is how long a task just done takes to go out of the open ones: it shows done, struck through and faint,
+// tasksState is what a pane keeps of the tasks shown in a page (a journal's day, dayextras.go): the rows on their
+// way out, just done (#494).
+type tasksState struct {
+	taskLeaving map[string]time.Time
+}
+
 // for a moment, then its row slides a little and closes (#494, #508).
 const taskLeave = 700 * time.Millisecond
 
+// taskRow is one task, as a journal's day shows it under its text (dayextras.go): its box, its words (a click goes to
+// its line), its day.
 func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem) {
 	c.Key("tk:" + taskKey(k))
 	row := ui.Row(c).FillWidth().Padding(3, 8, 3, 14).Gap(8).Radius(rad(8)).AlignItems(ui.Center)
@@ -1168,7 +829,7 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 				a.sayLocked()
 				return
 			}
-			if on && pn.taskFilter == 0 && !stillNow() { // done in the open ones: it goes out, not at once
+			if on && !stillNow() { // done: it goes out, not at once
 				if pn.taskLeaving == nil {
 					pn.taskLeaving = map[string]time.Time{}
 				}
@@ -1179,7 +840,7 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 	})
 }
 
-// taskKindKey is what the kind filter knows task k by: its kind's id, or "plain".
+// taskKindKey is what the tasks' kinds know task k by: its kind's id, or "plain".
 func taskKindKey(k taskItem) string {
 	if k.kind == "" {
 		return "plain"

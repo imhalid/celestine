@@ -62,15 +62,18 @@ func TestToggleTaskSoon(t *testing.T) {
 	}
 }
 
-// TestCompleteAllTasks: a page's head in the task view ticks off every open task shown under it, after asking, in
+// TestCompleteAllTasks: a task's options on the cross tick off every open task of its page, after asking, in
 // one write (#505).
 func TestCompleteAllTasks(t *testing.T) {
 	a, tt := newTestApp(t, "- [ ] bir\n- [x] iki\n- [ ] üç\n- [ ] dört\n")
-	a.openTasks()
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	if err := tt.Click("Açık görevlerin hepsini tamamla: " + a.pane().page.Title); err != nil {
+	a.linksStale()
+	crossTo(t, a, tt, "tasks", msg("tasks_open"))
+	if err := tt.RightClick("bir"); err != nil { // a task's options, its page's among them
 		t.Fatal(err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click(locales.TasksCloseAllLabel(a.pane().page.Title)); err != nil {
+		t.Fatal(err, crossOptions(a))
 	}
 	tt.Advance(200 * time.Millisecond)
 	if !tt.HasText("Bu görevler tamamlansın mı?") {

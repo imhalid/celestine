@@ -8,7 +8,7 @@ import (
 // A bar is across the top of a page, and of the views that do not scroll
 // under it; no path is in it.
 func TestTopBar(t *testing.T) {
-	a, tt := newTestApp(t, "metin\n")
+	_, tt := newTestApp(t, "metin\n")
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if _, ok := tt.Find("Üst çubuk"); !ok {
@@ -16,12 +16,6 @@ func TestTopBar(t *testing.T) {
 	}
 	if tt.HasText("Test ›") || tt.HasText("›") {
 		t.Fatalf("a path is in the bar: %v", tt.Texts())
-	}
-	a.pane().show(screenTasks)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if _, ok := tt.Find("Üst çubuk"); !ok {
-		t.Fatal("no bar in the tasks")
 	}
 }
 

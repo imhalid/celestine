@@ -8999,46 +8999,6 @@ func (msgs Messages) TaskInProgress() string {
 	return Catalog.Format(msgs.locale, "taskInProgress", nil)
 }
 
-// TasksAll says "All"
-// in the language the app shows.
-func TasksAll() string { return In(i18n.Locale()).TasksAll() }
-
-// TasksAll says "All"
-// in the language of msgs.
-func (msgs Messages) TasksAll() string {
-	return Catalog.Format(msgs.locale, "tasks_all", nil)
-}
-
-// TasksAllCollections says "All collections"
-// in the language the app shows.
-func TasksAllCollections() string { return In(i18n.Locale()).TasksAllCollections() }
-
-// TasksAllCollections says "All collections"
-// in the language of msgs.
-func (msgs Messages) TasksAllCollections() string {
-	return Catalog.Format(msgs.locale, "tasks_allCollections", nil)
-}
-
-// TasksAllDone says "All done."
-// in the language the app shows.
-func TasksAllDone() string { return In(i18n.Locale()).TasksAllDone() }
-
-// TasksAllDone says "All done."
-// in the language of msgs.
-func (msgs Messages) TasksAllDone() string {
-	return Catalog.Format(msgs.locale, "tasks_allDone", nil)
-}
-
-// TasksAllKinds says "All kinds"
-// in the language the app shows.
-func TasksAllKinds() string { return In(i18n.Locale()).TasksAllKinds() }
-
-// TasksAllKinds says "All kinds"
-// in the language of msgs.
-func (msgs Messages) TasksAllKinds() string {
-	return Catalog.Format(msgs.locale, "tasks_allKinds", nil)
-}
-
 // TasksBillable says "Billable"
 // in the language the app shows.
 func TasksBillable() string { return In(i18n.Locale()).TasksBillable() }
@@ -9359,16 +9319,6 @@ func (msgs Messages) TasksToggleNotMade() string {
 	return Catalog.Format(msgs.locale, "tasks_toggleNotMade", nil)
 }
 
-// TasksClearFilters says "Clear filters"
-// in the language the app shows.
-func TasksClearFilters() string { return In(i18n.Locale()).TasksClearFilters() }
-
-// TasksClearFilters says "Clear filters"
-// in the language of msgs.
-func (msgs Messages) TasksClearFilters() string {
-	return Catalog.Format(msgs.locale, "tasks_clearFilters", nil)
-}
-
 // TasksCloseAll says "Complete all"
 // in the language the app shows.
 func TasksCloseAll() string { return In(i18n.Locale()).TasksCloseAll() }
@@ -9411,16 +9361,6 @@ func (msgs Messages) TasksCloseAllTitle() string {
 	return Catalog.Format(msgs.locale, "tasks_closeAllTitle", nil)
 }
 
-// TasksDay says "Day"
-// in the language the app shows.
-func TasksDay() string { return In(i18n.Locale()).TasksDay() }
-
-// TasksDay says "Day"
-// in the language of msgs.
-func (msgs Messages) TasksDay() string {
-	return Catalog.Format(msgs.locale, "tasks_day", nil)
-}
-
 // TasksDone says "Done"
 // in the language the app shows.
 func TasksDone() string { return In(i18n.Locale()).TasksDone() }
@@ -9429,16 +9369,6 @@ func TasksDone() string { return In(i18n.Locale()).TasksDone() }
 // in the language of msgs.
 func (msgs Messages) TasksDone() string {
 	return Catalog.Format(msgs.locale, "tasks_done", nil)
-}
-
-// TasksDueAll says "All"
-// in the language the app shows.
-func TasksDueAll() string { return In(i18n.Locale()).TasksDueAll() }
-
-// TasksDueAll says "All"
-// in the language of msgs.
-func (msgs Messages) TasksDueAll() string {
-	return Catalog.Format(msgs.locale, "tasks_dueAll", nil)
 }
 
 // TasksDueLate says "Overdue"
@@ -9491,16 +9421,6 @@ func (msgs Messages) TasksEmptyTitle() string {
 	return Catalog.Format(msgs.locale, "tasks_emptyTitle", nil)
 }
 
-// TasksFoldLabel says "Hide the tasks: {page}"
-// in the language the app shows.
-func TasksFoldLabel(page string) string { return In(i18n.Locale()).TasksFoldLabel(page) }
-
-// TasksFoldLabel says "Hide the tasks: {page}"
-// in the language of msgs.
-func (msgs Messages) TasksFoldLabel(page string) string {
-	return Catalog.Format(msgs.locale, "tasks_foldLabel", map[string]any{"page": page})
-}
-
 // TasksFoldSubtasks says "Fold the subtasks"
 // in the language the app shows.
 func TasksFoldSubtasks() string { return In(i18n.Locale()).TasksFoldSubtasks() }
@@ -9519,36 +9439,6 @@ func TasksGoToLineLabel(text string) string { return In(i18n.Locale()).TasksGoTo
 // in the language of msgs.
 func (msgs Messages) TasksGoToLineLabel(text string) string {
 	return Catalog.Format(msgs.locale, "tasks_goToLineLabel", map[string]any{"text": text})
-}
-
-// TasksLoosenFilterTheyShow says "Loosen the filter to see them here."
-// in the language the app shows.
-func TasksLoosenFilterTheyShow() string { return In(i18n.Locale()).TasksLoosenFilterTheyShow() }
-
-// TasksLoosenFilterTheyShow says "Loosen the filter to see them here."
-// in the language of msgs.
-func (msgs Messages) TasksLoosenFilterTheyShow() string {
-	return Catalog.Format(msgs.locale, "tasks_loosenFilterTheyShow", nil)
-}
-
-// TasksNoTaskFitsThis says "No tasks match this filter"
-// in the language the app shows.
-func TasksNoTaskFitsThis() string { return In(i18n.Locale()).TasksNoTaskFitsThis() }
-
-// TasksNoTaskFitsThis says "No tasks match this filter"
-// in the language of msgs.
-func (msgs Messages) TasksNoTaskFitsThis() string {
-	return Catalog.Format(msgs.locale, "tasks_noTaskFitsThis", nil)
-}
-
-// TasksNoneDone says "No finished tasks"
-// in the language the app shows.
-func TasksNoneDone() string { return In(i18n.Locale()).TasksNoneDone() }
-
-// TasksNoneDone says "No finished tasks"
-// in the language of msgs.
-func (msgs Messages) TasksNoneDone() string {
-	return Catalog.Format(msgs.locale, "tasks_noneDone", nil)
 }
 
 // TasksNoneDoneHelp says "Check off a task and it comes here."
@@ -9591,26 +9481,6 @@ func (msgs Messages) TasksPlainTask() string {
 	return Catalog.Format(msgs.locale, "tasks_plainTask", nil)
 }
 
-// TasksSearchTasks says "Search tasks"
-// in the language the app shows.
-func TasksSearchTasks() string { return In(i18n.Locale()).TasksSearchTasks() }
-
-// TasksSearchTasks says "Search tasks"
-// in the language of msgs.
-func (msgs Messages) TasksSearchTasks() string {
-	return Catalog.Format(msgs.locale, "tasks_searchTasks", nil)
-}
-
-// TasksSearchTasks2 says "Search tasks…"
-// in the language the app shows.
-func TasksSearchTasks2() string { return In(i18n.Locale()).TasksSearchTasks2() }
-
-// TasksSearchTasks2 says "Search tasks…"
-// in the language of msgs.
-func (msgs Messages) TasksSearchTasks2() string {
-	return Catalog.Format(msgs.locale, "tasks_searchTasks2", nil)
-}
-
 // TasksSubtasksDone says "{done} of {total, plural, one {# subtask} other {# subtasks}} done"
 // in the language the app shows.
 func TasksSubtasksDone(done int, total int) string {
@@ -9631,16 +9501,6 @@ func TasksTaskLabel(text string) string { return In(i18n.Locale()).TasksTaskLabe
 // in the language of msgs.
 func (msgs Messages) TasksTaskLabel(text string) string {
 	return Catalog.Format(msgs.locale, "tasks_taskLabel", map[string]any{"text": text})
-}
-
-// TasksUnfoldLabel says "Show the tasks: {page}"
-// in the language the app shows.
-func TasksUnfoldLabel(page string) string { return In(i18n.Locale()).TasksUnfoldLabel(page) }
-
-// TasksUnfoldLabel says "Show the tasks: {page}"
-// in the language of msgs.
-func (msgs Messages) TasksUnfoldLabel(page string) string {
-	return Catalog.Format(msgs.locale, "tasks_unfoldLabel", map[string]any{"page": page})
 }
 
 // Text says "Text"
@@ -12531,16 +12391,6 @@ func (msgs Messages) CrossOpenPage() string {
 	return Catalog.Format(msgs.locale, "cross_openPage", nil)
 }
 
-// CrossAllTasks says "All tasks"
-// in the language the app shows.
-func CrossAllTasks() string { return In(i18n.Locale()).CrossAllTasks() }
-
-// CrossAllTasks says "All tasks"
-// in the language of msgs.
-func (msgs Messages) CrossAllTasks() string {
-	return Catalog.Format(msgs.locale, "cross_allTasks", nil)
-}
-
 // CrossNoTags says "No tags yet"
 // in the language the app shows.
 func CrossNoTags() string { return In(i18n.Locale()).CrossNoTags() }
@@ -12715,4 +12565,70 @@ func CrossWave13() string { return In(i18n.Locale()).CrossWave13() }
 // in the language of msgs.
 func (msgs Messages) CrossWave13() string {
 	return Catalog.Format(msgs.locale, "cross_wave13", nil)
+}
+
+// CrossTaskCount says "{count, plural, one {# task} other {# tasks}}"
+// in the language the app shows.
+//
+// How many tasks a folder of the tasks has, under its row on the home
+// screen.
+func CrossTaskCount(count int) string { return In(i18n.Locale()).CrossTaskCount(count) }
+
+// CrossTaskCount says "{count, plural, one {# task} other {# tasks}}"
+// in the language of msgs.
+//
+// How many tasks a folder of the tasks has, under its row on the home
+// screen.
+func (msgs Messages) CrossTaskCount(count int) string {
+	return Catalog.Format(msgs.locale, "cross_taskCount", map[string]any{"count": count})
+}
+
+// CrossByCollection says "By collection"
+// in the language the app shows.
+func CrossByCollection() string { return In(i18n.Locale()).CrossByCollection() }
+
+// CrossByCollection says "By collection"
+// in the language of msgs.
+func (msgs Messages) CrossByCollection() string {
+	return Catalog.Format(msgs.locale, "cross_byCollection", nil)
+}
+
+// CrossByKind says "By kind"
+// in the language the app shows.
+func CrossByKind() string { return In(i18n.Locale()).CrossByKind() }
+
+// CrossByKind says "By kind"
+// in the language of msgs.
+func (msgs Messages) CrossByKind() string {
+	return Catalog.Format(msgs.locale, "cross_byKind", nil)
+}
+
+// CrossTickOff says "Tick it off"
+// in the language the app shows.
+func CrossTickOff() string { return In(i18n.Locale()).CrossTickOff() }
+
+// CrossTickOff says "Tick it off"
+// in the language of msgs.
+func (msgs Messages) CrossTickOff() string {
+	return Catalog.Format(msgs.locale, "cross_tickOff", nil)
+}
+
+// CrossTickOn says "Open it again"
+// in the language the app shows.
+func CrossTickOn() string { return In(i18n.Locale()).CrossTickOn() }
+
+// CrossTickOn says "Open it again"
+// in the language of msgs.
+func (msgs Messages) CrossTickOn() string {
+	return Catalog.Format(msgs.locale, "cross_tickOn", nil)
+}
+
+// CrossGoToTask says "Go to it in its page"
+// in the language the app shows.
+func CrossGoToTask() string { return In(i18n.Locale()).CrossGoToTask() }
+
+// CrossGoToTask says "Go to it in its page"
+// in the language of msgs.
+func (msgs Messages) CrossGoToTask() string {
+	return Catalog.Format(msgs.locale, "cross_goToTask", nil)
 }
