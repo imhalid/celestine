@@ -115,15 +115,10 @@ func (a *app) crossTasks() []crossItem {
 		return crossItem{key: "tasks:" + key, label: label, sub: locales.CrossTaskCount(len(list)), glyph: glyph,
 			kids: func() []crossItem { return a.crossTaskRows(list, none) }}
 	}
-	late := folder("late", locales.TasksDueLate(), iconCalendar, due(3), locales.TasksNoneOpen())
-	if late.sub != locales.CrossTaskCount(0) {
-		red := ui.Hex("#FB7185")
-		late.tint = &red
-	}
+	// what is past its day is no folder of its own: its row has a red mark, wherever it is (crossTaskRows)
 	out := []crossItem{
 		folder("today", locales.TasksDueToday(), iconCalendar, due(1), locales.TasksNoneOpen()),
 		folder("week", locales.TasksDueWeek(), iconCalendar, due(2), locales.TasksNoneOpen()),
-		late,
 		folder("open", locales.TasksOpen(), iconTaskOpen, open, locales.TasksNoneOpen()),
 		folder("done", locales.TasksDone(), iconTask, done, locales.TasksNoneDoneHelp()),
 	}
@@ -195,13 +190,21 @@ func (a *app) crossTaskRows(list []taskItem, none string) []crossItem {
 					it.glyph, it.tint = tk.icon, &col
 				}
 			}
-		case !k.due.IsZero() && k.due.Before(today):
-			red := ui.Hex("#FB7185")
-			it.tint = &red
 		}
+		it.late = !k.done && (!k.due.IsZero() && k.due.Before(today) || a.pastDay(k.page, today))
 		out = append(out, it)
 	}
 	return out
+}
+
+// pastDay reports whether p is a day of the journal before today: a task on it, not done, is past its day.
+func (a *app) pastDay(p *Page, today time.Time) bool {
+	j := a.journalColl()
+	if j == nil || p == nil || p.Coll != j {
+		return false
+	}
+	d := dayOf(p)
+	return !d.IsZero() && d.Before(today)
 }
 
 // crossTick ticks task k off, or on again, from the cross, with its sound; a past day's is not.

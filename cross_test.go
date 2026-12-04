@@ -462,3 +462,29 @@ func TestBandButtonKeys(t *testing.T) {
 		t.Fatalf("Return on the answer ran %d", ran)
 	}
 }
+
+// TestCrossLateTasks: a task past its day has a red mark on its row, in whatever folder it is, and no folder of its
+// own; its words are read as written, a space the Markdown kept as "&#32;" not shown as such.
+func TestCrossLateTasks(t *testing.T) {
+	a, tt := newTestApp(t, "- [ ] &#32;yaz [[2020-01-01]]\n- [ ] sonra [[2999-01-01]]\n")
+	tt.Frame()
+	var open *crossItem
+	for _, it := range a.crossTasks() {
+		if it.key == "tasks:late" {
+			t.Fatal("a folder of the late tasks")
+		}
+		if it.key == "tasks:open" {
+			open = &it
+		}
+	}
+	if open == nil {
+		t.Fatal("no folder of the open tasks")
+	}
+	late := map[string]bool{}
+	for _, it := range open.kids() {
+		late[it.label] = it.late
+	}
+	if v, ok := late["yaz"]; !ok || !v || late["sonra"] {
+		t.Fatalf("the rows' marks: %v", late)
+	}
+}

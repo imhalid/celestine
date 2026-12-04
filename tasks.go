@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/imhalid/celestine/internal/library"
 	"github.com/imhalid/celestine/internal/textnorm"
+	"html"
 	"regexp"
 	"sort"
 	"strconv"
@@ -108,8 +109,9 @@ func taskWords(raw string) (text string, due time.Time, every string) {
 		every = r.label()
 		text = everyTok.ReplaceAllString(text, "")
 	}
-	if text = strings.TrimSpace(text); text == "" {
-		text = strings.TrimSpace(raw)
+	// the characters the Markdown keeps as references (a space at a line's start is "&#32;"), as they are read
+	if text = strings.TrimSpace(html.UnescapeString(text)); text == "" {
+		text = strings.TrimSpace(html.UnescapeString(raw))
 	}
 	return text, due, every
 }

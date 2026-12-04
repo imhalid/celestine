@@ -69,6 +69,7 @@ type crossItem struct {
 	menu    func() []menuItem  // what the item offers, Space or a right click
 	rename  any                // the page or the collection the row renames in place
 	setting bool               // a setting's row, which opens its values on the panel (crosssettings.go)
+	late    bool               // a task past its day: a red mark at the row's left
 }
 
 var (
@@ -554,6 +555,10 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		litAt = cs.crossLitAt
 	}
 	el.Children(func() {
+		if it.late { // past its day: a glowing red mark at its left, as the PS3 marked what was new
+			ui.Box(c.Key("row-late")).Absolute().Left(-4*z).Top((cross.Row-20)*z/2).Width(4*z).Height(20*z).Radius(2*z).
+				Background(lateRed).Shadow(0, 0, 8*z, 0, lateRed.Alpha(0.7)).Label(locales.TasksDueLate())
+		}
 		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)

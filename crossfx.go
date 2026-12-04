@@ -178,3 +178,6 @@ func (a *app) crossBoot(c *ui.Context) crossBootStep {
 	}
 	return st
 }
+
+// lateRed is the red of what is past its day.
+var lateRed = ui.Hex("#FB7185")
