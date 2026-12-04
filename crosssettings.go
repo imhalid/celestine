@@ -281,6 +281,11 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 		LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 			{Color: ui.RGBA(0, 0, 0, 0.35), At: 0}, {Color: ui.RGBA(0, 0, 0, 0.62), At: 0.35}, {Color: ui.RGBA(0, 0, 0, 0.7), At: 1}}}).
 		Transition(crossPanelIn).Clip().Label(pk.title).Role(ui.RoleRegion)
+	// in the window's frame the cross is a card, and the panel at its right rounds its corners as the card does; its
+	// left side, inside the card, has a soft corner of its own
+	if r := a.cardRadius(c); r > 0 {
+		panel.Radius(rad(10), r, r, rad(10))
+	}
 	panel.Children(func() {
 		// its edge: a line of light down its left side, as the PS3's panel had
 		ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(1).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
