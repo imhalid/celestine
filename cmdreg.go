@@ -133,8 +133,8 @@ func settingDefsFor(macOS bool) []settingDef {
 	defs := []settingDef{
 		{name: "cross_background", alias: "wave dalga background arka plan renk xmb", fields: []string{"wave"}, kind: setChoice, choices: func(a *app) []settingChoice {
 			var out []settingChoice
-			for i, id := range waveIDs {
-				out = append(out, settingChoice{name: id, current: a.settings.Wave == i,
+			for _, i := range waveOrder() {
+				out = append(out, settingChoice{name: waveIDs[i], current: a.settings.Wave == i,
 					set:     func(a *app) { a.settings.Wave = i; a.saveSettings() },
 					preview: func(a *app) { a.settings.Wave = i }})
 			}

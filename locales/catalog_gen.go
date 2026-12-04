@@ -11453,6 +11453,26 @@ func (msgs Messages) CrossMidnight() string {
 	return Catalog.Format(msgs.locale, "cross_midnight", nil)
 }
 
+// CrossShimmer says "Twilight shimmer"
+// in the language the app shows.
+func CrossShimmer() string { return In(i18n.Locale()).CrossShimmer() }
+
+// CrossShimmer says "Twilight shimmer"
+// in the language of msgs.
+func (msgs Messages) CrossShimmer() string {
+	return Catalog.Format(msgs.locale, "cross_shimmer", nil)
+}
+
+// CrossMoreColors says "More colors"
+// in the language the app shows.
+func CrossMoreColors() string { return In(i18n.Locale()).CrossMoreColors() }
+
+// CrossMoreColors says "More colors"
+// in the language of msgs.
+func (msgs Messages) CrossMoreColors() string {
+	return Catalog.Format(msgs.locale, "cross_moreColors", nil)
+}
+
 // CrossChosen says "Chosen"
 // in the language the app shows.
 func CrossChosen() string { return In(i18n.Locale()).CrossChosen() }

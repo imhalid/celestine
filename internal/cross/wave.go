@@ -50,6 +50,17 @@ var Midnight = Coloring{
 // Month is the number of the month's coloring, the one of Colorings the month has: January's in January.
 const Month = len(Colorings) + 1
 
+// Shimmer is the number of Twilight, the last coloring, after the month's: a number of its own, so that a coloring
+// chosen before it came keeps its number.
+const Shimmer = Month + 1
+
+// Twilight is a deep violet, nearly indigo at its bottom and lit purple in its middle, deeper by night, whose specks are
+// many and violet and glint as they turn: the PS3's purple months with their specks of light brought forward.
+var Twilight = Coloring{
+	Field{{40, 18, 92}, {92, 40, 156}, {12, 6, 36}, {46, 18, 102}, {84, 38, 150}},
+	Field{{22, 10, 56}, {58, 24, 108}, {6, 3, 18}, {28, 10, 66}, {50, 22, 96}},
+}
+
 // smooth is GLSL's smoothstep.
 func smooth(a, b, x float64) float64 {
 	k := min(1, max(0, (x-a)/(b-a)))
@@ -66,13 +77,16 @@ func NightPart(t time.Time) float32 {
 	return float32(smooth(18.5, 20.33, h))
 }
 
-// Of is coloring n of the wave at t: 1 to 13 one of Colorings, Month the month's, and 0 or any other number Midnight.
+// Of is coloring n of the wave at t: 1 to 13 one of Colorings, Month the month's, Shimmer Twilight, and 0 or any other
+// number Midnight.
 func Of(n int, t time.Time) Coloring {
 	switch {
 	case n >= 1 && n <= len(Colorings):
 		return Colorings[n-1]
 	case n == Month:
 		return Colorings[t.Month()-1]
+	case n == Shimmer:
+		return Twilight
 	}
 	return Midnight
 }
@@ -106,8 +120,12 @@ func Glide(shown, target [15]float32, dt time.Duration) [15]float32 {
 // colorGlide is the time constant of Glide.
 const colorGlide = 650 * time.Millisecond
 
-// Specks is how many specks of light drift with the wave: a few, faint, close to it, as the PS3's were.
-const Specks = 70
+// Specks is how many specks of light drift with the wave: a few, faint, close to it, as the PS3's were; and
+// ShimmerSpecks how many drift with Twilight's, where they are the coloring's light.
+const (
+	Specks        = 70
+	ShimmerSpecks = 170
+)
 
 // Speck is a speck of light at a moment: where it is, from -1 to 1 across and up the window (y up, as the shader's),
 // how large, in pixels at a window 640 high, and how bright, from 0 to 1.

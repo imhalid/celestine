@@ -160,27 +160,55 @@ func (a *app) crossProfile() []crossItem {
 	}
 }
 
-// crossWaves are the wave's colorings to choose from: Midnight, the thirteen of cross.Colorings, then the month's.
+// crossWaves are the wave's colorings to choose from: Midnight, Twilight and the month's, which the PS3's wave took
+// from the calendar, and the thirteen of cross.Colorings in a folder of their own.
 func (a *app) crossWaves() []crossItem {
-	out := make([]crossItem, 0, len(waveIDs))
-	for n := range waveIDs {
-		it := crossItem{key: "wave:" + itoa(n), label: waveName(n), wave: n + 1, open: func() {
-			a.settings.Wave = n
-			a.saveSettings()
-		}}
-		if n == a.settings.Wave {
-			it.sub = locales.CrossChosen()
+	out := make([]crossItem, 0, 4)
+	for _, n := range waveFirst {
+		out = append(out, a.crossWave(n))
+	}
+	more := crossItem{key: "wave:more", label: locales.CrossMoreColors(), wave: 8 + 1, kids: func() []crossItem {
+		kids := make([]crossItem, 0, len(cross.Colorings))
+		for n := 1; n <= len(cross.Colorings); n++ {
+			kids = append(kids, a.crossWave(n))
 		}
-		out = append(out, it)
+		return kids
+	}}
+	if n := a.settings.Wave; n >= 1 && n <= len(cross.Colorings) { // the one chosen is in it: it shows it
+		more.wave, more.sub = n+1, waveName(n)
+	}
+	return append(out, more)
+}
+
+// crossWave is coloring n's row, which chooses it.
+func (a *app) crossWave(n int) crossItem {
+	it := crossItem{key: "wave:" + itoa(n), label: waveName(n), wave: n + 1, open: func() {
+		a.settings.Wave = n
+		a.saveSettings()
+	}}
+	if n == a.settings.Wave {
+		it.sub = locales.CrossChosen()
+	}
+	return it
+}
+
+// waveFirst are the colorings offered first, before the others: Midnight, Twilight and the month's.
+var waveFirst = [...]int{0, cross.Shimmer, cross.Month}
+
+// waveOrder are the colorings' numbers in the order they are offered: waveFirst, then cross.Colorings'.
+func waveOrder() []int {
+	out := append([]int(nil), waveFirst[:]...)
+	for n := 1; n <= len(cross.Colorings); n++ {
+		out = append(out, n)
 	}
 	return out
 }
 
 // waveIDs are the messages of the wave's colorings, by their numbers: Midnight, those of cross.Colorings in their
-// order, and the month's (cross.Month).
-var waveIDs = [cross.Month + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
+// order, the month's (cross.Month) and Twilight (cross.Shimmer).
+var waveIDs = [cross.Shimmer + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
 	"cross_wave4", "cross_wave5", "cross_wave6", "cross_wave7", "cross_wave8", "cross_wave9", "cross_wave10", "cross_wave11",
-	"cross_wave12", "cross_wave13", "cross_monthsColor"}
+	"cross_wave12", "cross_wave13", "cross_monthsColor", "cross_shimmer"}
 
 // waveName is coloring n's name: 0 Midnight.
 func waveName(n int) string {
@@ -668,7 +696,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 // wrench's disk at its corner on a row of the settings, or a coloring's square of the wave.
 func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if it.wave > 0 {
-		ui.Image(c, waveTileBitmap(cross.Ground(it.wave-1, a.clock()))).Width(size).Height(size).Shrink(0)
+		ui.Image(c, waveTileBitmap(cross.Ground(it.wave-1, a.clock()), it.wave-1 == cross.Shimmer)).Width(size).Height(size).Shrink(0)
 		return
 	}
 	if it.coin > 0 { // a task's coin, at rest: its face

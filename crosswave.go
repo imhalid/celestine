@@ -64,24 +64,40 @@ func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool, light floa
 	}
 	t := float32(at.Seconds())
 	waveGround.Draw(p, r, shader.Options{Uniforms: map[string]any{"Ground": w.shown[:], "Time": t, "Light": w.light}})
-	a.paintSpecks(p, r, float64(t), w.light)
+	a.paintSpecks(p, r, float64(t), w.light, n == cross.Shimmer)
 }
 
-// paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it, lit to light.
-func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64, light float32) {
+// paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it, lit to light. Over
+// Twilight (shimmer) they are its light: more of them, larger and brighter, violet, and a cross of light glints
+// through each as it turns to the light.
+func (a *app) paintSpecks(p *ui.Painter, r ui.Rect, t float64, light float32, shimmer bool) {
 	in := &a.wave.specks
 	in.Rects, in.Data, in.Stride = in.Rects[:0], in.Data[:0], 1
 	px := r.H / 640 // a speck's size is in pixels of a window 640 high
-	for i := range cross.Specks {
+	count, grow, lift, square := cross.Specks, float32(1), float32(1), float32(1)
+	uniforms := speckWhite
+	if shimmer {
+		// the square is larger than the dot, to hold the glint's arms: the dot keeps to its middle (Dot)
+		count, grow, lift, square = cross.ShimmerSpecks, 1.3, 2.2, 3
+		uniforms = speckViolet
+	}
+	for i := range count {
 		s := cross.SpeckAt(i, t)
-		size := s.Size * px * 2 // the dot fades out well inside its square
+		size := s.Size * grow * px * 2 * square // the dot fades out well inside its square
 		x := r.X + (s.X+1)/2*r.W
 		y := r.Y + (1-s.Y)/2*r.H
 		in.Rects = append(in.Rects, ui.Rect{X: x - size/2, Y: y - size/2, W: size, H: size})
-		in.Data = append(in.Data, s.Light*light)
+		in.Data = append(in.Data, s.Light*lift*light)
 	}
-	waveSpeck.DrawInstances(p, *in, shader.Options{})
+	waveSpeck.DrawInstances(p, *in, shader.Options{Uniforms: uniforms})
 }
+
+// speckWhite and speckViolet are the specks' looks: white dots filling their squares over the wave's colorings, and
+// over Twilight violet ones in the middle of theirs, which glint.
+var (
+	speckWhite  = map[string]any{"Tint": []float32{1, 1, 1}, "Dot": float32(1), "Glint": float32(0)}
+	speckViolet = map[string]any{"Tint": speckTint[:], "Dot": float32(1) / 3, "Glint": float32(1.4)}
+)
 
 // paintWaveFlat is the wave without shaders: its colors in a gradient from the top left corner through the center to
 // the bottom right, as dim as the shader's, lit to light.
@@ -154,12 +170,23 @@ func veil(xs float, ys float, hp float) float {
 }
 `)
 
-// waveSpeck is a speck of light: a soft dot of its brightness, added to what is under it (alpha 0).
+// waveSpeck is a speck of light: a soft dot of its brightness in Tint, Dot of its square wide, added to what is under
+// it (alpha 0); with Glint, as it is bright, a cross of white light through it, its arms thin and fading out to the
+// square's edges.
 var waveSpeck = shader.MustCompile(`package main
+var Tint vec3
+var Dot float
+var Glint float
+
 func Fragment(dst vec4, pos vec2) vec4 {
-	d := length(pos/rectSize()-0.5) * 2
-	l := instanceData(0) * (1 - smoothstep(0.1, 1, d))
-	return vec4(l, l, l, 0)
+	q := pos/rectSize() - 0.5
+	d := length(q) * 2
+	b := instanceData(0)
+	l := b * (1 - smoothstep(0.1*Dot, Dot, d))
+	arms := exp(-abs(q.y)*70) + exp(-abs(q.x)*70)
+	g := Glint * max(b-0.45, 0) * arms * (1 - smoothstep(0, 1, d))
+	k := Tint*l + vec3(g, g, g)
+	return vec4(k, 0)
 }
 `)
 

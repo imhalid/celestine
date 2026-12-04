@@ -43,6 +43,13 @@ func TestGroundColoring(t *testing.T) {
 			t.Fatalf("Midnight has a color of %v: not dark", v)
 		}
 	}
+	// Twilight has a number of its own, after the month's, and is violet: more red and blue in it than green
+	if Shimmer != Month+1 || Ground(Shimmer, at(12, 0, time.May)) == Ground(0, at(12, 0, time.May)) {
+		t.Error("Twilight is not the coloring after the month's")
+	}
+	if g := Ground(Shimmer, at(12, 0, time.May)); g[12] <= g[13] || g[14] <= g[13] {
+		t.Errorf("Twilight's middle is %v: not violet", g[12:])
+	}
 	day, night := Ground(8, at(12, 0, time.May)), Ground(8, at(1, 0, time.May))
 	if day == night {
 		t.Error("the ground is the same by day and by night")
