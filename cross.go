@@ -72,6 +72,7 @@ type crossItem struct {
 	setting bool               // a setting's row, which opens its values on the panel (crosssettings.go)
 	late    bool               // a task past its day: a red mark at the row's left
 	coin    int                // a task's coin for its picture (coinFace): 1 open, 2 done; 0 for none
+	mark    bool               // a row of the settings: the wrench's disk at its picture's corner (crossGlyph)
 }
 
 var (
@@ -330,6 +331,14 @@ func (a *app) crossView(c *ui.Context) {
 	}
 	cat := cats[at]
 	items, folder := a.crossColumn(cat, cs)
+	if cat.id == "settings" { // every row of the settings, in any folder of them, wears the wrench's disk, as the PS3's
+		for i := range items {
+			items[i].mark = true
+		}
+		if folder != nil {
+			folder.mark = true
+		}
+	}
 	key := strings.Join(append([]string{cat.id}, cs.crossFolders...), "/")
 	row := max(0, min(cs.crossRows[key], len(items)-1))
 	if cs.crossChosen = ""; row < len(items) {
@@ -523,7 +532,7 @@ func (a *app) crossView(c *ui.Context) {
 				}
 				lit := el.AnimateTo("light", light, crossGlide)
 				el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(lit)
-				el.Children(func() { ui.Icon(c, k.glyph).Width(50 * z).Height(50 * z).TextColor(crossInk) })
+				el.Children(func() { glassIcon(c, k.glyph, crossInk, 50*z) })
 				// its name, under its picture, at the size the chosen one's has: beside the picture, not in it, as only
 				// moved and never scaled, for a glyph's shadow is blurred for the scale it is drawn at, and drawn at a new
 				// one in every frame of a move it was every letter blurred again on the CPU. Only the chosen one's shows.
@@ -663,7 +672,8 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 	}
 }
 
-// crossGlyph is an item's picture, size DIPs: its icon in white or its own color, or a coloring's square of the wave.
+// crossGlyph is an item's picture, size DIPs: its icon in glass, clear or of its own color (crossglass.go), with the
+// wrench's disk at its corner on a row of the settings, or a coloring's square of the wave.
 func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if it.wave > 0 {
 		g := cross.Ground(it.wave-1, a.clock())
@@ -683,7 +693,15 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if glyph == nil {
 		glyph = iconPage
 	}
-	ui.Icon(c, glyph).Width(size).Height(size).TextColor(ink)
+	if !it.mark {
+		glassIcon(c, glyph, ink, size)
+		return
+	}
+	// a setting's: its picture a little smaller, to the bottom right, and the disk at the top left, over its corner
+	ui.Box(c).Width(size).Height(size).Shrink(0).Children(func() {
+		glassIcon(c, glyph, ink, size*0.8).Absolute().Left(size * 0.2).Top(size * 0.18)
+		glassIcon(c, iconSettingMark, crossInk, size*0.48).Absolute().Left(-size * 0.14).Top(-size * 0.12)
+	})
 }
 
 // iconHome is the cross's glyph, its command's and the phone's button: a cross of rows.
