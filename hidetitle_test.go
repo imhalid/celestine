@@ -349,8 +349,9 @@ func TestCalendarView(t *testing.T) {
 	if err := tt.Click("Gün: 2026-11-01"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Key(0, ui.KeyPageUp) // a month back, from the day chosen
+	tt.Key(0, ui.KeyPageUp) // a month back, from the day chosen: the weeks scroll to it
 	tt.Frame()
+	tt.Advance(time.Second)
 	tt.Frame()
 	// Anna Karenina was made ten days before the 4th of November: a dot on that day, and its pages when it is chosen
 	if !tt.HasText("Ekim 2026") || !tt.HasText("Gün: 2026-10-25") || tt.HasText(locales.ViewsOpenLabel("Anna Karenina")) {

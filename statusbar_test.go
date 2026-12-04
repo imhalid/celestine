@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/egoist/mygo/ui"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -44,5 +46,36 @@ func TestOldStatusKeysIgnored(t *testing.T) {
 	tt.Frame()
 	if !a.settings.ShowPos {
 		t.Fatal("the kept setting was lost")
+	}
+}
+
+// TestStatusBarCalendarHints: the calendar's prompts say what its keys do, on its days and in a day's pages, where
+// Escape goes back to the day rather than home.
+func TestStatusBarCalendarHints(t *testing.T) {
+	a, tt, _ := viewsLibrary(t) // Anna Karenina made 25 October 2026
+	j, err := a.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.openCollection(j)
+	a.openCalDay(time.Date(2026, 10, 25, 0, 0, 0, 0, time.Local))
+	tt.Frame()
+	tt.Advance(time.Second)
+	for _, w := range []string{msg("calendar_hintDay"), msg("calendar_hintMonth"), msg("cross_home")} {
+		if !tt.HasText(w) {
+			t.Fatalf("no %q on the days: %v", w, tt.Texts())
+		}
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	tt.Advance(time.Second)
+	if a.pane().calLine != 1 || !tt.HasText(msg("common_back")) || slices.Contains(tt.Texts(), msg("calendar_hintMonth")) {
+		t.Fatalf("in the day's pages (line %d): %v", a.pane().calLine, tt.Texts())
+	}
+	if arms, ok := padArms("←→↑↓"); !ok || arms != [4]bool{true, true, true, true} {
+		t.Fatalf("the arrows are not a pad: %v", arms)
+	}
+	if _, ok := padArms("Esc"); ok {
+		t.Fatal("Esc is read as arrows")
 	}
 }

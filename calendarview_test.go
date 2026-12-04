@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -154,5 +155,107 @@ func TestCalendarDateProperty(t *testing.T) {
 	days = a.calendarDays(a.allLibraryPages())
 	if slices.ContainsFunc(days["2026-11-20"], func(e calEntry) bool { return e.p == dune }) || len(days["2026-11-21"]) != 1 {
 		t.Fatalf("moved: 20th %+v, 21st %+v", days["2026-11-20"], days["2026-11-21"])
+	}
+}
+
+// TestCalendarMonthRises: the next month comes up from under the one shown, as one timeline: its days rise, never
+// sideways, without a jump, its name rolls in over the old, and they settle with the month's first week at the top;
+// a month of four weeks shows as many rows as one of six.
+func TestCalendarMonthRises(t *testing.T) {
+	a, tt, _ := viewsLibrary(t) // now: 4 November 2026
+	j, err := a.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.openCollection(j)
+	tt.Frame()
+	tt.Advance(time.Second)
+	cs := &a.pane().calendarState
+	nov, dec := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	if cs.calScroll != float32(calWeek(nov)) {
+		t.Fatalf("November at rest scrolled to week %v, want %v", cs.calScroll, calWeek(nov))
+	}
+	label := locales.CalendarDayLabel("2026-12-02") // in November's last week, December's first
+	r0, ok := tt.Find(label)
+	if !ok {
+		t.Fatal("2 December is not shown under November")
+	}
+	tt.Key(0, ui.KeyPageDown)
+	tt.Frame()
+	last, between, both := r0.Y, false, false
+	for range 30 {
+		tt.Advance(20 * time.Millisecond)
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatal("2 December went out of the window on the way")
+		}
+		if r.X != r0.X || r.Y > last+0.01 {
+			t.Fatalf("2 December went from (%v, %v) to (%v, %v): not straight up", r0.X, last, r.X, r.Y)
+		}
+		if r.Y < last-calPitch {
+			t.Fatalf("2 December jumped from %v to %v in a frame", last, r.Y)
+		}
+		last = r.Y
+		between = between || cs.calScroll > float32(calWeek(nov)) && cs.calScroll < float32(calWeek(dec))
+		both = both || tt.HasText(monthYear(nov, false)) && tt.HasText(monthYear(dec, false))
+	}
+	if !between || !both {
+		t.Fatalf("no frame between the months: scrolled between %v, both names %v", between, both)
+	}
+	tt.Advance(2 * time.Second)
+	if cs.calScroll != float32(calWeek(dec)) {
+		t.Fatalf("December settled at week %v, want %v", cs.calScroll, calWeek(dec))
+	}
+	if r, _ := tt.Find(label); math.Abs(float64(r.Y-(r0.Y-5*calPitch))) > 0.01 {
+		t.Fatalf("2 December settled at %v, want the top row, %v", r.Y, r0.Y-5*calPitch)
+	}
+	if tt.HasText(monthYear(nov, false)) {
+		t.Fatal("November's name is still there")
+	}
+
+	// February 2027 has four weeks from a Monday; its window has the rows of November's six
+	rowY := func(m time.Time) float32 {
+		r, ok := tt.Find(locales.CalendarDayLabel(calWeekStart(calWeek(m) + calShown - 1).Format("2006-01-02")))
+		if !ok {
+			t.Fatalf("the window of %v has no sixth week", m)
+		}
+		return r.Y
+	}
+	sixth := rowY(dec)
+	a.openCalDay(time.Date(2027, 2, 10, 0, 0, 0, 0, time.Local))
+	tt.Frame()
+	tt.Advance(3 * time.Second)
+	if y := rowY(time.Date(2027, 2, 1, 0, 0, 0, 0, time.Local)); y != sixth {
+		t.Fatalf("February's sixth row at %v, December's at %v", y, sixth)
+	}
+}
+
+// TestCalendarDayCentered: a day's number is in the middle of its day, and of the tile of glass under it, whether it
+// has pages (dots under it) or not.
+func TestCalendarDayCentered(t *testing.T) {
+	a, tt, _ := viewsLibrary(t) // Anna Karenina made 25 October 2026
+	j, err := a.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.openCollection(j)
+	a.openCalDay(time.Date(2026, 10, 25, 0, 0, 0, 0, time.Local))
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if len(a.calendarDays(a.allLibraryPages())["2026-10-25"]) == 0 {
+		t.Fatal("25 October has no page: no dots to test with")
+	}
+	for _, d := range []string{"25", "26"} { // with dots, chosen; without
+		cell, ok := tt.Find(locales.CalendarDayLabel("2026-10-" + d))
+		if !ok {
+			t.Fatalf("no day %s", d)
+		}
+		num, ok := tt.Find(d)
+		if !ok {
+			t.Fatalf("no number %s", d)
+		}
+		if dy := (num.Y + num.H/2) - (cell.Y + cell.H/2); dy > 1 || dy < -1 {
+			t.Fatalf("the number of the %s is %v off the middle of its day %v: %v", d, dy, cell, num)
+		}
 	}
 }

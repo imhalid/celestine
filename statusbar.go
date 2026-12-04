@@ -1,6 +1,9 @@
 package main
 
 import (
+	"strings"
+	"unicode/utf8"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/locales"
@@ -49,6 +52,8 @@ func (a *app) hints() []hint {
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
 	case a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "cross_home"}}
+	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal && a.pane().calLine > 0:
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "common_back"}} // in the day's pages
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal: // the calendar
 		return []hint{{"←→↑↓", "calendar_hintDay"}, {"↵", "on"}, {"⇞⇟", "calendar_hintMonth"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection:
@@ -60,17 +65,25 @@ func (a *app) hints() []hint {
 }
 
 // statusHints writes the keys that can be pressed now, at the left of the status bar, in the room the
-// bar has: the ones that do not fit are left out, not squeezed.
+// bar has: the ones that do not fit are left out, not squeezed. On the wave they are the PS3's prompts (keyPrompt);
+// on a wallpaper, chips of the theme.
 func (a *app) statusHints(c *ui.Context) {
 	cl := ryugo.From(c).Colors
-	row := ui.Row(c.Key("status-hints")).Grow(1).MinWidth(0).Gap(12).AlignItems(ui.Center).Clip()
+	wave := a.onWave()
+	row := ui.Row(c.Key("status-hints")).Grow(1).MinWidth(0).Gap(map[bool]float32{true: 18, false: 12}[wave]).
+		AlignItems(ui.Center).ClipX() // across: the prompts glow over and under it
 	if a.settings.HideHints || phone { // a phone has no keys to press
 		row.Height(0)
 		return
 	}
 	row.Children(func() {
 		for _, h := range a.hints() {
-			ui.Row(c.Key("hint:" + h.key)).Gap(5).AlignItems(ui.Center).Shrink(0).Children(func() {
+			ui.Row(c.Key("hint:" + h.key)).Gap(map[bool]float32{true: 7, false: 5}[wave]).AlignItems(ui.Center).Shrink(0).Children(func() {
+				if wave {
+					keyPrompt(c, h.key)
+					ui.Text(c, msg(h.what)).FontSize(12).FontWeight(450).LetterSpacing(0.2).TextColor(crossInk.Alpha(0.84)).NoWrap()
+					return
+				}
 				ui.Row(c).Padding(1, 5).Radius(rad(4)).Background(cl.Fill).Border(1, cl.Hairline).Children(func() {
 					ui.Text(c, h.key).FontSize(10.5).FontWeight(600).TextColor(cl.Text2).NoWrap()
 				})
@@ -78,4 +91,77 @@ func (a *app) statusHints(c *ui.Context) {
 			})
 		}
 	})
+}
+
+// keyPromptH is the height of a key's prompt in the status bar: a point over and under its line (Margin), so that
+// the bar is as high with prompts as without.
+const keyPromptH = 20
+
+// keyPrompt draws key as the PS3 drew a button in its prompts: a mark of glass, round for one sign and a pill for a
+// word, lit from above with a line of light and edged with a fainter one, its sign white; the arrows are a pad of
+// four, those that work lit.
+func keyPrompt(c *ui.Context, key string) ui.Element {
+	b := ui.Row(c).Height(keyPromptH).Margin(-1, 0).MinWidth(keyPromptH).Radius(keyPromptH/2).Justify(ui.Center).AlignItems(ui.Center).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.26), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.34)).Shadow(0, 0, 8, 0, ui.RGBA(255, 255, 255, 0.1)).
+		DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.FillGradient(ui.Rect{X: r.X + r.H/2, Y: r.Y + 0.5, W: r.W - r.H, H: 1}, lightLine(0.7), 0)
+		})
+	if arms, ok := padArms(key); ok {
+		return b.Width(keyPromptH).Draw(func(p *ui.Painter, r ui.Rect) { paintPad(p, r, arms) })
+	}
+	if key == "⇞⇟" { // too fine a sign to read so small: drawn
+		return b.Width(keyPromptH * 1.6).Draw(paintPageKeys)
+	}
+	if utf8.RuneCountInString(key) > 1 {
+		b.Padding(0, 7)
+	}
+	return b.Children(func() {
+		ui.Text(c, key).FontSize(11).FontWeight(650).TextColor(crossInk).NoWrap()
+	})
+}
+
+// padArms reads key as arrows: which of up, right, down and left it names, and whether it is arrows alone.
+func padArms(key string) (arms [4]bool, ok bool) {
+	for _, r := range key {
+		i := strings.IndexRune("↑→↓←", r)
+		if i < 0 {
+			return arms, false
+		}
+		arms[utf8.RuneCountInString("↑→↓←"[:i])] = true
+	}
+	return arms, key != ""
+}
+
+// paintPad paints a pad of four arrows in r, a small triangle for each pointing out from the middle: those of arms
+// (up, right, down, left) white, the others faint.
+func paintPad(p *ui.Painter, r ui.Rect, arms [4]bool) {
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	const near, far, half = 1.9, 6.3, 3 // from the middle to a triangle's base and its point, half its base
+	for i, lit := range arms {
+		col := crossInk.Alpha(0.28)
+		if lit {
+			col = crossInk.Alpha(0.95)
+		}
+		dx, dy := [4]float32{0, 1, 0, -1}[i], [4]float32{-1, 0, 1, 0}[i] // the way it points
+		px, py := -dy, dx                                                // across it
+		path := (&ui.Path{}).
+			MoveTo(cx+dx*far, cy+dy*far).
+			LineTo(cx+dx*near+px*half, cy+dy*near+py*half).
+			LineTo(cx+dx*near-px*half, cy+dy*near-py*half).Close()
+		p.FillPath(path, col)
+	}
+}
+
+// paintPageKeys paints PageUp and PageDown in r: a triangle up under a bar, and beside it one down over a bar.
+func paintPageKeys(p *ui.Painter, r ui.Rect) {
+	cx, cy, col := r.X+r.W/2, r.Y+r.H/2, crossInk.Alpha(0.95)
+	const gap, half, tall = 4.5, 3.2, 4  // from the middle to a mark's, half a triangle's base, its height
+	for _, s := range []float32{-1, 1} { // up at the left, down at the right
+		x := cx + s*gap
+		tip, base := cy+s*tall/2, cy-s*tall/2 // the triangle points up (s -1) or down
+		p.FillPath((&ui.Path{}).MoveTo(x, tip).LineTo(x+half, base).LineTo(x-half, base).Close(), col)
+		p.Fill(ui.Rect{X: x - half, Y: tip + s*1.6 - 0.6, W: 2 * half, H: 1.2}, col, 0.6)
+	}
 }
