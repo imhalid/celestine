@@ -372,6 +372,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		pn.editorR = r
 		a.drawMatches(pn, p, r)
 		a.drawBlockDrop(pn, p, r)
+		a.drawBlockCards(pn, p, r)
 		a.drawDividers(pn, p, r)
 		a.drawListMarks(pn, p, r)
 		a.drawTasks(pn, p, r)

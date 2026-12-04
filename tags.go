@@ -143,8 +143,17 @@ func (a *app) drawTags(pn *paneState, p *ui.Painter, r ui.Rect) {
 				}
 			}
 			for _, rc := range l.SelectionRects(ui.TextInputRange{Start: units(line, sp.from), End: units(line, sp.to)}) {
-				box := ui.Rect{X: r.X + left + rc.X - 2, Y: r.Y + b.Top + rc.Y + 1, W: rc.W + 4, H: rc.H - 2}
-				p.Fill(box, pill.Alpha(map[bool]float32{true: 0.26, false: 0.13}[hot]), rad(5))
+				// a pill a little wider than its word, two tags a space apart still apart
+				box := ui.Rect{X: r.X + left + rc.X - 1, Y: r.Y + b.Top + rc.Y + 1, W: rc.W + 2, H: rc.H - 2}
+				if a.onWave() { // a plate of white glass, rounder than the theme's (#698)
+					fill := ui.RGBA(255, 255, 255, map[bool]float32{true: 0.22, false: 0.12}[hot])
+					if pill != crossInk {
+						fill = pill.Alpha(map[bool]float32{true: 0.32, false: 0.2}[hot])
+					}
+					p.Fill(ui.Rect{X: box.X, Y: box.Y + 1, W: box.W, H: box.H - 2}, fill, rad(7))
+				} else {
+					p.Fill(box, pill.Alpha(map[bool]float32{true: 0.26, false: 0.13}[hot]), rad(5))
+				}
 				pn.tagHits = append(pn.tagHits, tagHit{box, key})
 			}
 		}

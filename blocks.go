@@ -81,6 +81,78 @@ func (a *app) blockShortcuts(text richtext.Text, caret int, typed bool) bool {
 	return true
 }
 
+// drawBlockCards draws over the blocks of code and the raw blocks in view what richtext's background of them leaves
+// out: a callout's tint and the bar along it, once for the whole callout (a fill for each of its lines doubled where
+// they met); and over the wave each block's edge, a line of light round its plate of dark glass (#698). A block is the
+// paragraphs of code from one that starts it (its language's or its kind's line, or the first after other text) to
+// the next such one.
+func (a *app) drawBlockCards(pn *paneState, p *ui.Painter, r ui.Rect) {
+	text := pn.doc.Text()
+	wave := a.onWave()
+	em := a.font.Size
+	pad := em * 0.5 // the room richtext leaves inside a block, above its first line and below its last
+	radius := em * a.theme.CodeBlockRadius
+	indent := a.theme.Indent
+	if indent <= 0 {
+		indent = 1.7
+	}
+	starts := func(s int) bool {
+		id := text.ParagraphStyleAt(s).ID
+		return s == 0 || !text.ParagraphStyleAt(s-1).CodeBlock || strings.HasPrefix(id, codeIDPrefix) || strings.HasPrefix(id, rawIDPrefix)
+	}
+	type run struct {
+		start             int
+		top, bottom, ind  float32
+		after, beforeNext bool // a block of code right above it, or right below it
+	}
+	var runs []run
+	open := false
+	for _, b := range a.shown(pn, r) {
+		if b.Start > text.Len() {
+			continue
+		}
+		s, e, para := a.paraOfBox(pn, b)
+		if !para.Style.CodeBlock {
+			open = false
+			continue
+		}
+		if !open || starts(s) {
+			runs = append(runs, run{start: s, top: b.Top - pad, ind: float32(para.Style.Indent) * indent * em,
+				after: s > 0 && text.ParagraphStyleAt(s-1).CodeBlock})
+			open = true
+		}
+		k := &runs[len(runs)-1]
+		k.bottom = b.Top + b.Height + pad
+		k.beforeNext = e < text.Len() && text.ParagraphStyleAt(e+1).CodeBlock && starts(e+1)
+	}
+	for _, k := range runs {
+		var tint ui.Color
+		kind, first := rawKindAt(text, k.start)
+		if kind == "callout" {
+			tint, _ = calloutTint(first)
+			if tint == calloutNote && wave {
+				tint = xmbCalloutNote
+			}
+		}
+		if !wave { // the theme's look: a flat tint and a bar across the callout's lines
+			if kind == "callout" {
+				box := ui.Rect{X: r.X, Y: r.Y + k.top + pad - 1, W: r.W, H: k.bottom - k.top - 2*pad + 2}
+				p.Fill(box, tint.Alpha(0.10), 0)
+				p.Fill(ui.Rect{X: box.X, Y: box.Y, W: 3, H: box.H}, tint.Alpha(0.85), 0)
+			}
+			continue
+		}
+		box := ui.Rect{X: r.X + k.ind, Y: r.Y + k.top, W: r.W - k.ind, H: k.bottom - k.top}
+		if k.after { // two blocks that meet: richtext fills them as one, their edges a little apart
+			box.Y, box.H = box.Y+2, box.H-2
+		}
+		if k.beforeNext {
+			box.H -= 2
+		}
+		xmbBlockCard(p, box, radius, tint, kind == "callout")
+	}
+}
+
 // drawDividers draws over the editor what richtext doesn't: the dividers
 // in view, a hairline across the column in the middle of their line; and
 // the name of a block of code's language, or of a raw block's kind, at its
@@ -102,18 +174,8 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 			}
 			continue
 		}
-		// a callout is tinted by its kind: a raw block is lines of code, and rawKindAt reads back to its first
 		if !st.CodeBlock {
 			continue
-		}
-		if kind, first := rawKindAt(text, b.Start); kind == "callout" {
-			if col, ok := calloutTint(first); ok {
-				if col == calloutNote && a.onWave() {
-					col = xmbCalloutNote
-				}
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + b.Top - 1, W: r.W, H: b.Height + 2}, col.Alpha(0.10), 0)
-				p.Fill(ui.Rect{X: r.X, Y: r.Y + b.Top - 1, W: 3, H: b.Height + 2}, col.Alpha(0.85), 0)
-			}
 		}
 		label := ""
 		if lang, ok := strings.CutPrefix(st.ID, codeIDPrefix); ok {
@@ -126,12 +188,10 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 		if !st.CodeBlock || !(strings.HasPrefix(st.ID, codeIDPrefix) || strings.HasPrefix(st.ID, rawIDPrefix)) {
 			continue
 		}
-		// a block right after another: a gap between them, which richtext
-		// draws as one
-		if b.Start > 0 && text.ParagraphStyleAt(b.Start-1).CodeBlock {
+		// a block right after another: a gap between them, which richtext draws as one; over the wave their edges of
+		// light set them apart (drawBlockCards), as the page's ground is no one color to cut the gap with
+		if b.Start > 0 && text.ParagraphStyleAt(b.Start-1).CodeBlock && !a.onWave() {
 			p.Fill(ui.Rect{X: r.X - 2, Y: r.Y + b.Top - 2, W: r.W + 4, H: 2}, a.pageBg, 0)
-		} else if a.onWave() { // the block's first line: a line of light along its top, above its room
-			xmbCodeTop(p, r, r.Y+b.Top-a.font.Size*0.5)
 		}
 		if label == "" {
 			continue
