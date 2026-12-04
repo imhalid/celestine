@@ -139,6 +139,13 @@ func TestRestoreSaid(t *testing.T) {
 	if want := locales.BackupRestored(filepath.Base(path), filepath.Base(file)+".onceki-20261107-100000"); err != nil || msg != want {
 		t.Fatalf("%q %v, want %q", msg, err, want)
 	}
+	fresh := filepath.Join(t.TempDir(), "fresh.db")
+	if err := backup.PlanRestore(cfg, path); err != nil {
+		t.Fatal(err)
+	}
+	if msg, err := applyRestore(cfg, fresh, now); err != nil || msg != locales.BackupRestored(filepath.Base(path), locales.CommonNone()) {
+		t.Fatalf("fresh restore msg: %q %v", msg, err)
+	}
 
 	cause := errors.New("why")
 	for _, c := range []struct {

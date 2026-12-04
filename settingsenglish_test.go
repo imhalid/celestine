@@ -16,7 +16,10 @@ import (
 // buttons, its notes, the backups' kinds; and the bar's tips are English too (#285).
 func TestLibrarySettingsInEnglish(t *testing.T) {
 	withLang(t, "en")
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir()) // the backups are written here, not among the computer's
+	tmp := t.TempDir()
+	prevCfg := backup.UserConfigDir
+	backup.UserConfigDir = func() (string, error) { return tmp, nil }
+	t.Cleanup(func() { backup.UserConfigDir = prevCfg }) // the backups are written here, not among the computer's
 	st, _ := storeAt(t)
 	lib, _ := OpenLibraryIn(st, StoreRoot)
 	seed(lib)

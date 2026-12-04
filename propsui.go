@@ -328,12 +328,27 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	}
 	switch {
 	case in.Submitted():
+		a.propEditSeen = true
 		a.commitValue(p, pr.ID, key, *buf)
 	case in.Focused():
-		a.propEditing = key
+		a.propEditing, a.propEditPage, a.propEditID, a.propEditSeen = key, p, pr.ID, true
 	case a.propEditing == key: // the focus went elsewhere
-		a.propEditing = ""
+		a.propEditing, a.propEditPage, a.propEditID = "", nil, ""
 		a.commitValue(p, pr.ID, key, *buf)
+	}
+}
+
+// flushPropEdit commits any property text field currently being typed into before navigation,
+// screen change, or shutdown drops it from the frame without a blur event.
+func (a *app) flushPropEdit() {
+	key, p, id := a.propEditing, a.propEditPage, a.propEditID
+	if key == "" || p == nil || id == "" {
+		a.propEditing, a.propEditPage, a.propEditID = "", nil, ""
+		return
+	}
+	a.propEditing, a.propEditPage, a.propEditID = "", nil, ""
+	if buf := a.propBuf[key]; buf != nil && *buf != p.Props[id] {
+		a.commitValue(p, id, key, *buf)
 	}
 }
 

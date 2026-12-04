@@ -185,6 +185,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.frameSeq++
 	a.frameNow = c.Now()
+	a.propEditSeen = false
 	a.lockDays()          // the journal's past days locked, today's not (journal.go, #622)
 	if a.wel.win != nil { // it changes with full screen and back
 		a.winRadius = a.wel.win.CornerRadius()
@@ -330,6 +331,9 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.treeHeld = false
 	a.runLater()
+	if a.propEditing != "" && !a.propEditSeen {
+		a.flushPropEdit()
+	}
 	if a.notice != "" {
 		kind := toastInfo // a notice tells its kind (a.say); one that does not is news
 		if a.noticeTone != nil {

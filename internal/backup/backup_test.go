@@ -173,6 +173,14 @@ func TestBackupRestore(t *testing.T) {
 	if r, err := ApplyRestore(cfg, file, time.Now()); r != nil || err != nil {
 		t.Fatalf("nothing planned: %+v %v", r, err)
 	}
+	// restoring onto a new path with no prior file leaves Kept empty rather than "."
+	fresh := filepath.Join(t.TempDir(), "fresh.db")
+	if err := PlanRestore(cfg, path); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := ApplyRestore(cfg, fresh, time.Date(2026, 11, 7, 10, 0, 0, 0, time.UTC)); err != nil || r.From != filepath.Base(path) || r.Kept != "" {
+		t.Fatalf("fresh restore: %+v %v", r, err)
+	}
 	if err := PlanRestore(cfg, path); err != nil {
 		t.Fatal(err)
 	}

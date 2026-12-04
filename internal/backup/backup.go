@@ -20,7 +20,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"testing"
 	"time"
 
 	"github.com/imhalid/celestine/internal/library"
@@ -65,7 +64,7 @@ func restoreErr(kind, err error) error {
 }
 
 // Restored is what ApplyRestore put in place: the backup's name, and the name of the library's file it replaced,
-// kept beside it ("." when there was none).
+// kept beside it ("" when there was none).
 type Restored struct {
 	From, Kept string
 }
@@ -80,13 +79,12 @@ const (
 // Ext ends the name of each backup's file: a library's file, compressed.
 const Ext = ".db.gz"
 
-// Dir is where the backups are written. A test that sets XDG_CONFIG_HOME has them there, on macOS too, where
-// the config folder does not follow it: a test's backups went into the user's own folder, and showed in their list.
+// UserConfigDir is os.UserConfigDir; a test replaces it so backups stay out of the user's own config folder.
+var UserConfigDir = os.UserConfigDir
+
+// Dir is where the backups are written.
 func Dir() string {
-	if d := os.Getenv("XDG_CONFIG_HOME"); d != "" && testing.Testing() {
-		return filepath.Join(d, library.AppName, "backups")
-	}
-	if d, err := os.UserConfigDir(); err == nil {
+	if d, err := UserConfigDir(); err == nil {
 		return filepath.Join(d, library.AppName, "backups")
 	}
 	return ""
@@ -380,7 +378,11 @@ func ApplyRestore(dir, file string, now time.Time) (*Restored, error) {
 	if err := os.Rename(tmp, file); err != nil {
 		return nil, err
 	}
-	return &Restored{From: filepath.Base(src), Kept: filepath.Base(kept)}, nil
+	keptName := ""
+	if kept != "" {
+		keptName = filepath.Base(kept)
+	}
+	return &Restored{From: filepath.Base(src), Kept: keptName}, nil
 }
 
 // ZipDir writes the folder as a zip.

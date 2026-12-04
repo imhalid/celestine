@@ -120,11 +120,15 @@ func (a *app) calendarDays(pages []*Page, search, filter string) map[string][]ca
 // pill pressed again shows all of them. With no collection but the journal there is nothing to choose.
 func (a *app) calendarFilters(c *ui.Context, pn *calendarState, journal *Collection) {
 	if len(a.lib.Collections) < 2 {
-		pn.calFilter = ""
+		if pn.calFilter != "" {
+			pn.calFilter = ""
+			pn.calOpen, pn.calNext = false, time.Time{}
+		}
 		return
 	}
 	if pn.calFilter != "" && !slices.ContainsFunc(a.lib.Collections, func(c *Collection) bool { return c.Dir == pn.calFilter }) {
 		pn.calFilter = "" // the one shown is gone
+		pn.calOpen, pn.calNext = false, time.Time{}
 	}
 	ui.Row(c.Key("cal-filters")).FillWidth().Gap(4).Wrap().Role(ui.RoleToolbar).Label(locales.CalendarFilters()).Children(func() {
 		pill := func(dir, label string, glyph *ui.SVG) {
@@ -133,8 +137,10 @@ func (a *app) calendarFilters(c *ui.Context, pn *calendarState, journal *Collect
 			switch {
 			case on && pn.calFilter != dir:
 				pn.calFilter = dir
+				pn.calOpen, pn.calNext = false, time.Time{}
 			case !on && pn.calFilter == dir:
 				pn.calFilter = ""
+				pn.calOpen, pn.calNext = false, time.Time{}
 			}
 		}
 		pill("", locales.CalendarAll(), nil)
@@ -154,8 +160,6 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 		pn.calMonth = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
 	}
 	month := pn.calMonth
-	byDay := a.calendarDays(pages, strings.TrimSpace(pn.search), pn.calFilter)
-	daysShown := pn.calFilter == "" || pn.calFilter == coll.Dir // the journal's own days are among those shown
 	offset := weekIndex(month)
 	start := month.AddDate(0, 0, -offset)
 	days := month.AddDate(0, 1, -1).Day()
@@ -178,6 +182,8 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 			}
 		})
 		a.calendarFilters(c, &pn.calendarState, coll)
+		byDay := a.calendarDays(pages, strings.TrimSpace(pn.search), pn.calFilter)
+		daysShown := pn.calFilter == "" || pn.calFilter == coll.Dir // the journal's own days are among those shown
 		ui.Row(c).FillWidth().Gap(calGap).Children(func() {
 			for _, d := range weekdayHeads(false) {
 				ui.Text(c.Key("wd:"+d), d).FontSize(11.5).FontWeight(650).TextColor(cl.Muted).Grow(1).Basis(0).Padding(0, 8, 6, 8)

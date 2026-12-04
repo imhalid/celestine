@@ -58,7 +58,7 @@ func (a *app) eraseOf(prev richtext.Text, from, to, dir int) {
 
 // legacyCarets are the carets as they were numbered before some were taken away, the
 // number saved in the settings then: 0 and 1 the slime and the mizan, the rest from 2.
-var legacyCarets = []string{"Slime", "Mizan", "Pacman", "Jöle (caretfx.Smear)", "Enerji", "Aurora", "CRT", "Neon", "Back-man",
+var legacyCarets = []string{"Slime", "Mizan", "Pacman", "Jöle (Smear)", "Enerji", "Aurora", "CRT", "Neon", "Back-man",
 	"Shredder", "portal", "Buharlaşma", "Harf pop", "Yükselen harfler", "Şimşek", "Havai fişek", "Örs kıvılcımı",
 	"Daktilo", "Piksel izi", "Yıldız tozu", "speedDemon", "Ateş başı", "torch"}
 

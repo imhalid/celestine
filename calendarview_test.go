@@ -138,6 +138,8 @@ func TestCalendarFilters(t *testing.T) {
 	}
 
 	a.pane().calFilter = coll.Dir
+	a.pane().calOpen = true
+	a.pane().calDay = time.Date(2026, 11, 4, 0, 0, 0, 0, time.Local)
 	tt.Frame()
 	if err := tt.Click(locales.CalendarAll()); err != nil {
 		t.Fatal(err)
@@ -146,9 +148,13 @@ func TestCalendarFilters(t *testing.T) {
 	if a.pane().calFilter != "" {
 		t.Fatalf("All did not show all: %q", a.pane().calFilter)
 	}
+	if a.pane().calOpen {
+		t.Fatal("switching calendar filter left open day card open")
+	}
 	a.pane().calFilter = "Gone"
+	a.pane().calOpen = true
 	tt.Frame()
-	if a.pane().calFilter != "" {
-		t.Fatalf("a filter of a collection that is gone stays: %q", a.pane().calFilter)
+	if a.pane().calFilter != "" || a.pane().calOpen {
+		t.Fatalf("a filter of a collection that is gone stays: filter=%q open=%v", a.pane().calFilter, a.pane().calOpen)
 	}
 }

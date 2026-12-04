@@ -588,3 +588,45 @@ func TestTableCellEdits(t *testing.T) {
 		t.Fatalf("the title did not open the page: %v", a.pane().page)
 	}
 }
+
+// TestTableCellEditCommitsOnOpen: typing into a table's text cell and clicking a row's title without pressing
+// Enter still saves the typed value instead of dropping it when the table leaves the screen (#693).
+func TestTableCellEditCommitsOnOpen(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	coll.Open = false
+	author, _ := coll.AddProperty("Yazar", PropText, nil)
+	tt.SetSize(1600, 900)
+	tt.Advance(300 * time.Millisecond)
+	anna := coll.Pages[1]
+	row, ok := tt.Find("Anna Karenina")
+	if !ok {
+		t.Fatalf("no row of Anna Karenina: %v", tt.Texts())
+	}
+	var cell ui.Rect
+	for _, e := range tt.AccessAll() {
+		if b := e.Bounds; e.Name == locales.PropsValueLabel("Yazar") && b.Y <= row.Y+row.H/2 && b.Y+b.H >= row.Y+row.H/2 {
+			cell = b
+			break
+		}
+	}
+	if cell.W == 0 {
+		t.Fatal("no Yazar cell in Anna's row")
+	}
+	tt.ClickAt(cell.X+cell.W/2, cell.Y+cell.H/2)
+	tt.Frame()
+	tt.Type("Lev Tolstoy")
+	tt.Frame()
+	if err := tt.Click("Anna Karenina"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if a.pane().page != anna {
+		t.Fatalf("did not open Anna Karenina: %v", a.pane().page)
+	}
+	if anna.Props[author.ID] != "Lev Tolstoy" {
+		t.Fatalf("typed table cell lost on navigation: %q", anna.Props[author.ID])
+	}
+	if a.propEditing != "" {
+		t.Fatalf("stale propEditing left set: %q", a.propEditing)
+	}
+}

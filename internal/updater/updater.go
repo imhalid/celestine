@@ -450,7 +450,7 @@ func Dir(exe, bundle string) (string, error) {
 // the version and the path of the old program.
 func Mark() string {
 	if d, err := os.UserConfigDir(); err == nil {
-		return filepath.Join(d, "celestine", "update-pending")
+		return filepath.Join(d, library.AppName, "update-pending")
 	}
 	return ""
 }

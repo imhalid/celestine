@@ -109,7 +109,11 @@ func applyRestore(dir, file string, now time.Time) (string, error) {
 	if r == nil {
 		return "", nil
 	}
-	return locales.BackupRestored(r.From, r.Kept), nil
+	kept := r.Kept
+	if kept == "" {
+		kept = locales.CommonNone()
+	}
+	return locales.BackupRestored(r.From, kept), nil
 }
 
 // backupErrText says an error of the backups in the app's words: why a backup could not be put in place, then what

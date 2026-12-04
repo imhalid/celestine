@@ -20,8 +20,8 @@ func TestKinds(t *testing.T) {
 			t.Fatalf("caret %d has no name", k)
 		}
 	}
-	if Name(Count()) != "" {
-		t.Fatal("a caret past the last has a name")
+	if Name(Count()) != "" || Name(-1) != "" {
+		t.Fatal("an out-of-range caret has a name")
 	}
 }
 

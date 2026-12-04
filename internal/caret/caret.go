@@ -52,7 +52,7 @@ func Name(k Kind) string {
 	switch {
 	case k == KindSlime:
 		return "Slime"
-	case int(k)-int(KindFirstFX) < len(Presets):
+	case k >= KindFirstFX && int(k)-int(KindFirstFX) < len(Presets):
 		return Presets[int(k)-int(KindFirstFX)].Name
 	}
 	return ""
@@ -179,7 +179,7 @@ func StyledDraw(p *ui.Painter, f Frame, box ui.Rect, draw func()) {
 	run()
 }
 
-// Frame is what a caret is told each frame (see mizan.go).
+// Frame is what a caret is told each frame.
 type Frame struct {
 	R      ui.Rect
 	CW     float32

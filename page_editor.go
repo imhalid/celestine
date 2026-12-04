@@ -104,6 +104,7 @@ func (a *app) open(p *Page) { a.openIn(a.pane(), p) }
 // openIn shows page p in pn, saving the page that was open first.
 func (a *app) openIn(pn *paneState, p *Page) {
 	defer a.visitIn(pn)
+	a.flushPropEdit()
 	pn.show(screenPage)
 	if p == pn.page {
 		return

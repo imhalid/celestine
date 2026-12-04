@@ -537,6 +537,7 @@ func (a *app) flush() {
 	if pn.page != nil && pn.dirty {
 		a.savePane(pn)
 	}
+	a.flushPropEdit()
 	if len(a.unsaved) > 0 {
 		a.retryUnsaved()
 	}

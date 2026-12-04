@@ -283,6 +283,9 @@ type journalState struct {
 type fieldState struct {
 	propBuf      map[string]*string   // the text of the properties' fields, by page and property
 	propEditing  string               // the field being typed in
+	propEditPage *Page                // the page of propEditing, to commit if the field disappears before blur
+	propEditID   string               // and its property ID
+	propEditSeen bool                 // whether propEditing was rendered in the current frame
 	propErr      string               // the field whose value did not fit
 	tagDrafts    map[string]*string   // what is typed in the fields of tags and numbers (tagfield.go)
 	countEditing string               // the number field being typed in

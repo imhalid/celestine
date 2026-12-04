@@ -97,6 +97,9 @@ func (a *app) paneTitleOf(pn *paneState) string {
 // dropFromView clears the open page or collection if it was trashed or deleted.
 func (a *app) dropFromView(pageFn func(*Page) bool, collFn func(*Collection) bool) {
 	pn := a.pane()
+	if a.propEditPage != nil && pageFn(a.propEditPage) {
+		a.propEditing, a.propEditPage, a.propEditID = "", nil, ""
+	}
 	if pn.page != nil && pageFn(pn.page) {
 		pn.page, pn.doc, pn.title, pn.dirty = nil, nil, "", false
 	}
