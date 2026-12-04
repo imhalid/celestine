@@ -146,6 +146,9 @@ func (a *app) frameTheme(c *ui.Context) (*ryugo.Tokens, *richtext.Theme) {
 	for i := range th.Headings {
 		th.Headings[i].Top, th.Headings[i].Bottom, th.Headings[i].LineHeight = 0.6, 0.5, headingLeading
 	}
+	if a.onWave() { // the PS3's colors over the wave (xmbtext.go)
+		xmbTextTheme(th)
+	}
 	a.theme = th
 	th.CodeFont = a.monoFont()
 	a.font = ui.Font{Family: a.editorFont(), Size: a.fontSize(), LineHeight: a.lineHeight(), Weight: a.fontWeight(), Features: a.fontFeatures()}

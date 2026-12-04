@@ -70,11 +70,18 @@ func (a *app) drawEmbed(p *ui.Painter, r ui.Rect, ch *chip) {
 	a.chipHits = append(a.chipHits, chipHit{r, ch})
 	target := a.pageTitled(ch.target)
 	hover := a.hoverCh == ch
-	p.Fill(r, cl.WellBorder, rad(12))
-	p.Fill(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, map[bool]ui.Color{true: cl.Fill, false: cl.Well}[hover], rad(11))
-	p.Fill(ui.Rect{X: r.X + 1, Y: r.Y + 10, W: 3, H: r.H - 20}, cl.Accent.Alpha(0.8), rad(1.5))
+	edge, bg, bar, ink := cl.WellBorder, map[bool]ui.Color{true: cl.Fill, false: cl.Well}[hover], cl.Accent.Alpha(0.8), cl.Accent
+	if a.onWave() { // a panel of the PS3's dark glass, its bar and its title light (#698)
+		edge, bg, bar, ink = ui.RGBA(255, 255, 255, 0.16), map[bool]ui.Color{true: ui.RGBA(18, 26, 56, 0.86), false: ui.RGBA(8, 12, 30, 0.8)}[hover], crossInk.Alpha(0.7), crossInk
+	}
+	p.Fill(r, edge, rad(12))
+	p.Fill(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, bg, rad(11))
+	if a.onWave() {
+		p.FillGradient(ui.Rect{X: r.X + 12, Y: r.Y + 1, W: r.W - 24, H: 1}, lightLine(0.38), 0)
+	}
+	p.Fill(ui.Rect{X: r.X + 1, Y: r.Y + 10, W: 3, H: r.H - 20}, bar, rad(1.5))
 	size := a.fontSize() * 0.92
-	head := ui.Span{Text: ch.target, Size: size, Weight: 680, Color: cl.Accent}
+	head := ui.Span{Text: ch.target, Size: size, Weight: 680, Color: ink}
 	if target == nil {
 		head.Color = cl.Muted
 		head.Text = locales.BlocksEmbedMissing(ch.target)
@@ -119,7 +126,6 @@ func (a *app) drawEmbed(p *ui.Painter, r ui.Rect, ch *chip) {
 		}
 		// the foot fades into the card
 		fade := ui.Rect{X: r.X + 1, Y: r.Y + r.H - 40, W: r.W - 2, H: 39}
-		bg := map[bool]ui.Color{true: cl.Fill, false: cl.Well}[hover]
 		p.FillGradient(fade, ryugo.InOklch(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{{Color: bg.Alpha(0), At: 0}, {Color: bg, At: 1}}}), 0)
 	})
 }

@@ -268,6 +268,8 @@ func (a *app) drawChip(p *ui.Painter, r ui.Rect, ch *chip) {
 			p.Fill(r, cl.Text.Alpha(0.08), rad(r.H/2))
 		}
 		text = cl.Text2
+	case a.pageTitled(ch.target) != nil && a.onWave(): // a plate of glass over the wave (#698)
+		text = xmbChipLook(p, r, hover)
 	case a.pageTitled(ch.target) != nil:
 		p.Fill(r, cl.Accent.Alpha(0.12), rad(r.H/2))
 		if hover {

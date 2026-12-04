@@ -95,8 +95,9 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 		s, e, para := a.paraOfBox(pn, b) // from the text's table, not read from its start (#312)
 		st := para.Style
 		if st.ID == hrID {
-			if s == e {
-				y := r.Y + b.Top + b.Height/2
+			if y := r.Y + b.Top + b.Height/2; s == e && a.onWave() {
+				xmbDivider(p, r, y)
+			} else if s == e {
 				p.Fill(ui.Rect{X: r.X, Y: y - 0.5, W: r.W, H: 1}, th.Border, rad(0.5))
 			}
 			continue
@@ -107,6 +108,9 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 		}
 		if kind, first := rawKindAt(text, b.Start); kind == "callout" {
 			if col, ok := calloutTint(first); ok {
+				if col == calloutNote && a.onWave() {
+					col = xmbCalloutNote
+				}
 				p.Fill(ui.Rect{X: r.X, Y: r.Y + b.Top - 1, W: r.W, H: b.Height + 2}, col.Alpha(0.10), 0)
 				p.Fill(ui.Rect{X: r.X, Y: r.Y + b.Top - 1, W: 3, H: b.Height + 2}, col.Alpha(0.85), 0)
 			}
@@ -126,6 +130,8 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 		// draws as one
 		if b.Start > 0 && text.ParagraphStyleAt(b.Start-1).CodeBlock {
 			p.Fill(ui.Rect{X: r.X - 2, Y: r.Y + b.Top - 2, W: r.W + 4, H: 2}, a.pageBg, 0)
+		} else if a.onWave() { // the block's first line: a line of light along its top, above its room
+			xmbCodeTop(p, r, r.Y+b.Top-a.font.Size*0.5)
 		}
 		if label == "" {
 			continue
@@ -242,8 +248,11 @@ func calloutTint(line string) (ui.Color, bool) {
 	case "question", "help", "faq":
 		return ui.Hex("#a855f7"), true
 	}
-	return ui.Hex("#3b82f6"), true // note, info, abstract, todo, quote, …
+	return calloutNote, true // note, info, abstract, todo, quote, …
 }
+
+// calloutNote is the color of a callout of a note, an information and the kinds with no color of their own.
+var calloutNote = ui.Hex("#3b82f6")
 
 // codeCopyW is the copy button of a block of code, at its top right corner.
 const codeCopyW = 24

@@ -280,8 +280,13 @@ func (a *app) linkCardView(c *ui.Context) {
 	cl := tth.Colors
 	ui.Overlay(c, func() {
 		card := ui.Column(c.Key("link-card")).Absolute().Left(left).Top(top).Width(cardW).Radius(rad(12)).Clip().
-			Background(cl.Card).Border(1, cl.Hairline).KeepFocus().Label(locales.SelectionLinkCard()).Transition(rowEnter)
-		tth.Shadows.ShadowPop.Apply(card)
+			KeepFocus().Label(locales.SelectionLinkCard()).Transition(rowEnter)
+		if a.onWave() { // the PS3's glass (#698)
+			xmbPanel(card).Radius(rad(12))
+		} else {
+			card.Background(cl.Card).Border(1, cl.Hairline)
+			tth.Shadows.ShadowPop.Apply(card)
+		}
 		card.Children(func() {
 			if rich {
 				a.linkPreview(c, address, info, cardW)
