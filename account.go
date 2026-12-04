@@ -282,15 +282,12 @@ func (a *app) acctForm(c *ui.Context) {
 	})
 }
 
-// acctWays are the two ways into an account, as Ryugo's segmented control (#286): opening one with an invite, or
-// signing in.
+// acctWays are the two ways into an account (#286), as the PS3's choice of words (xmbChoice): opening one with an
+// invite, or signing in.
 func (a *app) acctWays(c *ui.Context, mode string) {
 	ways := []string{"invite", "login"}
-	sel := slices.Index(ways, mode)
-	// its track a step deeper than the well: the settings' group it is in is the well's color, and the track would
-	// not show on it
-	ryugo.Segmented(c.Key("acct-ways"), &sel, []string{locales.AccountOpenAccountWithInvite(), locales.AccountSign()}, ryugo.SegmentedOptions{Label: locales.AccountAccount(), Size: ryugo.Sm}).
-		Background(ryugo.From(c).Colors.WellStrong)
+	sel := max(0, slices.Index(ways, mode))
+	xmbChoice(c, "acct-ways", locales.AccountAccount(), &sel, []string{locales.AccountOpenAccountWithInvite(), locales.AccountSign()})
 	if ways[sel] != mode {
 		a.ac.mode, a.ac.err = ways[sel], ""
 	}

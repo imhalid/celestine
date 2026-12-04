@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -247,6 +248,9 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 		}
 		lit = !off && band.at == idx
 	}
+	// out of a band, a solid one is the choice made among its row's, or the form's own answer: brighter glass, its
+	// words blooming
+	chosen := !band.in && !lit && !off && o.Variant == ryugo.Solid
 	danger := o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up
 	ink := crossInk
 	switch {
@@ -261,6 +265,10 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 			{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(214, 220, 232), At: 1}}}).
 			Border(1, ui.RGB(255, 255, 255)).Shadow(0, 0, 16, 1, ui.RGBA(255, 255, 255, 0.55))
+	} else if chosen {
+		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.28), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.12), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.75)).Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.25))
 	} else {
 		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 			{Color: ui.RGBA(255, 255, 255, 0.1), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.03), At: 1}}}).
@@ -278,10 +286,43 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 			ui.Icon(c, o.Icon).Width(14).Height(14).TextColor(ink)
 		}
 		if !o.IconOnly {
-			ui.Text(c, label).FontSize(13).FontWeight(map[bool]int{true: 600, false: 500}[lit]).TextColor(ink).MaxLines(1)
+			t := ui.Text(c, label).FontSize(13).FontWeight(map[bool]int{true: 600, false: 500}[lit || chosen]).TextColor(ink).MaxLines(1)
+			if chosen {
+				t.TextShadow(0, 0, 6, crossBloom(1, 0.6))
+			}
 		}
 	})
 	return xmbBtn{Element: e, pressed: pressed}
+}
+
+// xmbChoice is a choice among words, as the PS3 showed On | Off: the words in a row parted by bars, the chosen one
+// white and blooming, the others dim; a click chooses one. It reports whether the choice changed.
+func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool {
+	was := *sel
+	ui.Row(c.Key(key)).Gap(12).AlignItems(ui.Center).Role(ui.RoleRadioGroup).Label(label).Children(func() {
+		for i, w := range words {
+			if i > 0 {
+				ui.Text(c, "|").FontSize(15).TextColor(crossInk.Alpha(0.3))
+			}
+			on := i == *sel
+			b := ui.ButtonBase(c.Key(key+":"+strconv.Itoa(i))).Label(w).Role(ui.RoleRadio).Checked(on).Cursor(ui.CursorPointer).Padding(2, 0)
+			b.Children(func() {
+				t := ui.Text(c, w).FontSize(15).MaxLines(1)
+				switch {
+				case on:
+					t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
+				case b.Hovered() || b.FocusVisible():
+					t.TextColor(crossInk.Alpha(0.75))
+				default:
+					t.TextColor(crossInk.Alpha(0.4))
+				}
+			})
+			if b.Clicked() {
+				*sel = i
+			}
+		}
+	})
+	return *sel != was
 }
 
 // clamp01f is v held between 0 and 1.
