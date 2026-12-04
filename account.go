@@ -129,6 +129,9 @@ func (a *app) acctDone(user, token string, key []byte, fresh bool) {
 func (a *app) acctForget() {
 	s := &a.settings
 	s.AccountUser, s.SyncToken, s.SyncKey = "", "", ""
+	if u := strings.TrimRight(strings.TrimSpace(s.SyncURL), "/"); strings.EqualFold(u, defaultServer) || strings.EqualFold(u, legacySyncServer) {
+		s.SyncURL = ""
+	}
 	a.sy.hasKey, a.sy.recovery, a.sy.status = false, "", ""
 	a.ac = acctUI{mode: "login"}
 	a.saveSettings()

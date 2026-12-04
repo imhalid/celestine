@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 
 	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/locales"
@@ -189,9 +190,10 @@ func (a *app) loadSettingsWith(readOnly bool) {
 			a.settings = read
 		}
 	}
+	oldSyncURL := a.settings.SyncURL
 	a.settings.normalize()
 	ownDeviceName = a.settings.DeviceName
-	moved := a.loadSecretsWith(readOnly)
+	moved := a.loadSecretsWith(readOnly) || a.settings.SyncURL != oldSyncURL
 	if a.settings.Port == 0 {
 		a.settings.Port = defaultPort
 	}
@@ -228,11 +230,17 @@ func (a *app) keepDamagedSettings(data []byte, err error) {
 	}
 }
 
+// legacySyncServer is the default sync server address from before the rename to Celestine.
+const legacySyncServer = "https://ryudit.halid.dev"
+
 // normalize brings the values that pick from a list into range: a settings file, an import or a profile may hold
-// any number, and an index out of range would fail at every frame.
+// any number, and an index out of range would fail at every frame. It also migrates the legacy default sync URL.
 func (s *Settings) normalize() {
 	s.Theme = ((s.Theme % 3) + 3) % 3
 	s.AppTheme = ((s.AppTheme % len(appThemes)) + len(appThemes)) % len(appThemes)
+	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(s.SyncURL), "/"), legacySyncServer) {
+		s.SyncURL = defaultServer
+	}
 }
 
 func (a *app) saveSettings() {

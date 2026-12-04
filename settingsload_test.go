@@ -94,3 +94,40 @@ func TestSidebarOnGround(t *testing.T) {
 		t.Fatal("not the Appearance page")
 	}
 }
+
+// TestLegacySyncURLMigrated: settings carrying the pre-rename ryudit.halid.dev server address are migrated to
+// defaultServer on load and saved; custom servers are preserved, and signing out clears the default URL.
+func TestLegacySyncURLMigrated(t *testing.T) {
+	a, _ := newTestApp(t, "x\n")
+	a.settingsStore = nil
+	a.settingsFile = filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(a.settingsFile, []byte(`{"syncMode":"server","syncUrl":"https://ryudit.halid.dev/"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.loadSettings()
+	if a.settings.SyncURL != defaultServer {
+		t.Fatalf("SyncURL = %q, want %q", a.settings.SyncURL, defaultServer)
+	}
+	saved, err := os.ReadFile(a.settingsFile)
+	if err != nil || !strings.Contains(string(saved), defaultServer) || strings.Contains(string(saved), legacySyncServer) {
+		t.Fatalf("migrated SyncURL not persisted: %v %s", err, saved)
+	}
+	a.acctForget()
+	if a.settings.SyncURL != "" {
+		t.Fatalf("acctForget kept default SyncURL: %q", a.settings.SyncURL)
+	}
+
+	// Custom self-hosted servers stay untouched on load and sign-out.
+	custom := "https://sync.example.com"
+	if err := os.WriteFile(a.settingsFile, []byte(`{"syncMode":"server","syncUrl":"`+custom+`"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.loadSettings()
+	if a.settings.SyncURL != custom {
+		t.Fatalf("custom SyncURL changed to %q", a.settings.SyncURL)
+	}
+	a.acctForget()
+	if a.settings.SyncURL != custom {
+		t.Fatalf("acctForget dropped custom SyncURL: %q", a.settings.SyncURL)
+	}
+}
