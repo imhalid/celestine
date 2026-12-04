@@ -32,6 +32,7 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 		*shown = true
 		host.Jump("p", 0)
 		a.sound(cross.CueOpen)
+		band = bandKeys{at: -1, press: -1}
 	}
 	anim, to := dialogIn, float32(1)
 	if !*open {
@@ -73,7 +74,26 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 // the footer in a column o.Width wide in its middle.
 func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.DialogOptions, body func(), p float32) {
 	q := clamp01f(p)
-	bandHotWas, bandHot = bandHot, false
+	// the buttons' keys, as the PS3's: ← and → go along them, Return presses the chosen one; not while a field has the
+	// keys, whose arrows and Return are its own
+	if band.seq+1 < a.frameSeq { // no band in the last frame: another dialog, chosen anew
+		band = bandKeys{at: -1}
+	}
+	band.seq = a.frameSeq
+	band.was, band.n, band.press = band.n, 0, -1
+	if *open && band.was > 0 && !c.FocusTakesText() {
+		switch {
+		case c.Shortcut(0, ui.KeyLeft), c.Shortcut(ui.Shift, ui.KeyTab):
+			a.bandMove(-1)
+		case c.Shortcut(0, ui.KeyRight), c.Shortcut(0, ui.KeyTab):
+			a.bandMove(1)
+		case c.Shortcut(0, ui.KeyEnter), c.Shortcut(0, ui.KeySpace):
+			if band.at >= 0 {
+				band.press = band.at
+				a.sound(cross.CueConfirm)
+			}
+		}
+	}
 	bandGlass(panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)))
 	words := clamp01f((p - 0.45) / 0.55) // the words come once the band is open
 	inner := ui.Element{}
@@ -134,6 +154,9 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 			}
 		}
 	})
+	if band.at < 0 && band.n > 0 { // none its own answer: the last, as the PS3's dialogs had one chosen
+		band.at, band.focus = band.n-1, true
+	}
 }
 
 // bandGlass makes el a band of dark glass across the window, a line of light along its top and its bottom that
@@ -154,14 +177,46 @@ func lightLine(alpha float32) ui.LinearGradient {
 		{Color: ui.RGBA(255, 255, 255, alpha), At: 0.7}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}
 }
 
-// bandHot is whether a button of the band is under the pointer, in this frame so far; bandHotWas, in the last. A
-// dialog's own answer is lit only while no other button is.
-var bandHot, bandHotWas bool
+// bandKeys is where the keys are among the buttons of the band open: how many it built in this frame (n) and the
+// last (was), the chosen one (at, -1 until one is: the dialog's own answer, else its last), and the one Return
+// pressed in this frame (press, -1 for none). The chosen one has the window's focus too, unless a field has it, so
+// that Return and Space are the same on it whoever takes them.
+type bandKeys struct {
+	n, was, at, press int
+	focus             bool   // the chosen one is to have the keys' focus, as it was chosen by them or by default
+	seq               uint64 // the frame the band was last built in
+}
+
+var band bandKeys
+
+// bandMove chooses the button by of the chosen one, staying at the row's ends.
+func (a *app) bandMove(by int) {
+	at := band.at
+	if at < 0 {
+		at = band.was - 1
+	}
+	to := max(0, min(band.was-1, at+by))
+	if to == at && band.at >= 0 {
+		a.sound(cross.CueLimit)
+		return
+	}
+	band.at, band.focus = to, true
+	a.sound(cross.CueMove)
+}
+
+// xmbBtn is a button of the band: Clicked is true as it is clicked, or as Return presses it chosen.
+type xmbBtn struct {
+	ui.Element
+	pressed bool
+}
+
+// Clicked reports whether the button was pressed, by the pointer or by the keys.
+func (b xmbBtn) Clicked() bool { return b.Element.Clicked() || b.pressed }
 
 // xmbButton is a dialog's button as the PS3's were, in ryugo.Button's place and with its options: a box of glass
-// with a thin edge, lit when the pointer or the keys are on it, or when it is the dialog's own answer (a Solid one);
-// a destructive one's words are reddish. Clicked reports it was pressed.
-func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) ui.Element {
+// with a thin edge, white and blooming when chosen, by the pointer, by the keys (bandKeys), or at first as the
+// dialog's own answer (a Solid one with a Color); a destructive one's words are reddish, and dark red chosen.
+func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	e := ui.ButtonBase(c).Label(label).Center().Height(30).Gap(6).Radius(rad(6)).Cursor(ui.CursorPointer).Shrink(0)
 	if o.IconOnly {
 		e.Width(30)
@@ -173,17 +228,33 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) ui.Element {
 	}
 	off := o.Disabled || o.Loading
 	e.Disabled(off)
-	hot := !off && (e.Hovered() || e.FocusVisible())
-	lit := hot || !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) && !bandHot && !bandHotWas
-	bandHot = bandHot || hot
+	idx := band.n
+	band.n++
+	if !off && e.Hovered() {
+		band.at = idx // the pointer chooses it, as the keys do
+	}
+	if band.at < 0 && !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) {
+		band.at, band.focus = idx, true // the dialog's own answer, chosen as it opens
+	}
+	if band.focus && band.at == idx && !c.FocusTakesText() {
+		e.Focus()
+		band.focus = false
+	}
+	lit := !off && band.at == idx
+	danger := o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up
 	ink := crossInk
-	if o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up {
+	switch {
+	case lit && danger:
+		ink = ui.RGB(150, 24, 16)
+	case lit:
+		ink = ui.RGB(10, 14, 28)
+	case danger:
 		ink = ui.RGBA(255, 178, 168, 1)
 	}
-	if lit {
+	if lit { // white, its light blooming round it
 		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 255, 255, 0.24), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.09), At: 1}}}).
-			Border(1, ui.RGBA(255, 255, 255, 0.85)).Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.32))
+			{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(214, 220, 232), At: 1}}}).
+			Border(1, ui.RGB(255, 255, 255)).Shadow(0, 0, 16, 1, ui.RGBA(255, 255, 255, 0.55))
 	} else {
 		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 			{Color: ui.RGBA(255, 255, 255, 0.1), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.03), At: 1}}}).
@@ -192,7 +263,8 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) ui.Element {
 	if off {
 		e.Opacity(0.4)
 	}
-	if e.Pressed() {
+	pressed := !off && band.press == idx
+	if e.Pressed() || pressed {
 		e.Scale(0.97, 0.97)
 	}
 	e.Children(func() {
@@ -200,13 +272,10 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) ui.Element {
 			ui.Icon(c, o.Icon).Width(14).Height(14).TextColor(ink)
 		}
 		if !o.IconOnly {
-			t := ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(ink).MaxLines(1)
-			if lit {
-				t.TextShadow(0, 0, 5, crossBloom(1, 0.6))
-			}
+			ui.Text(c, label).FontSize(13).FontWeight(map[bool]int{true: 600, false: 500}[lit]).TextColor(ink).MaxLines(1)
 		}
 	})
-	return e
+	return xmbBtn{Element: e, pressed: pressed}
 }
 
 // clamp01f is v held between 0 and 1.

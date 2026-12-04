@@ -435,3 +435,30 @@ func TestCrossBackups(t *testing.T) {
 		t.Fatal("the backup is still there")
 	}
 }
+
+// TestBandButtonKeys: a dialog's buttons go with ← and →, and Return presses the chosen one: its own answer is chosen
+// as it opens, ← chooses Cancel before it, and Return there runs nothing.
+func TestBandButtonKeys(t *testing.T) {
+	a, tt := crossApp(t)
+	ran := 0
+	a.ask("Sil?", "", "Sil", func() { ran++ })
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	if band.at != band.was-1 {
+		t.Fatalf("the answer is not chosen: %+v", band)
+	}
+	press(tt, ui.KeyLeft)
+	press(tt, ui.KeyEnter)
+	if a.asking.open || ran != 0 {
+		t.Fatalf("Return on Cancel: open %v, ran %d", a.asking.open, ran)
+	}
+	a.ask("Sil?", "", "Sil", func() { ran++ })
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	press(tt, ui.KeyLeft)
+	press(tt, ui.KeyRight)
+	press(tt, ui.KeyEnter)
+	if ran != 1 {
+		t.Fatalf("Return on the answer ran %d", ran)
+	}
+}
