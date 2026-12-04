@@ -118,7 +118,8 @@ type Settings struct {
 	NoWaves     bool     `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
 	Zoom        float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
 	Corner      *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
-	// Wave is the coloring of the wave under the cross: 0 the month's, 1 to 13 one of cross.Colorings (crosswave.go)
+	// Wave is the coloring of the wave under the cross: 0 Midnight, 1 to 13 one of cross.Colorings, 14 the month's
+	// (cross.Month, crosswave.go)
 	Wave int `json:"wave,omitempty"`
 }
 
@@ -234,7 +235,7 @@ const legacySyncServer = "https://ryudit.halid.dev"
 func (s *Settings) normalize() {
 	s.Theme = ((s.Theme % 3) + 3) % 3
 	s.AppTheme = ((s.AppTheme % len(appThemes)) + len(appThemes)) % len(appThemes)
-	if s.Wave < 0 || s.Wave >= len(waveIDs) { // none of the colorings: the month's
+	if s.Wave < 0 || s.Wave >= len(waveIDs) { // none of the colorings: the wave's own, Midnight
 		s.Wave = 0
 	}
 	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(s.SyncURL), "/"), legacySyncServer) {

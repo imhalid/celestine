@@ -1,5 +1,5 @@
 // Package cross is the cross the window is made of (#698), apart from the window: the categories in a row, the items
-// of the chosen one in a column under it, over a wave of the month's color. What it holds is pure and knows nothing of
+// of the chosen one in a column under it, over a wave of a dark blue, or of a color chosen. What it holds is pure and knows nothing of
 // the app: where a row goes and which rows are built (layout.go), the wave's colors at an hour and how its specks
 // drift (wave.go). The concept and its numbers are iBox's PS3 theme (github.com/atzski/ibox, MIT: LICENSE-ibox),
 // src/components/home/xmb.ts and src/theme/ps3Waves.ts.
@@ -23,7 +23,7 @@ type Coloring struct{ Day, Night Field }
 func flat(c RGB) Field { return Field{c, c, c, c, c} }
 
 // Colorings are the wave's colorings: one a month, January first, then black. A coloring is chosen by its number from
-// 1; 0 is the month's (Field).
+// 1; 0 is Midnight, and Month the month's.
 var Colorings = [13]Coloring{
 	{Field{{232, 232, 232}, {209, 209, 209}, {221, 221, 221}, {181, 183, 184}, {185, 185, 185}}, Field{{183, 183, 183}, {179, 179, 179}, {22, 22, 22}, {22, 22, 22}, {89, 89, 89}}}, // silver
 	{Field{{208, 193, 35}, {213, 198, 45}, {213, 225, 47}, {214, 221, 53}, {205, 161, 12}}, Field{{183, 176, 114}, {205, 200, 153}, {22, 22, 14}, {22, 22, 14}, {92, 86, 54}}},      // gold
@@ -39,6 +39,16 @@ var Colorings = [13]Coloring{
 	{Field{{215, 65, 45}, {230, 67, 45}, {209, 61, 42}, {229, 67, 45}, {227, 65, 44}}, Field{{64, 33, 28}, {189, 63, 44}, {14, 13, 13}, {18, 16, 16}, {49, 26, 23}}},                // red
 	{flat(RGB{10, 10, 12}), flat(RGB{4, 4, 5})}, // black
 }
+
+// Midnight is the wave's own coloring, the one it has until another is chosen: a blue so dark it is nearly black,
+// deeper by night, which the veil's light shows on as the PS3's did.
+var Midnight = Coloring{
+	Field{{14, 26, 60}, {24, 48, 104}, {4, 8, 22}, {10, 22, 56}, {18, 38, 88}},
+	Field{{8, 14, 36}, {14, 28, 66}, {2, 4, 12}, {6, 12, 32}, {10, 22, 54}},
+}
+
+// Month is the number of the month's coloring, the one of Colorings the month has: January's in January.
+const Month = len(Colorings) + 1
 
 // smooth is GLSL's smoothstep.
 func smooth(a, b, x float64) float64 {
@@ -56,12 +66,15 @@ func NightPart(t time.Time) float32 {
 	return float32(smooth(18.5, 20.33, h))
 }
 
-// Of is coloring n of the wave at t: 0 the month's, 1 to 13 one of Colorings; any other number is the month's.
+// Of is coloring n of the wave at t: 1 to 13 one of Colorings, Month the month's, and 0 or any other number Midnight.
 func Of(n int, t time.Time) Coloring {
-	if n < 1 || n > len(Colorings) {
-		n = int(t.Month())
+	switch {
+	case n >= 1 && n <= len(Colorings):
+		return Colorings[n-1]
+	case n == Month:
+		return Colorings[t.Month()-1]
 	}
-	return Colorings[n-1]
+	return Midnight
 }
 
 // Ground is the wave's ground at t in coloring n, the day's and the night's mixed by NightPart: fifteen numbers from 0

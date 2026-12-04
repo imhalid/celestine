@@ -166,7 +166,7 @@ func TestCrossWave(t *testing.T) {
 	press(tt, ui.KeyLeft) // the profile
 	press(tt, ui.KeyDown) // Background
 	press(tt, ui.KeyEnter)
-	if !tt.HasText(locales.CrossMonthsColor()) || !tt.HasText(waveName(1)) {
+	if !tt.HasText(locales.CrossMidnight()) || !tt.HasText(waveName(1)) {
 		t.Fatal("the colorings are not listed")
 	}
 	for range 8 {

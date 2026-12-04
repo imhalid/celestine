@@ -328,6 +328,7 @@ func TestDefaultThemeGroundIsFlat(t *testing.T) {
 		}
 	}
 	a, tt := newTestApp(t, "x\n")
+	a.settings.Wave = 13 // a wave of one color under the card, which lets it show through (#698)
 	tt.Frame()
 	if g := a.wframe.ground; !a.wframe.key.flat || g.top != g.bottom {
 		t.Errorf("the default theme's ground is not flat: %+v", g)

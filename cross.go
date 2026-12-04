@@ -115,10 +115,10 @@ func (a *app) crossProfile() []crossItem {
 	}
 }
 
-// crossWaves are the wave's colorings to choose from: the month's, then the thirteen of cross.Colorings.
+// crossWaves are the wave's colorings to choose from: Midnight, the thirteen of cross.Colorings, then the month's.
 func (a *app) crossWaves() []crossItem {
-	out := make([]crossItem, 0, len(cross.Colorings)+1)
-	for n := 0; n <= len(cross.Colorings); n++ {
+	out := make([]crossItem, 0, len(waveIDs))
+	for n := range waveIDs {
 		it := crossItem{key: "wave:" + itoa(n), label: waveName(n), wave: n + 1, open: func() {
 			a.settings.Wave = n
 			a.saveSettings()
@@ -131,12 +131,13 @@ func (a *app) crossWaves() []crossItem {
 	return out
 }
 
-// waveIDs are the messages of the wave's colorings: the month's, then those of cross.Colorings, in their order.
-var waveIDs = [len(cross.Colorings) + 1]string{"cross_monthsColor", "cross_wave1", "cross_wave2", "cross_wave3",
+// waveIDs are the messages of the wave's colorings, by their numbers: Midnight, those of cross.Colorings in their
+// order, and the month's (cross.Month).
+var waveIDs = [cross.Month + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
 	"cross_wave4", "cross_wave5", "cross_wave6", "cross_wave7", "cross_wave8", "cross_wave9", "cross_wave10", "cross_wave11",
-	"cross_wave12", "cross_wave13"}
+	"cross_wave12", "cross_wave13", "cross_monthsColor"}
 
-// waveName is coloring n's name: 0 the month's.
+// waveName is coloring n's name: 0 Midnight.
 func waveName(n int) string {
 	if n < 0 || n >= len(waveIDs) {
 		n = 0

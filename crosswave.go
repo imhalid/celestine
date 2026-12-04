@@ -8,11 +8,11 @@ import (
 	"github.com/imhalid/celestine/internal/cross"
 )
 
-// The wave under the cross (#698): the window's ground, five colors of the month blended (four corners and the
-// center), a veil of silk seen edge on that folds slowly across it, and specks of light drifting with the veil. It
-// moves while the cross shows, thirty times a second, and stands still under a page, a list or the settings, which
-// have a card of their own over it; it goes on from where it stood when the cross is back. With reduced motion it
-// stands still everywhere, and with the shader effects off it is a gradient of its colors. iBox's PS3 theme drew it
+// The wave under the cross (#698): the window's ground, five colors blended (four corners and the center) - a blue
+// nearly black until another coloring is chosen - a veil of silk seen edge on that folds slowly across it, and specks
+// of light drifting with the veil. It moves thirty times a second, under the cross and under the screens, whose cards
+// let it show through (screenView), as the PS3's went on under what it opened. With reduced motion it stands still,
+// and with the shader effects off it is a gradient of its colors. iBox's PS3 theme drew it
 // first (src/components/home/xmbWave.ts, MIT: internal/cross/LICENSE-ibox); its mesh and its points, which MyGo's
 // fragment shaders do not draw, are here a veil found pixel by pixel and the specks drawn as instances.
 
@@ -29,18 +29,19 @@ type waveState struct {
 	specks  shader.Instances
 }
 
-// paintWave paints the wave in r, in coloring n (0 the month's, 1 to 13 one of cross.Colorings), moving or still.
+// paintWave paints the wave in r, in coloring n (cross.Of), moving or still.
 func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool) {
 	w := &a.wave
 	now := p.Now()
 	target := cross.Ground(n, a.clock())
-	if !w.has || !moving {
+	flat := !crossShaders || fx.noShaders
+	if !w.has || !moving || flat { // a gradient asks for no frames to glide in: it takes the coloring at once
 		w.shown = target
 	} else {
 		w.shown = cross.Glide(w.shown, target, now.Sub(w.shownAt))
 	}
 	w.shownAt, w.has = now, true
-	if !crossShaders || fx.noShaders {
+	if flat {
 		paintWaveFlat(p, r, w.shown)
 		return
 	}
@@ -150,9 +151,17 @@ func Fragment(dst vec4, pos vec2) vec4 {
 }
 `)
 
-// waveGround makes the wave el's ground: moving while the cross shows (home), standing still under a screen, and
-// still everywhere with reduced motion.
-func (a *app) waveGround(el ui.Element, home bool) {
-	n, moving := a.settings.Wave, home && !fx.still
+// waveGround makes the wave el's ground: moving, and still with reduced motion.
+func (a *app) waveGround(el ui.Element) {
+	n, moving := a.settings.Wave, !fx.still
 	el.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWave(p, r, n, moving) })
 }
+
+// onWave reports whether the screens are over the wave, their cards letting it show through: not over the glass nor
+// over the wallpaper chosen in its place.
+func (a *app) onWave(c *ui.Context) bool {
+	return !a.glassLive(c) && !(a.wallActive() && a.wall.ok)
+}
+
+// waveCard is how opaque a screen's card is over the wave: the wave shows through it, faintly, under the words.
+const waveCard = 0.7

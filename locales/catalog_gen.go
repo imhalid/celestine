@@ -12535,6 +12535,16 @@ func (msgs Messages) CrossMonthsColor() string {
 	return Catalog.Format(msgs.locale, "cross_monthsColor", nil)
 }
 
+// CrossMidnight says "Midnight"
+// in the language the app shows.
+func CrossMidnight() string { return In(i18n.Locale()).CrossMidnight() }
+
+// CrossMidnight says "Midnight"
+// in the language of msgs.
+func (msgs Messages) CrossMidnight() string {
+	return Catalog.Format(msgs.locale, "cross_midnight", nil)
+}
+
 // CrossChosen says "Chosen"
 // in the language the app shows.
 func CrossChosen() string { return In(i18n.Locale()).CrossChosen() }

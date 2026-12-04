@@ -118,13 +118,18 @@ func (a *app) dropFromView(pageFn func(*Page) bool, collFn func(*Collection) boo
 func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	pn := a.pane()
 	el := ui.Row(c).Grow(1).AlignItems(ui.Stretch)
-	if !phone && a.wframe.on {
+	switch {
+	case !phone && a.wframe.on:
 		cardBg := a.pageBg
 		if a.glassLive(c) {
 			cardBg = cardBg.Alpha(glassOpacity(c, 0.50))
+		} else if a.onWave(c) { // the wave goes on under it, as the PS3's did under what it opened (#698)
+			cardBg = cardBg.Alpha(waveCard)
 		}
 		a.frameCard(c, el, cardBg, a.cardR(), 1)
 		el.Clip()
+	case !a.glassLive(c): // the window's whole width, over the wave
+		el.Background(a.pageBg.Alpha(waveCard))
 	}
 	el.Children(func() {
 		col := ui.Column(c.Key("pane:main")).Grow(1).MinWidth(0).Focusable().FocusRing(false).Role(ui.RoleRegion).Label(a.paneTitleOf(pn))

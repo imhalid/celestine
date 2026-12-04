@@ -27,14 +27,19 @@ func TestGroundColoring(t *testing.T) {
 	if len(Colorings) != 13 {
 		t.Fatalf("%d colorings, want 13", len(Colorings))
 	}
-	if Ground(0, at(12, 0, time.December)) != Ground(12, at(12, 0, time.December)) {
+	if Ground(0, at(12, 0, time.December)) != Ground(99, at(12, 0, time.March)) || Ground(0, at(12, 0, time.May)) == Ground(12, at(12, 0, time.May)) {
+		t.Error("the wave's own coloring, and an unknown one, is not Midnight")
+	}
+	if Ground(Month, at(12, 0, time.December)) != Ground(12, at(12, 0, time.December)) {
 		t.Error("the month's coloring in December is not the twelfth")
 	}
-	if Ground(0, at(12, 0, time.January)) != Ground(1, at(12, 0, time.December)) {
+	if Ground(Month, at(12, 0, time.January)) != Ground(1, at(12, 0, time.December)) {
 		t.Error("the month's coloring in January is not the first")
 	}
-	if Ground(99, at(12, 0, time.March)) != Ground(3, at(12, 0, time.March)) {
-		t.Error("an unknown coloring is not the month's")
+	for _, v := range Ground(0, at(12, 0, time.June)) {
+		if v > 0.45 {
+			t.Fatalf("Midnight has a color of %v: not dark", v)
+		}
 	}
 	day, night := Ground(8, at(12, 0, time.May)), Ground(8, at(1, 0, time.May))
 	if day == night {
