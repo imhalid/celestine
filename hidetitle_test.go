@@ -346,27 +346,22 @@ func TestCalendarView(t *testing.T) {
 	if !tt.HasText("Kasım 2026") || !tt.HasText("Pzt") {
 		t.Fatalf("no month: %v", tt.Texts())
 	}
-	if err := tt.Click("Önceki ay"); err != nil {
+	if err := tt.Click("Gün: 2026-11-01"); err != nil {
 		t.Fatal(err)
 	}
+	tt.Key(0, ui.KeyPageUp) // a month back, from the day chosen
 	tt.Frame()
 	tt.Frame()
-	// Anna Karenina was made ten days before the 4th of November: a dot on
-	// that day, and its pages when the day is opened
+	// Anna Karenina was made ten days before the 4th of November: a dot on that day, and its pages when it is chosen
 	if !tt.HasText("Ekim 2026") || !tt.HasText("Gün: 2026-10-25") || tt.HasText(locales.ViewsOpenLabel("Anna Karenina")) {
 		t.Fatalf("a quiet day with a dot: %v", tt.Texts())
 	}
 	if err := tt.Click("Gün: 2026-10-25"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Advance(600 * time.Millisecond)
-	if !a.pane().calOpen || !tt.HasText(locales.ViewsOpenLabel("Anna Karenina")) || !tt.HasText("25 Ekim 2026, Pazar") {
-		t.Fatalf("the day did not open: %v", tt.Texts())
-	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(600 * time.Millisecond)
-	if a.pane().calOpen {
-		t.Fatal("Esc did not close the day")
+	tt.Frame()
+	if !tt.HasText(locales.ViewsOpenLabel("Anna Karenina")) || !tt.HasText("Pazar") {
+		t.Fatalf("the day is not shown: %v", tt.Texts())
 	}
 	_ = a
 }
@@ -425,7 +420,7 @@ func TestPinAndMoveCollections(t *testing.T) {
 	}
 }
 
-// A day with many pages shows a dot for each, and opens into the list.
+// A day with many pages shows a dot for each, and its pages when it is chosen.
 func TestCalendarDayList(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	for _, n := range []string{"Bir", "İki", "Üç", "Dört", "Beş"} {
@@ -444,16 +439,9 @@ func TestCalendarDayList(t *testing.T) {
 	if err := tt.Click("Gün: 2026-11-04"); err != nil {
 		t.Fatalf("no day: %v %v", err, tt.Texts())
 	}
-	tt.Advance(600 * time.Millisecond)
-	if !a.pane().calOpen || !tt.HasText("Beş") || !tt.HasText("4 Kasım 2026, Çarşamba") {
+	tt.Frame()
+	if !tt.HasText("Beş") || !tt.HasText("Çarşamba") {
 		t.Fatalf("no list: %v", tt.Texts())
-	}
-	if err := tt.Click("Günü kapat"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(600 * time.Millisecond)
-	if a.pane().calOpen {
-		t.Fatal("not closed")
 	}
 }
 

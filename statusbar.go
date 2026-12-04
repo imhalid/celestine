@@ -49,6 +49,8 @@ func (a *app) hints() []hint {
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
 	case a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "cross_home"}}
+	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal: // the calendar
+		return []hint{{"←→↑↓", "calendar_hintDay"}, {"↵", "on"}, {"⇞⇟", "calendar_hintMonth"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection:
 		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "cross_home"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenPage && a.pane().page != nil && a.pane().titleFocused:

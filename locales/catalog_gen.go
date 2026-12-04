@@ -1419,14 +1419,34 @@ func (msgs Messages) CalendarAddNounToDay(noun string) string {
 	return Catalog.Format(msgs.locale, "calendar_addNounToDay", map[string]any{"noun": noun})
 }
 
-// CalendarCloseDay says "Close the day"
+// CalendarQuietDay says "Nothing on this day"
 // in the language the app shows.
-func CalendarCloseDay() string { return In(i18n.Locale()).CalendarCloseDay() }
+func CalendarQuietDay() string { return In(i18n.Locale()).CalendarQuietDay() }
 
-// CalendarCloseDay says "Close the day"
+// CalendarQuietDay says "Nothing on this day"
 // in the language of msgs.
-func (msgs Messages) CalendarCloseDay() string {
-	return Catalog.Format(msgs.locale, "calendar_closeDay", nil)
+func (msgs Messages) CalendarQuietDay() string {
+	return Catalog.Format(msgs.locale, "calendar_quietDay", nil)
+}
+
+// CalendarHintDay says "day"
+// in the language the app shows.
+func CalendarHintDay() string { return In(i18n.Locale()).CalendarHintDay() }
+
+// CalendarHintDay says "day"
+// in the language of msgs.
+func (msgs Messages) CalendarHintDay() string {
+	return Catalog.Format(msgs.locale, "calendar_hintDay", nil)
+}
+
+// CalendarHintMonth says "month"
+// in the language the app shows.
+func CalendarHintMonth() string { return In(i18n.Locale()).CalendarHintMonth() }
+
+// CalendarHintMonth says "month"
+// in the language of msgs.
+func (msgs Messages) CalendarHintMonth() string {
+	return Catalog.Format(msgs.locale, "calendar_hintMonth", nil)
 }
 
 // CalendarDayLabel says "Day: {date}"
@@ -1437,26 +1457,6 @@ func CalendarDayLabel(date string) string { return In(i18n.Locale()).CalendarDay
 // in the language of msgs.
 func (msgs Messages) CalendarDayLabel(date string) string {
 	return Catalog.Format(msgs.locale, "calendar_dayLabel", map[string]any{"date": date})
-}
-
-// CalendarAll says "All"
-// in the language the app shows.
-func CalendarAll() string { return In(i18n.Locale()).CalendarAll() }
-
-// CalendarAll says "All"
-// in the language of msgs.
-func (msgs Messages) CalendarAll() string {
-	return Catalog.Format(msgs.locale, "calendar_all", nil)
-}
-
-// CalendarFilters says "Collections shown"
-// in the language the app shows.
-func CalendarFilters() string { return In(i18n.Locale()).CalendarFilters() }
-
-// CalendarFilters says "Collections shown"
-// in the language of msgs.
-func (msgs Messages) CalendarFilters() string {
-	return Catalog.Format(msgs.locale, "calendar_filters", nil)
 }
 
 // CalendarByProperty says "On this day by {names}"

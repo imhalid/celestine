@@ -317,7 +317,8 @@ var siteScenes = []siteScene{
 	}},
 	{"calendar-day", func(t *testing.T, s *siteShot) {
 		s.collection(t, "Journal")
-		s.a.pane().calDay, s.a.pane().calOpen = siteDay.Add(-3*24*time.Hour), true
+		s.a.openCalDay(siteDay.Add(-3 * 24 * time.Hour))
+		s.tt.Frame()
 		s.tt.Advance(900 * time.Millisecond)
 		s.window(t, "calendar-day")
 	}},

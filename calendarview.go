@@ -11,12 +11,15 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The single unified Calendar, shown only in the Journal.
-// It aggregates every item added across the entire library:
-// journal day pages on their journal day, pages from all other
-// collections on the day they were created, and any page on each day
-// a date property of it names (#691). Pills over the grid show the
-// pages of one collection alone.
+// The Journal's calendar, as the PS3 would have drawn one (#698): the month's name over its weeks, its days numbers
+// straight on the wave with no box round them, today ringed with light, the day the keys are on a tile of glass that
+// slides from day to day, and dots of light under a day for its pages. Beside it, the day chosen: its number, its
+// weekday and its pages, rows of the cross's own, each a picture of glass, its title and where it is from.
+//
+// It gathers every page of the library: a journal's on its day, another collection's on the day it was made, and any
+// page on each day a date property of it names (#691). It has no buttons, search or pills: the arrows go from day to
+// day and on into the months around, PageUp and PageDown go a month, Return goes into the day's pages (or makes
+// today's page, when that is all the day offers), and in them ← or Escape comes back to the day.
 
 // pageDate returns the local calendar day page p belongs to.
 func pageDate(p *Page) (time.Time, bool) {
@@ -31,27 +34,28 @@ func pageDate(p *Page) (time.Time, bool) {
 }
 
 const (
-	calGap = 4
-	calRow = 84 // a day cell's height
+	calGap      = 4
+	calRow      = 58  // a week's height
+	calSide     = 300 // the width of the day chosen, beside the weeks
+	calWeeksMin = 420 // the weeks' least width: narrower, the day chosen goes under them
+	calTileR    = 12  // the corners of the tile of glass
 )
 
-// calSpring animates the open day card expanding out of its cell.
-var calSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 360 * time.Millisecond, Bounce: 0.08}}
+// calTries is how many frames the day chosen tries to take the focus.
+const calTries = 4
 
-// calendarState is the journal calendar's state: the month shown, the day whose card is open and the one opening
-// next, where the grid was laid out (#694), and the collection whose pages alone are shown (#691).
+// calSlide moves the tile of glass from day to day.
+var calSlide = ui.Animation{Spring: ui.SpringOptions{Duration: 300 * time.Millisecond, Bounce: 0.12}}
+
+// calendarState is the journal calendar's state: the month shown and the day chosen in it, the way the month last
+// went (its weeks come in from that side), and where the keys are.
 type calendarState struct {
-	calDay    time.Time
-	calOpen   bool
-	calNext   time.Time
-	calGrid   ui.Rect
-	calMonth  time.Time
-	calFilter string // the folder of the collection shown alone; "" all of them
-	// calKeys is the day the arrows went to, which takes the focus as it is built (zero for none), and calStop the
-	// arrows' stop of the grid (xmbNav), its day today's or the month's first: ↑ from its first week goes on to the
-	// stop before it
-	calKeys time.Time
-	calStop int
+	calMonth time.Time // the month shown, its first day; zero, this month
+	calDay   time.Time // the day chosen; zero, today's or the month's first
+	calDir   int       // the way the month last went: -1 back, 1 on
+	calKeys  int       // the day chosen takes the focus as it is built, the keys brought it there: the frames left to try
+	calLine  int       // the line of the day's pages the keys are on, 1 for the first; 0, the weeks
+	calInto  bool      // that line takes the focus as it is built
 }
 
 // calEntry is a page on a day of the calendar: on its own day (a journal's day, or the day it was made), on the
@@ -64,16 +68,15 @@ type calEntry struct {
 
 // calKept caches pages grouped by day across the library.
 type calKept struct {
-	search, filter string
-	lib            libKey
-	days           map[string][]calEntry
+	lib  libKey
+	days map[string][]calEntry
 }
 
 // calendarDays groups the pages given by day, journal entries first then by creation time: each on its own day, and
-// on the day each of its date properties names. The pages of collection filter alone, when it is one's folder.
-func (a *app) calendarDays(pages []*Page, search, filter string) map[string][]calEntry {
+// on the day each of its date properties names.
+func (a *app) calendarDays(pages []*Page) map[string][]calEntry {
 	d := &a.calDays
-	if k := a.libKeyNow(); d.days != nil && d.search == search && d.filter == filter && d.lib == k {
+	if k := a.libKeyNow(); d.days != nil && d.lib == k {
 		return d.days
 	}
 	byDay := map[string][]calEntry{}
@@ -92,9 +95,6 @@ func (a *app) calendarDays(pages []*Page, search, filter string) map[string][]ca
 		byDay[k] = list
 	}
 	for _, p := range pages {
-		if filter != "" && (p.Coll == nil || p.Coll.Dir != filter) {
-			continue
-		}
 		if t, ok := pageDate(p); ok {
 			add(t, p, "")
 		}
@@ -117,118 +117,270 @@ func (a *app) calendarDays(pages []*Page, search, filter string) map[string][]ca
 			return l[i].p.Created.Before(l[j].p.Created)
 		})
 	}
-	*d = calKept{search, filter, a.libKeyNow(), byDay}
+	*d = calKept{a.libKeyNow(), byDay}
 	return byDay
 }
 
-// calendarFilters are the pills over the grid: All, the journal and each other collection, the one shown pressed. A
-// pill pressed again shows all of them. With no collection but the journal there is nothing to choose.
-func (a *app) calendarFilters(c *ui.Context, pn *calendarState, journal *Collection) {
-	if len(a.lib.Collections) < 2 {
-		if pn.calFilter != "" {
-			pn.calFilter = ""
-			pn.calOpen, pn.calNext = false, time.Time{}
-		}
-		return
+// calInk is the calendar's colors: white on the wave, the theme's on a wallpaper chosen in its place, which may be
+// light (onWave).
+type calInk struct {
+	wave               bool
+	ink, muted, faint  ui.Color
+	tile, edge, accent ui.Color
+}
+
+func (a *app) calInk(c *ui.Context) calInk {
+	if a.onWave() {
+		return calInk{true, crossInk, crossInk.Alpha(0.58), crossInk.Alpha(0.2), ui.RGBA(255, 255, 255, 0.2), crossInk.Alpha(0.75), crossInk}
 	}
-	if pn.calFilter != "" && !slices.ContainsFunc(a.lib.Collections, func(c *Collection) bool { return c.Dir == pn.calFilter }) {
-		pn.calFilter = "" // the one shown is gone
-		pn.calOpen, pn.calNext = false, time.Time{}
+	cl := ryugo.From(c).Colors
+	return calInk{false, cl.Text, cl.Muted, cl.Muted.Alpha(0.45), cl.Accent.Alpha(0.14), cl.Accent.Alpha(0.6), cl.Accent}
+}
+
+// firstOf is the first day of t's month.
+func firstOf(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.Local) }
+
+// sameMonth reports whether a and b are in one month.
+func sameMonth(a, b time.Time) bool { return a.Year() == b.Year() && a.Month() == b.Month() }
+
+// calGo makes d the day chosen, the keys bringing the focus to it, and its month the one shown.
+func (s *calendarState) calGo(d time.Time) {
+	if m := firstOf(d); !m.Equal(s.calMonth) {
+		s.calDir = map[bool]int{true: 1, false: -1}[m.After(s.calMonth)]
+		s.calMonth = m
 	}
-	ui.Row(c.Key("cal-filters")).FillWidth().Gap(4).Wrap().Role(ui.RoleToolbar).Label(locales.CalendarFilters()).Children(func() {
-		pill := func(dir, label string, glyph *ui.SVG) {
-			on := pn.calFilter == dir
-			if xmbButton(c.Key("cal-f:"+dir), label, ryugo.ButtonOptions{Icon: glyph, Size: ryugo.Sm, Variant: map[bool]ryugo.Variant{true: ryugo.Solid, false: ryugo.Soft}[on]}).Clicked() {
-				on = !on
-			}
-			switch {
-			case on && pn.calFilter != dir:
-				pn.calFilter = dir
-				pn.calOpen, pn.calNext = false, time.Time{}
-			case !on && pn.calFilter == dir:
-				pn.calFilter = ""
-				pn.calOpen, pn.calNext = false, time.Time{}
-			}
+	s.calDay, s.calKeys, s.calLine = d, calTries, 0
+}
+
+func (a *app) calendarView(c *ui.Context, pn *paneState, pages []*Page) {
+	cs := &pn.calendarState
+	now := a.clock()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
+	if cs.calMonth.IsZero() {
+		cs.calMonth = firstOf(today)
+	}
+	if cs.calDay.IsZero() || !sameMonth(cs.calDay, cs.calMonth) { // the month's own: today in this one, the first in another
+		cs.calDay = map[bool]time.Time{true: today, false: cs.calMonth}[sameMonth(today, cs.calMonth)]
+	}
+	byDay := a.calendarDays(pages)
+	ink := a.calInk(c)
+	month := cs.calMonth
+	ui.Column(c.Key("cal")).FillWidth().Gap(14).Children(func() {
+		head := ui.Text(c.Key("cal-month"), monthYear(month, false)).FontSize(34).FontWeight(300).LetterSpacing(0.4).TextColor(ink.ink)
+		if ink.wave {
+			xmbBloom(head)
 		}
-		pill("", locales.CalendarAll(), nil)
-		pill(journal.Dir, collDisplayName(journal), collGlyph(journal))
-		for _, co := range a.lib.Collections {
-			if co != journal && !co.Journal {
-				pill(co.Dir, collDisplayName(co), collGlyph(co))
-			}
+		// the day chosen beside the weeks, and under them when they would be too narrow: one row that wraps, as a
+		// row and a column in turn would build the days anew and lose their focus
+		ui.Row(c.Key("cal-body")).FillWidth().Wrap().Gap(28).AlignItems(ui.Start).Children(func() {
+			ui.Column(c).Grow(1).Basis(0).MinWidth(calWeeksMin).Gap(6).Children(func() {
+				ui.Row(c).FillWidth().Gap(calGap).Children(func() {
+					for _, d := range weekdayHeads(false) {
+						ui.Text(c.Key("wd:"+d), d).FontSize(11).FontWeight(600).LetterSpacing(0.8).TextColor(ink.muted).
+							Grow(1).Basis(0).TextAlign(ui.Center)
+					}
+				})
+				a.calendarWeeks(c, cs, month, today, byDay, ink)
+			})
+			key := cs.calDay.Format("2006-01-02")
+			a.calendarDayPane(c, pn, cs.calDay, byDay[key], today, ink)
+		})
+	})
+}
+
+// calendarWeeks draws the month's weeks, the tile of glass under the day chosen, and takes the keys of the day that
+// has the focus.
+func (a *app) calendarWeeks(c *ui.Context, cs *calendarState, month, today time.Time, byDay map[string][]calEntry, ink calInk) {
+	start := month.AddDate(0, 0, -weekIndex(month))
+	weeks := (weekIndex(month) + month.AddDate(0, 1, -1).Day() + 6) / 7
+	grid := ui.Column(c.Key("cal-grid:" + month.Format("2006-01"))).FillWidth().Gap(calGap).
+		Transition(ui.ElementTransition{Duration: 260 * time.Millisecond, Enter: &ui.Motion{Opacity: 0, X: float32(24 * cs.calDir)}})
+	gb := grid.LayoutBounds()
+	colW := (gb.W - 6*calGap) / 7
+	at := int(cs.calDay.Sub(start).Hours()/24 + 0.5)
+	x := grid.AnimateTo("tile-x", float32(at%7)*(colW+calGap), calSlide)
+	y := grid.AnimateTo("tile-y", float32(at/7)*(calRow+calGap), calSlide)
+	held := false // the focus is on the day chosen: the tile is lit in full
+	grid.Draw(func(p *ui.Painter, r ui.Rect) {
+		if colW <= 0 {
+			return
+		}
+		t := ui.Rect{X: r.X + x, Y: r.Y + y, W: colW, H: calRow}
+		calTile(p, t, ink, held)
+	})
+	grid.Children(func() {
+		for w := range weeks {
+			ui.Row(c.Key("week:" + start.AddDate(0, 0, 7*w).Format("2006-01-02"))).FillWidth().Gap(calGap).Children(func() {
+				for i := range 7 {
+					d := start.AddDate(0, 0, 7*w+i)
+					if a.calendarDay(c, cs, d, month, today, byDay[d.Format("2006-01-02")], ink) {
+						held = true
+					}
+				}
+			})
 		}
 	})
 }
 
-func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages []*Page) {
-	cl := ryugo.From(c).Colors
-	now := a.clock()
-	if pn.calMonth.IsZero() {
-		pn.calMonth = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+// calTile paints the tile of glass under the day chosen: white glass whose top edge is a line of light, in a glow,
+// brighter while the keys are on it.
+func calTile(p *ui.Painter, r ui.Rect, ink calInk, held bool) {
+	k := float32(0.6)
+	if held {
+		k = 1
 	}
-	month := pn.calMonth
-	offset := weekIndex(month)
-	start := month.AddDate(0, 0, -offset)
-	days := month.AddDate(0, 1, -1).Day()
-	weeks := (offset + days + 6) / 7
-	if (pn.calOpen || !pn.calNext.IsZero()) && c.Shortcut(0, ui.KeyEscape) {
-		pn.calOpen, pn.calNext = false, time.Time{}
+	if !ink.wave {
+		p.Fill(r, ink.tile, calTileR)
+		p.Stroke(r, ink.edge.Alpha(k*0.8), calTileR, 1)
+		return
 	}
-	ui.Column(c).FillWidth().Gap(10).Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, monthYear(month, false)).FontSize(20).FontWeight(680)
-			ui.Spacer(c)
-			if a.iconButton(c, iconBack, locales.CommonPreviousMonth()) {
-				pn.calMonth, pn.calOpen, pn.calNext = month.AddDate(0, -1, 0), false, time.Time{}
+	p.Shadow(r, calTileR, 0, 0, 22, 0, crossBloom(1, 0.32*k))
+	p.FillGradient(r, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0.24*k), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07*k), At: 1}}}, calTileR)
+	p.Stroke(r, ui.RGBA(255, 255, 255, 0.62*k), calTileR, 1)
+	p.FillGradient(ui.Rect{X: r.X + 10, Y: r.Y, W: r.W - 20, H: 1}, lightLine(0.85*k), 0)
+}
+
+// calendarDay builds a day of the weeks: its number, ringed today, and a dot of light under it for each of its pages
+// (a ring for one a date property puts there), and reports whether it is the day chosen and has the focus. The day
+// chosen is the weeks' one stop of the arrows (xmbNav) and takes them.
+func (a *app) calendarDay(c *ui.Context, cs *calendarState, d, month, today time.Time, list []calEntry, ink calInk) bool {
+	key := d.Format("2006-01-02")
+	chosen := sameDay(d, cs.calDay)
+	isToday := sameDay(d, today)
+	inMonth := d.Month() == month.Month()
+	cell := ui.Column(c.Key("day:"+key)).Focusable().FocusRing(false).Grow(1).Basis(0).MinWidth(0).Height(calRow).
+		Padding(8, 0, 0, 0).Gap(5).AlignItems(ui.Center).Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	if chosen {
+		xmbNavEntry() // the screen comes with the keys on it
+		xmbStopKeys(cell)
+		switch { // given in the frame the month before goes, the focus is lost with it: it is given again until it holds
+		case cs.calKeys > 0 && cell.Focused():
+			cs.calKeys = 0
+		case cs.calKeys > 0:
+			cell.Focus()
+			cs.calKeys--
+			xmbKeyed = true
+			c.Invalidate()
+		}
+	}
+	if cell.Focused() {
+		a.calendarDayKeys(c, cs, cell, d, today, list)
+	}
+	if cell.Clicked() {
+		switch {
+		case chosen && len(list) > 0: // pressed again: into its pages
+			cs.calLine, cs.calInto = 1, true
+		case chosen:
+			a.calendarEnter(cs, d, today, list)
+		default:
+			cs.calGo(d)
+		}
+		c.Invalidate()
+	}
+	cell.Children(func() {
+		col := ink.ink.Alpha(0.86)
+		switch {
+		case isToday || chosen:
+			col = ink.ink
+		case !inMonth:
+			col = ink.faint
+		}
+		ring := ui.Box(c).Size(30, 30).Radius(15).AlignItems(ui.Center).Justify(ui.Center)
+		if isToday {
+			ring.Border(1.5, ink.edge)
+			if ink.wave {
+				ring.Shadow(0, 0, 10, 0, crossBloom(1, 0.35))
 			}
-			if xmbButton(c.Key("cal-today"), locales.CommonToday(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-				pn.calMonth, pn.calOpen, pn.calNext = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local), false, time.Time{}
-			}
-			if a.iconButton(c, iconChevron, locales.CommonNextMonth()) {
-				pn.calMonth, pn.calOpen, pn.calNext = month.AddDate(0, 1, 0), false, time.Time{}
+		}
+		ring.Children(func() {
+			num := ui.Text(c, pad(d.Day(), 0)).FontSize(16).FontWeight(map[bool]int{true: 650, false: 400}[isToday || chosen]).
+				FontFeatures("tnum").TextColor(col)
+			if ink.wave && (isToday || chosen) {
+				xmbBloom(num)
 			}
 		})
-		a.calendarFilters(c, &pn.calendarState, coll)
-		byDay := a.calendarDays(pages, strings.TrimSpace(pn.search), pn.calFilter)
-		daysShown := pn.calFilter == "" || pn.calFilter == coll.Dir // the journal's own days are among those shown
-		ui.Row(c).FillWidth().Gap(calGap).Children(func() {
-			for _, d := range weekdayHeads(false) {
-				ui.Text(c.Key("wd:"+d), d).FontSize(11.5).FontWeight(650).TextColor(cl.Muted).Grow(1).Basis(0).Padding(0, 8, 6, 8)
-			}
-		})
-		grid := ui.Column(c.Key("cal-grid")).FillWidth().Gap(calGap)
-		prog := grid.AnimateTo("open", map[bool]float32{true: 1, false: 0}[pn.calOpen], calSpring)
-		if !pn.calNext.IsZero() && !pn.calOpen && prog < 0.2 {
-			pn.calDay, pn.calOpen, pn.calNext = pn.calNext, true, time.Time{}
+		if len(list) == 0 {
+			return
 		}
-		gb := grid.LayoutBounds()
-		colW := (gb.W - 6*calGap) / 7
-		openCols := float32(2)
-		if colW < 110 {
-			openCols = 3
-		}
-		openRows := min(3, weeks)
-		oc, orow := int(pn.calDay.Sub(start).Hours()/24+0.5)%7, int(pn.calDay.Sub(start).Hours()/24+0.5)/7
-		c0 := min(oc, 7-int(openCols))
-		r0 := min(orow, weeks-openRows)
-		cardTo := ui.Rect{X: gb.X + float32(c0)*(colW+calGap), Y: gb.Y + float32(r0)*(calRow+calGap),
-			W: openCols*colW + (openCols-1)*calGap, H: float32(openRows)*calRow + float32(openRows-1)*calGap}
-		cardFrom := ui.Rect{X: gb.X + float32(oc)*(colW+calGap), Y: gb.Y + float32(orow)*(calRow+calGap), W: colW, H: calRow}
-		grid.Children(func() { // pn.calStop is the last frame's for the days built before the grid's stop
-			for w := 0; w < weeks; w++ {
-				ui.Row(c.Key("week:" + start.AddDate(0, 0, 7*w).Format("2006-01-02"))).FillWidth().Gap(calGap).Children(func() {
-					for i := 0; i < 7; i++ {
-						d := start.AddDate(0, 0, 7*w+i)
-						a.calendarDay(c, &pn.calendarState, d, month, now, byDay, daysShown, w, i, prog, [2]int{r0, c0}, [2]int{openRows, int(openCols)})
+		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+			for i, e := range list {
+				if i == 4 {
+					ui.Text(c, "+").FontSize(10).FontWeight(700).TextColor(ink.muted)
+					break
+				}
+				dot := ink.ink.Alpha(0.9) // a day of the journal
+				if p := e.p; p.Coll != nil && !p.Coll.Journal {
+					if tc, ok := colorOf(ryugo.From(c), p.Coll.Color); ok {
+						dot = tc
+					} else {
+						dot = columnTone(c, p.Coll.Name)
 					}
-				})
+				}
+				if !inMonth {
+					dot = dot.Alpha(0.4)
+				}
+				b := ui.Box(c).Size(6, 6).Radius(3)
+				if !e.own { // here by a date property: a ring
+					b.Border(1.2, dot)
+					continue
+				}
+				b.Background(dot)
+				if ink.wave && inMonth {
+					b.Shadow(0, 0, 5, 0, dot.Alpha(0.7))
+				}
 			}
 		})
-		pn.calGrid = gb
-		if prog > 0.002 && gb.W > 0 && !pn.calDay.IsZero() {
-			a.calendarCard(c, pn, pn.calDay, byDay[pn.calDay.Format("2006-01-02")], now, daysShown, cardFrom, cardTo, prog)
-		}
 	})
+	return chosen && cell.Focused()
+}
+
+// calendarDayKeys takes the keys of the day d chosen: the arrows a day or a week, into the months around, PageUp and
+// PageDown a month, Return and Space into its pages.
+func (a *app) calendarDayKeys(c *ui.Context, cs *calendarState, cell ui.Element, d, today time.Time, list []calEntry) {
+	to := d
+	switch {
+	case cell.Shortcut(0, ui.KeyLeft):
+		to = d.AddDate(0, 0, -1)
+	case cell.Shortcut(0, ui.KeyRight):
+		to = d.AddDate(0, 0, 1)
+	case cell.Shortcut(0, ui.KeyUp):
+		to = d.AddDate(0, 0, -7)
+	case cell.Shortcut(0, ui.KeyDown):
+		to = d.AddDate(0, 0, 7)
+	case cell.Shortcut(0, ui.KeyPageUp):
+		to = monthOver(d, -1)
+	case cell.Shortcut(0, ui.KeyPageDown):
+		to = monthOver(d, 1)
+	case cell.Shortcut(0, ui.KeyEnter), cell.Shortcut(0, ui.KeySpace):
+		a.calendarEnter(cs, d, today, list)
+		c.Invalidate()
+		return
+	}
+	if !to.Equal(d) {
+		cs.calGo(to)
+		a.navSound(true)
+		c.Invalidate()
+	}
+}
+
+// calendarEnter is Return on the day d: into its pages, or today's page made when that is all it offers.
+func (a *app) calendarEnter(cs *calendarState, d, today time.Time, list []calEntry) {
+	switch {
+	case len(list) > 0:
+		cs.calLine, cs.calInto = 1, true
+		a.navSound(true)
+	case canMakeJournalToday(d, today, list):
+		a.openToday()
+	default:
+		a.navSound(false)
+	}
+}
+
+// monthOver is d's day in the month by months away, or that month's last day when it is shorter.
+func monthOver(d time.Time, by int) time.Time {
+	m := firstOf(d).AddDate(0, by, 0)
+	return m.AddDate(0, 0, min(d.Day(), m.AddDate(0, 1, -1).Day())-1)
 }
 
 // hasJournalPage reports whether the journal's page of the day is among its entries.
@@ -236,232 +388,126 @@ func hasJournalPage(list []calEntry) bool {
 	return slices.ContainsFunc(list, func(e calEntry) bool { return e.own && e.p.Coll != nil && e.p.Coll.Journal })
 }
 
-// canMakeJournalToday reports whether day d is today and has no journal page yet; daysShown is false while the
-// pills show another collection alone, whose entries say nothing of the journal's.
-func canMakeJournalToday(d, now time.Time, list []calEntry, daysShown bool) bool {
-	return daysShown && sameDay(d, now) && !hasJournalPage(list)
+// canMakeJournalToday reports whether day d is today and has no journal page yet.
+func canMakeJournalToday(d, now time.Time, list []calEntry) bool {
+	return sameDay(d, now) && !hasJournalPage(list)
 }
 
-// calendarDay renders one day cell with colored dots for every library item on that day: filled for a page on its
-// own day, a ring for one a date property of it puts there.
-func (a *app) calendarDay(c *ui.Context, pn *calendarState, d, month, now time.Time, byDay map[string][]calEntry, daysShown bool, row, col int, prog float32, at, size [2]int) {
-	cl := ryugo.From(c).Colors
+// calendarDayPane is the day chosen, beside the weeks (under them when the window is narrow): its number large, its
+// weekday and its month, a line of light, and its pages as rows of the cross's own; today's page among them to be
+// made when it has none.
+func (a *app) calendarDayPane(c *ui.Context, pn *paneState, d time.Time, list []calEntry, today time.Time, ink calInk) {
+	cs := &pn.calendarState
 	key := d.Format("2006-01-02")
-	list := byDay[key]
-	today := sameDay(d, now)
-	inMonth := d.Month() == month.Month()
-	canMake := canMakeJournalToday(d, now, list, daysShown)
-	cell := ui.Column(c.Key("day:"+key)).Focusable().Grow(1).Basis(0).MinWidth(0).Height(calRow).Padding(8).Gap(6).Radius(rad(10)).Border(1, cl.Hairline).
-		Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer).FocusRing(false)
-	// the keys: the grid is one of the arrows' stops (xmbNav), its day today's or the month's first; ← and → go a day,
-	// ↑ and ↓ a week, into the months around it; ↑ from the first week goes on to the stop before the grid
-	if sameDay(d, now) && inMonth || d.Day() == 1 && inMonth && !(now.Month() == month.Month() && now.Year() == month.Year()) {
-		pn.calStop = xmbStopKeys(cell)
-	}
-	if !pn.calKeys.IsZero() && sameDay(pn.calKeys, d) {
-		cell.Focus()
-		pn.calKeys, xmbKeyed = time.Time{}, true
-	}
-	pressed := false
-	if cell.Focused() {
-		step := 0
-		switch {
-		case cell.Shortcut(0, ui.KeyLeft):
-			step = -1
-		case cell.Shortcut(0, ui.KeyRight):
-			step = 1
-		case cell.Shortcut(0, ui.KeyUp):
-			step = -7
-		case cell.Shortcut(0, ui.KeyDown):
-			step = 7
-		case cell.Shortcut(0, ui.KeyEnter), cell.Shortcut(0, ui.KeySpace):
-			pressed = true
-		}
-		switch to := d.AddDate(0, 0, step); {
-		case step == -7 && row == 0 && pn.calStop >= 0:
-			xmbNavMove(pn.calStop, -1)
-			c.Invalidate()
-		case step != 0:
-			pn.calKeys = to
-			if to.Month() != month.Month() || to.Year() != month.Year() {
-				pn.calMonth, pn.calOpen, pn.calNext = time.Date(to.Year(), to.Month(), 1, 0, 0, 0, 0, time.Local), false, time.Time{}
+	ui.Column(c.Key("cal-day")).Width(calSide).Gap(10).Shrink(0).Children(func() {
+		ui.Row(c.Key("cal-day-head:"+key)).Gap(14).AlignItems(ui.Center).Padding(4, 4, 0, 4).
+			Transition(ui.ElementTransition{Duration: 200 * time.Millisecond, Enter: &ui.Motion{Opacity: 0, Y: 6}}).Children(func() {
+			num := ui.Text(c, pad(d.Day(), 0)).FontSize(52).FontWeight(250).FontFeatures("tnum").TextColor(ink.ink)
+			if ink.wave {
+				xmbBloom(num)
 			}
-			c.Invalidate()
-		}
-	}
-	lit := (cell.Hovered() || xmbShowsFocus(cell)) && prog < 0.5
-	switch {
-	case a.onWave(): // the PS3's glass: today edged with light, the day the pointer or the keys are on lit (#698)
-		switch {
-		case lit:
-			cell.Background(ui.RGBA(255, 255, 255, 0.16)).Border(1, crossInk.Alpha(0.75)).Shadow(0, 0, 14, 0, crossBloom(1, 0.35))
-		case today:
-			cell.Background(ui.RGBA(255, 255, 255, 0.1)).Border(1, crossInk.Alpha(0.55))
-		case !inMonth:
-			cell.Background(ui.RGBA(255, 255, 255, 0.015)).Border(1, ui.RGBA(255, 255, 255, 0.05))
-		default:
-			cell.Background(ui.RGBA(255, 255, 255, 0.045)).Border(1, ui.RGBA(255, 255, 255, 0.1))
-		}
-	case today:
-		cell.Background(ryugo.Mix(cl.Card, cl.Accent, 0.09)).Border(1, cl.Accent.Alpha(0.6))
-	case !inMonth:
-		cell.Background(cl.Card.Alpha(0.35))
-	default:
-		cell.Background(cl.Card)
-	}
-	if lit && !a.onWave() {
-		cell.Background(cl.Fill)
-	}
-	inCard := row >= at[0] && row < at[0]+size[0] && col >= at[1] && col < at[1]+size[1]
-	if !pn.calDay.IsZero() && inCard {
-		cell.Opacity(1 - prog)
-	}
-	if !pn.calDay.IsZero() && !inCard {
-		cr, cc := float32(at[0])+float32(size[0]-1)/2, float32(at[1])+float32(size[1]-1)/2
-		dx, dy := float32(col)-cc, float32(row)-cr
-		cell.Translate(sign(dx)*14*prog, sign(dy)*10*prog).Opacity(1 - 0.6*prog)
-	}
-	cell.Children(func() {
-		numCol := cl.Text2
-		if !inMonth {
-			numCol = cl.Muted.Alpha(0.6)
-		}
-		if today {
-			numCol = map[bool]ui.Color{true: crossInk, false: cl.Accent}[a.onWave()]
-		}
-		num := ui.Text(c, pad(d.Day(), 0)).FontSize(12.5).FontWeight(map[bool]int{true: 700, false: 560}[today]).TextColor(numCol)
-		if today && a.onWave() {
-			xmbBloom(num)
-		}
-		if len(list) > 0 {
-			ui.Row(c).Wrap().Gap(3).Children(func() {
-				for i, e := range list {
-					if i == 12 {
-						ui.Text(c, "+").FontSize(10).TextColor(cl.Muted)
-						break
-					}
-					p := e.p
-					dot := map[bool]ui.Color{true: crossInk.Alpha(0.85), false: cl.Accent}[a.onWave()] // a day of the journal
-					if p.Coll != nil && !p.Coll.Journal {
-						if col, ok := colorOf(ryugo.From(c), p.Coll.Color); ok {
-							dot = col
-						} else {
-							dot = columnTone(c, p.Coll.Name)
-						}
-					}
-					if !e.own { // here by a date property: a ring
-						ui.Box(c).Size(9, 9).Radius(rad(5)).Border(1.5, dot.Alpha(0.85))
-						continue
-					}
-					ui.Box(c).Size(9, 9).Radius(rad(3)).LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180,
-						From: ryugo.Mix(cl.Card, dot, 0.42), To: ryugo.Mix(cl.Card, dot, 0.26)})).Border(1, dot.Alpha(0.5))
-				}
-			})
-		}
-	})
-	if cell.Clicked() || pressed {
-		switch {
-		case !pn.calDay.IsZero() && pn.calOpen && sameDay(pn.calDay, d):
-			pn.calOpen = false
-		case len(list) > 0 || canMake:
-			pn.openDay(d)
-		default:
-			pn.calOpen, pn.calNext = false, time.Time{}
-		}
-	}
-}
-
-func sign(v float32) float32 {
-	switch {
-	case v > 0:
-		return 1
-	case v < 0:
-		return -1
-	}
-	return 0
-}
-
-// calendarCard shows all library items for the opened day, labeled by collection, and those there by a date property
-// with its name.
-func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []calEntry, now time.Time, daysShown bool, from, to ui.Rect, prog float32) {
-	t := ryugo.From(c)
-	cl := t.Colors
-	lerp := func(a, b float32) float32 { return a + (b-a)*prog }
-	r := ui.Rect{X: lerp(from.X, to.X), Y: lerp(from.Y, to.Y), W: lerp(from.W, to.W), H: lerp(from.H, to.H)}
-	ui.Overlay(c, func() {
-		seen := min(1, prog*2.4)
-		card := ui.Box(c.Key("day-card")).Absolute().Left(r.X).Top(r.Y).Size(r.W, r.H).Radius(rad(12)).Clip().Opacity(seen)
-		if a.onWave() { // the PS3's glass (#698)
-			xmbPanel(card).Radius(rad(12))
-		} else {
-			card.Background(cl.Card).Border(1, cl.Hairline)
-			t.Shadows.ShadowPop.Apply(card)
-		}
-		card.Children(func() {
-			ui.Column(c.Key("day-card-in")).Width(to.W).Height(to.H).Padding(10).Gap(6).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-					ui.Text(c, formatDay("D MMMM YYYY, dddd", d)).FontSize(13).FontWeight(650).Grow(1).MaxLines(1)
-					if a.iconButton(c, iconClose, locales.CalendarCloseDay()) {
-						pn.calOpen = false
-					}
-				})
-				a.scrolled(c, "calendarview:250", nil, ui.Scroll(c).Grow(1), func() {
-					ui.Column(c).FillWidth().Gap(2).Children(func() {
-						for _, e := range list {
-							p := e.p
-							row := ui.Row(c.Key("dc:"+p.Dir)).FillWidth().Height(30).Padding(0, 8).Gap(8).Radius(rad(7)).AlignItems(ui.Center).
-								Label(locales.ViewsOpenLabel(p.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-							if row.Hovered() {
-								row.Background(cl.Fill)
-							}
-							a.contextOn(row, func() []menuItem { return a.pageMenu(p, false) })
-							row.Children(func() {
-								glyph := iconPage
-								tint := cl.Muted
-								if p.Coll != nil && !p.Coll.Journal {
-									glyph = collGlyph(p.Coll)
-									tint = collTint(c, p.Coll)
-								}
-								ui.Icon(c, glyph).Width(14).Height(14).TextColor(tint)
-								ui.Text(c, p.Title).FontSize(13).MaxLines(1).Grow(1)
-								if len(e.props) > 0 { // the date properties that put it on the day
-									names := strings.Join(e.props, ", ")
-									ui.Row(c.Key("dc-prop:"+p.Dir)).Gap(4).AlignItems(ui.Center).Padding(2, 6).Radius(rad(6)).Shrink(0).
-										Background(cl.Accent.Alpha(0.1)).Label(locales.CalendarByProperty(names)).Children(func() {
-										ui.Icon(c, iconCalendar).Width(11).Height(11).TextColor(cl.Accent)
-										ui.Text(c, names).FontSize(11).FontWeight(600).TextColor(cl.Accent).MaxLines(1)
-									})
-								}
-								if p.Coll != nil && !p.Coll.Journal {
-									ui.Text(c, collDisplayName(p.Coll)).FontSize(11).TextColor(cl.Muted).MaxLines(1).Shrink(0)
-								}
-							})
-							if row.Clicked() {
-								pn.calOpen = false
-								a.openIn(pn, p)
-							}
-						}
-					})
-				})
-				if canMakeJournalToday(d, now, list, daysShown) {
-					if xmbButton(c.Key("day-make"), locales.TodaysPage(),
-						ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
-						pn.calOpen = false
-						a.openToday()
-					}
-				}
+			ui.Column(c).Gap(2).Children(func() {
+				ui.Text(c, formatDay("dddd", d)).FontSize(17).FontWeight(560).TextColor(ink.ink)
+				ui.Text(c, monthYear(d, false)).FontSize(13).TextColor(ink.muted)
 			})
 		})
+		ui.Box(c).FillWidth().Height(1).Draw(func(p *ui.Painter, r ui.Rect) {
+			if ink.wave {
+				p.FillGradient(r, lightLine(0.4), 0)
+			} else {
+				p.Fill(r, ink.faint, 0)
+			}
+		})
+		canMake := canMakeJournalToday(d, today, list)
+		n := len(list)
+		if canMake {
+			n++
+		}
+		if n == 0 {
+			ui.Text(c, locales.CalendarQuietDay()).FontSize(13.5).TextColor(ink.muted).Padding(6, 10)
+			return
+		}
+		cs.calLine = min(cs.calLine, n)
+		for i, e := range list {
+			p := e.p
+			glyph, tint, sub := iconPage, ink.ink, ""
+			if p.Coll != nil && !p.Coll.Journal {
+				glyph, tint, sub = collGlyph(p.Coll), collTint(c, p.Coll), collDisplayName(p.Coll)
+			}
+			if len(e.props) > 0 { // the date properties that put it on the day
+				sub = locales.CalendarByProperty(strings.Join(e.props, ", "))
+			}
+			if a.calendarLine(c, cs, i+1, n, "dc:"+p.Dir, locales.ViewsOpenLabel(p.Title), p.Title, sub, glyph, tint, ink,
+				func() []menuItem { return a.pageMenu(p, false) }) {
+				cs.calLine = 0
+				a.openIn(pn, p)
+			}
+		}
+		if canMake && a.calendarLine(c, cs, n, n, "day-make", locales.TodaysPage(), locales.TodaysPage(), "", iconPlus, ink.ink, ink, nil) {
+			cs.calLine = 0
+			a.openToday()
+		}
 	})
 }
 
-func (a *app) openCalDay(d time.Time) { a.pane().openDay(d) }
-
-// openDay opens the card of day d: another one open is closed first, and d's opens once it has gone.
-func (s *calendarState) openDay(d time.Time) {
-	if (s.calOpen || !s.calNext.IsZero()) && !s.calDay.IsZero() && !sameDay(s.calDay, d) {
-		s.calNext, s.calOpen = d, false
-		return
+// calendarLine builds line i of n of the day chosen, a row of the cross's own: a picture of glass, its title and
+// under it where it is from, a bar of light while it is lit. ↑ and ↓ go along the lines (↑ from the first back to the
+// day), ← and Escape back to the day; it reports whether it was opened, with Return, Space or a press.
+func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, label, title, sub string, glyph *ui.SVG, tint ui.Color, ink calInk, menu func() []menuItem) bool {
+	row := ui.Row(c.Key(key)).FillWidth().Height(52).Padding(0, 10).Gap(12).Radius(rad(10)).AlignItems(ui.Center).
+		Focusable().FocusRing(false).Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	if cs.calInto && cs.calLine == i {
+		row.Focus()
+		cs.calInto, xmbKeyed = false, true
 	}
-	s.calDay, s.calOpen, s.calNext = d, true, time.Time{}
+	opened := row.Clicked()
+	if row.Focused() {
+		cs.calLine = i
+		switch {
+		case row.Shortcut(0, ui.KeyUp) && i == 1, row.Shortcut(0, ui.KeyLeft), row.Shortcut(0, ui.KeyEscape):
+			cs.calLine, cs.calKeys = 0, calTries
+			a.navSound(true)
+		case row.Shortcut(0, ui.KeyUp):
+			cs.calLine, cs.calInto = i-1, true
+			a.navSound(true)
+		case row.Shortcut(0, ui.KeyDown):
+			if i < n {
+				cs.calLine, cs.calInto = i+1, true
+			}
+			a.navSound(i < n)
+		case row.Shortcut(0, ui.KeyEnter), row.Shortcut(0, ui.KeySpace):
+			opened = true
+		}
+		c.Invalidate()
+	}
+	lit := row.Hovered() || xmbShowsFocus(row)
+	switch {
+	case lit && ink.wave:
+		xmbLit(row).Radius(rad(10))
+	case lit:
+		row.Background(ink.tile)
+	}
+	if menu != nil {
+		a.contextOn(row, menu)
+	}
+	row.Children(func() {
+		if ink.wave {
+			glassIcon(c, glyph, tint, 32)
+		} else {
+			ui.Icon(c, glyph).Width(20).Height(20).TextColor(tint)
+		}
+		ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
+			t := ui.Text(c, title).FontSize(15).FontWeight(map[bool]int{true: 600, false: 500}[lit]).TextColor(ink.ink).MaxLines(1)
+			if lit && ink.wave {
+				xmbBloom(t)
+			}
+			if sub != "" {
+				ui.Text(c, sub).FontSize(11.5).TextColor(ink.muted).MaxLines(1)
+			}
+		})
+	})
+	return opened
 }
+
+// openCalDay shows day d chosen in the calendar of the pane, its month with it.
+func (a *app) openCalDay(d time.Time) { a.pane().calGo(d) }

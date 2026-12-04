@@ -330,7 +330,9 @@
       }
     }
   },
-  "calendar_closeDay": "Close the day",
+  "calendar_quietDay": "Nothing on this day",
+  "calendar_hintDay": "day",
+  "calendar_hintMonth": "month",
   "calendar_dayLabel": "Day: {date}",
   "@calendar_dayLabel": {
     "placeholders": {
@@ -339,8 +341,6 @@
       }
     }
   },
-  "calendar_all": "All",
-  "calendar_filters": "Collections shown",
   "calendar_byProperty": "On this day by {names}",
   "@calendar_byProperty": {
     "placeholders": {

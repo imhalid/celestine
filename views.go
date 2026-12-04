@@ -16,7 +16,7 @@ import (
 
 // The collection screen: regular collections always render a Table view,
 // and the single Journal renders the unified Calendar showing all items
-// added across the entire library.
+// added across the entire library, with no toolbar over it (calendarview.go).
 
 const viewMax = 920
 
@@ -80,15 +80,18 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 				ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 32).Children(func() {
 					ui.Column(c).FillWidth().MaxWidth(viewMax).Gap(10).Children(func() {
 						a.bannerView(c, coll)
+						if coll.Journal && isDefaultJournalName(coll.Name) && isDefaultJournalName(pn.collName) {
+							pn.collName = collDisplayName(coll)
+						}
+						if coll.Journal { // the calendar has its own words over it, and no buttons: the keys go through it (#698)
+							return
+						}
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							ui.Icon(c, collGlyph(coll)).Width(20).Height(20).TextColor(collTint(c, coll))
 							if xmbButton(c.Key("coll-settings-btn"), locales.CollectionSettings(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm}).Clicked() {
 								a.openCollSettings(coll, 0)
 							}
 						})
-						if coll.Journal && isDefaultJournalName(coll.Name) && isDefaultJournalName(pn.collName) {
-							pn.collName = collDisplayName(coll)
-						}
 						c.Key("coll-name:" + coll.Dir)
 						name := ui.TextInputBase(c, &pn.collName).Label(locales.ViewsCollectionName()).FontSize(32).FontWeight(720).Padding(2, 0, 6, 0)
 						a.fieldMenu(name, &pn.collName, fieldOpts{oneLine: true, more: func() []menuItem { return a.collectionMenu(coll) }, changed: func() {
@@ -111,19 +114,10 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 						if coll.Description != "" {
 							ui.Text(c, coll.Description).FontSize(14).TextColor(t.TextMuted).Margin(-4, 0, 4, 0)
 						}
-						// Toolbar: search, table controls (non-journal) or random day (journal), and new page.
+						// Toolbar: search, table controls, and new page.
 						ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
 							a.fieldMenu(xmbInput(c.Key("search:"+coll.Dir), &pn.search, ryugo.InputOptions{Label: locales.ViewsSearch(), Placeholder: locales.ViewsSearchPlaceholder(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.search, fieldOpts{oneLine: true}).Width(220).MinWidth(140).Shrink(1)
 							ui.Spacer(c)
-							if coll.Journal {
-								if xmbButton(c.Key("random-day"), locales.RandomDay(), ryugo.ButtonOptions{Icon: iconDice, Size: ryugo.Sm}).Clicked() {
-									a.openRandomDay()
-								}
-								if xmbButton(c.Key("new-page"), locales.TodaysPage(), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
-									a.openToday()
-								}
-								return
-							}
 							if b := xmbButton(c.Key("columns"), locales.CollectionColumns(), ryugo.ButtonOptions{Icon: iconTable, Size: ryugo.Sm}); b.Clicked() {
 								r := b.LayoutBounds()
 								a.showContext(r.X, r.Y+r.H+4, a.columnsMenu(coll, v))
@@ -145,10 +139,10 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 					ui.Column(c).FillWidth().MaxWidth(viewMax).Children(func() {
 						if coll.Journal {
 							a.bulkClear(pn)
-							pages := a.allLibraryPages(pn)
+							pages := a.allLibraryPages()
 							c.Key("body:" + coll.Dir + ":calendar")
 							ui.Column(c).Gap(2).Padding(4, 0, 40, 0).Transition(viewSwap).Children(func() {
-								a.calendarView(c, pn, coll, pages)
+								a.calendarView(c, pn, pages)
 							})
 							return
 						}
@@ -222,17 +216,11 @@ func (a *app) viewPages(pn *paneState, coll *Collection, v *View) []*Page {
 	return slices.Clone(pages)
 }
 
-// allLibraryPages returns every page across all collections in the library,
-// filtered by pn.search when set, for the unified Journal calendar.
-func (a *app) allLibraryPages(pn *paneState) []*Page {
-	q := strings.ToLower(strings.TrimSpace(pn.search))
+// allLibraryPages returns every page across all collections in the library, for the Journal's calendar.
+func (a *app) allLibraryPages() []*Page {
 	var out []*Page
 	for _, c := range a.lib.Collections {
-		for _, p := range c.All() {
-			if q == "" || strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.Excerpt()), q) || strings.Contains(strings.ToLower(collDisplayName(c)), q) {
-				out = append(out, p)
-			}
-		}
+		out = append(out, c.All()...)
 	}
 	return out
 }
