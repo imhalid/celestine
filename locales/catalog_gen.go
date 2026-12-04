@@ -2717,6 +2717,16 @@ func (msgs Messages) CommonNewPage() string {
 	return Catalog.Format(msgs.locale, "common_newPage", nil)
 }
 
+// CommonNext says "Next"
+// in the language the app shows.
+func CommonNext() string { return In(i18n.Locale()).CommonNext() }
+
+// CommonNext says "Next"
+// in the language of msgs.
+func (msgs Messages) CommonNext() string {
+	return Catalog.Format(msgs.locale, "common_next", nil)
+}
+
 // CommonNextMonth says "Next month"
 // in the language the app shows.
 func CommonNextMonth() string { return In(i18n.Locale()).CommonNextMonth() }
@@ -2855,6 +2865,16 @@ func CommonPaste() string { return In(i18n.Locale()).CommonPaste() }
 // in the language of msgs.
 func (msgs Messages) CommonPaste() string {
 	return Catalog.Format(msgs.locale, "common_paste", nil)
+}
+
+// CommonPrevious says "Previous"
+// in the language the app shows.
+func CommonPrevious() string { return In(i18n.Locale()).CommonPrevious() }
+
+// CommonPrevious says "Previous"
+// in the language of msgs.
+func (msgs Messages) CommonPrevious() string {
+	return Catalog.Format(msgs.locale, "common_previous", nil)
 }
 
 // CommonPreviousMonth says "Previous month"
@@ -3025,6 +3045,16 @@ func CommonSettings() string { return In(i18n.Locale()).CommonSettings() }
 // in the language of msgs.
 func (msgs Messages) CommonSettings() string {
 	return Catalog.Format(msgs.locale, "common_settings", nil)
+}
+
+// CommonShow says "Show"
+// in the language the app shows.
+func CommonShow() string { return In(i18n.Locale()).CommonShow() }
+
+// CommonShow says "Show"
+// in the language of msgs.
+func (msgs Messages) CommonShow() string {
+	return Catalog.Format(msgs.locale, "common_show", nil)
 }
 
 // CommonSidePanel says "Side panel"
@@ -6509,16 +6539,6 @@ func RestoreFromABackup() string { return In(i18n.Locale()).RestoreFromABackup()
 // in the language of msgs.
 func (msgs Messages) RestoreFromABackup() string {
 	return Catalog.Format(msgs.locale, "restoreFromABackup", nil)
-}
-
-// Ring says "Ring"
-// in the language the app shows.
-func Ring() string { return In(i18n.Locale()).Ring() }
-
-// Ring says "Ring"
-// in the language of msgs.
-func (msgs Messages) Ring() string {
-	return Catalog.Format(msgs.locale, "ring", nil)
 }
 
 // Row says "row"

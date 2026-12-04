@@ -109,7 +109,7 @@ func (a *app) collSettingsView(c *ui.Context) {
 		}
 	}}, func() {
 		cl := ryugo.From(c).Colors
-		ryugo.Tabs(c.Key("cs-tabs"), &cs.tab, []ryugo.Tab{{Label: locales.CollectionGeneral()}, {Label: locales.CollectionProperties()}, {Label: locales.CollectionPagesTab()}}, ryugo.TabsOptions{Label: locales.CollectionSettings()})
+		xmbChoice(c, "cs-tabs", locales.CollectionSettings(), &cs.tab, []string{locales.CollectionGeneral(), locales.CollectionProperties(), locales.CollectionPagesTab()})
 		ui.Column(c).Gap(16).Padding(16, 0, 8, 0).Children(func() {
 			switch cs.tab {
 			case 0:
@@ -133,13 +133,13 @@ func (a *app) csGeneral(c *ui.Context) {
 	d := &cs.draft
 	t := ryugo.From(c)
 	cl := t.Colors
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
-		a.fieldMenu(ryugo.Input(c.Key("cs-name"), &d.Name, ryugo.InputOptions{Label: locales.CollectionTheCollectionsName()}), &d.Name, fieldOpts{oneLine: true})
+	xmbField(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
+		a.fieldMenu(xmbInput(c.Key("cs-name"), &d.Name, ryugo.InputOptions{Label: locales.CollectionTheCollectionsName()}), &d.Name, fieldOpts{oneLine: true})
 	})
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionDescription(), Help: locales.CollectionDescriptionHelp()}, func() {
-		a.fieldMenu(ryugo.Input(c.Key("cs-desc"), &d.Description, ryugo.InputOptions{Label: locales.CollectionDescription(), Placeholder: locales.CollectionWhatThisCollectionFor()}), &d.Description, fieldOpts{oneLine: true})
+	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionDescription(), Help: locales.CollectionDescriptionHelp()}, func() {
+		a.fieldMenu(xmbInput(c.Key("cs-desc"), &d.Description, ryugo.InputOptions{Label: locales.CollectionDescription(), Placeholder: locales.CollectionWhatThisCollectionFor()}), &d.Description, fieldOpts{oneLine: true})
 	})
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionIcon()}, func() {
+	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionIcon()}, func() {
 		ui.Row(c).Wrap().Gap(6).Children(func() {
 			for _, ic := range collIcons {
 				b := ui.Box(c.Key("cs-icon:"+ic.Name)).Size(34, 34).Radius(rad(8)).AlignItems(ui.Center).Justify(ui.Center).
@@ -161,7 +161,7 @@ func (a *app) csGeneral(c *ui.Context) {
 			}
 		})
 	})
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionColor()}, func() {
+	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionColor()}, func() {
 		ui.Row(c).Gap(8).Children(func() {
 			for _, name := range collColors {
 				col, ok := colorOf(t, name)
@@ -181,7 +181,7 @@ func (a *app) csGeneral(c *ui.Context) {
 		})
 	})
 	if cs.coll.Journal { // how the days are titled: here and nowhere else
-		ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionTheDaysTitle(), Help: locales.CollectionDayTitleHelp()}, func() {
+		xmbField(c, ryugo.FieldOptions{Label: locales.CollectionTheDaysTitle(), Help: locales.CollectionDayTitleHelp()}, func() {
 			ui.Column(c).Gap(8).Children(func() {
 				ui.Row(c).Wrap().Gap(6).Children(func() {
 					for _, f := range journalFormats {
@@ -202,7 +202,7 @@ func (a *app) csGeneral(c *ui.Context) {
 						}
 					}
 				})
-				a.fieldMenu(ryugo.Input(c.Key("cs-journal-format"), &d.JournalFormat, ryugo.InputOptions{Label: locales.CollectionTitleFormat(), Placeholder: defaultFormat}), &d.JournalFormat, fieldOpts{oneLine: true})
+				a.fieldMenu(xmbInput(c.Key("cs-journal-format"), &d.JournalFormat, ryugo.InputOptions{Label: locales.CollectionTitleFormat(), Placeholder: defaultFormat}), &d.JournalFormat, fieldOpts{oneLine: true})
 				ui.Text(c, locales.CollectionTodayIs(formatDay(d.JournalFormat, a.clock()))).FontSize(ryugo.FsSm).TextColor(cl.Muted)
 			})
 		})
@@ -292,11 +292,11 @@ func (a *app) tagField(c *ui.Context, key string, tags *[]string, placeholder st
 func (a *app) csPropEditor(c *ui.Context, p *Property) {
 	cs := &a.cs
 	ui.Column(c.Key("cs-prop-edit:" + p.ID)).FillWidth().Gap(10).Padding(12).Children(func() {
-		ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
-			a.fieldMenu(ryugo.Input(c.Key("cs-prop-name"), &p.Name, ryugo.InputOptions{Label: locales.CommonThePropertysName(), Size: ryugo.Sm}), &p.Name, fieldOpts{oneLine: true})
+		xmbField(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
+			a.fieldMenu(xmbInput(c.Key("cs-prop-name"), &p.Name, ryugo.InputOptions{Label: locales.CommonThePropertysName(), Size: ryugo.Sm}), &p.Name, fieldOpts{oneLine: true})
 		})
 		if p.Type == PropChoice {
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonChoices(), Help: locales.CollectionChoicesHelp()}, func() {
+			xmbField(c, ryugo.FieldOptions{Label: locales.CommonChoices(), Help: locales.CollectionChoicesHelp()}, func() {
 				a.tagField(c, "cs-prop-opts", &p.Options, "common_typeChoice")
 			})
 		}
@@ -325,7 +325,7 @@ func (a *app) csAddProperty(c *ui.Context) {
 	}
 	ui.Column(c).Gap(10).Padding(12).Radius(rad(12)).Border(1, cl.Hairline).Children(func() {
 		ui.Text(c, locales.CommonAddProperty()).FontSize(ryugo.FsMd).FontWeight(600).TextColor(cl.Text)
-		a.fieldMenu(ryugo.Input(c.Key("cs-new-name"), &cs.newName, ryugo.InputOptions{Label: locales.CollectionTheNewPropertysName(), Placeholder: locales.CollectionTypeNameOtherCollections(), Size: ryugo.Sm}), &cs.newName, fieldOpts{oneLine: true})
+		a.fieldMenu(xmbInput(c.Key("cs-new-name"), &cs.newName, ryugo.InputOptions{Label: locales.CollectionTheNewPropertysName(), Placeholder: locales.CollectionTypeNameOtherCollections(), Size: ryugo.Sm}), &cs.newName, fieldOpts{oneLine: true})
 		// the properties of the other collections, as the name is typed
 		if sugg := a.sharedProps(cs.newName); len(sugg) > 0 {
 			ui.Column(c).Gap(2).Children(func() {
@@ -353,7 +353,7 @@ func (a *app) csAddProperty(c *ui.Context) {
 				}
 			})
 		}
-		ryugo.Select(c.Key("cs-new-type"), &cs.newType, propTypeOptions(), ryugo.SelectOptions{Label: locales.CollectionTheNewPropertysType(), Size: ryugo.Sm})
+		xmbSelect(c.Key("cs-new-type"), &cs.newType, propTypeOptions(), ryugo.SelectOptions{Label: locales.CollectionTheNewPropertysType(), Size: ryugo.Sm})
 		if PropTypes[cs.newType].Type == PropChoice {
 			a.tagField(c, "cs-new-opts", &cs.newTags, locales.CollectionChoicesPlaceholder())
 		}
@@ -448,9 +448,9 @@ func viewLabel(v View) string {
 
 func (a *app) csPages(c *ui.Context) {
 	d := &a.cs.draft
-	ryugo.Switch(c.Key("cs-subpages"), &d.SubPages, ryugo.SwitchOptions{Label: locales.CollectionSubPages(), Description: locales.CollectionAPageCanHave()})
-	ryugo.Field(c, ryugo.FieldOptions{Label: locales.CollectionPageNounTitle(), Help: locales.CollectionPageNounHelp()}, func() {
-		a.fieldMenu(ryugo.Input(c.Key("cs-noun"), &d.PageNoun, ryugo.InputOptions{Label: locales.CollectionThePagesName(), Placeholder: locales.CommonPages()}), &d.PageNoun, fieldOpts{oneLine: true})
+	xmbSwitch(c.Key("cs-subpages"), &d.SubPages, ryugo.SwitchOptions{Label: locales.CollectionSubPages(), Description: locales.CollectionAPageCanHave()})
+	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionPageNounTitle(), Help: locales.CollectionPageNounHelp()}, func() {
+		a.fieldMenu(xmbInput(c.Key("cs-noun"), &d.PageNoun, ryugo.InputOptions{Label: locales.CollectionThePagesName(), Placeholder: locales.CommonPages()}), &d.PageNoun, fieldOpts{oneLine: true})
 	})
 }
 

@@ -13,6 +13,7 @@ var (
 	iconChevron     = icon(`<path d="M9.5 6.5 15 12l-5.5 5.5"/>`)
 	iconBack        = icon(`<path d="M14.5 6.5 9 12l5.5 5.5"/>`)
 	iconChevronDown = icon(`<path d="M6.5 9.5 12 15l5.5-5.5"/>`)
+	iconChevronUp   = icon(`<path d="M6.5 14.5 12 9l5.5 5.5"/>`)
 	iconEdit        = icon(`<path d="M14.5 5.5 18.5 9.5 9 19H5v-4z"/><path d="m12.5 7.5 4 4"/>`)
 	iconFold        = icon(`<path d="m14 7-5 5 5 5M19 5v14"/>`)
 	iconCalendar    = icon(`<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`)

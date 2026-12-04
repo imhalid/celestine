@@ -104,7 +104,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 						}
 						// Toolbar: search, table controls (non-journal) or random day (journal), and new page.
 						ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-							a.fieldMenu(ryugo.Input(c.Key("search:"+coll.Dir), &pn.search, ryugo.InputOptions{Label: locales.ViewsSearch(), Placeholder: locales.ViewsSearchPlaceholder(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.search, fieldOpts{oneLine: true}).Width(220).MinWidth(140).Shrink(1)
+							a.fieldMenu(xmbInput(c.Key("search:"+coll.Dir), &pn.search, ryugo.InputOptions{Label: locales.ViewsSearch(), Placeholder: locales.ViewsSearchPlaceholder(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.search, fieldOpts{oneLine: true}).Width(220).MinWidth(140).Shrink(1)
 							ui.Spacer(c)
 							if coll.Journal {
 								if xmbButton(c.Key("random-day"), locales.RandomDay(), ryugo.ButtonOptions{Icon: iconDice, Size: ryugo.Sm}).Clicked() {

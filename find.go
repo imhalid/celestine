@@ -199,7 +199,7 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 			if a.iconButton(c, map[bool]*ui.SVG{true: iconChevronDown, false: iconChevron}[f.replace], locales.FindToggleReplace()) {
 				f.replace = !f.replace
 			}
-			in := a.fieldMenu(ryugo.Input(c.Key("find-in"), &f.query, ryugo.InputOptions{Label: locales.FindFindInPage(), Placeholder: locales.FindPlaceholder(), PrefixIcon: iconSearch, Size: ryugo.Sm, Invalid: f.query != "" && len(f.matches) == 0}), &f.query, fieldOpts{oneLine: true})
+			in := a.fieldMenu(xmbInput(c.Key("find-in"), &f.query, ryugo.InputOptions{Label: locales.FindFindInPage(), Placeholder: locales.FindPlaceholder(), PrefixIcon: iconSearch, Size: ryugo.Sm, Invalid: f.query != "" && len(f.matches) == 0}), &f.query, fieldOpts{oneLine: true})
 			if f.focus {
 				in.Focus()
 				f.focus = false
@@ -233,7 +233,7 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 		}
 		if f.replace {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Padding(0, 0, 0, 32).Children(func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("find-with"), &f.with, ryugo.InputOptions{Label: locales.QueryReplaceWith(), Placeholder: locales.QueryReplaceWith(), Size: ryugo.Sm}), &f.with, fieldOpts{oneLine: true})
+				in := a.fieldMenu(xmbInput(c.Key("find-with"), &f.with, ryugo.InputOptions{Label: locales.QueryReplaceWith(), Placeholder: locales.QueryReplaceWith(), Size: ryugo.Sm}), &f.with, fieldOpts{oneLine: true})
 				if in.Submitted() {
 					a.replaceMatch(pn, false)
 				}

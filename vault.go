@@ -435,8 +435,8 @@ func (a *app) vaultEditView(c *ui.Context) {
 		}
 	}}, func() {
 		ui.Column(c).Gap(12).Children(func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesColName()}, func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("vault-name"), &e.v.Name, ryugo.InputOptions{
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColName()}, func() {
+				in := a.fieldMenu(xmbInput(c.Key("vault-name"), &e.v.Name, ryugo.InputOptions{
 					Label: locales.FilesColName(), Placeholder: locales.FilesNamePlaceholder(),
 				}), &e.v.Name, fieldOpts{oneLine: true})
 				in.AutoFocus()
@@ -444,8 +444,8 @@ func (a *app) vaultEditView(c *ui.Context) {
 					a.applyVaultEdit()
 				}
 			})
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesGroupLabel()}, func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("vault-group"), &e.v.Group, ryugo.InputOptions{
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesGroupLabel()}, func() {
+				in := a.fieldMenu(xmbInput(c.Key("vault-group"), &e.v.Group, ryugo.InputOptions{
 					Label: locales.FilesGroupLabel(), Placeholder: locales.FilesGroupPlaceholder(), PrefixIcon: iconFolder, Clearable: true,
 				}), &e.v.Group, fieldOpts{oneLine: true})
 				if in.Submitted() {
@@ -465,12 +465,12 @@ func (a *app) vaultEditView(c *ui.Context) {
 					}
 				})
 			}
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesColNote()}, func() {
-				a.fieldMenu(ryugo.Textarea(c.Key("vault-note"), &e.v.Note, ryugo.TextareaOptions{
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColNote()}, func() {
+				a.fieldMenu(xmbTextarea(c.Key("vault-note"), &e.v.Note, ryugo.TextareaOptions{
 					Label: locales.FilesColNote(), Placeholder: locales.FilesNotePlaceholder(), Rows: 2, MaxRows: 6,
 				}), &e.v.Note, fieldOpts{})
 			})
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesColTags()}, func() {
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColTags()}, func() {
 				ryugo.TagInput(c.Key("vault-tags"), &e.v.Tags, ryugo.TagInputOptions{
 					Label: locales.FilesColTags(), Placeholder: locales.FilesTagsPlaceholder(),
 				})
@@ -528,8 +528,8 @@ func (a *app) vaultGroupEditView(c *ui.Context) {
 		}
 	}}, func() {
 		ui.Column(c).Gap(12).Children(func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesColName()}, func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("vault-group-name"), &e.g.Name, ryugo.InputOptions{
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColName()}, func() {
+				in := a.fieldMenu(xmbInput(c.Key("vault-group-name"), &e.g.Name, ryugo.InputOptions{
 					Label: locales.FilesGroupLabel(), Placeholder: locales.FilesGroupPlaceholder(), PrefixIcon: iconFolder,
 				}), &e.g.Name, fieldOpts{oneLine: true})
 				in.AutoFocus()
@@ -537,8 +537,8 @@ func (a *app) vaultGroupEditView(c *ui.Context) {
 					a.applyVaultGroupEdit()
 				}
 			})
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.FilesColNote()}, func() {
-				a.fieldMenu(ryugo.Textarea(c.Key("vault-group-note"), &e.g.Note, ryugo.TextareaOptions{
+			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColNote()}, func() {
+				a.fieldMenu(xmbTextarea(c.Key("vault-group-note"), &e.g.Note, ryugo.TextareaOptions{
 					Label: locales.FilesColNote(), Placeholder: locales.FilesGroupNotePlaceholder(), Rows: 2, MaxRows: 6,
 				}), &e.g.Note, fieldOpts{})
 			})

@@ -873,8 +873,8 @@ func (a *app) settingsSync(c *ui.Context) {
 	dir, url, token := s.SyncDir, s.SyncURL, s.SyncToken
 	field := func(key, label string, v *string, secret bool) func() {
 		return func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: msg(label)}, func() {
-				in := a.fieldMenu(ryugo.Input(c.Key(key), v, ryugo.InputOptions{Label: msg(label), Size: ryugo.Sm, Password: secret}), v, fieldOpts{oneLine: true, secret: secret})
+			xmbField(c, ryugo.FieldOptions{Label: msg(label)}, func() {
+				in := a.fieldMenu(xmbInput(c.Key(key), v, ryugo.InputOptions{Label: msg(label), Size: ryugo.Sm, Password: secret}), v, fieldOpts{oneLine: true, secret: secret})
 				_ = in
 			})
 		}
@@ -882,10 +882,10 @@ func (a *app) settingsSync(c *ui.Context) {
 	rows := []func(){}
 	if s.SyncMode == "dir" { // typed, or chosen in the system's picker (#406)
 		rows = append(rows, func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: msg("folder")}, func() {
+			xmbField(c, ryugo.FieldOptions{Label: msg("folder")}, func() {
 				ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-						a.fieldMenu(ryugo.Input(c.Key("sync-dir"), &dir, ryugo.InputOptions{Label: msg("folder"), Size: ryugo.Sm}), &dir, fieldOpts{oneLine: true})
+						a.fieldMenu(xmbInput(c.Key("sync-dir"), &dir, ryugo.InputOptions{Label: msg("folder"), Size: ryugo.Sm}), &dir, fieldOpts{oneLine: true})
 					})
 					if xmbButton(c.Key("sync-dir-pick"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconLibrary}).Clicked() {
 						a.pickSyncDir(dir)
@@ -915,7 +915,7 @@ func (a *app) settingsSync(c *ui.Context) {
 					// with a key set, the passphrase is entered again, not changed: it is kept only if it opens what
 					// the remote holds, so that a key that fails every pass can be put right (#153)
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						a.fieldMenu(ryugo.Input(c.Key("sync-pass"), &a.sy.pass, ryugo.InputOptions{Label: locales.SyncPassphrase(), Size: ryugo.Sm, Placeholder: locales.SyncPassphrase()}), &a.sy.pass, fieldOpts{oneLine: true})
+						a.fieldMenu(xmbInput(c.Key("sync-pass"), &a.sy.pass, ryugo.InputOptions{Label: locales.SyncPassphrase(), Size: ryugo.Sm, Placeholder: locales.SyncPassphrase()}), &a.sy.pass, fieldOpts{oneLine: true})
 						label := locales.TurnOnEncryption()
 						if enc {
 							label = locales.SyncEnterPassphraseAgain()
@@ -958,7 +958,7 @@ func (a *app) settingsSync(c *ui.Context) {
 			now := on
 			cname := collDisplayName(co)
 			settingRow(c, cname, "", func() {
-				ryugo.Switch(c.Key("sync-coll:"+co.Dir), &now, ryugo.SwitchOptions{}).Label(locales.SyncCollectionLabel(cname))
+				xmbSwitch(c.Key("sync-coll:"+co.Dir), &now, ryugo.SwitchOptions{}).Label(locales.SyncCollectionLabel(cname))
 			})
 			if now != on {
 				var out []string

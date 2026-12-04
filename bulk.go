@@ -51,7 +51,7 @@ func (a *app) bulkMark(c *ui.Context, pn *paneState, p *Page) {
 		return
 	}
 	on := pn.bulk.sel[p]
-	box := ryugo.Checkbox(c.Key("mark"), &on, "", ryugo.CheckOptions{}).Shrink(0).Margin(0, 10, 0, 0)
+	box := xmbCheck(c.Key("mark"), &on, "", false).Shrink(0).Margin(0, 10, 0, 0)
 	if box.Clicked() {
 		a.bulkToggle(pn, p)
 	}
@@ -91,7 +91,7 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 		ui.Spacer(c)
 		off := len(chosen) == 0
 		if pn.bulk.tagging {
-			in := a.fieldMenu(ryugo.Input(c.Key("bulk-tag"), &pn.bulk.tag, ryugo.InputOptions{Label: locales.BulkTag(), Placeholder: locales.BulkTagPlaceholder(), PrefixIcon: iconTag, Size: ryugo.Sm}), &pn.bulk.tag, fieldOpts{oneLine: true}).Width(150)
+			in := a.fieldMenu(xmbInput(c.Key("bulk-tag"), &pn.bulk.tag, ryugo.InputOptions{Label: locales.BulkTag(), Placeholder: locales.BulkTagPlaceholder(), PrefixIcon: iconTag, Size: ryugo.Sm}), &pn.bulk.tag, fieldOpts{oneLine: true}).Width(150)
 			if pn.bulk.focus {
 				in.Focus()
 				pn.bulk.focus = false

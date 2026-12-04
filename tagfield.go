@@ -63,7 +63,7 @@ func (a *app) tagsField(c *ui.Context, key string, tags *[]string, placeholder, 
 				}
 			})
 		}
-		in := a.fieldMenu(ryugo.Input(c.Key(key+":in"), draft, ryugo.InputOptions{Label: label, Placeholder: placeholder, Size: ryugo.Sm}),
+		in := a.fieldMenu(xmbInput(c.Key(key+":in"), draft, ryugo.InputOptions{Label: label, Placeholder: placeholder, Size: ryugo.Sm}),
 			draft, fieldOpts{oneLine: true}).MinWidth(140)
 		in.OnTextKey(func(k ui.TextKey) bool { // ⌫ in the empty field: the last tag
 			if k.Key != ui.KeyBackspace || k.Mods != 0 || k.Text() != "" || len(*tags) == 0 {
@@ -100,7 +100,7 @@ func (a *app) countField(c *ui.Context, key string, n *int, label string) ui.Ele
 		}
 		*text = strconv.Itoa(*n)
 	}
-	in := a.fieldMenu(ryugo.Input(c.Key(key), text, ryugo.InputOptions{Label: label, Size: ryugo.Sm}), text, fieldOpts{oneLine: true, changed: take})
+	in := a.fieldMenu(xmbInput(c.Key(key), text, ryugo.InputOptions{Label: label, Size: ryugo.Sm}), text, fieldOpts{oneLine: true, changed: take})
 	switch {
 	case in.Submitted():
 		take()

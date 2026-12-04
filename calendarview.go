@@ -133,7 +133,9 @@ func (a *app) calendarFilters(c *ui.Context, pn *calendarState, journal *Collect
 	ui.Row(c.Key("cal-filters")).FillWidth().Gap(4).Wrap().Role(ui.RoleToolbar).Label(locales.CalendarFilters()).Children(func() {
 		pill := func(dir, label string, glyph *ui.SVG) {
 			on := pn.calFilter == dir
-			ryugo.Toggle(c.Key("cal-f:"+dir), &on, label, ryugo.ToggleOptions{Icon: glyph, Size: ryugo.Sm})
+			if xmbButton(c.Key("cal-f:"+dir), label, ryugo.ButtonOptions{Icon: glyph, Size: ryugo.Sm, Variant: map[bool]ryugo.Variant{true: ryugo.Solid, false: ryugo.Soft}[on]}).Clicked() {
+				on = !on
+			}
 			switch {
 			case on && pn.calFilter != dir:
 				pn.calFilter = dir

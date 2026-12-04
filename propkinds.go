@@ -104,7 +104,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 				a.setValue(p, pr.ID, "")
 				*open = false
 			}
-			in := a.fieldMenu(ryugo.Input(c.Key("prop-page-q"), query, ryugo.InputOptions{Label: locales.PropsFindPage(), Placeholder: locales.PropsFindPage2(), PrefixIcon: iconSearch, Size: ryugo.Sm}), query, fieldOpts{oneLine: true})
+			in := a.fieldMenu(xmbInput(c.Key("prop-page-q"), query, ryugo.InputOptions{Label: locales.PropsFindPage(), Placeholder: locales.PropsFindPage2(), PrefixIcon: iconSearch, Size: ryugo.Sm}), query, fieldOpts{oneLine: true})
 			in.AutoFocus()
 			hits := pagesTitled(a.lib, *query, p, 8)
 			for _, h := range hits {

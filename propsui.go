@@ -415,20 +415,20 @@ func (a *app) propDialog(c *ui.Context) {
 	}}, func() {
 		cl := ryugo.From(c).Colors
 		ui.Column(c).Gap(14).Children(func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
-				in := a.fieldMenu(ryugo.Input(c.Key("prop-name-in"), &e.name, ryugo.InputOptions{Label: locales.CommonThePropertysName(), Placeholder: locales.PropsStatusAuthorDue()}), &e.name, fieldOpts{oneLine: true})
+			xmbField(c, ryugo.FieldOptions{Label: locales.CommonName()}, func() {
+				in := a.fieldMenu(xmbInput(c.Key("prop-name-in"), &e.name, ryugo.InputOptions{Label: locales.CommonThePropertysName(), Placeholder: locales.PropsStatusAuthorDue()}), &e.name, fieldOpts{oneLine: true})
 				in.AutoFocus()
 				if in.Submitted() {
 					a.saveProp()
 				}
 			})
 			if e.id == "" {
-				ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonKind()}, func() {
-					ryugo.Select(c.Key("prop-type"), &e.typ, propTypeOptions(), ryugo.SelectOptions{Label: locales.CommonKind()})
+				xmbField(c, ryugo.FieldOptions{Label: locales.CommonKind()}, func() {
+					xmbSelect(c.Key("prop-type"), &e.typ, propTypeOptions(), ryugo.SelectOptions{Label: locales.CommonKind()})
 				})
 			}
 			if e.typ >= 0 && PropTypes[e.typ].Type == PropChoice {
-				ryugo.Field(c, ryugo.FieldOptions{Label: locales.CommonChoices(), Help: locales.CollectionChoicesHelp()}, func() {
+				xmbField(c, ryugo.FieldOptions{Label: locales.CommonChoices(), Help: locales.CollectionChoicesHelp()}, func() {
 					tags := CleanOptions(strings.Split(e.options, ","))
 					before := strings.Join(tags, ",")
 					a.tagsField(c, "prop-options", &tags, locales.CommonTypeChoice(), locales.CommonAddChoice())

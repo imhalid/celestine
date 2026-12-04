@@ -159,23 +159,21 @@ func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow boo
 // the accent. It reports a click.
 func choiceTile(c *ui.Context, key, label string, on bool, preview func()) bool {
 	label = msg(label)
-	t := ryugo.From(c)
-	cl := t.Colors
-	e := ui.Column(c.Key(key)).Width(128).Gap(8).Padding(7, 7, 10, 7).Radius(rad(16)).AlignItems(ui.Center).
+	e := ui.Column(c.Key(key)).Width(128).Gap(8).Padding(7, 7, 10, 7).AlignItems(ui.Center).
 		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 	lift := e.AnimateTo("lift", b2f(e.Hovered()), fadeQuick)
 	sel := e.AnimateTo("sel", b2f(on), selSpring)
-	e.LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: cl.ControlTop, To: cl.ControlBottom})).
-		Border(1.5, ryugo.Mix(cl.ControlBorder, cl.Accent, sel))
-	if on {
-		t.Shadows.Ring.Apply(e)
-	} else {
-		t.Shadows.ControlShadow.Apply(e)
+	xmbWell(e, e.Hovered() || e.FocusVisible(), false)
+	if on { // chosen: its border white, its light blooming round it
+		e.Border(1.5, ui.RGB(255, 255, 255)).Shadow(0, 0, 16, 1, ui.RGBA(255, 255, 255, 0.45))
 	}
 	e.Translate(0, -2*lift)
 	e.Children(func() {
-		ui.Box(c).Width(112).Height(66).Radius(rad(10)).Clip().Children(preview)
-		ui.Text(c, label).FontSize(13.5).FontWeight(int(540 + 120*sel)).TextColor(ryugo.Mix(cl.Text2, cl.Text, sel))
+		ui.Box(c).Width(112).Height(66).Radius(rad(5)).Clip().Children(preview)
+		t := ui.Text(c, label).FontSize(13.5).FontWeight(int(500 + 120*sel)).TextColor(crossInk.Alpha(0.65 + 0.35*sel))
+		if on {
+			t.TextShadow(0, 0, 5, crossBloom(1, 0.6))
+		}
 	})
 	return e.Clicked()
 }
@@ -210,7 +208,7 @@ func (a *app) settingsMCP(c *ui.Context) {
 	on := wasOn
 	settingGroup(c, "set-mcp", func() {
 		settingRow(c, locales.CommonMcpServer(), locales.SettingsWhenAgentsClaudeCode(), func() {
-			ryugo.Switch(c.Key("mcp-switch"), &on, ryugo.SwitchOptions{}).Label(locales.SettingsTurnMcpServer())
+			xmbSwitch(c.Key("mcp-switch"), &on, ryugo.SwitchOptions{}).Label(locales.SettingsTurnMcpServer())
 		})
 	})
 	if on != wasOn {
@@ -224,7 +222,7 @@ func (a *app) settingsMCP(c *ui.Context) {
 	}
 	copyRow := func(label, text, key string, concealed bool) func() {
 		return func() {
-			ryugo.Field(c, ryugo.FieldOptions{Label: msg(label)}, func() {
+			xmbField(c, ryugo.FieldOptions{Label: msg(label)}, func() {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Grow(1).MinWidth(0).Padding(8, 10).Radius(rad(ryugo.RadiusControl-2)).Background(cl.Well).Border(1, cl.WellBorder).Children(func() {
 						tx := ui.Text(c, text).FontSize(12.5).Font(monoStack).TextColor(cl.Text2)
@@ -237,7 +235,7 @@ func (a *app) settingsMCP(c *ui.Context) {
 					if concealed {
 						a.secretCopyButton(c, key, text, locales.CommonCopyLabel(msg(label)))
 					} else {
-						ryugo.CopyButton(c.Key(key), text, ryugo.CopyOptions{Label: locales.CommonCopyLabel(msg(label))})
+						xmbCopyButton(c.Key(key), locales.CommonCopyLabel(msg(label)), func() bool { a.copyText(text); return true })
 					}
 				})
 			})
@@ -250,7 +248,7 @@ func (a *app) settingsMCP(c *ui.Context) {
 		a.mcpSetupRow(c),
 		func() {
 			settingRow(c, locales.SettingsKey(), locales.SettingsOnlyFromThisComputer(), func() {
-				if ryugo.Button(c.Key("new-token"), locales.SettingsMakeNewKey(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				if xmbButton(c.Key("new-token"), locales.SettingsMakeNewKey(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 					a.settings.Token = newToken()
 					a.saveSettings()
 				}
@@ -273,7 +271,7 @@ func (a *app) settingsMCPAccess(c *ui.Context) {
 			}
 			was := v
 			settingRow(c, name, "", func() {
-				ryugo.Select(c.Key("mcp-access:"+key), &v, opts, ryugo.SelectOptions{Label: name, Size: ryugo.Sm}).Width(170)
+				xmbSelect(c.Key("mcp-access:"+key), &v, opts, ryugo.SelectOptions{Label: name, Size: ryugo.Sm}).Width(170)
 			})
 			if v != was {
 				if a.settings.MCPAccess == nil {

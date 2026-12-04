@@ -1,0 +1,371 @@
+package main
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/ryu-go"
+
+	"github.com/imhalid/celestine/locales"
+)
+
+// The controls of the app as the PS3's were (#698), in place of Ryugo's: what is typed is a box of glass whose
+// border lights white and blooms as it takes the keys; a choice of two, a switch's on and off, is the words
+// themselves, the chosen one white and blooming (xmbChoice); a list is its value between ‹ and ›, changed a step at a
+// time as the PS3's settings were; a share done is a line of light. They take Ryugo's options, so that a call changes
+// only its name.
+
+var (
+	// iconEye and iconEyeOff show and hide a password.
+	iconEye    = icon(`<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>`)
+	iconEyeOff = icon(`<path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.4 3.2M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.3 9.3 0 0 0 5.4-1.6M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/>`)
+)
+
+// xmbFieldH is the height of a box one types into, at Ryugo's sizes Sm and the others.
+func xmbFieldH(s ryugo.Size) float32 {
+	if s == ryugo.Sm {
+		return 30
+	}
+	return 34
+}
+
+// xmbWell gives el the look of a box one types into: glass, lit and blooming while focused, red when what it holds
+// is wrong.
+func xmbWell(el ui.Element, focused, invalid bool) {
+	el.Radius(rad(6))
+	switch {
+	case invalid:
+		el.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 120, 130, 0.14), At: 0}, {Color: ui.RGBA(255, 120, 130, 0.05), At: 1}}}).
+			Border(1, lateRed).Shadow(0, 0, 10, 0, lateRed.Alpha(0.45))
+	case focused:
+		el.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.16), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.95)).Shadow(0, 0, 14, 0, ui.RGBA(255, 255, 255, 0.4))
+	default:
+		el.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.09), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.03), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.26))
+	}
+}
+
+// xmbInput is a box of glass to type a line in, with Ryugo's Input's options: an icon or words in front, words
+// behind, a cross that clears it, an eye that shows a password. It returns the text input itself (for Changed,
+// Submitted, Focus).
+func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
+	box := ui.Row(c).AlignItems(ui.Center).Height(xmbFieldH(o.Size)).Gap(8).Padding(0, 11).MinWidth(0).Cursor(ui.CursorText)
+	reveal := ui.Local(box, "reveal", func() bool { return false })
+	faint := crossInk.Alpha(0.45)
+	var field ui.Element
+	box.Children(func() {
+		if o.PrefixIcon != nil {
+			ui.Icon(c, o.PrefixIcon).Width(15).Height(15).TextColor(faint)
+		} else if o.Prefix != "" {
+			ui.Text(c, o.Prefix).FontSize(13.5).TextColor(faint).NoWrap()
+		}
+		field = ui.TextInputBase(c, value).Grow(1).MinWidth(0).Placeholder(o.Placeholder).PlaceholderColor(crossInk.Alpha(0.4)).
+			TextColor(crossInk).CaretColor(crossInk).SelectionColor(ui.RGBA(255, 255, 255, 0.28)).FontSize(13.5).
+			Disabled(o.Disabled).FocusRing(false)
+		if o.Label != "" {
+			field.Label(o.Label)
+		}
+		if o.Password && !*reveal {
+			field.Password()
+		}
+		if o.Suffix != "" {
+			ui.Text(c, o.Suffix).FontSize(13.5).TextColor(faint).NoWrap()
+		}
+		if o.Clearable && *value != "" && !o.Disabled && xmbInBox(c.Key("clear"), iconClose, locales.ViewsClear()).Clicked() {
+			*value = ""
+			field.Focus()
+		}
+		if o.Password {
+			glyph, label := iconEye, locales.CommonShow()
+			if *reveal {
+				glyph, label = iconEyeOff, locales.CommonHide()
+			}
+			if xmbInBox(c.Key("reveal"), glyph, label).Clicked() {
+				*reveal = !*reveal
+			}
+		}
+	})
+	xmbWell(box, field.Focused(), o.Invalid)
+	if o.Disabled {
+		box.Opacity(0.4).Cursor(ui.CursorDefault)
+	} else if box.Clicked() {
+		field.Focus()
+	}
+	return field
+}
+
+// xmbInBox is a small button inside a box one types into: a picture, white under the pointer.
+func xmbInBox(c *ui.Context, glyph *ui.SVG, label string) ui.Element {
+	b := ui.ButtonBase(c).Label(label).Center().Size(22, 22).Radius(rad(4)).Margin(0, -5, 0, 0).Cursor(ui.CursorPointer)
+	ink := crossInk.Alpha(0.5)
+	if b.Hovered() || b.FocusVisible() {
+		ink = crossInk
+	}
+	b.Children(func() { ui.Icon(c, glyph).Width(14).Height(14).TextColor(ink) })
+	return b
+}
+
+// xmbTextarea is a box of glass to type lines in, with Ryugo's Textarea's options: as high as its words from Rows
+// lines up to MaxRows, the count of its characters in its corner with MaxLength or Count. It returns the text area
+// itself.
+func xmbTextarea(c *ui.Context, value *string, o ryugo.TextareaOptions) ui.Element {
+	rows := max(o.Rows, 0)
+	if rows == 0 {
+		rows = 3
+	}
+	maxRows := max(o.MaxRows, rows)
+	if o.MaxRows == 0 {
+		maxRows = max(8, rows)
+	}
+	n := len([]rune(*value))
+	over := o.MaxLength > 0 && n > o.MaxLength
+	box := ui.Column(c).Padding(8, 11).Gap(2).MinWidth(0).Cursor(ui.CursorText)
+	var area ui.Element
+	box.Children(func() {
+		area = ui.TextAreaBase(c, value).FillWidth().Lines(rows, maxRows).Placeholder(o.Placeholder).
+			PlaceholderColor(crossInk.Alpha(0.4)).TextColor(crossInk).CaretColor(crossInk).
+			SelectionColor(ui.RGBA(255, 255, 255, 0.28)).FontSize(13.5).Disabled(o.Disabled).FocusRing(false)
+		if o.Label != "" {
+			area.Label(o.Label)
+		}
+		if o.MaxLength > 0 || o.Count {
+			s := itoa(n)
+			if o.MaxLength > 0 {
+				s += " / " + itoa(o.MaxLength)
+			}
+			col := crossInk.Alpha(0.45)
+			if over {
+				col = lateRed
+			}
+			ui.Text(c, s).AlignSelf(ui.End).FontSize(11).TextColor(col).FontFeatures("tnum").NoWrap().Unselectable()
+		}
+	})
+	xmbWell(box, area.Focused(), o.Invalid || over)
+	if o.Disabled {
+		box.Opacity(0.4).Cursor(ui.CursorDefault)
+	} else if box.Clicked() {
+		area.Focus()
+	}
+	return area
+}
+
+// xmbField is a control under its name, with Ryugo's Field's options: the name white, blooming while the control has
+// the keys, red with what is wrong under it, else what it says more of.
+func xmbField(c *ui.Context, o ryugo.FieldOptions, control func()) ui.Element {
+	f := ui.Column(c).Gap(6).MinWidth(0)
+	in := f.FocusWithin()
+	f.Children(func() {
+		ui.Row(c).Gap(3).Children(func() {
+			t := ui.Text(c, o.Label).FontSize(13).FontWeight(500)
+			switch {
+			case o.Error != "":
+				t.TextColor(lateRed)
+			case in:
+				t.TextColor(crossInk).TextShadow(0, 0, 5, crossBloom(1, 0.55))
+			default:
+				t.TextColor(crossInk.Alpha(0.75))
+			}
+			if o.Required {
+				ui.Text(c, "*").FontSize(13).TextColor(crossInk.Alpha(0.5))
+			}
+		})
+		control()
+		switch {
+		case o.Error != "":
+			ui.Text(c, o.Error).FontSize(12).TextColor(lateRed)
+		case o.Help != "":
+			ui.Text(c, o.Help).FontSize(12).TextColor(crossInk.Alpha(0.55))
+		}
+	})
+	return f
+}
+
+// xmbSwitch is a switch as the PS3's settings had them, with Ryugo's Switch's options: On | Off, the one it is
+// white and blooming, a click or Space turning it the other way, after its name and what it says more of when it
+// has them. It returns the switch, for its name.
+func xmbSwitch(c *ui.Context, on *bool, o ryugo.SwitchOptions) ui.Element {
+	var sw ui.Element
+	words := func() {
+		sw = ui.ButtonBase(c).Role(ui.RoleSwitch).Checked(*on).Label(o.Label).Disabled(o.Disabled).Cursor(ui.CursorPointer).
+			Row().AlignItems(ui.Center).Gap(12).Padding(2, 0).Shrink(0)
+		if !o.Disabled && sw.Clicked() {
+			*on = !*on
+		}
+		lit := sw.Hovered() || sw.FocusVisible()
+		sw.Children(func() {
+			for i, w := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
+				t := ui.Text(c, w).FontSize(15).MaxLines(1)
+				switch {
+				case i == 1:
+					t.TextColor(crossInk.Alpha(0.3))
+				case (i == 0) == *on:
+					t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
+				case lit:
+					t.TextColor(crossInk.Alpha(0.7))
+				default:
+					t.TextColor(crossInk.Alpha(0.38))
+				}
+			}
+		})
+		if o.Disabled {
+			sw.Opacity(0.4)
+		}
+	}
+	if o.Label == "" && o.Description == "" {
+		words()
+		return sw
+	}
+	ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+			settingTitle(c, ryugo.Colors{}, o.Label)
+			if o.Description != "" {
+				settingHelp(c, o.Description)
+			}
+		})
+		words()
+	})
+	return sw
+}
+
+// xmbSelect is a list as the PS3's settings had them, with Ryugo's Select's options: its value on glass between ‹
+// and ›, each a step back or on among the options that can be chosen, as are ← and → while it has the keys, and a
+// click on the value a step on. It returns its box.
+func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T], o ryugo.SelectOptions) ui.Element {
+	at := -1
+	for i, op := range options {
+		if op.Value == *value {
+			at = i
+		}
+	}
+	step := func(d int) {
+		if o.Disabled || len(options) == 0 {
+			return
+		}
+		i := at
+		for range options {
+			i = (i + d + len(options)) % len(options)
+			if !options[i].Disabled {
+				*value = options[i].Value
+				return
+			}
+		}
+	}
+	shown := o.Placeholder
+	if at >= 0 {
+		shown = options[at].Label
+	}
+	box := ui.Row(c).Height(xmbFieldH(o.Size)).AlignItems(ui.Center).Gap(2).Padding(0, 4).MinWidth(0).
+		Role(ui.RoleComboBox).Label(o.Label).Value(shown)
+	if !o.Disabled {
+		box.Focusable()
+	}
+	xmbWell(box, box.Focused(), o.Invalid)
+	if box.Focused() {
+		switch {
+		case c.Shortcut(0, ui.KeyLeft):
+			step(-1)
+		case c.Shortcut(0, ui.KeyRight), c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyEnter):
+			step(1)
+		}
+	}
+	box.Children(func() {
+		if xmbInBox(c.Key("prev"), iconChevronBack, locales.CommonPrevious()).Margin(0).Clicked() {
+			step(-1)
+		}
+		mid := ui.ButtonBase(c.Key("value")).Grow(1).MinWidth(0).Center().Label(shown).Cursor(ui.CursorPointer)
+		mid.Children(func() {
+			t := ui.Text(c, shown).FontSize(13.5).MaxLines(1).TruncateMiddle()
+			if at >= 0 {
+				t.TextColor(crossInk).FontWeight(500)
+			} else {
+				t.TextColor(crossInk.Alpha(0.45))
+			}
+		})
+		if mid.Clicked() {
+			step(1)
+		}
+		if xmbInBox(c.Key("next"), iconChevron, locales.CommonNext()).Margin(0).Clicked() {
+			step(1)
+		}
+	})
+	if o.Disabled {
+		box.Opacity(0.4)
+	}
+	return box
+}
+
+// xmbProgress is how much of something is done as a line of light, done the white of the PS3's bars, blooming,
+// what is left a fainter line.
+func xmbProgress(c *ui.Context, done float64, label string) ui.Element {
+	done = max(0, min(1, done))
+	return ui.Box(c).FillWidth().Height(4).Radius(2).Role(ui.RoleProgress).Label(label).Value(itoa(int(done*100)) + "%").
+		Background(ui.RGBA(255, 255, 255, 0.14)).Draw(func(p *ui.Painter, r ui.Rect) {
+		w := r.W * float32(done)
+		if w <= 0 {
+			return
+		}
+		p.Shadow(ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H}, 2, 0, 0, 8, 0, ui.RGBA(255, 255, 255, 0.55))
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H}, ui.RGB(255, 255, 255), 2)
+	})
+}
+
+// xmbCheck is a box to tick as the PS3's were, with label beside it when it has one: glass, and white with a dark
+// tick when ticked, blooming. It returns the box.
+func xmbCheck(c *ui.Context, on *bool, label string, disabled bool) ui.Element {
+	b := ui.ButtonBase(c).Role(ui.RoleCheckBox).Checked(*on).Label(label).Disabled(disabled).Cursor(ui.CursorPointer).
+		Row().AlignItems(ui.Center).Gap(8)
+	if b.Clicked() {
+		*on = !*on
+	}
+	lit := b.Hovered() || b.FocusVisible()
+	b.Children(func() {
+		box := ui.Box(c).Size(18, 18).Radius(rad(4)).Center()
+		if *on {
+			box.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(214, 220, 232), At: 1}}}).
+				Border(1, ui.RGB(255, 255, 255)).Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.5))
+		} else {
+			xmbWell(box, lit, false)
+		}
+		box.Children(func() {
+			if *on {
+				ui.Icon(c, iconCheck).Width(14).Height(14).TextColor(ui.RGB(10, 14, 28))
+			}
+		})
+		if label != "" {
+			ui.Text(c, label).FontSize(13.5).TextColor(crossInk)
+		}
+	})
+	if disabled {
+		b.Opacity(0.4)
+	}
+	return b
+}
+
+// xmbCopyButton is a button that copies, as the PS3's boxes of glass are: its picture the copy's, a tick for a while
+// once copy has copied, said aloud.
+func xmbCopyButton(c *ui.Context, label string, copy func() bool) ui.Element {
+	const copiedFor = 1500 * time.Millisecond
+	if label == "" {
+		label = locales.CommonCopy()
+	}
+	box := ui.Box(c).Shrink(0)
+	at := ui.Local(box, "copied", func() time.Time { return time.Time{} })
+	copied := !at.IsZero() && c.Now().Sub(*at) < copiedFor
+	glyph := iconCopy
+	if copied {
+		label, glyph = locales.CommonCopied(), iconCheck
+		c.After(copiedFor - c.Now().Sub(*at))
+	}
+	var b xmbBtn
+	box.Children(func() { b = xmbButton(c, label, ryugo.ButtonOptions{Icon: glyph, IconOnly: true, Size: ryugo.Sm}) })
+	if b.Clicked() && copy() {
+		*at = c.Now()
+		c.Announce(locales.CommonCopied())
+	}
+	return box
+}

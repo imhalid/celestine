@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
@@ -69,104 +68,9 @@ func (a *app) copySecret(s string) bool {
 	return true
 }
 
-var ryugoIconCopy = ryugo.Svg(16, 14, "M5.5 5.5v-2A1.5 1.5 0 0 1 7 2h5.5A1.5 1.5 0 0 1 14 3.5V9a1.5 1.5 0 0 1-1.5 1.5h-2M3.5 5.5H9A1.5 1.5 0 0 1 10.5 7v5.5A1.5 1.5 0 0 1 9 14H3.5A1.5 1.5 0 0 1 2 12.5V7a1.5 1.5 0 0 1 1.5-1.5z")
-
-// drawCheckMark animates a self-drawing check stroke matching ryugo.CopyButton's checkmark.
-func drawCheckMark(c *ui.Context, size, width float32, on bool, color ui.Color) ui.Element {
-	m := ui.Box(c).Size(size, size).Shrink(0)
-	anim := ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.65, 0, 0.35, 1)}
-	if !on {
-		anim = ui.Animation{Duration: 120 * time.Millisecond, Ease: ui.EaseOut}
-	}
-	drawn := m.AnimateTo("check", b2f(on), anim)
-	if drawn <= 0.001 {
-		return m
-	}
-	if !on {
-		m.Opacity(drawn * drawn)
-	}
-	m.Draw(func(p *ui.Painter, r ui.Rect) {
-		at := func(x, y float32) (float32, float32) { return r.X + x*r.W/16, r.Y + y*r.H/16 }
-		var path ui.Path
-		path.MoveTo(at(3.5, 8.5)).LineTo(at(6.5, 11.5)).LineTo(at(12.5, 4.5))
-		p.StrokePath(path.Trim(0, drawn), width, color)
-	})
-	return m
-}
-
-// styleRaisedControl applies ryugo's raised control surface styling (gradient, border, shadow, hover/press/focus).
-func styleRaisedControl(e ui.Element, t *ryugo.Tokens) {
-	cl := t.Colors
-	f := float32(1)
-	switch {
-	case e.Pressed():
-		f = 0.94
-		e.Translate(0, 1)
-	case e.Hovered():
-		f = t.ControlHover
-	}
-	// blended first, then each stop brightened, as Ryugo's raised controls are: the other order is a shade off
-	// on hover
-	g := ryugo.InOklch(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: cl.ControlTop, At: 0},
-		{Color: cl.ControlBottom, At: 0.72},
-		{Color: ryugo.Mix(cl.ControlBottom, cl.ControlTop, 0.45), At: 1},
-	}})
-	if f != 1 {
-		stops := make([]ui.GradientStop, len(g.Stops))
-		for i, s := range g.Stops {
-			stops[i] = ui.GradientStop{Color: ryugo.Brightness(s.Color, f), At: s.At}
-		}
-		g.Stops = stops
-	}
-	e.LinearGradient(g).
-		Border(1, ryugo.Brightness(cl.ControlBorder, f)).
-		FocusRing(false).
-		Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Colors: true, Ease: ui.EaseOut})
-	sh := t.Shadows.ControlShadow
-	if e.FocusVisible() {
-		sh = t.Shadows.FocusRing
-	}
-	sh.Apply(e)
-}
-
-// secretCopyButton renders a round copy button matching ryugo.CopyButton's look and check-draw
-// animation while writing text as a concealed clipboard item.
+// secretCopyButton is a copy button (xmbCopyButton) writing text as a concealed clipboard item.
 func (a *app) secretCopyButton(c *ui.Context, key, text, label string) ui.Element {
-	const copiedFor = 1500 * time.Millisecond
-	if label == "" {
-		label = locales.CommonCopy()
-	}
-	t := ryugo.From(c)
-	m := t.Metrics
-	cl := t.Colors
-	e := ui.ButtonBase(c.Key(key)).Center().Size(m.BtnH, m.BtnH).Radius(t.Pill(m.BtnH)).Cursor(ui.CursorPointer)
-	styleRaisedControl(e, t)
-	at := ui.Local(e, "copied", func() time.Time { return time.Time{} })
-	if e.Clicked() && a.copySecret(text) {
-		*at = c.Now()
-		c.Announce(locales.CommonCopied())
-	}
-	copied := !at.IsZero() && c.Now().Sub(*at) < copiedFor
-	if copied {
-		label = locales.CommonCopied()
-		c.After(copiedFor - c.Now().Sub(*at))
-	}
-	e.Label(label)
-	icon := e.AnimateTo("icon", b2f(!copied), ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut})
-	e.TextColor(cl.Text).Children(func() {
-		ui.Box(c).Size(16, 16).Children(func() {
-			if icon > 0.01 {
-				ui.Box(c).Absolute().Left(0).Top(0).Size(16, 16).Center().Opacity(icon).Scale(0.6+0.4*icon, 0.6+0.4*icon).Children(func() {
-					ui.Icon(c, ryugoIconCopy)
-				})
-			}
-			ui.Box(c).Absolute().Left(0).Top(0).Children(func() {
-				drawCheckMark(c, 16, 2, copied, cl.Down)
-			})
-		})
-	})
-	return e
+	return xmbCopyButton(c.Key(key), label, func() bool { return a.copySecret(text) })
 }
 
 // currentMarkdown is page p's Markdown as it is in the editor now, its

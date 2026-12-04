@@ -192,7 +192,7 @@ func (a *app) settingsSpell(c *ui.Context) {
 	settingGroup(c, "set-spell",
 		func() {
 			settingRow(c, "spell_title", "spell_help", func() {
-				ryugo.Switch(c.Key("set-spell-on"), &on, ryugo.SwitchOptions{}).Label(msg("spell_title"))
+				xmbSwitch(c.Key("set-spell-on"), &on, ryugo.SwitchOptions{}).Label(msg("spell_title"))
 			})
 			if on != a.settings.SpellCheck {
 				a.setSpellCheck(on)
@@ -245,7 +245,7 @@ func (a *app) settingsSpell(c *ui.Context) {
 					}
 				})
 				if s.status == spellDownloading && s.total > 0 {
-					ryugo.Progress(c.Key("spell-progress"), float64(s.done)/float64(s.total), ryugo.ProgressOptions{Label: locales.SpellModel()})
+					xmbProgress(c.Key("spell-progress"), float64(s.done)/float64(s.total), locales.SpellModel())
 				}
 				ui.Text(c, locales.SpellCredits()).FontSize(ryugo.FsXs).TextColor(cl.Muted).Wrap()
 			})

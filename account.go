@@ -206,12 +206,12 @@ func (a *app) acctForm(c *ui.Context) {
 	}
 	entered := false // Enter in any of the fields is the form's button
 	field := func(key, label string, v *string, opts ...func(*ryugo.InputOptions)) {
-		ryugo.Field(c, ryugo.FieldOptions{Label: msg(label)}, func() {
+		xmbField(c, ryugo.FieldOptions{Label: msg(label)}, func() {
 			o := ryugo.InputOptions{Label: msg(label), Size: ryugo.Sm}
 			for _, f := range opts {
 				f(&o)
 			}
-			if a.fieldMenu(ryugo.Input(c.Key(key), v, o), v, fieldOpts{oneLine: true, secret: o.Password}).Submitted() {
+			if a.fieldMenu(xmbInput(c.Key(key), v, o), v, fieldOpts{oneLine: true, secret: o.Password}).Submitted() {
 				entered = true
 			}
 		})
@@ -371,8 +371,8 @@ func (a *app) acctManage(c *ui.Context) {
 			})
 			if a.ac.showPass {
 				ui.Column(c).Gap(8).FillWidth().Children(func() {
-					a.fieldMenu(ryugo.Input(c.Key("acct-pw-old"), &a.ac.pass, ryugo.InputOptions{Label: locales.AccountCurrentPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountCurrentPassword()}), &a.ac.pass, fieldOpts{oneLine: true, secret: true})
-					a.fieldMenu(ryugo.Input(c.Key("acct-pw-new"), &a.ac.newPass, ryugo.InputOptions{Label: locales.AccountNewPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountNewPassword()}), &a.ac.newPass, fieldOpts{oneLine: true, secret: true})
+					a.fieldMenu(xmbInput(c.Key("acct-pw-old"), &a.ac.pass, ryugo.InputOptions{Label: locales.AccountCurrentPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountCurrentPassword()}), &a.ac.pass, fieldOpts{oneLine: true, secret: true})
+					a.fieldMenu(xmbInput(c.Key("acct-pw-new"), &a.ac.newPass, ryugo.InputOptions{Label: locales.AccountNewPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountNewPassword()}), &a.ac.newPass, fieldOpts{oneLine: true, secret: true})
 					errLine()
 					if btn("acct-pw-go", locales.AccountChangePassword(), ryugo.ButtonOptions{Size: ryugo.Sm}) && !a.ac.busy {
 						old, nw := a.ac.pass, a.ac.newPass
@@ -440,7 +440,7 @@ func (a *app) acctManage(c *ui.Context) {
 			})
 			if a.ac.confirm {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-					a.fieldMenu(ryugo.Input(c.Key("acct-del-pass"), &a.ac.delPass, ryugo.InputOptions{Label: locales.AccountPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountTypeYourPassword()}), &a.ac.delPass, fieldOpts{oneLine: true, secret: true})
+					a.fieldMenu(xmbInput(c.Key("acct-del-pass"), &a.ac.delPass, ryugo.InputOptions{Label: locales.AccountPassword(), Size: ryugo.Sm, Password: true, Placeholder: locales.AccountTypeYourPassword()}), &a.ac.delPass, fieldOpts{oneLine: true, secret: true})
 					if btn("acct-del-go", locales.AccountDeleteAccountForGood(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up}) && !a.ac.busy {
 						pw := a.ac.delPass
 						a.acctRun(func(cl *acctClient) error { return cl.DeleteAccount(s.SyncToken, s.AccountUser, pw) },
@@ -509,7 +509,7 @@ func (a *app) deviceNameField(c *ui.Context, current string) {
 	if !a.ac.devEdit {
 		a.ac.devName = current
 	}
-	in := a.fieldMenu(ryugo.Input(c.Key("acct-devname"), &a.ac.devName, ryugo.InputOptions{Label: locales.AccountThisComputerName(), Size: ryugo.Sm}), &a.ac.devName, fieldOpts{oneLine: true}).Grow(1).MinWidth(0)
+	in := a.fieldMenu(xmbInput(c.Key("acct-devname"), &a.ac.devName, ryugo.InputOptions{Label: locales.AccountThisComputerName(), Size: ryugo.Sm}), &a.ac.devName, fieldOpts{oneLine: true}).Grow(1).MinWidth(0)
 	a.ac.devEdit = in.Focused()
 	name := strings.TrimSpace(a.ac.devName)
 	if !in.Submitted() || name == "" || name == current || a.ac.busy {

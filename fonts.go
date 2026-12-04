@@ -315,8 +315,8 @@ func (a *app) settingsFonts(c *ui.Context) {
 			ui.Column(c).Gap(10).Children(func() {
 				ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 					ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-						ui.Text(c, msg(role.name)).FontSize(15).FontWeight(620).TextColor(cl.Text)
-						ui.Text(c, msg(role.help)).FontSize(ryugo.FsSm).TextColor(cl.Muted)
+						settingTitle(c, cl, msg(role.name))
+						settingHelp(c, msg(role.help))
 					})
 					label := cur
 					switch {
@@ -327,11 +327,17 @@ func (a *app) settingsFonts(c *ui.Context) {
 					case label == "":
 						label = locales.CommonSystem()
 					}
-					b := ui.Row(c.Key("fontbtn"+strconv.Itoa(ri))).Gap(6).Padding(6, 12).Radius(rad(8)).Background(cl.Fill).AlignItems(ui.Center).
+					// a box of glass, lit while its list is open (xmbWell)
+					b := ui.Row(c.Key("fontbtn"+strconv.Itoa(ri))).Gap(8).Height(30).Padding(0, 12).AlignItems(ui.Center).
 						Label(msg(role.name) + ": " + label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					xmbWell(b, a.fonts.open[ri] || b.Hovered() || b.FocusVisible(), false)
 					b.Children(func() {
-						ui.Text(c, label).FontSize(13).Font(a.stackOf(cur, sansStack)).TextColor(cl.Text).MaxLines(1)
-						ui.Text(c, map[bool]string{true: "▴", false: "▾"}[a.fonts.open[ri]]).FontSize(11).TextColor(cl.Muted)
+						ui.Text(c, label).FontSize(13.5).Font(a.stackOf(cur, sansStack)).TextColor(crossInk).MaxLines(1)
+						glyph := iconChevronDown
+						if a.fonts.open[ri] {
+							glyph = iconChevronUp
+						}
+						ui.Icon(c, glyph).Width(14).Height(14).TextColor(crossInk.Alpha(0.6))
 					})
 					if b.Clicked() {
 						a.fonts.open[ri] = !a.fonts.open[ri]
@@ -380,18 +386,20 @@ func (a *app) settingsFonts(c *ui.Context) {
 	weight := float64(a.fontWeight())
 	settingGroup(c, "set-font-detail",
 		func() {
-			settingRow(c, locales.CommonLigatures(), locales.FontsPairsLikeFiFl(), func() { ryugo.Switch(c.Key("set-liga"), &lig, ryugo.SwitchOptions{}).Label(locales.CommonLigatures()) })
+			settingRow(c, locales.CommonLigatures(), locales.FontsPairsLikeFiFl(), func() { xmbSwitch(c.Key("set-liga"), &lig, ryugo.SwitchOptions{}).Label(locales.CommonLigatures()) })
 		},
 		func() {
 			settingRow(c, locales.CommonTabularNumbers(), locales.FontsAllDigitsHaveSame(), func() {
-				ryugo.Switch(c.Key("set-tnum"), &tab, ryugo.SwitchOptions{}).Label(locales.CommonTabularNumbers())
+				xmbSwitch(c.Key("set-tnum"), &tab, ryugo.SwitchOptions{}).Label(locales.CommonTabularNumbers())
 			})
 		},
 		func() {
 			settingRow(c, locales.CommonFontWeight(), locales.FontsTheWeightEditorsText(), func() {
-				ui.Box(c).Width(260).Children(func() {
-					ryugo.Slider(c.Key("set-weight"), &weight, 300, 700, ryugo.SliderOptions{Label: locales.CommonFontWeight(), Step: 100, Format: func(v float64) string { return strconv.Itoa(int(v)) }})
-				})
+				var weights []ryugo.Option[float64]
+				for w := 300; w <= 700; w += 100 {
+					weights = append(weights, ryugo.Option[float64]{Value: float64(w), Label: strconv.Itoa(w)})
+				}
+				xmbSelect(c.Key("set-weight"), &weight, weights, ryugo.SelectOptions{Label: locales.CommonFontWeight(), Size: ryugo.Sm}).Width(150)
 			})
 		})
 	if lig != !a.settings.NoLigatures {

@@ -260,7 +260,7 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 	hits := a.searchPages(pn.searchQ, 80, a.links.stale)
 	ui.Column(c).Fill().MaxWidth(viewMax).Gap(10).Children(func() {
 		ui.Text(c, locales.CommonSearch()).FontSize(32).FontWeight(720).Padding(2, 0, 2, 0)
-		in := a.fieldMenu(ryugo.Input(c.Key("search-q"), &pn.searchQ, ryugo.InputOptions{Label: locales.SearchTheLibrary(), Placeholder: locales.QuerySearchPagesTitlesText(), PrefixIcon: iconSearch, Clearable: true}), &pn.searchQ, fieldOpts{oneLine: true})
+		in := a.fieldMenu(xmbInput(c.Key("search-q"), &pn.searchQ, ryugo.InputOptions{Label: locales.SearchTheLibrary(), Placeholder: locales.QuerySearchPagesTitlesText(), PrefixIcon: iconSearch, Clearable: true}), &pn.searchQ, fieldOpts{oneLine: true})
 		if pn.searchFocus {
 			in.Focus()
 			pn.searchFocus = false
