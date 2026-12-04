@@ -14,7 +14,7 @@ import (
 
 // The toasts' light and the cross's wave are off in the tests: the CPU renderer would run their shaders on every
 // frame (toast.go, crosswave.go).
-func init() { toastShaders, crossShaders = false, false }
+func init() { toastShaders, crossShaders, soundsMuted = false, false, true }
 
 // pageMarkdown is the text as plain lines, as the tests compare it.
 func (a *app) pageMarkdown(p *Page, t richtext.Text) string { return bodyMarkdown(t) }

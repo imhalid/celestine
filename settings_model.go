@@ -116,6 +116,7 @@ type Settings struct {
 	NoDayExtras bool     `json:"noDayExtras,omitempty"` // a day of the journal shows no tasks of the day nor earlier years under it (dayextras.go)
 	DayFold     []string `json:"dayFold,omitempty"`     // the sections under a day that are folded (dayextras.go)
 	NoWaves     bool     `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
+	NoSounds    bool     `json:"noSounds,omitempty"`    // the cross plays no sounds (crosssound.go)
 	Zoom        float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
 	Corner      *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
 	// Wave is the coloring of the wave under the cross: 0 Midnight, 1 to 13 one of cross.Colorings, 14 the month's

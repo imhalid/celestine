@@ -17,7 +17,7 @@ import (
 // the section's folder on the cross. A setting in none is only in the palette; TestCrossSettingsPlaced holds the list
 // whole.
 var settingRows = [...][]string{
-	tabGeneral: {"common_language", "notify_name", "common_autosave", "common_saveDelay", "shortcutHints",
+	tabGeneral: {"common_language", "cross_sounds", "notify_name", "common_autosave", "common_saveDelay", "shortcutHints",
 		"common_sidePanel", "hideTheStatusBar", "saveStatusInTheStatusBar", "letterCountInTheStatusBar",
 		"lineAndColumnInTheStatus"},
 	tabAppearance: {"cross_background", "settings_wallpaperFrame", "common_theme", "common_colorTheme", "view_zoom",
@@ -109,7 +109,7 @@ func (a *app) crossSettingRows(tab int) []crossItem {
 			continue
 		}
 		out = append(out, crossItem{key: "setting:" + d.name, label: msg(d.name), sub: a.settingValue(d), glyph: s.glyph,
-			open: func() { a.openPicker(d) }})
+			setting: true, open: func() { a.openPicker(d) }})
 	}
 	return append(out, crossItem{key: "settings-screen:" + s.name, label: locales.CrossMoreSettings(), sub: msg(s.blurb),
 		glyph: iconMore, open: func() { a.openSettingsAt(tab) }})
@@ -134,8 +134,10 @@ func (a *app) openPicker(def settingDef) {
 func (a *app) pickerMove(pk *crossPicker, i int) {
 	i = max(0, min(len(pk.opts)-1, i))
 	if i == pk.at {
+		a.sound(cross.CueLimit)
 		return
 	}
+	a.sound(cross.CueMove)
 	pk.at = i
 	if show := pk.opts[i].show; show != nil {
 		show()
@@ -151,9 +153,18 @@ func (a *app) pickerClose(keep bool) {
 	}
 	pn.crossPick = nil
 	if keep {
+		switch {
+		case pk.def.kind != setToggle:
+			a.sound(cross.CueConfirm)
+		case pk.at == 0: // on
+			a.sound(cross.CueOn)
+		default:
+			a.sound(cross.CueOff)
+		}
 		pk.opts[pk.at].keep()
 		return
 	}
+	a.sound(cross.CueClose)
 	if show := pk.opts[pk.was].show; show != nil && pk.at != pk.was {
 		show()
 	}

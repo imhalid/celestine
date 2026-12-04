@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -205,6 +206,7 @@ func (a *app) trashPage(p *Page) {
 		a.say(toastWarn, locales.JournalDayCannotBeTrashed())
 		return
 	}
+	a.sound(cross.CueDelete)
 	open := pageUnder(a.pane().page, p)
 	if open {
 		a.flush()
@@ -242,6 +244,7 @@ func (a *app) trashCollection(c *Collection) {
 		a.say(toastWarn, locales.TheJournalCannotBeMovedTo())
 		return
 	}
+	a.sound(cross.CueDelete)
 	if a.pane().page != nil && a.pane().page.Coll == c {
 		a.flush()
 		a.pane().page, a.pane().doc = nil, nil

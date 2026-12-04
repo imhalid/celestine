@@ -1,6 +1,8 @@
 package cross
 
 import (
+	"math"
+	"slices"
 	"testing"
 	"time"
 )
@@ -154,5 +156,39 @@ func TestCrossing(t *testing.T) {
 	}
 	if v := Crossing(-0.2); v <= 0 || v >= 1 {
 		t.Errorf("Crossing(-0.2) = %v: not fading", v)
+	}
+}
+
+// TestRender: every cue is made, heard and never past full scale, the same each time; the fft's convolution is the
+// plain one's.
+func TestRender(t *testing.T) {
+	for cue := range CueCount {
+		s := Render(cue)
+		peak := 0.0
+		for _, v := range s {
+			if v != v {
+				t.Fatalf("cue %d has NaN", cue)
+			}
+			peak = max(peak, math.Abs(float64(v)))
+		}
+		if len(s) == 0 || len(s)%2 != 0 || peak < 0.02 || peak >= 1 {
+			t.Errorf("cue %d: %d samples, peak %.3f", cue, len(s), peak)
+		}
+		if again := Render(cue); !slices.Equal(again, s) {
+			t.Errorf("cue %d is not the same made again", cue)
+		}
+	}
+	x, h := []float64{1, 2, 3, 0.5}, []float64{0.5, -1, 0.25}
+	got := convolve(x, h)
+	for i := range len(x) + len(h) - 1 {
+		want := 0.0
+		for j := range h {
+			if k := i - j; k >= 0 && k < len(x) {
+				want += x[k] * h[j]
+			}
+		}
+		if math.Abs(got[i]-want) > 1e-9 {
+			t.Fatalf("convolve[%d] = %v, want %v", i, got[i], want)
+		}
 	}
 }

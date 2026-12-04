@@ -329,7 +329,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	// where they were opened from: asked last, after what is in the screen or over it (a day of the calendar, the
 	// palette) took the key for itself; the cross takes its own keys (cross.go)
 	if !home && pn.screen != screenSettings && pn.screen != screenPage && !a.modal() && !a.ctx.open && !c.FocusTakesText() && c.Shortcut(0, ui.KeyEscape) {
-		a.goHome()
+		a.comeHome()
 	}
 	a.runLater()
 	if a.propEditing != "" && !a.propEditSeen {

@@ -34,6 +34,8 @@ type crossState struct {
 	crossMinute  int64        // the minute the window's top shows (crossTop)
 	crossTick    time.Time    // when, in the window's time, the next minute's frame is due (crossTop)
 	crossPick    *crossPicker // a setting's values open on the panel at the right, nil with none (crosssettings.go)
+	crossLit     string       // the chosen row's key, and when, in the window's time, it was chosen: its light (crossfx.go)
+	crossLitAt   time.Time
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -46,16 +48,17 @@ type crossCategory struct {
 
 // crossItem is a row of the column: what opens a screen, or a folder of more rows.
 type crossItem struct {
-	key    string
-	label  string
-	sub    string
-	glyph  *ui.SVG
-	tint   *ui.Color
-	wave   int                // a coloring of the wave, drawn as its square: 1 + its number, 0 for none
-	open   func()             // what Return does; nil for a folder
-	kids   func() []crossItem // a folder's rows
-	menu   func() []menuItem  // what the item offers, Space or a right click
-	rename any                // the page or the collection the row renames in place
+	key     string
+	label   string
+	sub     string
+	glyph   *ui.SVG
+	tint    *ui.Color
+	wave    int                // a coloring of the wave, drawn as its square: 1 + its number, 0 for none
+	open    func()             // what Return does; nil for a folder
+	kids    func() []crossItem // a folder's rows
+	menu    func() []menuItem  // what the item offers, Space or a right click
+	rename  any                // the page or the collection the row renames in place
+	setting bool               // a setting's row, which opens its values on the panel (crosssettings.go)
 }
 
 var (
@@ -77,6 +80,14 @@ var (
 // it (what was open went to the trash).
 func (a *app) atHome(pn *paneState) bool {
 	return pn.screen == screenHome || (pn.screen == screenPage && pn.page == nil) || (pn.screen == screenCollection && pn.coll == nil)
+}
+
+// comeHome goes back to the cross as the user asks it, with its sound: the home button, ⌘\, Escape.
+func (a *app) comeHome() {
+	if !a.atHome(a.pane()) {
+		a.sound(cross.CueHome)
+	}
+	a.goHome()
 }
 
 // goHome shows the cross, as it was left.
@@ -292,21 +303,38 @@ func (a *app) crossView(c *ui.Context) {
 	key := strings.Join(append([]string{cat.id}, cs.crossFolders...), "/")
 	row := max(0, min(cs.crossRows[key], len(items)-1))
 
+	// what the keys and the clicks do, each with its sound
 	setRow := func(to int) {
-		cs.crossRows[key] = max(0, min(len(items)-1, to))
+		to = max(0, min(len(items)-1, to))
+		if to == row {
+			a.sound(cross.CueLimit)
+			return
+		}
+		a.sound(cross.CueMove)
+		cs.crossRows[key] = to
 	}
 	setCat := func(to int) {
 		if to < 0 || to >= len(cats) || to == at {
+			a.sound(cross.CueLimit)
 			return
 		}
+		a.sound(cross.CueTab)
 		cs.crossCat, cs.crossFolders = cats[to].id, nil
 	}
-	leave := func() { cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1] }
+	leave := func() {
+		a.sound(cross.CueBack)
+		cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1]
+	}
 	open := func(it crossItem) {
 		switch {
 		case it.kids != nil:
+			a.sound(cross.CueOpen)
 			cs.crossFolders = append(cs.crossFolders, it.key)
+		case it.setting:
+			a.sound(cross.CueOpen)
+			it.open()
 		case it.open != nil:
+			a.sound(cross.CueEnter)
 			it.open()
 		}
 	}
@@ -345,6 +373,8 @@ func (a *app) crossView(c *ui.Context) {
 		case c.Shortcut(0, ui.KeyRight):
 			if folder == nil {
 				setCat(at + 1)
+			} else {
+				a.sound(cross.CueLimit)
 			}
 		case c.Shortcut(0, ui.KeyUp):
 			setRow(row - 1)
@@ -370,6 +400,7 @@ func (a *app) crossView(c *ui.Context) {
 			}
 		case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
 			if row < len(items) && items[row].menu != nil {
+				a.sound(cross.CueMenu)
 				a.showContext(cs.crossR.X+ox+cross.IconBox*z, cs.crossR.Y+oy+cross.ItemTop*z+cross.Row*z, items[row].menu())
 			}
 		}
@@ -461,7 +492,19 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 	if it.menu != nil {
 		a.contextOn(el, it.menu)
 	}
+	var litAt time.Time
+	if on {
+		cs := &a.pane().crossState
+		if cs.crossLit != it.key {
+			cs.crossLit, cs.crossLitAt = it.key, c.Now()
+		}
+		litAt = cs.crossLitAt
+	}
 	el.Children(func() {
+		if on { // its light, behind it and over it (crossfx.go)
+			ui.Box(c.Key("row-haze")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
+				Draw(func(p *ui.Painter, r ui.Rect) { paintRowHaze(p, r, cross.IconBox*z, p.Now().Sub(litAt)) })
+		}
 		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
@@ -476,6 +519,10 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.75)).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
 			}
 		})
+		if on {
+			ui.Box(c.Key("row-sheen")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
+				Draw(func(p *ui.Painter, r ui.Rect) { paintRowSheen(p, r, cross.IconBox*z, 44*z, p.Now().Sub(litAt)) })
+		}
 	})
 	if el.Clicked() {
 		click()
@@ -506,7 +553,7 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 func (a *app) shellButtons(c *ui.Context) {
 	ui.Box(c.Key("home")).Opacity(map[bool]float32{true: 0.35, false: 1}[a.atHome(a.pane())]).Children(func() {
 		if a.barIcon(c, iconHome, locales.CrossHome()) {
-			a.goHome()
+			a.comeHome()
 		}
 	})
 	// back and forward, faint when there is nowhere to go

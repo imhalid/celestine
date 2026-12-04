@@ -12545,6 +12545,16 @@ func (msgs Messages) CrossMoreSettings() string {
 	return Catalog.Format(msgs.locale, "cross_moreSettings", nil)
 }
 
+// CrossSounds says "Sounds"
+// in the language the app shows.
+func CrossSounds() string { return In(i18n.Locale()).CrossSounds() }
+
+// CrossSounds says "Sounds"
+// in the language of msgs.
+func (msgs Messages) CrossSounds() string {
+	return Catalog.Format(msgs.locale, "cross_sounds", nil)
+}
+
 // CrossMidnight says "Midnight"
 // in the language the app shows.
 func CrossMidnight() string { return In(i18n.Locale()).CrossMidnight() }

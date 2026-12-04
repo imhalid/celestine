@@ -284,6 +284,7 @@ func settingDefsFor(macOS bool) []settingDef {
 		tog("notify_name", "notification notifications bildirim bildirimler alert", []string{"notify"},
 			func(a *app) bool { return a.settings.Notify == notifyOn },
 			func(a *app, v bool) { a.setNotify(v) }),
+		simple("cross_sounds", "sound sounds audio ses sesler xmb", "noSounds", func(s *Settings) *bool { return &s.NoSounds }, true),
 		simple("common_pressWaves", "button ripple wave press düğme dalga", "noWaves", func(s *Settings) *bool { return &s.NoWaves }, true),
 		simple("journal_dayExtras", "journal günlük day gün tasks görevler on this day bu gün years yıllar", "noDayExtras", func(s *Settings) *bool { return &s.NoDayExtras }, true),
 		simple("common_autosave", "autosave kaydet save", "noAutoSave", func(s *Settings) *bool { return &s.NoAutoSave }, true),
