@@ -126,7 +126,7 @@ var kindIcon = map[string]*ui.SVG{
 	"h3":      icon(`<path d="M4.5 6v12M4.5 12h8M12.5 6v12"/><path d="M16 9.5h3.5L17.5 12a1.9 1.9 0 1 1-1.6 3"/>`),
 	"bullets": icon(`<circle cx="5.5" cy="7" r="1"/><circle cx="5.5" cy="12" r="1"/><circle cx="5.5" cy="17" r="1"/><path d="M10 7h9M10 12h9M10 17h9"/>`),
 	"numbers": icon(`<path d="M10 7h9M10 12h9M10 17h9"/><path d="m4.5 6 1.5-1v5M4.5 14.5h3l-3 3.5h3"/>`),
-	"tasks":   icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>`),
+	"tasks":   solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>`, `<path d="m8 12.2 2.8 2.8 5.4-5.8" stroke-width="2.4"/>`)),
 	"quote":   icon(`<path d="M5 6v12"/><path d="M9.5 8h9M9.5 12h9M9.5 16h5"/>`),
 	"code":    icon(`<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4"/>`),
 	"hr":      icon(`<path d="M4 12h3M10.5 12h3M17 12h3"/>`),
@@ -134,8 +134,8 @@ var kindIcon = map[string]*ui.SVG{
 
 var (
 	iconFormat = icon(`<path d="M5 6h14M5 11h14M5 16h8"/><path d="M17 15v5M14.5 17.5h5"/>`)
-	iconNone   = icon(`<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5"/>`)
-	iconInsert = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>`)
+	iconNone   = solidIcon(cutOut(`<circle cx="10.5" cy="10.5" r="7.2"/><path d="m15.6 15.6 4.6 4.6" fill="none" stroke="currentColor" stroke-width="3.2"/>`, `<path d="M7.4 10.5h6.2" stroke-width="2.2"/>`))
+	iconInsert = solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>`, `<path d="M12 8v8M8 12h8" stroke-width="2.2"/>`))
 )
 
 // recentKinds are the four kinds of line used last, the usual ones filling

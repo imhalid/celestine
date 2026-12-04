@@ -149,7 +149,7 @@ func (a *app) trashMenu(item *TrashItem) []menuItem {
 	}
 }
 
-var iconPin = icon(`<path d="M12 16.5V21"/><path d="M9.2 10.3a2 2 0 0 1-1.1 1.8l-1.7.9a2 2 0 0 0-1.1 1.8v.2a1 1 0 0 0 1 1h11.4a1 1 0 0 0 1-1v-.2a2 2 0 0 0-1.1-1.8l-1.7-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H9a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>`)
+var iconPin = solidIcon(`<path d="M9 2.5h6a1.5 1.5 0 0 1 0 3h-.4v4.4l2.7 2.4a1.7 1.7 0 0 1 .6 1.3v.4a1 1 0 0 1-1 1H7.1a1 1 0 0 1-1-1v-.4a1.7 1.7 0 0 1 .6-1.3l2.7-2.4V5.5H9a1.5 1.5 0 0 1 0-3Z"/><rect x="11" y="14" width="2" height="7.5" rx="1"/>`)
 
 // pinCollection pins a collection to the top of the cross's collections, or lets it go.
 func (a *app) pinCollection(c *Collection, pin bool) {

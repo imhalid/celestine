@@ -18,7 +18,7 @@ import (
 
 const coverH = 200
 
-var iconCover = icon(`<rect x="3.5" y="5" width="17" height="10.5" rx="2.5"/><path d="m4 13 4-3.5 3.5 3 3-2.5 5 3.5"/><path d="M7 19h10"/>`)
+var iconCover = solidIcon(cutOut(`<rect x="2.5" y="4" width="19" height="12" rx="2.5"/>`, `<path d="M4.8 14.2 8.6 10.6l3.2 2.9 2.7-2.3 4.7 3Z" fill="#000" stroke="#000" stroke-width="1"/>`) + `<rect x="6" y="18" width="12" height="2.4" rx="1.2"/>`)
 
 var iconReposition = icon(`<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>`)
 

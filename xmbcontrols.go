@@ -17,8 +17,8 @@ import (
 
 var (
 	// iconEye and iconEyeOff show and hide a password.
-	iconEye    = icon(`<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>`)
-	iconEyeOff = icon(`<path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.4 3.2M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.3 9.3 0 0 0 5.4-1.6M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/>`)
+	iconEye    = solidIcon(cutOut(`<path d="M12 5c5.4 0 9 4.6 10 7-1 2.4-4.6 7-10 7S3 14.4 2 12c1-2.4 4.6-7 10-7Z"/>`, `<circle cx="12" cy="12" r="3.9" stroke-width="1.9"/>`))
+	iconEyeOff = solidIcon(cutOut(`<path d="M12 5c5.4 0 9 4.6 10 7-1 2.4-4.6 7-10 7S3 14.4 2 12c1-2.4 4.6-7 10-7Z"/>`, `<circle cx="12" cy="12" r="3.9" stroke-width="1.9"/><path d="M2.5 2.5l19 19" stroke-width="5.6"/>`) + `<path d="M4 4l16 16" fill="none" stroke="currentColor"/>`)
 )
 
 // xmbFieldH is the height of a box one types into, at Ryugo's sizes Sm and the others.

@@ -151,8 +151,8 @@ type rawTemplate struct {
 }
 
 var (
-	iconTable   = icon(`<rect x="4.5" y="5.5" width="15" height="13" rx="2"/><path d="M4.5 10h15M4.5 14h15M10 5.5v13"/>`)
-	iconCallout = icon(`<rect x="4.5" y="5.5" width="15" height="13" rx="3"/><path d="M12 9v4M12 15.4v.1"/>`)
+	iconTable   = solidIcon(cutOut(`<rect x="2.5" y="3.5" width="19" height="17" rx="3"/>`, `<rect x="4.5" y="9" width="4.6" height="4.1" rx=".8" fill="#000" stroke="none"/><rect x="10.7" y="9" width="8.8" height="4.1" rx=".8" fill="#000" stroke="none"/><rect x="4.5" y="14.4" width="4.6" height="4.1" rx=".8" fill="#000" stroke="none"/><rect x="10.7" y="14.4" width="8.8" height="4.1" rx=".8" fill="#000" stroke="none"/>`))
+	iconCallout = solidIcon(cutOut(`<rect x="3" y="4" width="18" height="16" rx="3.5"/>`, `<path d="M12 7.6v5.2" stroke-width="2.4"/><circle cx="12" cy="16.2" r="1.4" fill="#000" stroke="none"/>`))
 )
 
 // rawTemplates are the raw blocks of the menus, their names and their words in the window's language: the words go

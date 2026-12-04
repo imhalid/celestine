@@ -126,10 +126,10 @@ func toastTone(cl ryugo.Colors, k toastKind) (ui.Color, *ui.SVG) {
 }
 
 var (
-	iconToastOK   = icon(`<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7 5.5-5.5"/>`)
-	iconToastWarn = icon(`<path d="M10.3 4.6a2 2 0 0 1 3.4 0l7.4 12.8a2 2 0 0 1-1.7 3H4.6a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4.2M12 16.9h.01"/>`)
-	iconToastErr  = icon(`<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>`)
-	iconToastInfo = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/>`)
+	iconToastOK   = solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="m7.8 12.3 2.9 2.9 5.5-5.8" stroke-width="2.4"/>`))
+	iconToastWarn = solidIcon(cutOut(`<path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3Z"/>`, `<path d="M12 9.3v4.4" stroke-width="2.3"/><circle cx="12" cy="16.9" r="1.4" fill="#000" stroke="none"/>`))
+	iconToastErr  = solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" stroke-width="2.4"/>`))
+	iconToastInfo = solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="M12 11v5.6" stroke-width="2.3"/><circle cx="12" cy="7.6" r="1.5" fill="#000" stroke="none"/>`))
 )
 
 // toastMoves reports whether the toasts move as they come and go.

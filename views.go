@@ -404,7 +404,7 @@ func columnTone(c *ui.Context, name string) ui.Color {
 	return []ui.Color{cl.C1, cl.C2, cl.C3, cl.C4, cl.C5, cl.C6, cl.C7, cl.C8}[h%8]
 }
 
-var iconDice = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="9" cy="15" r=".8"/><circle cx="15" cy="15" r=".8"/>`)
+var iconDice = solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>`, `<circle cx="8.2" cy="8.2" r="1.6" fill="#000" stroke="none"/><circle cx="15.8" cy="8.2" r="1.6" fill="#000" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="#000" stroke="none"/><circle cx="8.2" cy="15.8" r="1.6" fill="#000" stroke="none"/><circle cx="15.8" cy="15.8" r="1.6" fill="#000" stroke="none"/>`))
 
 // columnsMenu toggles which columns are visible in the collection table.
 func (a *app) columnsMenu(coll *Collection, v *View) []menuItem {

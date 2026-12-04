@@ -675,7 +675,7 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 }
 
 // iconHome is the cross's glyph, its command's and the phone's button: a cross of rows.
-var iconHome = icon(`<path d="M4 9h16M9 4v16M13 13h6M13 17h4"/>`)
+var iconHome = solidIcon(`<path d="M3.5 8.5h17M8.5 3.5v17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13.5 13.5h6M13.5 18h3.5" fill="none" stroke="currentColor" stroke-width="2.4"/>`)
 
 // crossTop is the top of the window over the wave, as the PS3's was: where a screen opened from the cross is, the
 // category's glyph and name and the screen's, on the left, which a click takes back to the cross, and the day and the

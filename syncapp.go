@@ -788,9 +788,9 @@ func (a *app) syncBadge(c *ui.Context) {
 // The marks of the sync's modes (#406): off, a cloud struck through; a folder, a folder with an arrow into it; a
 // server, a server's two units.
 var (
-	iconSyncOff    = icon(`<path d="M7.5 18.5h10a3.5 3.5 0 0 0 1-6.85A6 6 0 0 0 7.2 9.2 4.7 4.7 0 0 0 7.5 18.5Z"/><path d="M4 4l16 16"/>`)
-	iconSyncFolder = icon(`<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17Z"/><path d="M9 13.25h6m-2-2 2 2-2 2"/>`)
-	iconServer     = icon(`<rect x="4" y="4.5" width="16" height="6.5" rx="2"/><rect x="4" y="13" width="16" height="6.5" rx="2"/><path d="M7.5 7.75h.01M7.5 16.25h.01M11 7.75h5M11 16.25h5"/>`)
+	iconSyncOff    = solidIcon(cutOut(`<path d="M7.5 18.5h10a3.5 3.5 0 0 0 1-6.85A6 6 0 0 0 7.2 9.2 4.7 4.7 0 0 0 7.5 18.5Z" stroke="currentColor" stroke-width="1"/>`, `<path d="M2.5 2.5l19 19" stroke-width="5.6"/>`) + `<path d="M4 4l16 16" fill="none" stroke="currentColor"/>`)
+	iconSyncFolder = solidIcon(cutOut(`<path d="M2.5 6.5a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12.2 7h7.3a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z"/>`, `<path d="M8.2 14h6.6m-2.4-2.5 2.5 2.5-2.5 2.5" stroke-width="2"/>`))
+	iconServer     = solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="7.4" rx="2"/><rect x="3.5" y="13.1" width="17" height="7.4" rx="2"/>`, `<path d="M7.3 7.2h.01M7.3 16.8h.01" stroke-width="2.4"/><path d="M11 7.2h5.5M11 16.8h5.5" stroke-width="1.8"/>`))
 )
 
 // makeSyncDir makes the sync folder, which a pass found not there, and starts a pass with it. A pass never makes it

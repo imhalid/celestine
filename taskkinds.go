@@ -33,14 +33,14 @@ type taskKind struct {
 }
 
 var taskKinds = []taskKind{
-	{"star", "starredTask", "*", "#FACC15", icon(`<path d="m12 4.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z"/>`)},
-	{"important", "importantTask", "!", "#FB7185", icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".6"/>`)},
-	{"question", "question", "?", "#A78BFA", icon(`<path d="M4.5 19.5V8a3.5 3.5 0 0 1 3.5-3.5h8A3.5 3.5 0 0 1 19.5 8v8a3.5 3.5 0 0 1-3.5 3.5z"/><path d="M10 10a2 2 0 1 1 2.9 1.8c-.6.3-.9.8-.9 1.4v.3"/><circle cx="12" cy="16.2" r=".6"/>`)},
-	{"progress", "taskInProgress", "/", "#22D3EE", icon(`<circle cx="12" cy="12" r="7.5"/><path d="m10.5 9 4 3-4 3z"/>`)},
-	{"blocked", "tasks_blocked", "w", "#F59E0B", icon(`<rect x="4" y="7" width="16" height="10" rx="5" stroke-dasharray="2.5 2"/><path d="M10.5 10v4M13.5 10v4"/>`)},
-	{"billable", "tasks_billable", "$", "#4ADE80", icon(`<circle cx="12" cy="12" r="7.5"/><path d="M14.3 9.6c-.4-.8-1.3-1.2-2.3-1.2-1.3 0-2.3.7-2.3 1.7 0 2.4 4.8 1.2 4.8 3.7 0 1-1.1 1.8-2.5 1.8-1.1 0-2-.5-2.4-1.3M12 7v10"/>`)},
-	{"error", "failedTask", "e", "#F97316", icon(`<path d="M12 4.5 20 18.5H4z"/><path d="M12 10v4"/><circle cx="12" cy="16.3" r=".6"/>`)},
-	{"canceled", "tasks_canceled", "-", "#94A3B8", icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="m8 16 8-8"/>`)},
+	{"star", "starredTask", "*", "#FACC15", solidIcon(`<path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" stroke="currentColor" stroke-width="1.4"/>`)},
+	{"important", "importantTask", "!", "#FB7185", solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>`, `<path d="M12 7.6v5.4" stroke-width="2.4"/><circle cx="12" cy="16.4" r="1.5" fill="#000" stroke="none"/>`))},
+	{"question", "question", "?", "#A78BFA", solidIcon(cutOut(`<path d="M3.5 19.6V8a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H4.2a.7.7 0 0 1-.7-.4Z"/>`, `<path d="M9.7 9.7a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.6v.3" stroke-width="2.1"/><circle cx="12" cy="16.6" r="1.3" fill="#000" stroke="none"/>`))},
+	{"progress", "taskInProgress", "/", "#22D3EE", solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="M10 8.3v7.4a.6.6 0 0 0 .9.5l5.6-3.7a.6.6 0 0 0 0-1L10.9 7.8a.6.6 0 0 0-.9.5Z" fill="#000" stroke="none"/>`))},
+	{"blocked", "tasks_blocked", "w", "#F59E0B", solidIcon(cutOut(`<rect x="3" y="6.5" width="18" height="11" rx="5.5"/>`, `<path d="M10.2 9.8v4.4M13.8 9.8v4.4" stroke-width="2.2"/>`))},
+	{"billable", "tasks_billable", "$", "#4ADE80", solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="M14.6 9.4c-.4-.9-1.4-1.4-2.6-1.4-1.5 0-2.6.8-2.6 1.9 0 2.7 5.4 1.3 5.4 4.1 0 1.1-1.2 2-2.8 2-1.2 0-2.3-.6-2.7-1.5M12 6.4v11.2" stroke-width="1.9"/>`))},
+	{"error", "failedTask", "e", "#F97316", solidIcon(cutOut(`<path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3Z"/>`, `<path d="M12 9.3v4.4" stroke-width="2.3"/><circle cx="12" cy="16.9" r="1.4" fill="#000" stroke="none"/>`))},
+	{"canceled", "tasks_canceled", "-", "#94A3B8", solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>`, `<path d="m8.2 15.8 7.6-7.6" stroke-width="2.4"/>`))},
 }
 
 func init() {

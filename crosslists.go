@@ -82,7 +82,7 @@ func (a *app) trashOptions(item *TrashItem) []menuItem {
 }
 
 // iconTaskOpen is an open task's box, empty.
-var iconTaskOpen = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/>`)
+var iconTaskOpen = icon(`<rect x="4.6" y="4.6" width="14.8" height="14.8" rx="3.4"/>`)
 
 // crossTasks is the tasks' column: folders of the open ones by their day, all the open ones, the done ones, and the
 // open ones by collection and by kind, each folder of a task's rows. A task's row ticks it off with Return, or on

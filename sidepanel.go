@@ -18,9 +18,9 @@ import (
 // column of the layout; it comes in from the right and stays as it was left.
 
 var (
-	iconPanel   = icon(`<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/>`)
+	iconPanel   = solidIcon(cutOut(`<rect x="2.5" y="4" width="19" height="16" rx="3"/>`, `<rect x="4.7" y="6.2" width="9.3" height="11.6" rx="1.2" fill="#000" stroke="none"/>`))
 	iconOutline = icon(`<path d="M5 6.5h14M8 11h11M11 15.5h8M11 20h5"/>`)
-	iconInfo    = icon(`<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9"/>`)
+	iconInfo    = solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="M12 11v5.6" stroke-width="2.3"/><circle cx="12" cy="7.6" r="1.5" fill="#000" stroke="none"/>`))
 )
 
 func (a *app) togglePanel() {

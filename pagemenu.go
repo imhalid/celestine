@@ -14,7 +14,7 @@ import (
 // The page's "…" menu, at the top right of the window while a page is open:
 // what is done with the page as a whole.
 
-var iconMore = icon(`<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>`)
+var iconMore = solidIcon(`<circle cx="5.2" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.8" cy="12" r="2"/>`)
 var iconExport = icon(`<path d="M12 4.5v10M8 8.5l4-4 4 4"/><path d="M5 14.5v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>`)
 
 // pageButtons are the side panel's button and the page menu's "…", at the

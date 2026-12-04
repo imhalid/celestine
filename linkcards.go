@@ -77,7 +77,7 @@ func fetchLink(fetch func(ctx context.Context)) {
 
 var iconUnlink = icon(`<path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1M4 4l16 16"/>`)
 
-var iconGlobe = icon(`<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/>`)
+var iconGlobe = solidIcon(cutOut(`<circle cx="12" cy="12" r="9.2"/>`, `<path d="M2 12h20M12 2.8c2.4 2.4 3.6 5.5 3.6 9.2s-1.2 6.8-3.6 9.2c-2.4-2.4-3.6-5.5-3.6-9.2s1.2-6.8 3.6-9.2Z" stroke-width="1.7"/>`))
 
 // webLink reports whether address goes to a web page.
 func webLink(address string) bool {

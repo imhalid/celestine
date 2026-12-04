@@ -6,8 +6,8 @@ import (
 )
 
 var (
-	iconSun  = icon(`<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/>`)
-	iconMoon = icon(`<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/>`)
+	iconSun  = solidIcon(`<circle cx="12" cy="12" r="4.6"/><path d="M12 2.8v1.6M12 19.6v1.6M2.8 12h1.6M19.6 12h1.6M5.5 5.5l1.1 1.1M17.4 17.4l1.1 1.1M18.5 5.5l-1.1 1.1M6.6 17.4l-1.1 1.1" fill="none" stroke="currentColor"/>`)
+	iconMoon = solidIcon(`<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z" stroke="currentColor" stroke-width="1"/>`)
 )
 
 // themeButton is the status bar's button between the light and the dark

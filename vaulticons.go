@@ -85,15 +85,15 @@ func vaultIsSensitive(name string) bool {
 }
 
 var (
-	iconKeyFile  = icon(`<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>`)
-	iconConsole  = icon(`<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/>`)
+	iconKeyFile  = solidIcon(cutOut(`<circle cx="8" cy="15.5" r="5.3"/><path d="M11.8 11.7 19.5 4M16.3 7.2l2.6 2.6M14 9.5l1.8 1.8" fill="none" stroke="currentColor" stroke-width="2.6"/>`, `<circle cx="7.6" cy="15.9" r="1.9" fill="#000" stroke="none"/>`))
+	iconConsole  = solidIcon(cutOut(`<rect x="2.5" y="4" width="19" height="16" rx="3"/>`, `<path d="m6.8 9.2 3 2.8-3 2.8M12.2 15.6h4.5"/>`))
 	iconBraces   = icon(`<path d="M9 4.5H8a2 2 0 0 0-2 2v3a2.5 2.5 0 0 1-2 2.5 2.5 2.5 0 0 1 2 2.5v3a2 2 0 0 0 2 2h1M15 4.5h1a2 2 0 0 1 2 2v3a2.5 2.5 0 0 0 2 2.5 2.5 2.5 0 0 0-2 2.5v3a2 2 0 0 1-2 2h-1"/>`)
-	iconArchive  = icon(`<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/>`)
+	iconArchive  = solidIcon(cutOut(`<rect x="2.5" y="3.5" width="19" height="5" rx="1.6"/><path d="M4 10.3h16v8.2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>`, `<path d="M9.8 14h4.4"/>`))
 	iconDownload = icon(`<path d="M12 4.5v10M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>`)
 	iconUpload   = icon(`<path d="M12 15V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 19.5h14"/>`)
-	iconGridView = icon(`<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>`)
-	iconShield   = icon(`<path d="M12 3.5 5 6.5v5.2c0 4.3 3 7.5 7 8.8 4-1.3 7-4.5 7-8.8V6.5L12 3.5Z"/><path d="m9.2 12 2 2 3.8-4"/>`)
-	iconVaultLok = icon(`<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`)
+	iconGridView = solidIcon(`<rect x="3.5" y="3.5" width="7.4" height="7.4" rx="1.8"/><rect x="13.1" y="3.5" width="7.4" height="7.4" rx="1.8"/><rect x="3.5" y="13.1" width="7.4" height="7.4" rx="1.8"/><rect x="13.1" y="13.1" width="7.4" height="7.4" rx="1.8"/>`)
+	iconShield   = solidIcon(cutOut(`<path d="M12 2.5 4.5 5.6v5.9c0 4.6 3.1 8.1 7.5 9.9 4.4-1.8 7.5-5.3 7.5-9.9V5.6Z" stroke="currentColor" stroke-width="1"/>`, `<path d="m8.6 12 2.4 2.4 4.4-4.6" stroke-width="2.2"/>`))
+	iconVaultLok = solidIcon(cutOut(`<rect x="4" y="10" width="16" height="11.5" rx="2.8"/><path d="M7.8 10.5V8a4.2 4.2 0 0 1 8.4 0v2.5" fill="none" stroke="currentColor" stroke-width="2.5"/>`, `<circle cx="12" cy="14.8" r="1.8" fill="#000" stroke="none"/><path d="M12 15.5v2.6" stroke-width="1.8"/>`))
 )
 
 // look returns the kind's SVG glyph and palette accent color.

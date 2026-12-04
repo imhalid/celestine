@@ -739,7 +739,7 @@ func gripDots(c *ui.Context, color ui.Color) {
 }
 
 var (
-	iconDuplicate = icon(`<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>`)
+	iconDuplicate = solidIcon(cutOut(`<path d="M5.5 3h8A2.5 2.5 0 0 1 16 5.5v.7h-5.5a4.3 4.3 0 0 0-4.3 4.3V16h-.7A2.5 2.5 0 0 1 3 13.5v-8A2.5 2.5 0 0 1 5.5 3Z"/><rect x="8" y="8" width="13" height="13" rx="2.5"/>`, `<path d="M14.5 11.6v5.8M11.6 14.5h5.8"/>`))
 	iconMoveUp    = icon(`<path d="M12 19V5M6 11l6-6 6 6"/>`)
 	iconMoveDown  = icon(`<path d="M12 5v14M6 13l6 6 6-6"/>`)
 )

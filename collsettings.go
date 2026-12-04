@@ -276,7 +276,7 @@ func (a *app) csProperties(c *ui.Context) {
 	a.csAddProperty(c)
 }
 
-var iconLock = icon(`<rect x="5.5" y="10.5" width="13" height="9" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>`)
+var iconLock = solidIcon(cutOut(`<rect x="4" y="10" width="16" height="11.5" rx="2.8"/><path d="M7.8 10.5V8a4.2 4.2 0 0 1 8.4 0v2.5" fill="none" stroke="currentColor" stroke-width="2.5"/>`, `<circle cx="12" cy="14.8" r="1.8" fill="#000" stroke="none"/><path d="M12 15.5v2.6" stroke-width="1.8"/>`))
 
 // tagField is a field of tags for the options of a choice: each with its cross,
 // added with ↵ or a comma.

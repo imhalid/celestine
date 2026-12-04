@@ -12,9 +12,9 @@ import (
 // the title is being edited, the title's text to cut, copy, paste or select comes first.
 
 var (
-	iconCut       = icon(`<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.8 15.2 17 5M15.2 15.2 7 5"/>`)
-	iconPaste     = icon(`<rect x="6" y="5" width="12" height="15" rx="2.2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1"/>`)
-	iconSelectAll = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="2.5" stroke-dasharray="3 2.4"/><path d="M8.5 12h7"/>`)
+	iconCut       = solidIcon(cutOut(`<circle cx="6.8" cy="17.3" r="3.3"/><circle cx="17.2" cy="17.3" r="3.3"/><path d="M8.6 14.8 16.6 4M15.4 14.8 7.4 4" fill="none" stroke="currentColor" stroke-width="2.25"/>`, `<circle cx="6.8" cy="17.3" r="1.3" fill="#000" stroke="none"/><circle cx="17.2" cy="17.3" r="1.3" fill="#000" stroke="none"/>`))
+	iconPaste     = solidIcon(cutOut(`<rect x="4.5" y="4.5" width="15" height="17" rx="2.5"/>`, `<rect x="7.6" y="1" width="8.8" height="6.8" rx="2" fill="#000" stroke="none"/><path d="M8.5 12.5h7M8.5 16.5h4.5" stroke-width="1.8"/>`) + `<rect x="9.4" y="2.4" width="5.2" height="3.6" rx="1.2"/>`)
+	iconSelectAll = icon(`<rect x="4.5" y="4.5" width="15" height="15" rx="2.5" stroke-dasharray="1.6 4"/><path d="M8.5 12h7"/>`)
 )
 
 // readClip is the clipboard's text: the tests' when they set one.

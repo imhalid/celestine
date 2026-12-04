@@ -20,12 +20,12 @@ type settingsSection struct {
 }
 
 var (
-	iconTheme   = icon(`<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15Z" fill="currentColor"/>`)
-	iconEditing = icon(`<path d="M5 6.5h14M5 11h9M5 15.5h12M5 20h6"/>`)
-	iconPlug    = icon(`<path d="M9 4v5M15 4v5M6.5 9h11v2.5a5.5 5.5 0 0 1-11 0zM12 17v3.5"/>`)
+	iconTheme   = solidIcon(cutOut(`<circle cx="12" cy="12" r="9"/>`, `<path d="M12 5.2a6.8 6.8 0 0 0 0 13.6Z" fill="#000" stroke="none"/>`))
+	iconEditing = solidIcon(`<path d="M4 4.5h16M4 9h16M4 13.5h6" fill="none" stroke="currentColor" stroke-width="2.6"/><g transform="translate(10.3 10) scale(.55)"><path d="M4 20l1.2-4.6 8.2-8.2 3.4 3.4-8.2 8.2Z"/><path d="M14.6 6l1-1a1.4 1.4 0 0 1 2 0l1.4 1.4a1.4 1.4 0 0 1 0 2l-1 1Z"/></g>`)
+	iconPlug    = solidIcon(`<rect x="7.6" y="2.5" width="2.4" height="6.5" rx="1.2"/><rect x="14" y="2.5" width="2.4" height="6.5" rx="1.2"/><path d="M5.5 9.5a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v1.8a6.5 6.5 0 0 1-13 0Z"/><rect x="10.8" y="16" width="2.4" height="5.8" rx="1.2"/>`)
 	iconSync    = icon(`<path d="M5 9a7 7 0 0 1 12-3l2 2M19 15a7 7 0 0 1-12 3l-2-2M19 4v4h-4M5 20v-4h4"/>`)
 	iconUpdate  = icon(`<path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14"/>`)
-	iconLibrary = icon(`<path d="M4.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l1.8 2H18a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z"/>`)
+	iconLibrary = solidIcon(cutOut(`<path d="M2.5 6.5a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12.2 7h7.3a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z"/>`, `<path d="M1 10.2h22" stroke-width="1.8"/>`))
 )
 
 // the tabs of the settings, by their place in settingsSections
