@@ -103,7 +103,7 @@ func paraFolded(p richtext.Paragraph) bool {
 
 // paraRoom is the room the editor leaves above paragraph p: a dragged block's (blockui.go) and a parent task's chip.
 func (a *app) paraRoom(pn *paneState, p int) float32 {
-	room := a.blockRoom(pn, p)
+	room := a.blockRoom(pn, p) + a.blockMeetRoom(pn, p)
 	if _, ok := a.subtasksOf(pn).room[p]; ok {
 		room += subtaskRoom
 	}

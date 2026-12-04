@@ -135,6 +135,11 @@ func (a *app) paintSpans(pn *paneState, p int, st richtext.ParagraphStyle, spans
 	if pn.grip.dragging && p >= pn.grip.paras[0] && p <= pn.grip.paras[1] { // the block dragged (blockui.go)
 		return a.blockSpans(pn, p, spans)
 	}
+	if st.CodeBlock { // a table's or a callout's line, drawn over as what it says (rawview.go)
+		if _, ok := a.rawShut(pn, p); ok {
+			return rawSpans(spans)
+		}
+	}
 	if !st.CodeBlock {
 		spans = a.tagStatusSpans(st, spans)                                                     // a task's status tag as a pill of its color (#597)
 		spans = a.spellSpans(pn, p, spans)                                                      // the words the spell checker found, under a wave (spell.go, #623)
@@ -168,6 +173,7 @@ func (a *app) paintSpans(pn *paneState, p int, st richtext.ParagraphStyle, spans
 func (a *app) spansVersion(pn *paneState) int {
 	v := a.settings.LetterSpacing*100 + a.settings.AppTheme
 	v += a.spellKey(pn) * 15485863
+	v += pn.raw.key * 7919 // the tables and callouts shown as Markdown (rawview.go)
 	if !linkIcons {
 		v += 1 << 40
 	}
@@ -263,7 +269,7 @@ func (a *app) codeLangOf(pn *paneState, p int) string {
 			switch l, ok := strings.CutPrefix(st.ID, codeIDPrefix); {
 			case st.CodeBlock && ok:
 				lang = l
-			case !st.CodeBlock:
+			case !st.CodeBlock, strings.HasPrefix(st.ID, rawIDPrefix): // a table or a callout right after code is not code
 				lang = ""
 			}
 			cl.langs = append(cl.langs, lang)

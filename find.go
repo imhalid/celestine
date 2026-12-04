@@ -300,6 +300,9 @@ func (a *app) drawMatches(pn *paneState, p *ui.Painter, r ui.Rect) {
 			line += run.Text
 		}
 		for i, m := range in {
+			if a.matchShut(pn, m) { // in a table or a callout drawn as what it says: its place there is not drawn
+				continue
+			}
 			rects := l.SelectionRects(ui.TextInputRange{Start: units(line, m[0]-s), End: units(line, m[1]-s)})
 			col := warn.Alpha(0.28)
 			if i == cur {

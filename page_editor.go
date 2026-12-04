@@ -19,6 +19,7 @@ import (
 type editorState struct {
 	page  *Page              // open page
 	doc   *richtext.Document // its text
+	raw   rawState           // its tables and callouts, drawn as what they say or shown as Markdown (rawview.go)
 	title string             // title field text
 	fresh bool               // page just created: title takes focus
 	blank bool               // page just created: title starts empty
@@ -285,6 +286,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	linkPreviews = !a.settings.NoLinkPreviews                      // links' pages asked for, and shown on their cards (linkcards.go)
 	linkIcons = linkPreviews && !a.settings.NoLinkIcons            // the room of a link's icon, as well
 	a.codeTheme = editor.DefaultTheme(c.Theme())
+	a.rawSettle(pn) // the tables and callouts the caret is in, shown as Markdown (rawview.go)
 	ed := richtext.EditorBase(c, pn.doc, richtext.EditorOptions{
 		Label: locales.Page(), Font: a.font, Theme: th,
 		Placeholder: locales.AppEditorPlaceholder(),
@@ -308,6 +310,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	// this editor's paragraphs, read right after it is built: with the page open in two panes, each pane's are its
 	// own, laid out at its width, and its height is worked out from them (#190)
 	pn.boxes = pn.doc.VisibleParagraphs()
+	a.rawRecheck(c, pn)
 	// a new editor (another page, another look) takes the keyboard, as AutoFocus would give it, but the page stays where
 	// it is: AutoFocus scrolls the editor into view, which for a text taller than the window puts its top at the
 	// window's and the title out of sight, a moment after the page opened at its top. The caret is brought into view, if
@@ -373,6 +376,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		a.drawMatches(pn, p, r)
 		a.drawBlockDrop(pn, p, r)
 		a.drawBlockCards(pn, p, r)
+		a.drawRawBlocks(pn, p, r)
 		a.drawDividers(pn, p, r)
 		a.drawListMarks(pn, p, r)
 		a.drawTasks(pn, p, r)

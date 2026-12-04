@@ -81,6 +81,25 @@ func (a *app) blockShortcuts(text richtext.Text, caret int, typed bool) bool {
 	return true
 }
 
+// blockSeam is the gap between two blocks of code, tables or callouts that meet, in DIPs.
+const blockSeam = 4
+
+// blockMeetRoom is the room above paragraph p (from 0) when it starts a block of code, a table or a callout right under
+// another: richtext lays out the lines of code next to each other as one block, with its room inside above its first
+// and below its last; two blocks that meet get that room between them too, and a seam, so that each is a card of its
+// own, its words as far from its edges as a block alone has them.
+func (a *app) blockMeetRoom(pn *paneState, p int) float32 {
+	pt := a.paraTableOf(pn, pn.doc.Text())
+	if p <= 0 || p >= len(pt.paras) {
+		return 0
+	}
+	st, prev := pt.paras[p].Style, pt.paras[p-1].Style
+	if !st.CodeBlock || !prev.CodeBlock || !(strings.HasPrefix(st.ID, codeIDPrefix) || strings.HasPrefix(st.ID, rawIDPrefix)) {
+		return 0
+	}
+	return a.font.Size + blockSeam // the room under the block above (0.5 em), the seam, and the room above this one
+}
+
 // drawBlockCards draws over the blocks of code and the raw blocks in view what richtext's background of them leaves
 // out: a callout's tint and the bar along it, once for the whole callout (a fill for each of its lines doubled where
 // they met); and over the wave each block's edge, a line of light round its plate of dark glass (#698). A block is the
@@ -101,9 +120,8 @@ func (a *app) drawBlockCards(pn *paneState, p *ui.Painter, r ui.Rect) {
 		return s == 0 || !text.ParagraphStyleAt(s-1).CodeBlock || strings.HasPrefix(id, codeIDPrefix) || strings.HasPrefix(id, rawIDPrefix)
 	}
 	type run struct {
-		start             int
-		top, bottom, ind  float32
-		after, beforeNext bool // a block of code right above it, or right below it
+		start            int
+		top, bottom, ind float32
 	}
 	var runs []run
 	open := false
@@ -111,19 +129,17 @@ func (a *app) drawBlockCards(pn *paneState, p *ui.Painter, r ui.Rect) {
 		if b.Start > text.Len() {
 			continue
 		}
-		s, e, para := a.paraOfBox(pn, b)
+		s, _, para := a.paraOfBox(pn, b)
 		if !para.Style.CodeBlock {
 			open = false
 			continue
 		}
 		if !open || starts(s) {
-			runs = append(runs, run{start: s, top: b.Top - pad, ind: float32(para.Style.Indent) * indent * em,
-				after: s > 0 && text.ParagraphStyleAt(s-1).CodeBlock})
+			runs = append(runs, run{start: s, top: b.Top - pad, ind: float32(para.Style.Indent) * indent * em})
 			open = true
 		}
 		k := &runs[len(runs)-1]
 		k.bottom = b.Top + b.Height + pad
-		k.beforeNext = e < text.Len() && text.ParagraphStyleAt(e+1).CodeBlock && starts(e+1)
 	}
 	for _, k := range runs {
 		var tint ui.Color
@@ -136,19 +152,13 @@ func (a *app) drawBlockCards(pn *paneState, p *ui.Painter, r ui.Rect) {
 		}
 		if !wave { // the theme's look: a flat tint and a bar across the callout's lines
 			if kind == "callout" {
-				box := ui.Rect{X: r.X, Y: r.Y + k.top + pad - 1, W: r.W, H: k.bottom - k.top - 2*pad + 2}
+				box := ui.Rect{X: r.X, Y: r.Y + k.top, W: r.W, H: k.bottom - k.top}
 				p.Fill(box, tint.Alpha(0.10), 0)
 				p.Fill(ui.Rect{X: box.X, Y: box.Y, W: 3, H: box.H}, tint.Alpha(0.85), 0)
 			}
 			continue
 		}
 		box := ui.Rect{X: r.X + k.ind, Y: r.Y + k.top, W: r.W - k.ind, H: k.bottom - k.top}
-		if k.after { // two blocks that meet: richtext fills them as one, their edges a little apart
-			box.Y, box.H = box.Y+2, box.H-2
-		}
-		if k.beforeNext {
-			box.H -= 2
-		}
 		xmbBlockCard(p, box, radius, tint, kind == "callout")
 	}
 }
@@ -185,13 +195,16 @@ func (a *app) drawDividers(pn *paneState, p *ui.Painter, r ui.Rect) {
 				label = name() + " · Markdown"
 			}
 		}
+		if _, shut := a.rawShut(pn, b.Index); shut { // a table or a callout drawn as what it says: no name of its Markdown
+			label = ""
+		}
 		if !st.CodeBlock || !(strings.HasPrefix(st.ID, codeIDPrefix) || strings.HasPrefix(st.ID, rawIDPrefix)) {
 			continue
 		}
-		// a block right after another: a gap between them, which richtext draws as one; over the wave their edges of
-		// light set them apart (drawBlockCards), as the page's ground is no one color to cut the gap with
+		// a block right after another: the seam between their rooms (blockMeetRoom), which richtext fills as one; over
+		// the wave their edges of light set them apart (drawBlockCards), as the page's ground is no one color to cut it with
 		if b.Start > 0 && text.ParagraphStyleAt(b.Start-1).CodeBlock && !a.onWave() {
-			p.Fill(ui.Rect{X: r.X - 2, Y: r.Y + b.Top - 2, W: r.W + 4, H: 2}, a.pageBg, 0)
+			p.Fill(ui.Rect{X: r.X - 2, Y: r.Y + b.Top - a.font.Size*0.5 - blockSeam, W: r.W + 4, H: blockSeam}, a.pageBg, 0)
 		}
 		if label == "" {
 			continue
@@ -336,10 +349,7 @@ func (a *app) codeCopyView(c *ui.Context) {
 			}
 			_, _, para := a.paraOfBox(pn, b)
 			st := para.Style
-			if !st.CodeBlock || !strings.HasPrefix(st.ID, codeIDPrefix) {
-				continue
-			}
-			if b.Start > 0 && text.ParagraphStyleAt(b.Start-1).CodeBlock { // not the block's first line
+			if !st.CodeBlock || !strings.HasPrefix(st.ID, codeIDPrefix) { // a block's first line holds its language
 				continue
 			}
 			start := b.Start

@@ -1333,3 +1333,57 @@ func InlineTaskSpots(md string) []TaskSpot {
 	}
 	return out
 }
+
+// TableCells are the cells of a line of a Markdown table, trimmed: the pipes at its ends are its edges, not empty
+// cells, and a pipe written "\|" is a pipe in its cell, not the edge of one.
+func TableCells(line string) []string {
+	s := strings.TrimSpace(line)
+	if strings.HasPrefix(s, "|") {
+		s = s[1:]
+	}
+	if strings.HasSuffix(s, "|") && !strings.HasSuffix(s, `\|`) {
+		s = s[:len(s)-1]
+	}
+	var cells []string
+	var cell strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '\\' && i+1 < len(s) && s[i+1] == '|':
+			cell.WriteByte('|')
+			i++
+		case s[i] == '|':
+			cells = append(cells, strings.TrimSpace(cell.String()))
+			cell.Reset()
+		default:
+			cell.WriteByte(s[i])
+		}
+	}
+	return append(cells, strings.TrimSpace(cell.String()))
+}
+
+// A TableAlign is how a column of a Markdown table sets its cells: at their start, in their middle or at their end.
+type TableAlign int
+
+const (
+	AlignStart TableAlign = iota
+	AlignCenter
+	AlignEnd
+)
+
+// TableAligns are the alignments of a table's columns, read from its delimiter row: ":--" or "---" the start,
+// ":-:" the middle, "--:" the end.
+func TableAligns(delim string) []TableAlign {
+	var out []TableAlign
+	for _, c := range TableCells(delim) {
+		left, right := strings.HasPrefix(c, ":"), strings.HasSuffix(c, ":")
+		switch {
+		case left && right:
+			out = append(out, AlignCenter)
+		case right:
+			out = append(out, AlignEnd)
+		default:
+			out = append(out, AlignStart)
+		}
+	}
+	return out
+}
