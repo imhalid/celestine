@@ -720,15 +720,33 @@ func (a *app) crossTop(c *ui.Context) {
 		}
 		ui.Box(c).Grow(1)
 		// the day and the time as the PS3 showed them: in a pane of glass with a thin edge of light, its clock's
-		// hands at the time
-		ui.Row(c.Key("cross-clock")).Shrink(0).Height(28).MinWidth(176).Padding(0, 10, 0, 16).Gap(10).AlignItems(ui.Center).
-			Justify(ui.End).Radius(5).
-			Background(ui.RGBA(255, 255, 255, 0.07)).Border(1, ui.RGBA(255, 255, 255, 0.32)).
-			Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.06)).Label(dateTime(now, false)).Children(func() {
-			ui.Text(c, crossDate(now)).FontSize(14.5).FontWeight(500).TextColor(crossInk).TextShadow(0, 0, 5, ui.RGBA(255, 255, 255, 0.35)).
-				NoWrap()
-			ui.Box(c).Width(16).Height(16).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) { paintClockFace(p, r, now) })
-		})
+		// hands at the time; a notice opens it downward, drawn over the window, and while it is open the pane here
+		// keeps only its room (clockPane)
+		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(176)
+		if !a.clockBusy {
+			xmbClockLook(clock).Children(func() { clockLine(c, now) })
+		}
+		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
+	})
+}
+
+// clockLineH is the height of the line of the day and the time.
+const clockLineH = 28
+
+// xmbClockLook is the look of the pane of the day and the time: dark glass, square, edged with a line of light all
+// round, as the PS3's was.
+func xmbClockLook(e ui.Element) ui.Element {
+	return e.Radius(2).Background(ui.RGBA(6, 8, 20, 0.34)).Border(1, ui.RGBA(255, 255, 255, 0.6)).
+		Shadow(0, 0, 12, 0, ui.RGBA(255, 255, 255, 0.07))
+}
+
+// clockLine is the line of the day and the time in their pane, at its right.
+func clockLine(c *ui.Context, now time.Time) {
+	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 10, 0, 16).Gap(10).AlignItems(ui.Center).
+		Justify(ui.End).Label(dateTime(now, false)).Children(func() {
+		ui.Text(c, crossDate(now)).FontSize(14.5).FontWeight(500).TextColor(crossInk).TextShadow(0, 0, 5, ui.RGBA(255, 255, 255, 0.35)).
+			NoWrap()
+		ui.Box(c).Width(16).Height(16).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) { paintClockFace(p, r, now) })
 	})
 }
 

@@ -12,10 +12,13 @@ import (
 	"github.com/imhalid/celestine/internal/cross"
 )
 
-// The app's toasts, as the PS3's notices were (#698): a box of dark glass at the window's top right, under the day
-// and the time, its mark and its words white, a thin line of light along its top. It comes in from the right with a
-// soft sound, and a sheen passes over it once it is there; it goes back the way it came, fading. A toast's mark has
-// the color of what it says: done, a warning, an error, or only news. Toasts that come while one is up stand under it.
+// The app's toasts, as the PS3's notices were (#698): over the wave, the pane of the day and the time at the window's
+// top right opens downward with a soft sound, and the notice is in it under the time, its mark and its words white, a
+// sheen passing over it once it is there; it shuts again as the notice goes. Notices come one at a time, each in its
+// turn, as the PS3's did; one with a button comes at once, the one up giving way. Off the wave (a wallpaper behind the
+// window), a toast is a box of dark glass of its own at the top right, coming in from the right and going back the
+// way it came, and those that come while one is up stand under it. A toast's mark has the color of what it says:
+// done, a warning, an error, or only news.
 
 const (
 	toastIn    = 0.34 // seconds a toast takes to come in
@@ -105,6 +108,13 @@ func (a *app) toastOf(kind toastKind, text, action string, fn func()) {
 			}
 		}
 	}
+	if fn != nil { // a notice with a button comes at once, in the pane: the one up gives way (toastInPane)
+		for _, cur := range a.toasts.items {
+			if !cur.at.IsZero() {
+				cur.closing = true
+			}
+		}
+	}
 	a.toasts.next++
 	a.toasts.items = append(a.toasts.items, &toastItem{id: a.toasts.next, kind: kind, text: text, action: action, fn: fn, stay: stay})
 	for n, i := len(a.toasts.items), 0; n-i > toastMax; i++ { // too many: the oldest go
@@ -138,6 +148,7 @@ func toastMoves() bool { return toastShaders && !fx.still }
 // toastView draws the toasts and lets go of those gone.
 func (a *app) toastView(c *ui.Context) {
 	if len(a.toasts.items) == 0 {
+		a.clockBusy = false
 		return
 	}
 	now := c.Now()
@@ -152,6 +163,11 @@ func (a *app) toastView(c *ui.Context) {
 		}
 	}
 	a.toasts.items = live
+	if a.clockShown() {
+		a.toastInPane(c, live)
+		return
+	}
+	a.clockBusy = false
 	if len(live) == 0 {
 		return
 	}
@@ -212,7 +228,6 @@ func (a *app) toastView(c *ui.Context) {
 // brings it from the right, sheen (0..1) passes a light over it, and out (0..1) takes it back, fading.
 func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl ryugo.Colors) {
 	id := strconv.Itoa(t.id)
-	tone, mark := toastTone(cl, t.kind)
 	r := rad(8)
 	shift := float32(1-in)*40 + float32(out)*40
 	card := ui.Row(c.Key("toast:"+id)).AlignItems(ui.Center).Gap(11).Padding(10, 14, 10, 12).MinHeight(46).Radius(r).
@@ -243,29 +258,133 @@ func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl r
 			t.until = keep
 		}
 	}
-	card.Children(func() {
-		// its mark, in its color lightened, blooming as the cross's chosen picture does
-		ink := ryugo.Mix(tone, ui.RGB(255, 255, 255), 0.35)
-		ui.Box(c.Key("toast-mark:" + id)).Width(22).Height(22).Shrink(0).Children(func() {
-			ui.Box(c).Absolute().Left(0).Top(0).Blur(3).Opacity(0.8).PassThrough().Children(func() {
-				ui.Icon(c, mark).Width(22).Height(22).TextColor(ink)
-			})
-			ui.Icon(c, mark).Width(22).Height(22).TextColor(ink)
+	card.Children(func() { a.toastBody(c, t, id, cl, 22, 13.5) })
+}
+
+// toastBody is what a toast says: its mark in the color of what it says, mark DIPs wide, its words and its button.
+func (a *app) toastBody(c *ui.Context, t *toastItem, id string, cl ryugo.Colors, mark, size float32) {
+	tone, glyph := toastTone(cl, t.kind)
+	// its mark, in its color lightened, blooming as the cross's chosen picture does
+	ink := ryugo.Mix(tone, ui.RGB(255, 255, 255), 0.35)
+	ui.Box(c.Key("toast-mark:" + id)).Width(mark).Height(mark).Shrink(0).Children(func() {
+		ui.Box(c).Absolute().Left(0).Top(0).Blur(3).Opacity(0.8).PassThrough().Children(func() {
+			ui.Icon(c, glyph).Width(mark).Height(mark).TextColor(ink)
 		})
-		ui.Text(c, t.text).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).Grow(1).MinWidth(0).MaxLines(3)
-		if t.fn != nil {
-			// a button, which the keys reach and press as the pointer does
-			b := ui.ButtonBase(c.Key("toast-act:"+id)).Row().Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
-				Background(ui.RGBA(255, 255, 255, 0.08)).Label(t.action).Cursor(ui.CursorPointer).Shrink(0).FocusRing(false)
-			if b.Hovered() || xmbShowsFocus(b) {
-				b.Background(ui.RGBA(255, 255, 255, 0.2)).Border(1, ui.RGBA(255, 255, 255, 0.8))
-			}
-			b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(600).TextColor(crossInk) })
-			if b.Clicked() && t.goneAt.IsZero() {
-				t.closing = true
-				t.fn()
-			}
+		ui.Icon(c, glyph).Width(mark).Height(mark).TextColor(ink)
+	})
+	ui.Text(c, t.text).FontSize(size).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).Grow(1).MinWidth(0).MaxLines(3)
+	if t.fn != nil {
+		// a button, which the keys reach and press as the pointer does
+		b := ui.ButtonBase(c.Key("toast-act:"+id)).Row().Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
+			Background(ui.RGBA(255, 255, 255, 0.08)).Label(t.action).Cursor(ui.CursorPointer).Shrink(0).FocusRing(false)
+		if b.Hovered() || xmbShowsFocus(b) {
+			b.Background(ui.RGBA(255, 255, 255, 0.2)).Border(1, ui.RGBA(255, 255, 255, 0.8))
 		}
+		b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(600).TextColor(crossInk) })
+		if b.Clicked() && t.goneAt.IsZero() {
+			t.closing = true
+			t.fn()
+		}
+	}
+}
+
+// clockShown reports whether the pane of the day and the time is at the window's top, laid out this frame or the
+// last: the notices go into it.
+func (a *app) clockShown() bool {
+	return a.onWave() && a.clockAt.W > 0 && a.clockSeq+1 >= a.frameSeq
+}
+
+// toastInPane shows the notices in the pane of the day and the time, the first of them: the others wait their turn,
+// their time not started, and one told to go before its turn goes unseen.
+func (a *app) toastInPane(c *ui.Context, live []*toastItem) {
+	kept := live[:0]
+	for _, t := range live {
+		if !t.at.IsZero() || !t.closing {
+			kept = append(kept, t)
+		}
+	}
+	a.toasts.items = kept
+	a.clockBusy = len(kept) > 0
+	if len(kept) == 0 {
+		return
+	}
+	now := c.Now()
+	t := kept[0]
+	if t.at.IsZero() {
+		t.at, t.until = now, now.Add(time.Duration(t.stay*float64(time.Second)))
+		a.sound(cross.CueMenu)
+	}
+	if t.goneAt.IsZero() && (t.closing || !now.Before(t.until)) {
+		t.goneAt = now
+	}
+	age := now.Sub(t.at).Seconds()
+	in, sheen, out := 1.0, 1.0, 0.0
+	if toastMoves() {
+		in, sheen = toastEase(age/toastIn), min(1, max(0, (age-toastIn)/toastSheen))
+	}
+	switch {
+	case !t.goneAt.IsZero() && toastMoves():
+		out = toastEase(now.Sub(t.goneAt).Seconds() / toastOut)
+		c.AnimationFrame()
+	case !t.goneAt.IsZero(): // not moving: it is gone at the next frame, and the next notice comes
+		out = 1
+		c.After(16 * time.Millisecond)
+	case (in < 1 || sheen < 1) && toastMoves():
+		c.AnimationFrame()
+	default:
+		c.After(t.until.Sub(now))
+	}
+	ui.Overlay(c, func() { a.clockPane(c, t, in, sheen, out) })
+}
+
+// clockPane is the pane of the day and the time opened by a notice, over the window where the pane is: its line of
+// the time as ever, and under it the notice, the room it takes growing as in (0..1) comes and shrinking as out (0..1)
+// goes; sheen (0..1) passes a light over it once it is in.
+func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out float64) {
+	cl := ryugo.From(c).Colors
+	r := a.clockAt
+	w, _ := c.Size()
+	id := strconv.Itoa(t.id)
+	open := float32(in * (1 - out))
+	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).MinWidth(r.W).
+		MaxWidth(max(r.W, min(440, r.X+r.W-16))).Clip()
+	xmbClockLook(pane)
+	pane.DrawOver(func(p *ui.Painter, b ui.Rect) {
+		if sheen <= 0 || sheen >= 1 {
+			return
+		}
+		e := 1 - (1-sheen)*(1-sheen)*(1-sheen)
+		bw := b.H * 1.2
+		x := b.X - bw + float32(e)*(b.W+2*bw)
+		f := float32(math.Sin(math.Pi * sheen))
+		p.Clip(b, 2, func() {
+			p.Transform(ui.Skewing(-18, 0), x+bw/2, b.Y+b.H/2, func() {
+				p.FillGradient(ui.Rect{X: x, Y: b.Y, W: bw, H: b.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.14*f), At: 0.5},
+					{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+			})
+		})
+	})
+	if pane.Hovered() && t.goneAt.IsZero() { // the time stops under the pointer
+		if keep := c.Now().Add(1500 * time.Millisecond); keep.After(t.until) {
+			t.until = keep
+		}
+	}
+	pane.Children(func() {
+		clockLine(c, a.clock())
+		// the notice's room, as tall as the notice was last laid out, times how far it is open
+		room := ui.Box(c.Key("clock-room")).FillWidth().Clip()
+		h := ui.Local(room, "h", func() float32 { return 0 })
+		room.Height(*h * open)
+		room.Children(func() {
+			notice := ui.Row(c.Key("clock-notice:"+id)).FillWidth().AlignItems(ui.Center).Gap(9).Padding(2, 12, 9, 14).
+				Opacity(open).Role(ui.RoleStatus).Label(t.text)
+			if b := notice.LayoutBounds(); b.H > 0 && b.H != *h {
+				*h = b.H
+				c.Invalidate()
+			}
+			notice.Children(func() { a.toastBody(c, t, id, cl, 16, 13.5) })
+		})
 	})
 }
 

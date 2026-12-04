@@ -82,6 +82,9 @@ type chromeState struct {
 	wall     wallState // the desktop's wallpaper as the frame's ground (wallpaper.go)
 
 	toasts     toastState // the toasts up (toast.go)
+	clockAt    ui.Rect    // where the pane of the day and the time was laid out, in the window (crossTop)
+	clockSeq   uint64     // the frame it was laid out in
+	clockBusy  bool       // a notice is in it, drawn over the window with it (toast.go)
 	notice     string     // a toast to show
 	noticePage *Page      // the page the notice is about, to open from it
 	noticeUndo func()     // takes back what the notice says was done: the notice has a Geri al
