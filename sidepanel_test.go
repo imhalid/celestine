@@ -13,14 +13,14 @@ func TestSidePanel(t *testing.T) {
 	a, tt := newTestApp(t, "# Bir\n\nmetin\n\n## İki\n\nmetin daha\n\n# Üç\n")
 	tt.SetSize(1100, 800)
 	tt.Frame()
-	if a.settings.PanelOpen || tt.HasText("İÇİNDEKİLER") {
+	if a.settings.PanelOpen || tt.HasText("İçindekiler") {
 		t.Fatal("open at the start")
 	}
 	if err := tt.Click("Yan panel (⇧⌘\\)"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(600 * time.Millisecond)
-	if !a.settings.PanelOpen || !tt.HasText("İÇİNDEKİLER") || !tt.HasText("BİLGİ") {
+	if !a.settings.PanelOpen || !tt.HasText("İçindekiler") || !tt.HasText("Bilgi") {
 		t.Fatalf("not shown: %v", tt.Texts())
 	}
 	hs := a.outline()
@@ -34,9 +34,16 @@ func TestSidePanel(t *testing.T) {
 	if _, caret := a.pane().doc.Selection(); caret != hs[2].at {
 		t.Fatalf("caret %d, want %d", caret, hs[2].at)
 	}
+	// the caret in the text, the key takes the focus into the panel; from inside it, it closes it (panelKey)
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyBackslash)
+	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
+	if !a.settings.PanelOpen || !panelHadFocus {
+		t.Fatalf("the key from the text: open %v, focus in it %v", a.settings.PanelOpen, panelHadFocus)
+	}
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyBackslash)
 	tt.Advance(600 * time.Millisecond)
-	if a.settings.PanelOpen || tt.HasText("İÇİNDEKİLER") {
+	if a.settings.PanelOpen || tt.HasText("İçindekiler") {
 		t.Fatal("not closed by the key")
 	}
 }
@@ -65,7 +72,7 @@ func TestPageInfo(t *testing.T) {
 			t.Fatal(err, tt.Texts())
 		}
 		tt.Advance(600 * time.Millisecond)
-		if !a.settings.PanelOpen || !tt.HasText("İÇİNDEKİLER") || !tt.HasText("BİLGİ") {
+		if !a.settings.PanelOpen || !tt.HasText("İçindekiler") || !tt.HasText("Bilgi") {
 			t.Fatalf("not shown: %v", tt.Texts())
 		}
 	}

@@ -216,6 +216,7 @@ type imageCache struct {
 // a.mu.
 type overlayState struct {
 	menuPanel  func(ui.Element) // the look of the menus' panels in the frame's theme (popmenu.go)
+	menuRow    func(ui.Element) // and of their lines
 	ctx        ctxMenu          // the context menu (ctxmenu.go)
 	pal        palette          // the command palette (palette.go)
 	slash      slashMenu        // the / menu (slash.go)
@@ -267,6 +268,7 @@ type fieldState struct {
 	tagDrafts    map[string]*string   // what is typed in the fields of tags and numbers (tagfield.go)
 	countEditing string               // the number field being typed in
 	tagPop       map[string]bool      // a field of tags whose last was taken away with ⌫
+	tagWant      map[string]int       // a field of tags whose chip (its place) or field (the count of its tags) takes the focus
 	fieldSels    map[*string]fieldSel // a selection the menu of a field left, to set on it (fieldmenu.go)
 	tables       map[string]*tableUI  // the state of each collection table, by collection and view (views.go)
 }

@@ -72,7 +72,12 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 		if o.Password && !*reveal {
 			field.Password()
 		}
-		if i := xmbStop(c, field); i >= 0 { // ↑ and ↓ go on to the control before or after it
+		if band.in { // a dialog's: the focus is its own as the dialog opens (dialogBand)
+			band.fields++
+		}
+		i := xmbStop(c, field)
+		*ui.Local(field, "xmb-stop", func() int { return -1 }) = i
+		if i >= 0 { // ↑ and ↓ go on to the control before or after it
 			field.OnTextKey(func(k ui.TextKey) bool { return xmbNavKey(i, k) })
 		}
 		if o.Suffix != "" {
@@ -99,6 +104,12 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 		field.Focus()
 	}
 	return field
+}
+
+// xmbInputStop is the place among xmbNav's stops of field, a box of xmbInput's, -1 for none: a field that has keys
+// of its own (OnTextKey, which takes the place of xmbInput's) gives the arrows to xmbNavKey with it.
+func xmbInputStop(field ui.Element) int {
+	return *ui.Local(field, "xmb-stop", func() int { return -1 })
 }
 
 // xmbInBox is a small button inside a box one types into: a picture, white under the pointer.
@@ -245,6 +256,14 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 			at = i
 		}
 	}
+	shown := o.Placeholder
+	if at >= 0 {
+		shown = options[at].Label
+	}
+	box := ui.Row(c).Height(xmbFieldH(o.Size)).AlignItems(ui.Center).Gap(2).Padding(0, 4).MinWidth(0).
+		Role(ui.RoleComboBox).Label(o.Label).Value(shown)
+	// a change slides: the word left goes out to the side it was stepped from, the new one comes in from the other
+	roll := ui.Local(box, "roll", func() *selectRoll { return &selectRoll{} })
 	step := func(d int) {
 		if o.Disabled || len(options) == 0 {
 			return
@@ -253,17 +272,15 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 		for range options {
 			i = (i + d + len(options)) % len(options)
 			if !options[i].Disabled {
+				if i != at {
+					(*roll).from, (*roll).dir = shown, d
+					(*roll).n++
+				}
 				*value = options[i].Value
 				return
 			}
 		}
 	}
-	shown := o.Placeholder
-	if at >= 0 {
-		shown = options[at].Label
-	}
-	box := ui.Row(c).Height(xmbFieldH(o.Size)).AlignItems(ui.Center).Gap(2).Padding(0, 4).MinWidth(0).
-		Role(ui.RoleComboBox).Label(o.Label).Value(shown)
 	if !o.Disabled {
 		box.Focusable()
 		xmbStop(c, box)
@@ -281,9 +298,20 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 		if xmbInBox(c.Key("prev"), iconChevronBack, locales.CommonPrevious()).Margin(0).Clicked() {
 			step(-1)
 		}
-		mid := ui.ButtonBase(c.Key("value")).Grow(1).MinWidth(0).Center().Label(shown).Cursor(ui.CursorPointer)
+		mid := ui.ButtonBase(c.Key("value")).Grow(1).MinWidth(0).Center().Label(shown).Cursor(ui.CursorPointer).Clip()
+		r := *roll
+		k := float32(1)
+		if !fx.still {
+			k = clamp01f(1 - (float32(r.n) - mid.AnimateTo("n", float32(r.n), selectSlide)))
+		}
+		dx := float32(r.dir) * 64
 		mid.Children(func() {
-			t := ui.Text(c, shown).FontSize(13.5).MaxLines(1).TruncateMiddle()
+			if k < 1 && r.from != "" { // the word left, going
+				ui.Row(c).Absolute().Left(0).Right(0).Top(0).Bottom(0).Center().Translate(-dx*k, 0).Opacity(1 - k).Children(func() {
+					ui.Text(c, r.from).FontSize(13.5).MaxLines(1).TruncateMiddle().TextColor(crossInk).FontWeight(500)
+				})
+			}
+			t := ui.Text(c, shown).FontSize(13.5).MaxLines(1).TruncateMiddle().Translate(dx*(1-k), 0).Opacity(clamp01f(1.6*k - 0.25))
 			if at >= 0 {
 				t.TextColor(crossInk).FontWeight(500)
 			} else {
@@ -302,6 +330,17 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 	}
 	return box
 }
+
+// selectRoll is the last change of an xmbSelect: the word it left, the way it was stepped (-1 or 1) and how many
+// changes there were, the slide following the count.
+type selectRoll struct {
+	from string
+	dir  int
+	n    int
+}
+
+// selectSlide is how a choice's word slides out as the next slides in.
+var selectSlide = ui.Animation{Duration: 240 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1)}
 
 // xmbProgress is how much of something is done as a line of light, done the white of the PS3's bars, blooming,
 // what is left a fainter line.

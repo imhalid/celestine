@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"github.com/imhalid/celestine/locales"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
@@ -714,5 +716,235 @@ func TestCollectionHead(t *testing.T) {
 	tt.Advance(300 * time.Millisecond)
 	if coll.Name != "Kitaplar ve Romanlar" || a.renaming != nil {
 		t.Fatalf("not renamed in the head: %q", coll.Name)
+	}
+}
+
+// TestTableRowMenuByKeys: ⇧↵ on a row of a collection's table opens its menu, as a right click does, so the keys
+// (and a pad) reach it with no pointer; the arrows go through the menu, its bar of light gliding from a line to the
+// next rather than jumping, and Escape closes it (#698).
+func TestTableRowMenuByKeys(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	coll.Open = false
+	tt.SetSize(1600, 900)
+	a.openCollection(coll)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	r, _ := tt.Find("Anna Karenina")
+	tt.ClickAt(r.X+r.W+600, r.Y+300) // a press of the pointer somewhere quiet first
+	tt.Advance(300 * time.Millisecond)
+	for range 10 {
+		if tt.Focused("Anna Karenina") {
+			break
+		}
+		tt.Key(0, ui.KeyDown)
+		tt.Advance(300 * time.Millisecond)
+	}
+	if !tt.Focused("Anna Karenina") {
+		t.Fatal("the row is not reached by the arrows")
+	}
+	tt.Key(ui.Shift, ui.KeyEnter)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	open := msg("common_open")
+	if !tt.HasText(open) || !tt.HasText(msg("common_rename")) {
+		t.Fatalf("⇧↵ opens no menu: %v", tt.Texts())
+	}
+	if a.pane().coll != coll {
+		t.Fatal("⇧↵ opened the page as ↵ does")
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if dir := os.Getenv("MENU_SHOT"); dir != "" {
+		tt.Advance(time.Second)
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+	}
+	if dir := os.Getenv("MENU_SHOT"); dir != "" { // the bar of light on its way, and arrived
+		for i, step := range []time.Duration{40, 80, 600} {
+			tt.Advance(step * time.Millisecond)
+			tt.Frame()
+			f, _ := os.Create(filepath.Join(dir, fmt.Sprintf("menu%d.png", i)))
+			png.Encode(f, tt.Image())
+			f.Close()
+		}
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(300 * time.Millisecond)
+	if tt.HasText(open) {
+		t.Fatal("Escape does not close the menu")
+	}
+}
+
+// TestSidePanelOnWave: over the wave the page's panel is the PS3's: its sections named as a sentence starts, no
+// button to close it but Escape while the keys are in it, and its time to read in the window's language (#698).
+func TestSidePanelOnWave(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	tt.SetSize(1400, 860)
+	a.open(coll.Pages[0])
+	a.settings.PanelOpen = true
+	tt.Frame()
+	tt.Advance(time.Second)
+	if !a.onWave() {
+		t.Skip("not over the wave")
+	}
+	if !tt.HasText(sentenceCase(locales.PanesContents())) || tt.HasText(locales.PanesContents()) {
+		t.Fatalf("the sections are not named as sentences: %v", tt.Texts())
+	}
+	if _, ok := tt.Find(locales.CloseThePanel()); ok {
+		t.Fatal("the panel has a button to close it")
+	}
+	if got := sentenceCase("İÇİNDEKİLER"); lang == "tr" && got != "İçindekiler" {
+		t.Fatalf("sentenceCase: %q", got)
+	}
+}
+
+// TestPagePanelBeside checks the side panel of a page by keys: its key opens it with the focus in it and the page's
+// text moved over to make it room, Escape closes it first and goes back to the cross only with a second press (#698).
+func TestPagePanelBeside(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	tt.SetSize(1400, 860)
+	a.open(coll.Pages[0])
+	tt.Frame()
+	tt.Advance(time.Second)
+	if !a.onWave() {
+		t.Skip("not over the wave")
+	}
+	before := a.pane().pageR
+	a.panelKey()
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Frame()
+	if !panelHadFocus {
+		t.Fatal("the panel opened without the focus")
+	}
+	after := a.pane().pageR
+	if want := before.W - a.panelWidth(); after.W > want+1 {
+		t.Fatalf("the page keeps no room for the panel: %v, then %v", before, after)
+	}
+	tt.Key(0, ui.KeyDown) // to the next line of the panel, the focus staying in it
+	tt.Frame()
+	if !panelHadFocus {
+		t.Fatal("↓ took the focus out of the panel")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Advance(time.Second)
+	if a.settings.PanelOpen || a.atHome(a.pane()) {
+		t.Fatalf("the first Escape: panel open %v, home %v", a.settings.PanelOpen, a.atHome(a.pane()))
+	}
+	if a.pane().pageR.W < before.W-1 {
+		t.Fatalf("the room stayed after the panel closed: %v", a.pane().pageR)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !a.atHome(a.pane()) {
+		t.Fatal("the second Escape did not go back")
+	}
+}
+
+// TestAddPropertyByKeys checks the dialog that adds a property with the keys alone: ⌥⌘P opens it from the page's
+// text, ↓ goes from its name to its kind, its choices and its button, ↑ back, ← and → change the kind there, and
+// Return on the button adds the property (#698).
+func TestAddPropertyByKeys(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	tt.SetSize(1200, 760)
+	p := coll.Pages[0]
+	a.open(p)
+	tt.Frame()
+	tt.Advance(time.Second)
+	tt.Key(ui.Alt|ui.Cmd, ui.KeyP)
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	if !a.prop.open || a.prop.page != p {
+		t.Fatalf("⌥⌘P did not open the dialog: %+v", a.prop)
+	}
+	tt.Type("Mood")
+	if a.prop.name != "Mood" {
+		t.Fatalf("the name did not take the keys: %q; name %v ekle %v", a.prop.name, tt.Focused(locales.CommonThePropertysName()), tt.Focused(locales.SlashGroupInsert()))
+	}
+	tt.Key(0, ui.KeyDown) // to the kind
+	tt.Frame()
+	was := a.prop.typ
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if a.prop.typ == was {
+		t.Fatal("→ on the kind did not change it")
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if a.prop.typ != was || !a.prop.open {
+		t.Fatalf("← on the kind: %d, want %d", a.prop.typ, was)
+	}
+	for range 3 { // past the choices, to the button
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+		if band.btnNow {
+			break
+		}
+	}
+	if !band.btnNow {
+		t.Fatal("↓ did not reach the button")
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(500 * time.Millisecond)
+	if a.prop.open {
+		t.Fatalf("Return on the button did not add it: %q", a.prop.err)
+	}
+	found := false
+	for _, pr := range p.Properties() {
+		found = found || pr.Name == "Mood"
+	}
+	if !found {
+		t.Fatal("the property was not added")
+	}
+}
+
+// TestChoiceChipsByKeys checks the choices of a property by the keys alone: typed in and added with Return, reached
+// from the empty field with ←, gone along with ← and →, taken away with ⌫, and the field again past the last (#698).
+func TestChoiceChipsByKeys(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	tt.SetSize(1200, 760)
+	a.open(coll.Pages[0])
+	tt.Frame()
+	tt.Advance(time.Second)
+	a.addProp(coll.Pages[0])
+	a.prop.typ = slices.IndexFunc(PropTypes, func(x struct{ Type, Name string }) bool { return x.Type == PropChoice })
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+	tt.Type("Mood")
+	if a.prop.name != "Mood" {
+		t.Fatalf("the name has not the keys as the dialog opens: %q", a.prop.name)
+	}
+	tt.Key(0, ui.KeyDown) // the kind
+	tt.Frame()
+	tt.Key(0, ui.KeyDown) // the choices
+	tt.Frame()
+	for _, w := range []string{"calm", "busy", "late"} {
+		tt.Type(w)
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+	}
+	if a.prop.options != "calm,busy,late" {
+		t.Fatalf("the choices typed: %q (name %q, typ %d, tags %v)", a.prop.options, a.prop.name, a.prop.typ, tt.Texts())
+	}
+	tt.Key(0, ui.KeyLeft) // late
+	tt.Frame()
+	tt.Key(0, ui.KeyLeft) // busy
+	tt.Frame()
+	tt.Key(0, ui.KeyBackspace)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if a.prop.options != "calm,late" {
+		t.Fatalf("⌫ on busy: %q", a.prop.options)
+	}
+	tt.Key(0, ui.KeyRight) // from calm, where the focus went, to late
+	tt.Frame()
+	tt.Key(0, ui.KeyRight) // past the last: the field
+	tt.Frame()
+	tt.Type("new")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.prop.options != "calm,late,new" || !a.prop.open {
+		t.Fatalf("typed after the chips: %q", a.prop.options)
 	}
 }

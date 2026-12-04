@@ -21,7 +21,7 @@ func TestHideStatusBar(t *testing.T) {
 	if tt.HasText("Kaydedildi") {
 		t.Fatal("the status bar is still drawn")
 	}
-	if readingTime(0) != "" || readingTime(150) != "1 dk'dan az" || readingTime(1000) != "5 dk" {
+	if readingTime(0) != "" || readingTime(150) != duration(45) || readingTime(1000) != duration(300) {
 		t.Fatalf("%q %q %q", readingTime(0), readingTime(150), readingTime(1000))
 	}
 }

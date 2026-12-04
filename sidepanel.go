@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/plugins/glass"
@@ -28,12 +29,48 @@ func (a *app) togglePanel() {
 	a.saveSettings()
 }
 
-// showPanel opens the side panel, the page's info, and leaves it open if it is: the page menu's "Page info".
+// showPanel opens the side panel, the page's info, and leaves it open if it is: the page menu's "Page info". The
+// focus goes into it, as the keys are how it is read (#698).
 func (a *app) showPanel() {
 	if !a.settings.PanelOpen {
 		a.togglePanel()
 	}
+	panelWantFocus = true
 }
+
+// panelKey is the side panel's key (⇧⌘\): it opens the panel with the focus in it, takes the focus into it from the
+// page while it is open, and closes it from inside it.
+func (a *app) panelKey() {
+	if a.settings.PanelOpen && panelHadFocus {
+		a.closePanel()
+		return
+	}
+	a.showPanel()
+}
+
+// closePanel closes the side panel, Escape's first press while it is open; the focus, if it was in the panel, goes
+// back to the page's text.
+func (a *app) closePanel() {
+	if a.settings.PanelOpen {
+		a.togglePanel()
+	}
+	if panelHadFocus {
+		a.pane().refocus = true
+	}
+	panelHadFocus, panelWantFocus = false, false
+}
+
+// panelShown tells that the side panel is drawn beside the page in this frame.
+func (a *app) panelShown() bool {
+	return !phone && a.settings.PanelOpen && a.pane().page != nil && !a.noPage() && !a.atHome(a.pane())
+}
+
+var (
+	// panelWantFocus asks the side panel's first line to take the focus as it is built next.
+	panelWantFocus bool
+	// panelHadFocus tells that the focus was in the side panel when it was last built.
+	panelHadFocus bool
+)
 
 // heading is a line of the outline: where it is, how deep, what it says.
 type heading struct {
@@ -79,13 +116,14 @@ var panelFloat = ui.ElementTransition{
 	Exit:      &ui.Motion{Opacity: 0, X: 18},
 }
 
-// sidePanel is the panel: a small card that floats over the page at its right, under the title bar,
-// as tall as what it holds up to the window's height. It takes no room from the text.
+// sidePanel is the panel: a card at the page's right, under the title bar, in room the page keeps for it (screenView),
+// as tall as what it holds up to the window's height; over the wave, a band down the window's right.
 // sidePanelGlass is how much of the card's color covers the blurred page under the side panel.
 const sidePanelGlass = 0.8
 
 func (a *app) sidePanel(c *ui.Context) {
 	if !(a.settings.PanelOpen && a.pane().page != nil && !a.noPage()) {
+		panelHadFocus = false
 		return
 	}
 	t := ryugo.From(c)
@@ -100,26 +138,62 @@ func (a *app) sidePanel(c *ui.Context) {
 		maxH = max(220, a.winRect.H-top-44) // the status bar stays clear
 	}
 	full := a.panelWidth()
-	// frosted glass over the page: the page behind it blurred, under a tint of the card, lit from the top
-	card := ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(glass.Blur{Radius: 24}).
-		Clip().Label(locales.CommonSidePanel())
-	if a.onWave() { // the PS3's glass (#698)
-		xmbPanel(card)
-	} else {
+	wave := a.onWave()
+	panelOnWave = wave
+	var card ui.Element
+	if wave { // the PS3's panel of options (crossPanel, #698): a band of dark glass down the window's right, edged on
+		// its left with a line of light, coming in from the right; no button closes it, but Escape and the command
+		// that opened it
+		cl = waveColors(cl)
+		card = ui.Column(c.Key("side-panel")).Absolute().Top(top - 6).Right(0).Bottom(max(a.statusH, 0)).Width(full).
+			LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(0, 0, 0, 0.4), At: 0}, {Color: ui.RGBA(0, 0, 0, 0.62), At: 0.3}, {Color: ui.RGBA(0, 0, 0, 0.7), At: 1}}}).
+			TextColor(crossInk).Clip().Label(locales.CommonSidePanel()).Role(ui.RoleRegion)
+		card.Transition(crossPanelIn)
+		card.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: 1, H: r.H}, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.35), At: 0.5},
+				{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+		})
+		// the arrows go from a line to the next (FocusGroup); ← gives the focus back to the page's text, the panel
+		// staying open, and Escape closes it (viewFrame, closePanel)
+		card.FocusGroup(ui.Vertical)
+		if card.FocusWithin() && card.Shortcut(0, ui.KeyLeft) {
+			a.pane().refocus = true
+		}
+		defer func() { panelHadFocus = card.FocusWithin() }()
+	} else { // frosted glass over the page: the page behind it blurred, under a tint of the card, lit from the top
+		card = ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(glass.Blur{Radius: 24}).
+			Clip().Label(locales.CommonSidePanel())
 		a.frameCard(c, card, cl.Card.Alpha(sidePanelGlass), rad(ryugo.RadiusControl+4), 1.6)
+		card.Transition(panelFloat)
 	}
-	card.Transition(panelFloat)
 	card.Children(func() {
 		defer a.edgeGrip(c, "panel-grip", false, full, &a.settings.PanelWidth, &a.edge.panel, card) // over the content
-		ui.Row(c).FillWidth().Height(34).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.CommonThisPage()).FontSize(11).FontWeight(650).TextColor(cl.Muted).Grow(1)
-			if a.iconButton(c, iconClose, locales.CloseThePanel()) {
-				a.togglePanel()
-			}
-		})
-		ui.Box(c).FillWidth().Height(1).Background(cl.Hairline)
-		a.scrolled(c, "panel-scroll", nil, ui.Scroll(c.Key("panel-scroll")).FillWidth().MaxHeight(maxH-36), func() {
-			ui.Column(c).FillWidth().Padding(10, 14, 18, 14).Gap(18).Children(func() {
+		headH := float32(34)
+		if wave { // its name, large and light, as the PS3's panels named what they held
+			headH = 64
+			ui.Row(c).FillWidth().Height(headH).Padding(14, 22, 0, 26).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, locales.CommonThisPage()).FontSize(24).FontWeight(300).TextColor(crossInk).
+					TextShadow(0, 1, 6, crossShadow).Grow(1).MaxLines(1)
+			})
+		} else {
+			ui.Row(c).FillWidth().Height(headH).Padding(0, 8, 0, 14).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, locales.CommonThisPage()).FontSize(11).FontWeight(650).TextColor(cl.Muted).Grow(1)
+				if a.iconButton(c, iconClose, locales.CloseThePanel()) {
+					a.togglePanel()
+				}
+			})
+			ui.Box(c).FillWidth().Height(1).Background(cl.Hairline)
+		}
+		scroll := ui.Scroll(c.Key("panel-scroll")).FillWidth().MaxHeight(maxH - headH - 2)
+		pad := [4]float32{10, 14, 18, 14}
+		if wave {
+			scroll.Grow(1).MinHeight(0).MaxHeight(100000)
+			pad = [4]float32{10, 20, 28, 20}
+		}
+		a.scrolled(c, "panel-scroll", nil, scroll, func() {
+			ui.Column(c).FillWidth().Padding(pad[0], pad[1], pad[2], pad[3]).Gap(22).Children(func() {
 				a.panelOutline(c, cl)
 				a.panelTags(c, cl)
 				a.panelLinks(c, cl, p)
@@ -129,9 +203,49 @@ func (a *app) sidePanel(c *ui.Context) {
 	})
 }
 
-// panelTitle is a section's heading.
+// panelOnWave tells that the side panel is drawn over the wave, as the PS3's panel (sidePanel sets it as it draws).
+var panelOnWave bool
+
+// waveColors are cl as the side panel's words are over the wave: the PS3's white, fainter for what is less.
+func waveColors(cl ryugo.Colors) ryugo.Colors {
+	cl.Text, cl.Text2, cl.Muted = crossInk, crossInk.Alpha(0.86), crossInk.Alpha(0.55)
+	cl.Fill, cl.Hairline = ui.RGBA(255, 255, 255, 0.06), ui.RGBA(255, 255, 255, 0.1)
+	return cl
+}
+
+// panelTitle is a section's heading; over the wave, the PS3's: quiet words over a line of light.
 func panelTitle(c *ui.Context, cl ryugo.Colors, s string) {
-	ui.Text(c, s).FontSize(11).FontWeight(650).TextColor(cl.Muted).Padding(0, 6, 2, 6)
+	if !panelOnWave {
+		ui.Text(c, s).FontSize(11).FontWeight(650).TextColor(cl.Muted).Padding(0, 6, 2, 6)
+		return
+	}
+	ui.Column(c).FillWidth().Gap(6).Padding(0, 6, 6, 6).Children(func() {
+		ui.Text(c, sentenceCase(s)).FontSize(13).FontWeight(500).TextColor(cl.Muted)
+		ui.Box(c).FillWidth().Height(1).LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.28), At: 0}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
+	})
+}
+
+// panelRow makes row, a line of the side panel that opens something, one the keys reach and press over the wave, lit
+// with the bar of light as they reach it or the pointer is on it; else lit by the pointer alone.
+func panelRow(c *ui.Context, cl ryugo.Colors, row ui.Element) {
+	if !panelOnWave {
+		if row.Hovered() {
+			row.Background(cl.Fill)
+		}
+		return
+	}
+	row.Focusable().FocusRing(false)
+	if panelWantFocus {
+		panelWantFocus = false
+		row.Focus()
+	}
+	xmbFocusLit(c, "side-panel", row, row.Focused() || row.Hovered(), rad(7))
+}
+
+// panelChosen reports whether row, a line of the side panel, was clicked or pressed with Return while it had the focus.
+func panelChosen(row ui.Element) bool {
+	return row.Clicked() || row.Focused() && row.Shortcut(0, ui.KeyEnter)
 }
 
 func (a *app) panelOutline(c *ui.Context, cl ryugo.Colors) {
@@ -150,14 +264,12 @@ func (a *app) panelOutline(c *ui.Context, cl ryugo.Colors) {
 			h := h
 			row := ui.Row(c.Key("ol:"+strconv.Itoa(i))).FillWidth().Height(28).Padding(0, 6, 0, 6+float32(h.level-least)*12).AlignItems(ui.Center).
 				Radius(7).Label(locales.PanesHeadingLabel(h.text)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-			if row.Hovered() {
-				row.Background(cl.Fill)
-			}
+			panelRow(c, cl, row)
 			row.Children(func() {
 				ui.Text(c, h.text).FontSize(13).FontWeight(map[bool]int{true: 620, false: 450}[h.level == least]).
 					TextColor(map[bool]ui.Color{true: cl.Text, false: cl.Text2}[h.level == least]).MaxLines(1)
 			})
-			if row.Clicked() {
+			if panelChosen(row) {
 				a.gotoPos(h.at)
 			}
 		}
@@ -175,9 +287,7 @@ func (a *app) panelLinks(c *ui.Context, cl ryugo.Colors, p *Page) {
 		for _, q := range links {
 			q := q
 			row := ui.Column(c.Key("pl:"+q.Dir)).FillWidth().Padding(5, 6).Radius(rad(7)).Label(locales.CommonLinkLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-			if row.Hovered() {
-				row.Background(cl.Fill)
-			}
+			panelRow(c, cl, row)
 			a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
 			row.Children(func() {
 				ui.Text(c, q.Title).FontSize(13).TextColor(cl.Text).MaxLines(1)
@@ -187,7 +297,7 @@ func (a *app) panelLinks(c *ui.Context, cl ryugo.Colors, p *Page) {
 					ui.Text(c, collDisplayName(q.Coll)).FontSize(11.5).TextColor(cl.Muted).MaxLines(1)
 				}
 			})
-			if row.Clicked() {
+			if panelChosen(row) {
 				a.open(q)
 			}
 		}
@@ -219,21 +329,40 @@ func (a *app) panelInfo(c *ui.Context, cl ryugo.Colors, p *Page) {
 			if r[1] == "" {
 				continue
 			}
-			ui.Row(c.Key("pi:"+r[0])).FillWidth().Padding(4, 6).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, r[0]).FontSize(12.5).TextColor(cl.Muted).Shrink(0)
-				ui.Text(c, r[1]).FontSize(12.5).TextColor(cl.Text2).Grow(1).MaxLines(1).TextAlign(ui.End)
+			line := ui.Row(c.Key("pi:"+r[0])).FillWidth().Padding(4, 6).Gap(10).AlignItems(ui.Center)
+			size, value := float32(12.5), cl.Text2
+			if panelOnWave { // the PS3's information: what it is faint at the left, its value white at the right, a faint line under
+				size, value = 14, cl.Text
+				panelRow(c, cl, line) // the keys go through what is told, as through the rest
+				line.Label(r[0]+": "+r[1]).Padding(8, 6).DrawOver(func(p *ui.Painter, b ui.Rect) {
+					p.Fill(ui.Rect{X: b.X, Y: b.Y + b.H - 1, W: b.W, H: 1}, cl.Hairline, 0)
+				})
+			}
+			line.Children(func() {
+				ui.Text(c, r[0]).FontSize(size).TextColor(cl.Muted).Shrink(0)
+				ui.Text(c, r[1]).FontSize(size).TextColor(value).Grow(1).MaxLines(1).TextAlign(ui.End)
 			})
 		}
 	})
 }
 
-// readingTime is how long the words take to read, at 200 a minute.
+// readingTime is how long the words take to read, at 200 a minute: a page of few words in seconds.
 func readingTime(words int) string {
 	if words == 0 {
 		return ""
 	}
-	if m := (words + 199) / 200; m > 1 {
-		return strconv.Itoa(m) + " dk"
+	return duration(max(1, words*60/200)) // in the window's language: "3 min", "3 dk", "45 s"
+}
+
+// sentenceCase is s, written in capitals, as a sentence starts: its first letter a capital, the rest small, by the
+// rules of the window's language ("İÇİNDEKİLER" is "İçindekiler", not a dotted "i̇çi̇ndeki̇ler").
+func sentenceCase(s string) string {
+	low, up := strings.ToLower, strings.ToUpper
+	if lang == "tr" {
+		low = func(s string) string { return strings.ToLowerSpecial(unicode.TurkishCase, s) }
+		up = func(s string) string { return strings.ToUpperSpecial(unicode.TurkishCase, s) }
 	}
-	return "1 dk'dan az"
+	s = low(s)
+	_, n := utf8.DecodeRuneInString(s)
+	return up(s[:n]) + s[n:]
 }

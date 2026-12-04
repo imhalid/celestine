@@ -9,7 +9,10 @@ import "github.com/egoist/mygo/ui"
 // menu or a calendar opened over the screen keeps its own. MyGo has no call to move the focus as Tab does, so the
 // stops are counted here and the one the arrows go to takes the focus as it is built. A screen starts it for its
 // active pane alone, as two panes would count over each other.
-var xmbNav struct {
+var xmbNav xmbNavState
+
+// xmbNavState is where xmbNav is: a screen's, or a dialog's of its own (bandKeys), kept apart from the screen's under it.
+type xmbNavState struct {
 	on    bool
 	n     int        // the stops built in this frame
 	at    int        // the stop with the focus in this frame, -1 for none

@@ -42,14 +42,13 @@ const (
 var iconChevronBack = icon(`<path d="M14.5 6.5 9 12l5.5 5.5"/>`)
 
 func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
-	coll := p.Coll
 	ui.Column(c).Gap(1).Padding(0, 0, 14, 0).Children(func() {
 		for _, pr := range p.Properties() {
 			a.propRow(c, p, pr)
 		}
 		ui.Row(c).Gap(2).Padding(2, 0, 0, 0).Children(func() {
 			if a.quietButton(c.Key("add-prop"), iconPlus, locales.CommonAddProperty()) {
-				a.prop = propEdit{open: true, coll: coll, page: p}
+				a.addProp(p)
 			}
 			if a.coverKind(p) == coverKindNone { // a cover is one click away, beside it
 				if a.quietButton(c.Key("add-cover"), iconCover, locales.PropsAddCoverImage()) {
@@ -58,6 +57,14 @@ func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
 			}
 		})
 	})
+}
+
+// addProp opens the dialog that adds a property to page p: the button under its title, the page menu's line, and
+// ⌥⌘P from its text, as the keys alone reach it (#698).
+func (a *app) addProp(p *Page) {
+	if p != nil {
+		a.prop = propEdit{open: true, coll: p.Coll, page: p}
+	}
 }
 
 // quietButton is a small button of an icon and a few words, under a page's title or as a line of a popover: faint

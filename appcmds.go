@@ -67,7 +67,7 @@ func appCommands() []appCmd {
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
 
 		{title: "cross_goHome", accel: "cmd+\\", menu: "view", glyph: iconHome, run: (*app).comeHome},
-		{title: "toggleTheSidePanel", accel: "cmd+shift+\\", menu: "view", glyph: iconPanel, run: (*app).togglePanel, off: phoneOff},
+		{title: "toggleTheSidePanel", accel: "cmd+shift+\\", menu: "view", glyph: iconPanel, run: (*app).panelKey, off: phoneOff},
 		{title: "changeTheCaret", accel: "cmd+shift+m", menu: "view", glyph: iconPage, run: func(a *app) { a.setCaret((a.caretKind + 1) % caretfx.Count()) }},
 		{title: "view_zoomIn", accel: "cmd+=", menu: "view", sep: true, glyph: iconMaximize, run: func(a *app) { a.stepZoom(1) }},
 		{title: "view_zoomOut", accel: "cmd+-", menu: "view", glyph: iconMinimize, run: func(a *app) { a.stepZoom(-1) }},
@@ -79,6 +79,7 @@ func appCommands() []appCmd {
 		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, -1) }, off: noPageOff},
 		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { moveBlock(a.pane().doc, 1) }, off: noPageOff},
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},
+		{title: "common_addProperty", accel: "alt+cmd+p", menu: "block", dots: true, glyph: iconPlus, run: func(a *app) { a.addProp(a.pane().page) }, off: noPageOff},
 		{title: "attachAFile", menu: "block", dots: true, glyph: iconAttach, run: (*app).pickFileToAttach, off: noPageOff},
 		{title: "copyAsMarkdown", accel: "cmd+shift+c", menu: "block", sep: true, glyph: iconCopy, run: func(a *app) { a.copyAs("markdown") }, off: noPageOff},
 		{title: "copyAsPlainText", menu: "block", glyph: iconCopy, run: func(a *app) { a.copyAs("plain") }, off: noPageOff},

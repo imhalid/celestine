@@ -2,6 +2,7 @@ package main
 
 import (
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -81,18 +82,30 @@ func menuIcon(glyph *ui.SVG, colored bool) ui.MenuIcon {
 }
 
 // menuPanelLook gives MyGo's menu panels, and their submenus', the PS3's glass (xmbPanel): dark, a faint line around
-// them and a line of light along their top (#394, #698).
+// them and a line of light along their top (#394, #698). A panel comes in from the left, as a submenu out of the line
+// that opens it, clearing in, and goes back the way it came (menuPanelIn).
 func menuPanelLook(c *ui.Context) func(ui.Element) {
-	return func(panel ui.Element) { xmbPanel(panel).Padding(5) }
+	return func(panel ui.Element) { xmbPanel(panel).Padding(5).TransformOrigin(0, 0).Transition(menuPanelIn) }
+}
+
+// menuPanelIn is how a menu's panel comes and goes.
+var menuPanelIn = ui.ElementTransition{Duration: 170 * time.Millisecond, ExitDuration: 120 * time.Millisecond,
+	Enter: &ui.Motion{X: -12, Opacity: 0, Scale: 0.98}, Exit: &ui.Motion{X: -8, Opacity: 0, Scale: 0.99}}
+
+// menuRowLookIn is menuRowLook in the frame of c.
+func menuRowLookIn(c *ui.Context) func(ui.Element) {
+	return func(row ui.Element) { menuRowLook(c, row) }
 }
 
 // menuRowLook makes the rows of MyGo's menus slimmer than the theme's (#394), and the one lit the PS3's bar of light
-// in place of the theme's accent (#698).
-func menuRowLook(row ui.Element) {
+// in place of the theme's accent, which glides from a line to the next (xmbFocusLit, #698).
+func menuRowLook(c *ui.Context, row ui.Element) {
 	row.Padding(4, 8).Radius(rad(4))
-	if row.Highlighted() {
-		xmbLit(row.Background(ui.Transparent))
+	on := row.Highlighted()
+	if on {
+		row.Background(ui.Transparent)
 	}
+	xmbFocusLit(c, "menu", row, on, rad(4))
 }
 
 // popMenu gives el its right-click menu: items, drawn by MyGo in the window with the app's look (#575). It opens
@@ -112,7 +125,7 @@ func (a *app) popMenu(el ui.Element, items func() []menuItem) ui.Element {
 		}
 		m.MaxWidth(menuW + 40)
 		fillMenu(m, *kept, func() {})
-	}, ui.PopoverMenuOptions{Panel: a.menuPanel, Item: menuRowLook})
+	}, ui.PopoverMenuOptions{Panel: a.menuPanel, Item: a.menuRow})
 	if !shown {
 		*kept = nil
 	}
@@ -128,7 +141,7 @@ func menuAt(c *ui.Context, key, label string, at ui.Rect, open *bool, items []me
 		anchor.PopoverMenuButton(func(m *ui.Menu) {
 			m.MaxWidth(menuW + 40)
 			fillMenu(m, items, func() { chosen = true })
-		}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelLook(c), Item: menuRowLook})
+		}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelLook(c), Item: menuRowLookIn(c)})
 	})
 	return chosen
 }

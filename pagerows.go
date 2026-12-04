@@ -248,10 +248,9 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 		row.Checked(pn.bulk.sel[p])
 	}
 	stop := xmbStop(c, row)
-	lit := row.FocusWithin() // one row is lit, as on the PS3: the pointer only brightens the one under it
-	if lit {
-		xmbLit(row)
-	} else {
+	lit := row.FocusWithin()                 // one row is lit, as on the PS3: the pointer only brightens the one under it
+	xmbFocusLit(c, "rows", row, lit, rad(6)) // the bar of light glides from a row to the next
+	if !lit {
 		if row.Hovered() {
 			row.Background(ui.RGBA(255, 255, 255, 0.05))
 		}
@@ -296,8 +295,15 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 			})
 		}
 	})
+	// ⇧↵ on the row itself opens its menu under it, as a right click does where it is: the keys reach what the pointer
+	// does, a pad having no pointer (#698)
+	menuKey := row.Focused() && row.Shortcut(ui.Shift, ui.KeyEnter)
+	if menuKey {
+		b := row.LayoutBounds()
+		a.showContext(b.X+14, b.Y+b.H, a.pageMenu(p, false))
+	}
 	// ↵ or Space on the row itself, not on a value of it
-	chosen := row.Focused() && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
+	chosen := row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
 	if row.Clicked() || chosen {
 		if pn.bulk.on {
 			a.bulkToggle(pn, p)

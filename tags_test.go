@@ -57,7 +57,7 @@ func TestTagView(t *testing.T) {
 	// the side panel lists the page's tags
 	a.settings.PanelOpen = true
 	tt.Advance(600 * time.Millisecond)
-	if !tt.HasText("ETİKETLER") {
+	if !tt.HasText("Etiketler") {
 		t.Fatalf("no tags in the panel: %v", tt.Texts())
 	}
 	// a click on the tag in the text opens its view

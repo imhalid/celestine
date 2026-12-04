@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/locales"
@@ -104,6 +106,9 @@ func (a *app) dropFromView(pageFn func(*Page) bool, collFn func(*Collection) boo
 }
 
 // screenView renders the single content area card and dispatches to the active screen.
+// panelRoom is how the room for the side panel opens and closes, in the time of the panel's own coming (crossPanelIn).
+var panelRoom = ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1)}
+
 func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	pn := a.pane()
 	el := ui.Row(c).Grow(1).AlignItems(ui.Stretch)
@@ -160,6 +165,18 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				}
 			})
 		})
+		// the side panel is beside the page, not over it: room is kept for it at the right, opening as it comes in,
+		// and the text, centered in what is left, moves over to the left as the panel comes (sidePanel)
+		room := float32(0)
+		if a.panelShown() {
+			room = a.panelWidth()
+			if !a.onWave() { // the floating card, clear of the window's edge
+				room += 14
+			}
+		}
+		if w := el.AnimateTo("panel-room", room, panelRoom); w > 0.5 {
+			ui.Box(c.Key("panel-room")).Width(w).Shrink(0)
+		}
 	})
 	if b := el.LayoutBounds(); b.W > 0 {
 		a.panesR = b

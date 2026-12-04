@@ -117,6 +117,7 @@ func (a *app) frameTheme(c *ui.Context) (*ryugo.Tokens, *richtext.Theme) {
 	opts := ryugo.Options{Mode: mode, Size: ryugo.Sm, Corners: a.ryugoCorners(), CornerScale: a.ryugoScale(), Waves: !a.settings.NoWaves && !fx.still}
 	tok := ryugo.Root(c, opts)
 	a.menuPanel = menuPanelLook(c) // the menus' look in this theme (popmenu.go)
+	a.menuRow = menuRowLookIn(c)
 	a.ryugoOwn = tok.Colors
 	if a.appTheme().colors(tok.Dark).bg != "" { // and in the app's theme: the same appearance, in its colors
 		opts.Mode, opts.Accent = map[bool]ryugo.Mode{false: ryugo.Light, true: ryugo.Dark}[tok.Dark], a.accentOf(tok.Dark)
@@ -326,7 +327,11 @@ func (a *app) viewFrame(c *ui.Context) {
 	// a page's too from its text, which has no use for the key, unless the editor's menu is open, which it closes
 	// (editorKey); the cross takes its own keys (cross.go)
 	if !home && (pn.screen == screenPage && !a.slash.open || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && c.Shortcut(0, ui.KeyEscape) {
-		a.comeHome()
+		if a.panelShown() { // the page's side panel first, beside it: a second press goes back
+			a.closePanel()
+		} else {
+			a.comeHome()
+		}
 	}
 	a.runLater()
 	if a.propEditing != "" && !a.propEditSeen {

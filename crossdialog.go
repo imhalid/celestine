@@ -18,8 +18,10 @@ import (
 
 var (
 	// dialogIn opens the band, dialogOut closes it.
-	dialogIn  = ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.EaseOut}
+	dialogIn  = ui.Animation{Duration: 340 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1)}
 	dialogOut = ui.Animation{Duration: 170 * time.Millisecond, Ease: ui.EaseOut}
+	// btnLit is the light's passing from a button of the band to another.
+	btnLit = ui.Animation{Duration: 170 * time.Millisecond, Ease: ui.EaseOut}
 )
 
 // xmbDialog shows a dialog while *open is true, as ryugo.Dialog does and with its options: Title, Description,
@@ -33,7 +35,7 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 		*shown = true
 		host.Jump("p", 0)
 		a.sound(cross.CueOpen)
-		band = bandKeys{at: -1, press: -1}
+		band = bandKeys{at: -1, press: -1, nav: xmbNavState{at: -1}}
 	}
 	anim, to := dialogIn, float32(1)
 	if !*open {
@@ -78,11 +80,15 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 	// the buttons' keys, as the PS3's: ← and → go along them, Return presses the chosen one; not while a field has the
 	// keys, whose arrows and Return are its own
 	if band.seq+1 < a.frameSeq { // no band in the last frame: another dialog, chosen anew
-		band = bandKeys{at: -1}
+		band = bandKeys{at: -1, nav: xmbNavState{at: -1}}
 	}
 	band.seq = a.frameSeq
 	band.was, band.n, band.press = band.n, 0, -1
-	if *open && band.was > 0 && !c.FocusTakesText() {
+	band.btnHad, band.btnNow = band.btnNow, false
+	band.fieldsWas, band.fields = band.fields, 0
+	// the band's keys are the buttons' while one of them has the focus, or nothing in the band has it: a control of the
+	// body (a choice's ← and →, its Return, a chip's) keeps its own
+	if *open && band.was > 0 && !c.FocusTakesText() && (band.btnHad || !band.focusIn) {
 		switch {
 		case c.Shortcut(0, ui.KeyLeft), c.Shortcut(ui.Shift, ui.KeyTab):
 			a.bandMove(-1)
@@ -98,12 +104,18 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 	if o.Title != "" { // the dialog told of by its title
 		panel.Label(o.Title)
 	}
-	bandGlass(panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)))
-	words := clamp01f((p - 0.45) / 0.55) // the words come once the band is open
+	// the band opens from a line of light across the middle, as the PS3's did: its glass drawn as tall as it has opened,
+	// the words and the controls clearing in and rising a little once it is nearly open. Nothing in it is scaled, as
+	// text scaled would be drawn anew in every frame of it.
+	panel.FillWidth().MaxHeight(760).Draw(func(pt *ui.Painter, r ui.Rect) {
+		h := r.H * (0.02 + 0.98*q)
+		paintBandGlass(pt, ui.Rect{X: r.X, Y: r.Y + (r.H-h)/2, W: r.W, H: h}, min(1, 3*q))
+	})
+	words := clamp01f((p - 0.62) / 0.38) // the words come once the band is open
 	inner := ui.Element{}
 	build := func() {
 		inner = ui.Column(c).Width(or32(o.Width, 480)).MaxWidthPercent(100).Grow(1).MinHeight(0).Padding(26, 24, 22, 24).
-			Opacity(words).TextColor(crossInk)
+			Opacity(words).Translate(0, 8*(1-words)).TextColor(crossInk)
 		inner.Children(func() {
 			if o.Bare != nil { // a dialog that builds itself: its own words, in the band
 				ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
@@ -134,6 +146,16 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 	}
 	band.in = true // the buttons built now are the band's, its keys theirs
 	defer func() { band.in = false }()
+	// ↓ and ↑ go through the body's controls and on to the buttons, as on a screen (xmbNav), with the band's own
+	// stops, kept apart from those of the screen under it
+	outer := xmbNav
+	xmbNav = band.nav
+	xmbNavBegin(panel, false, a.navSound)
+	defer func() {
+		band.focusIn = panel.FocusWithin()
+		xmbNavEnd(c)
+		band.nav, xmbNav = xmbNav, outer
+	}()
 	panel.Children(func() {
 		ui.Column(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(func() {
 			// the body's controls in the dark, whatever the window's appearance
@@ -168,12 +190,26 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 // bandGlass makes el a band of dark glass across the window, a line of light along its top and its bottom that
 // fades out to the window's sides: a dialog's, the palette's.
 func bandGlass(el ui.Element) ui.Element {
-	return el.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: ui.RGBA(4, 6, 14, 0.92), At: 0}, {Color: ui.RGBA(12, 16, 30, 0.86), At: 0.5}, {Color: ui.RGBA(4, 6, 14, 0.92), At: 1}}}).
-		DrawOver(func(pt *ui.Painter, r ui.Rect) {
-			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, lightLine(0.55), 0)
-			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.55), 0)
-		})
+	return el.LinearGradient(bandGlassFill(1)).DrawOver(func(pt *ui.Painter, r ui.Rect) { bandLines(pt, r, 1) })
+}
+
+// paintBandGlass paints the band's glass and its lines in r, alpha of them shown: a dialog's as it opens.
+func paintBandGlass(pt *ui.Painter, r ui.Rect, alpha float32) {
+	pt.FillGradient(r, bandGlassFill(alpha), 0)
+	bandLines(pt, r, alpha)
+}
+
+// bandGlassFill is the band's dark glass, alpha of it shown.
+func bandGlassFill(alpha float32) ui.LinearGradient {
+	return ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(4, 6, 14, 0.92*alpha), At: 0}, {Color: ui.RGBA(12, 16, 30, 0.86*alpha), At: 0.5},
+		{Color: ui.RGBA(4, 6, 14, 0.92*alpha), At: 1}}}
+}
+
+// bandLines are the band's lines of light along the top and the bottom of r.
+func bandLines(pt *ui.Painter, r ui.Rect, alpha float32) {
+	pt.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, lightLine(0.55*alpha), 0)
+	pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.55*alpha), 0)
 }
 
 // lightLine is a line of light, alpha at its brightest, fading out to its ends.
@@ -189,9 +225,14 @@ func lightLine(alpha float32) ui.LinearGradient {
 // that Return and Space are the same on it whoever takes them.
 type bandKeys struct {
 	n, was, at, press int
-	focus             bool   // the chosen one is to have the keys' focus, as it was chosen by them or by default
-	seq               uint64 // the frame the band was last built in
-	in                bool   // the band is being built: a button built now is one of its
+	focus             bool        // the chosen one is to have the keys' focus, as it was chosen by them or by default
+	seq               uint64      // the frame the band was last built in
+	in                bool        // the band is being built: a button built now is one of its
+	btnNow, btnHad    bool        // a button of it has the focus in this frame, had it in the last
+	focusIn           bool        // the focus was in the band in the last frame
+	fields, fieldsWas int         // the fields to type into built in the band in this frame, and in the last
+	keyed             bool        // the keys chose the button to take the focus (bandMove)
+	nav               xmbNavState // the arrows' stops of the band (xmbNav), the body's controls and the buttons
 }
 
 var band bandKeys
@@ -207,7 +248,7 @@ func (a *app) bandMove(by int) {
 		a.sound(cross.CueLimit)
 		return
 	}
-	band.at, band.focus = to, true
+	band.at, band.focus, band.keyed = to, true, true
 	a.sound(cross.CueMove)
 }
 
@@ -260,9 +301,21 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 		if band.at < 0 && !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) {
 			band.at, band.focus = idx, true // the dialog's own answer, chosen as it opens
 		}
-		if band.focus && band.at == idx && !c.FocusTakesText() {
-			e.Focus()
-			band.focus = false
+		if !off && e.Focused() {
+			band.btnNow = true
+			if !band.focus { // the arrows brought the focus to it (xmbNav), not ← and → to another: it is the chosen one
+				band.at = idx
+			}
+		}
+		// the chosen one takes the focus as the keys choose it, and as the band opens when it has no field to type
+		// into, whose own the focus is then (its AutoFocus)
+		if band.focus && band.at == idx {
+			if !c.FocusTakesText() && (band.keyed || band.fieldsWas == 0 && band.was > 0) {
+				e.Focus()
+			}
+			if band.keyed || band.was > 0 {
+				band.focus, band.keyed = false, false
+			}
 		}
 		lit = !off && band.at == idx
 	}
@@ -270,28 +323,27 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	// words blooming
 	chosen := !band.in && !lit && !off && o.Variant == ryugo.Solid
 	danger := o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up
-	ink := crossInk
-	switch {
-	case lit && danger:
-		ink = ui.RGB(150, 24, 16)
-	case lit:
-		ink = ui.RGB(10, 14, 28)
-	case danger:
-		ink = ui.RGBA(255, 178, 168, 1)
+	// the light passes from a button to the next: the one left fades back to glass as the one chosen turns white,
+	// its bloom swelling (btnLit)
+	k := e.AnimateTo("lit", map[bool]float32{true: 1, false: 0}[lit], btnLit)
+	if fx.still {
+		k = map[bool]float32{true: 1, false: 0}[lit]
 	}
-	if lit { // white, its light blooming round it
-		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(214, 220, 232), At: 1}}}).
-			Border(1, ui.RGB(255, 255, 255)).Shadow(0, 0, 16, 1, ui.RGBA(255, 255, 255, 0.55))
-	} else if chosen {
-		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 255, 255, 0.28), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.12), At: 1}}}).
-			Border(1, ui.RGBA(255, 255, 255, 0.75)).Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.25))
-	} else {
-		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 255, 255, 0.1), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.03), At: 1}}}).
-			Border(1, ui.RGBA(255, 255, 255, 0.3))
+	top, bottom, edge, glow := ui.RGBA(255, 255, 255, 0.1), ui.RGBA(255, 255, 255, 0.03), ui.RGBA(255, 255, 255, 0.3), float32(0)
+	if chosen {
+		top, bottom, edge, glow = ui.RGBA(255, 255, 255, 0.28), ui.RGBA(255, 255, 255, 0.12), ui.RGBA(255, 255, 255, 0.75), 0.25
 	}
+	e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: top.Mix(ui.RGB(255, 255, 255), k), At: 0}, {Color: bottom.Mix(ui.RGB(214, 220, 232), k), At: 1}}}).
+		Border(1, edge.Mix(ui.RGB(255, 255, 255), k))
+	if g := glow + (0.55-glow)*k; g > 0.01 {
+		e.Shadow(0, 0, 10+6*k, k, ui.RGBA(255, 255, 255, g))
+	}
+	ink, litInk := crossInk, ui.RGB(10, 14, 28) // its words: white on glass, dark on the light
+	if danger {
+		ink, litInk = ui.RGBA(255, 178, 168, 1), ui.RGB(150, 24, 16)
+	}
+	ink = ink.Mix(litInk, k)
 	if off {
 		e.Opacity(0.4)
 	}

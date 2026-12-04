@@ -1,6 +1,8 @@
 package main
 
 import (
+	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,6 +38,95 @@ func xmbLit(el ui.Element) ui.Element {
 			p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, lightLine(0.6), 0)
 			p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.35), 0)
 		})
+}
+
+// xmbLitSlide and xmbLitSheen are how the bar of light goes from a line of a list to the next, as the PS5's focus
+// does: it slides from the line left to the line reached, and then a soft band of light crosses that one, once.
+const (
+	xmbLitSlide = 190 * time.Millisecond
+	xmbLitSheen = 700 * time.Millisecond
+)
+
+// litSlide is where the bar of light of a list last was, in the window: the line reached next takes it from there.
+type litSlide struct {
+	y, h float32
+	at   time.Time // the frame it was there
+}
+
+// litSlides are the lists' bars of light, by the list's name (xmbFocusLit).
+var litSlides = map[string]*litSlide{}
+
+// litLine is a line's own part of the bar: when it was reached, and from how far above or below (dy) and how much
+// taller or shorter (dh) the bar came to it.
+type litLine struct {
+	on     bool
+	at     time.Time
+	dy, dh float32
+}
+
+// xmbFocusLit gives el, a line of list the arrows go through, the PS3's bar of light while on (xmbLit), its corners
+// radius round: as the line is reached, the bar slides to it from the line of the same list that had it, rather than
+// leaving one and lighting the other at once, and a sheen then crosses it. Nothing moves when motion is reduced.
+func xmbFocusLit(c *ui.Context, list string, el ui.Element, on bool, radius float32) ui.Element {
+	st := ui.Local(el, "lit-line", func() litLine { return litLine{} })
+	if !on {
+		st.on = false
+		return el
+	}
+	now, b := c.Now(), el.LayoutBounds()
+	list += ":" + strconv.Itoa(int(b.X)) // a list beside it (a submenu open beside its menu) has its own bar
+	g := litSlides[list]
+	if !st.on {
+		*st = litLine{on: true, at: now}
+		// from the bar's last place, if it was in this list a moment ago
+		if g != nil && b.H > 0 && now.Sub(g.at) < 400*time.Millisecond && !fx.still {
+			st.dy, st.dh = g.y-b.Y, g.h-b.H
+		}
+	}
+	if b.H > 0 {
+		if g == nil {
+			g = &litSlide{}
+			litSlides[list] = g
+		}
+		*g = litSlide{y: b.Y, h: b.H, at: now}
+	}
+	age := now.Sub(st.at)
+	e := float32(1)
+	if age < xmbLitSlide && (st.dy != 0 || st.dh != 0) {
+		e = float32(easeOut(float64(age) / float64(xmbLitSlide)))
+	}
+	slid := min(xmbLitSlide, age) // the sheen comes once the bar is there
+	s := float32(age-slid) / float32(xmbLitSheen)
+	if fx.still {
+		s = 1
+	}
+	if e < 1 || s < 1 {
+		c.AnimationFrame()
+	}
+	dy, dh := st.dy*(1-e), st.dh*(1-e)
+	return el.Draw(func(p *ui.Painter, r ui.Rect) {
+		bar := ui.Rect{X: r.X, Y: r.Y + dy, W: r.W, H: r.H + dh}
+		p.Fill(ui.Rect{X: bar.X - 1, Y: bar.Y - 1, W: bar.W + 2, H: bar.H + 2}, ui.RGBA(255, 255, 255, 0.035), radius+1)
+		p.FillGradient(bar, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.2), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}, radius)
+		p.FillGradient(ui.Rect{X: bar.X, Y: bar.Y, W: bar.W, H: 1}, lightLine(0.6), 0)
+		p.FillGradient(ui.Rect{X: bar.X, Y: bar.Y + bar.H - 1, W: bar.W, H: 1}, lightLine(0.35), 0)
+		if s <= 0 || s >= 1 {
+			return
+		}
+		// the sheen: a soft slanted band from before the line's left to past its right, brightest midway
+		u := 1 - (1-s)*(1-s)*(1-s)
+		bw := max(bar.H*1.6, 40)
+		x := bar.X - bw + u*(bar.W+2*bw)
+		f := float32(math.Sin(math.Pi * float64(s)))
+		p.Clip(bar, radius, func() {
+			p.Transform(ui.Skewing(-18, 0), x+bw/2, bar.Y+bar.H/2, func() {
+				p.FillGradient(ui.Rect{X: x, Y: bar.Y, W: bw, H: bar.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.13*f), At: 0.5},
+					{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+			})
+		})
+	})
 }
 
 // xmbBloom is the glow of lit words.

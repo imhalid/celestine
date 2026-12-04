@@ -125,8 +125,8 @@ func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element 
 						m.sel = i
 						c.Invalidate()
 					}
-					if i == m.sel { // the PS3's bar of light
-						xmbLit(row)
+					xmbFocusLit(c, "menu:"+m.key, row, i == m.sel, rad(ryugo.RadiusControl-4)) // the PS3's bar of light, gliding from a line to the next
+					if i == m.sel {
 						if !it.danger {
 							text, muted = crossInk, crossInk.Alpha(0.75)
 						}
