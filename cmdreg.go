@@ -53,6 +53,13 @@ type settingDef struct {
 
 // settingsApart are the fields of Settings that are not settings to change by a command, and why.
 var settingsApart = map[string]string{
+	"theme":          "no longer chosen: the cross has one look, dark (#698, Settings.oneLook)",
+	"appTheme":       "no longer chosen: Ryugo's own colors, the wave's coloring the cross's (#698)",
+	"glass":          "no longer chosen: no Liquid Glass under the PS3's wave (#698)",
+	"noWaves":        "no longer chosen: no wave through a pressed button (#698)",
+	"taskLook":       "no longer chosen: the tasks' boxes have one style (#698)",
+	"taskStill":      "no longer chosen: the tasks' boxes have one style (#698)",
+	"taskNoTint":     "no longer chosen: the tasks' boxes have one style (#698)",
 	"taskTags":       "the names of the tag statuses, typed in the settings' fields (taskstyle.go)",
 	"dayFold":        "folded by their headings under a day of the journal",
 	"snippets":       "abbreviations and their texts, typed in the settings' list",
@@ -90,7 +97,6 @@ var settingsApart = map[string]string{
 	"updateSeen":     "the notes shown",
 	"welcomeDone":    "the first opening was seen",
 	"panes":          "the panes as they were left",
-	"glass":          "macOS only: Liquid Glass requires macOS NSGlassEffectView (#361)",
 }
 
 func (a *app) save1() { a.saveSettings() }
@@ -136,26 +142,6 @@ func settingDefsFor(macOS bool) []settingDef {
 		return settingDef{name: name, alias: alias, fields: []string{field}, kind: setNumber, val: val, put: put, min: min, max: max, def: def, step: step, unit: unit, dec: dec}
 	}
 	defs := []settingDef{
-		{name: "common_theme", alias: "theme görünüm açık koyu sistem", fields: []string{"theme"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for i, n := range []string{"common_system", "common_light", "common_dark"} {
-				i := i
-				out = append(out, settingChoice{name: n, current: a.settings.Theme%3 == i,
-					set:     func(a *app) { a.settings.Theme = i; a.saveSettings() },
-					preview: func(a *app) { a.settings.Theme = i }})
-			}
-			return out
-		}},
-		{name: "common_colorTheme", alias: "accent renk", fields: []string{"appTheme"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for i, t := range appThemes {
-				i := i
-				out = append(out, settingChoice{name: t.name, current: a.settings.AppTheme%len(appThemes) == i,
-					set:     func(a *app) { a.setAppTheme(i) },
-					preview: func(a *app) { a.settings.AppTheme = i }})
-			}
-			return out
-		}},
 		{name: "cross_background", alias: "wave dalga background arka plan renk xmb", fields: []string{"wave"}, kind: setChoice, choices: func(a *app) []settingChoice {
 			var out []settingChoice
 			for i, id := range waveIDs {
@@ -165,24 +151,10 @@ func settingDefsFor(macOS bool) []settingDef {
 			}
 			return out
 		}},
-		{name: "tasks_look", alias: "task checkbox görev kutu preset neon vivid minimal", fields: []string{"taskLook"}, kind: setChoice, choices: func(a *app) []settingChoice {
-			var out []settingChoice
-			for _, l := range taskLooks {
-				id := l.id
-				out = append(out, settingChoice{name: l.name, current: a.settings.TaskLook == id,
-					set:     func(a *app) { a.settings.TaskLook = id; a.saveSettings() },
-					preview: func(a *app) { a.settings.TaskLook = id }})
-			}
-			return out
-		}},
 		tog("settings_wallpaperFrame", "wallpaper desktop duvar kağıdı arka plan frame", []string{"wallpaperFrame"},
 			func(a *app) bool { return a.settings.WallpaperFrame }, func(a *app, v bool) { a.settings.WallpaperFrame = v; a.saveSettings() }),
-		tog("tasks_motion", "task animation görev hareket", []string{"taskStill"},
-			func(a *app) bool { return !a.settings.TaskStill }, func(a *app, v bool) { a.settings.TaskStill = !v; a.saveSettings() }),
 		tog("tasks_burst", "task confetti görev konfeti efekt", []string{"taskNoFx"},
 			func(a *app) bool { return !a.settings.TaskNoFX }, func(a *app, v bool) { a.settings.TaskNoFX = !v; a.saveSettings() }),
-		tog("tasks_tint", "task row tint görev satır renk", []string{"taskNoTint"},
-			func(a *app) bool { return !a.settings.TaskNoTint }, func(a *app, v bool) { a.settings.TaskNoTint = !v; a.saveSettings() }),
 		tog("spell_title", "spell check yazım denetimi imla", []string{"spellCheck"},
 			func(a *app) bool { return a.settings.SpellCheck }, func(a *app, v bool) { a.setSpellCheck(v) }),
 		tog("tasks_counts", "subtask count alt görev sayı", []string{"taskNoCounts"},
@@ -285,7 +257,6 @@ func settingDefsFor(macOS bool) []settingDef {
 			func(a *app) bool { return a.settings.Notify == notifyOn },
 			func(a *app, v bool) { a.setNotify(v) }),
 		simple("cross_sounds", "sound sounds audio ses sesler xmb", "noSounds", func(s *Settings) *bool { return &s.NoSounds }, true),
-		simple("common_pressWaves", "button ripple wave press düğme dalga", "noWaves", func(s *Settings) *bool { return &s.NoWaves }, true),
 		simple("journal_dayExtras", "journal günlük day gün tasks görevler on this day bu gün years yıllar", "noDayExtras", func(s *Settings) *bool { return &s.NoDayExtras }, true),
 		simple("common_autosave", "autosave kaydet save", "noAutoSave", func(s *Settings) *bool { return &s.NoAutoSave }, true),
 		simple("shortcutHints", "keys shortcuts hints status kısayol ipucu", "hideHints", func(s *Settings) *bool { return &s.HideHints }, true),
@@ -320,11 +291,6 @@ func settingDefsFor(macOS bool) []settingDef {
 		num("common_cornerRoundness", "corner radius", "corner", 0, 200, 100, 10, "%", 0,
 			func(a *app) float64 { return float64(a.cornerPercent()) },
 			func(a *app, v float64) { p := int(v); a.settings.Corner = &p; a.saveSettingsSoon() }),
-	}
-	if macOS {
-		defs = append(defs, tog("settings_glass", "liquid glass vibrancy cam saydam macos", []string{"glass"},
-			func(a *app) bool { return a.settings.Glass },
-			func(a *app, v bool) { a.setGlass(v) }))
 	}
 	return defs
 }

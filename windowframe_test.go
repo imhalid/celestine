@@ -3,7 +3,6 @@ package main
 import (
 	"image"
 	"math"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -152,109 +151,6 @@ func cardEdge(a *app) float32 {
 		return 0
 	}
 	return 1
-}
-
-// Liquid Glass updates glassTint only when theme/dark changes, shows its restart note in Settings, applies
-// glass.Glass to the palette only on darwin with Vibrancy enabled, and clears glassTint when turned off.
-func TestGlassSyncAndToggle(t *testing.T) {
-	a, tt := newTestApp(t, "hello\n")
-	offWave(t, a)
-	tt.SetSize(900, 620)
-	tt.SetVibrancy(true)
-	a.setGlass(true)
-	tt.Frame()
-	if runtime.GOOS == "darwin" {
-		lightTint := a.glassTint
-		if lightTint == "" {
-			t.Fatal("expected glassTint to be set when Glass is enabled on darwin")
-		}
-		runsAfterInit := a.glassTintRuns
-		if runsAfterInit != 1 {
-			t.Fatalf("expected 1 initial glassTint computation, got %d", runsAfterInit)
-		}
-		// Static frames with unchanged theme/dark must not recompute glassTint.
-		tt.Frame()
-		tt.Frame()
-		tt.Frame()
-		if a.glassTintRuns != runsAfterInit {
-			t.Fatalf("glassTint recomputed on unchanged frames: %d -> %d", runsAfterInit, a.glassTintRuns)
-		}
-		// Changing dark appearance recomputes glassTint once.
-		tt.SetDark(true)
-		tt.Frame()
-		darkTint := a.glassTint
-		if darkTint == "" || darkTint == lightTint || a.glassTintRuns != runsAfterInit+1 {
-			t.Fatalf("expected single recompute on dark change: light=%q dark=%q runs=%d", lightTint, darkTint, a.glassTintRuns)
-		}
-		// Changing AppTheme recomputes glassTint once.
-		a.settings.AppTheme = 1
-		tt.Frame()
-		themeTint := a.glassTint
-		if themeTint == "" || themeTint == darkTint || a.glassTintRuns != runsAfterInit+2 {
-			t.Fatalf("expected single recompute on theme change: dark=%q theme1=%q runs=%d", darkTint, themeTint, a.glassTintRuns)
-		}
-		tt.Frame()
-		if a.glassTintRuns != runsAfterInit+2 {
-			t.Fatalf("glassTint recomputed after theme change settled: %d != %d", a.glassTintRuns, runsAfterInit+2)
-		}
-		a.settings.AppTheme = 0
-		tt.SetDark(false)
-		tt.Frame()
-	} else if a.glassTint != "" {
-		t.Fatalf("expected empty glassTint outside darwin, got %q", a.glassTint)
-	}
-
-	// Settings shows the Liquid Glass restart badge only on darwin, Glass turned on since the window was made (#497).
-	a.settings.Glass, a.glassAtLaunch = true, false
-	a.pane().settingsTab = tabAppearance
-	a.openSettings()
-	tt.SetSize(900, 1400)
-	tt.Advance(200 * time.Millisecond)
-	if hasNote := tt.HasText(locales.SettingsNeedsRestart()); runtime.GOOS == "darwin" && !hasNote {
-		t.Fatalf("missing Liquid Glass restart note in Settings (has glass=%v)", tt.HasText(locales.SettingsGlass()))
-	} else if runtime.GOOS != "darwin" && hasNote {
-		t.Fatal("unexpected Liquid Glass restart note outside darwin")
-	}
-	tt.SetSize(900, 620)
-	a.closeSettings()
-	tt.Frame()
-
-	// Palette uses glass.Glass only when darwin && Vibrancy && Glass.
-	a.openPalette()
-	tt.Frame()
-	if !a.pal.open {
-		t.Fatal("palette did not open under vibrancy")
-	}
-	palR, ok := tt.Find(a.palLabel())
-	if !ok {
-		t.Fatal("palette panel bounds not found")
-	}
-	palRect := image.Rect(int(palR.X)+4, int(palR.Y)+4, int(palR.X+palR.W)-4, int(palR.Y+palR.H)-4)
-	imgGlassOnVibOn := tt.Image()
-
-	tt.SetVibrancy(false)
-	tt.Frame()
-	imgGlassOnVibOff := tt.Image()
-
-	tt.SetVibrancy(true)
-	a.setGlass(false)
-	tt.Frame()
-	imgGlassOffVibOn := tt.Image()
-
-	if diff := regionDiffPixels(imgGlassOnVibOff, imgGlassOffVibOn, palRect); diff != 0 {
-		t.Fatalf("expected identical opaque palette when vibrancy=false or glass=false, got %d differing pixels", diff)
-	}
-	if runtime.GOOS == "darwin" {
-		if diff := regionDiffPixels(imgGlassOnVibOn, imgGlassOnVibOff, palRect); diff == 0 {
-			t.Fatal("expected palette glass.Glass material to alter rendered panel pixels on darwin with vibrancy=true")
-		}
-		if diff := regionDiffPixels(imgGlassOnVibOn, imgGlassOffVibOn, palRect); diff == 0 {
-			t.Fatal("expected Glass=true vs Glass=false palette pixels to differ on darwin with vibrancy=true")
-		}
-	}
-	if a.settings.Glass || a.glassTint != "" {
-		t.Fatalf("expected Glass disabled and glassTint cleared, got glass=%v tint=%q", a.settings.Glass, a.glassTint)
-	}
 }
 
 // The cards' corners follow the window's: its radius less the frame's width, concentric with it, or frameR at the

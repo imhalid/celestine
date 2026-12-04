@@ -11,36 +11,6 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// ⌘P → a theme shows as it is passed over, goes back on Esc, stays on Enter.
-func TestPaletteThemePreview(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1000, 700)
-	tt.Frame()
-	a.settings.Theme = 0
-	a.openCommands()
-	tt.Frame()
-	typeEach(tt, "tema: koyu")
-	tt.Frame()
-	tt.Frame()
-	if a.settings.Theme != 2 {
-		t.Fatalf("the dark theme was not shown: %d", a.settings.Theme)
-	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(200 * time.Millisecond)
-	if a.settings.Theme != 0 {
-		t.Fatalf("Esc did not put the theme back: %d", a.settings.Theme)
-	}
-	a.openCommands()
-	tt.Frame()
-	typeEach(tt, "tema: koyu")
-	tt.Frame()
-	tt.Key(0, ui.KeyEnter)
-	tt.Advance(200 * time.Millisecond)
-	if a.settings.Theme != 2 {
-		t.Fatalf("Enter did not keep the theme: %d", a.settings.Theme)
-	}
-}
-
 // ⌘P → Ayarlar opens the settings, with the pointer resting wherever it is.
 func TestPaletteOpensSettings(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")

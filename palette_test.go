@@ -151,57 +151,6 @@ func TestFindInPage(t *testing.T) {
 	}
 }
 
-// The app's theme: chosen in the commands and the settings, kept, and the accent of the window
-// follows it.
-func TestAppTheme(t *testing.T) {
-	a, tt := newTestApp(t, "metin\n")
-	offWave(t, a) // on the wave the look is always the dark one
-	tt.Frame()
-	if a.appTheme().name != "default" {
-		t.Fatalf("the first theme is %s", a.appTheme().name)
-	}
-	blue, plainBg := a.theme.Link, a.pageBg
-	a.openCommands()
-	tt.Frame()
-	tt.Type("renk teması gece")
-	tt.Frame()
-	items := a.paletteItems(a.pal.query)
-	if len(items) == 0 || items[0].title != msg("common_colorTheme")+": "+locales.Midnight() {
-		t.Fatalf("first: %+v", items)
-	}
-	tt.Key(0, ui.KeyEnter)
-	tt.Advance(300 * time.Millisecond)
-	if a.appTheme().name != "midnight" || a.settings.AppTheme == 0 {
-		t.Fatalf("theme %s", a.appTheme().name)
-	}
-	if green := a.theme.Link; green == blue {
-		t.Fatal("the accent did not change")
-	}
-	if a.pageBg == plainBg {
-		t.Fatal("the page's color did not change")
-	}
-	// in the dark appearance its dark colors: the page is darker than in the light
-	light := a.pageBg
-	tt.SetDark(true)
-	tt.Frame()
-	if luma(a.pageBg) >= luma(light) {
-		t.Fatalf("Gece Yarısı dark page %v is not darker than the light %v", a.pageBg, light)
-	}
-	for i := range appThemes {
-		a.setAppTheme(i)
-		for _, dark := range []bool{false, true} {
-			tt.SetDark(dark)
-			tt.Frame()
-		}
-	}
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabAppearance
-	tt.Advance(900 * time.Millisecond)
-	if !tt.HasText("Renk teması") {
-		t.Fatalf("no picker: %v", tt.Texts())
-	}
-}
-
 // The arrows go down the list, and the list follows: the chosen row is always in the window of 300 points.
 func TestPaletteScrollsWithTheArrows(t *testing.T) {
 	a, tt, _ := viewsLibrary(t)

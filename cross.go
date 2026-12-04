@@ -40,6 +40,9 @@ type crossState struct {
 	crossLit     string       // the chosen row's key, and when, in the window's time, it was chosen: its light (crossfx.go)
 	crossLitAt   time.Time
 	crossChosen  string // the chosen row's words, last frame
+	// crossChanged is the row whose setting took a new value, and when, in the window's time: its flash (crossfx.go)
+	crossChanged   string
+	crossChangedAt time.Time
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -57,6 +60,7 @@ type crossItem struct {
 	label   string
 	sub     string
 	act     func() // what Return does in place, the cross staying, with its own sound: a task ticked off
+	toggle  int    // a switch's row: 1 on, 2 off, its On | Off under it as it is chosen; 0 for none
 	glyph   *ui.SVG
 	tint    *ui.Color
 	wave    int                // a coloring of the wave, drawn as its square: 1 + its number, 0 for none
@@ -567,10 +571,35 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 			if on && it.sub != "" {
 				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, 6-2*k, crossBloom(k, 0.4))
 			}
+			if on && it.toggle != 0 { // On | Off, the one it is lit
+				ui.Row(c.Key("row-switch")).Gap(10 * tz).AlignItems(ui.Center).Children(func() {
+					for i, word := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
+						t := ui.Text(c, word).FontSize(16 * tz).MaxLines(1)
+						switch {
+						case i == 1:
+							t.TextColor(crossInk.Alpha(0.3))
+						case i/2+1 == it.toggle:
+							t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
+						default:
+							t.TextColor(crossInk.Alpha(0.38))
+						}
+					}
+				})
+			}
 		})
 		if on {
+			cs := &a.pane().crossState
+			changed := time.Duration(-1) // how long ago its setting changed, -1 for not lately
+			if cs.crossChanged == it.key && !cs.crossChangedAt.IsZero() {
+				changed = c.Now().Sub(cs.crossChangedAt)
+			}
 			ui.Box(c.Key("row-sheen")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
-				Draw(func(p *ui.Painter, r ui.Rect) { paintRowSheen(p, r, cross.IconBox*z, 44*z, p.Now().Sub(litAt)) })
+				Draw(func(p *ui.Painter, r ui.Rect) {
+					paintRowSheen(p, r, cross.IconBox*z, 44*z, p.Now().Sub(litAt))
+					if changed >= 0 {
+						paintRowFlash(p, r, cross.IconBox*z, 44*z, p.Now().Sub(cs.crossChangedAt))
+					}
+				})
 		}
 	})
 	if el.Clicked() {

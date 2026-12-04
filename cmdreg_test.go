@@ -39,22 +39,19 @@ func TestEverySettingIsACommand(t *testing.T) {
 			t.Errorf("command for %q, which is no setting", f)
 		}
 	}
-	hasGlass := func(defs []settingDef) bool {
+	// the settings the PS3's look made one, the theme, the glass and the waves among them, are no commands (#698)
+	for _, defs := range [][]settingDef{settingDefsFor(true), settingDefsFor(false)} {
 		for _, d := range defs {
-			if d.name == "settings_glass" {
-				return true
+			switch d.name {
+			case "settings_glass", "common_theme", "common_colorTheme", "common_pressWaves", "tasks_look":
+				t.Errorf("%s is still a command", d.name)
 			}
 		}
-		return false
 	}
-	if !hasGlass(settingDefsFor(true)) {
-		t.Error("expected settings_glass command on macOS")
-	}
-	if hasGlass(settingDefsFor(false)) {
-		t.Error("expected settings_glass command hidden outside macOS")
-	}
-	if settingsApart["glass"] == "" {
-		t.Error("expected settingsApart reason for non-darwin glass omission")
+	for _, k := range []string{"glass", "theme", "appTheme", "noWaves", "taskLook"} {
+		if settingsApart[k] == "" {
+			t.Errorf("no reason why %s is no command", k)
+		}
 	}
 }
 

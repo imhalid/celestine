@@ -84,7 +84,7 @@ func TestPaletteOpensAGroup(t *testing.T) {
 			t.Fatalf("%q under %q", it.title, it.group)
 		}
 	}
-	if titles["Bütün gruplar"] || !titles["Caret…"] || !titles["Renk teması…"] {
+	if titles["Bütün gruplar"] || !titles["Caret…"] || !titles["Arka plan…"] {
 		t.Fatalf("lines: %v", titles)
 	}
 	a.palBack()

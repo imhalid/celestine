@@ -21,13 +21,13 @@ var settingRows = [...][]string{
 	tabGeneral: {"common_language", "cross_sounds", "notify_name", "common_autosave", "common_saveDelay", "shortcutHints",
 		"common_sidePanel", "hideTheStatusBar", "saveStatusInTheStatusBar", "letterCountInTheStatusBar",
 		"lineAndColumnInTheStatus"},
-	tabAppearance: {"cross_background", "settings_wallpaperFrame", "common_theme", "common_colorTheme", "view_zoom",
+	tabAppearance: {"cross_background", "settings_wallpaperFrame", "view_zoom",
 		"common_pageWidth", "appTypeface", "editorTypeface", "codeTypeface", "common_fontWeight", "letterSpacing",
-		"common_ligatures", "common_tabularNumbers", "common_corners", "common_cornerRoundness", "settings_glass",
-		"settings_reduceMotion", "settings_shaderEffects", "common_pressWaves"},
+		"common_ligatures", "common_tabularNumbers", "common_corners", "common_cornerRoundness",
+		"settings_reduceMotion", "settings_shaderEffects"},
 	tabEditor: {"common_fontSize", "common_lineSpacing", "common_paragraphSpacing", "common_tabWidth", "caret",
 		"caretBlink", "common_jellyEffect", "common_lightMode", "spell_title", "settings_linkPreviews",
-		"settings_linkIcons", "journal_dayExtras", "tasks_look", "tasks_tint", "tasks_counts", "tasks_motion",
+		"settings_linkIcons", "journal_dayExtras", "tasks_counts",
 		"tasks_burst"},
 	tabLibrary:  {"common_dailyBackup", "backup_every"},
 	tabSync:     {"sync4", "syncInterval"},
@@ -124,8 +124,16 @@ func (a *app) crossSettingRows(tab int) []crossItem {
 		if !ok { // another system's: the glass is macOS's
 			continue
 		}
-		out = append(out, crossItem{key: "setting:" + d.name, label: msg(d.name), sub: a.settingValue(d), glyph: s.glyph,
-			setting: true, open: func() { a.openPicker(d) }})
+		it := crossItem{key: "setting:" + d.name, label: msg(d.name), sub: a.settingValue(d), glyph: settingGlyph(d.name, s.glyph),
+			setting: true, open: func() { a.openPicker(d) }}
+		if d.kind == setToggle { // a switch: On | Off under it, and Return turns it, the PS3's way, no panel
+			it.sub, it.setting, it.open, it.toggle = "", false, nil, 2
+			if d.on(a) {
+				it.toggle = 1
+			}
+			it.act = func() { a.flipSetting(d, it.key) }
+		}
+		out = append(out, it)
 	}
 	return append(out, crossItem{key: "settings-screen:" + s.name, label: locales.CrossMoreSettings(), sub: msg(s.blurb),
 		glyph: iconMore, open: func() { a.openSettingsAt(tab) }})
@@ -230,6 +238,7 @@ func (a *app) pickerClose(keep bool) {
 			a.sound(cross.CueOff)
 		}
 		pk.opts[pk.at].keep()
+		a.settingChanged("setting:" + pk.def.name)
 		return
 	}
 	a.sound(cross.CueClose)
@@ -320,3 +329,21 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 // crossPanelIn is the panel coming in from the right, and going back out.
 var crossPanelIn = ui.ElementTransition{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1),
 	Enter: &ui.Motion{X: 60, Opacity: 0}, Exit: &ui.Motion{X: 60, Opacity: 0}}
+
+// flipSetting turns the switch def from the cross's row key, with the sound of on or off and the row's flash.
+func (a *app) flipSetting(def settingDef, key string) {
+	v := !def.on(a)
+	if v {
+		a.sound(cross.CueOn)
+	} else {
+		a.sound(cross.CueOff)
+	}
+	def.flip(a, v)
+	a.settingChanged(key)
+}
+
+// settingChanged has the cross's row key flash as its setting takes its new value (crossfx.go).
+func (a *app) settingChanged(key string) {
+	cs := &a.pane().crossState
+	cs.crossChanged, cs.crossChangedAt = key, a.frameNow
+}

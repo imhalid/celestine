@@ -190,6 +190,7 @@ func (a *app) loadSettingsWith(readOnly bool) {
 	}
 	oldSyncURL := a.settings.SyncURL
 	a.settings.normalize()
+	a.settings.oneLook()
 	ownDeviceName = a.settings.DeviceName
 	moved := a.loadSecretsWith(readOnly) || a.settings.SyncURL != oldSyncURL
 	if a.settings.Port == 0 {
@@ -226,6 +227,13 @@ func (a *app) keepDamagedSettings(data []byte, err error) {
 	} else {
 		a.say(toastErr, locales.McpSettingsUnreadable(err.Error()))
 	}
+}
+
+// oneLook puts back what is no longer chosen, the cross having one look, the PS3's (#698): dark, Ryugo's own colors,
+// no Liquid Glass, no wave through a pressed button, and the one style of the tasks' boxes, still and with no tint.
+func (s *Settings) oneLook() {
+	s.Theme, s.AppTheme, s.Glass, s.NoWaves = 2, 0, false, true
+	s.TaskLook, s.TaskStill, s.TaskNoTint = "", false, false
 }
 
 // legacySyncServer is the default sync server address from before the rename to Celestine.
