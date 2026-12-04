@@ -144,7 +144,7 @@ func TestPropertyOnPage(t *testing.T) {
 	}
 	// a text property, typed and left
 	coll.AddProperty("Yazar", PropText, nil)
-	tt.Advance(300 * time.Millisecond)
+	tt.Frame() // changed from outside the window, which is drawn again only when asked
 	if err := tt.Click("Yazar değeri"); err != nil {
 		t.Fatal(err, tt.Texts())
 	}

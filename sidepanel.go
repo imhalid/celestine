@@ -92,6 +92,9 @@ func (a *app) sidePanel(c *ui.Context) {
 	cl := t.Colors
 	p := a.pane().page
 	top := a.contentTop(c) + 10
+	if a.wframe.on && a.onWave() { // under the frame's top, where the day and the time are (crossTop)
+		top = frameTopH + 6
+	}
 	maxH := float32(560)
 	if a.winRect.H > 0 {
 		maxH = max(220, a.winRect.H-top-44) // the status bar stays clear
@@ -100,7 +103,11 @@ func (a *app) sidePanel(c *ui.Context) {
 	// frosted glass over the page: the page behind it blurred, under a tint of the card, lit from the top
 	card := ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(glass.Blur{Radius: 24}).
 		Clip().Label(locales.CommonSidePanel())
-	a.frameCard(c, card, cl.Card.Alpha(sidePanelGlass), rad(ryugo.RadiusControl+4), 1.6)
+	if a.onWave() { // the PS3's glass (#698)
+		xmbPanel(card)
+	} else {
+		a.frameCard(c, card, cl.Card.Alpha(sidePanelGlass), rad(ryugo.RadiusControl+4), 1.6)
+	}
 	card.Transition(panelFloat)
 	card.Children(func() {
 		defer a.edgeGrip(c, "panel-grip", false, full, &a.settings.PanelWidth, &a.edge.panel, card) // over the content

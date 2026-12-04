@@ -111,7 +111,7 @@ func (a *app) selectionBar(c *ui.Context) {
 			btn := func(key string, glyph *ui.SVG, label string, on bool, fn func()) {
 				e := ui.Box(c.Key(key)).Size(selBtn, selBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Role(ui.RoleButton).
 					Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 100 * 1e6, Colors: true})
-				ryugo.Tooltip(c, e, label)
+				xmbTip(c, e, label)
 				switch {
 				case on:
 					e.Background(cl.Accent.Alpha(0.18))

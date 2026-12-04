@@ -6,7 +6,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // What agents changed while the app runs: each page an agent wrote is kept as it was before the agent's first write,
@@ -210,7 +209,7 @@ func (a *app) agentStatus(c *ui.Context) {
 	ui.Row(c.Key("agent-edits")).Gap(4).AlignItems(ui.Center).Children(func() {
 		b := ui.Row(c.Key("agent-undo")).Padding(2, 6).Radius(rad(6)).AlignItems(ui.Center).
 			Label(locales.McpTakeBackAgentsChanges()).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-		ryugo.Tooltip(c, b, locales.McpTakeBackAgentsChanges())
+		xmbTip(c, b, locales.McpTakeBackAgentsChanges())
 		if b.Hovered() {
 			b.Background(t.SurfaceHover)
 		}

@@ -47,19 +47,6 @@ func keepInSight(sel int, seen *int, scroll *ui.ScrollState, pl placed) {
 	*seen = sel
 }
 
-// chosenFill is the fill of the row chosen: the accent as a button has it,
-// a gentle turn from top to bottom, softer than the flat accent. It is made
-// in OKLCH (#618): its foot is the accent a step darker with its chroma and
-// hue kept, where the 700 step it went into before has less chroma and grayed
-// it, and the two are blended in OKLCH.
-func chosenFill(t *ryugo.Tokens) ui.LinearGradient {
-	cl := t.Colors
-	top := ryugo.Mix(cl.ColorAccent500, cl.ColorAccent600, 0.7)
-	l, ch, h := ryugo.OklchOf(top)
-	foot := ui.Oklch(float32(l-0.07), float32(ch), float32(h))
-	return ryugo.InOklch(ui.LinearGradient{Angle: 180, From: top, To: foot})
-}
-
 // menuPanel is a menu to draw.
 type menuPanel struct {
 	key, label string
@@ -80,8 +67,8 @@ type menuPanel struct {
 func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element {
 	cl := t.Colors
 	panel := ui.Column(c.Key(m.key)).Absolute().Left(m.pl.left).Top(m.pl.top).Width(menuW).Padding(menuPad).
-		Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline).Label(m.label)
-	t.Shadows.ShadowPop.Apply(panel)
+		Label(m.label)
+	xmbPanel(panel) // the PS3's glass (#698)
 	panel.Children(func() {
 		if m.head != nil { // a menu may have none
 			ui.Row(c.Key(m.key+"-head")).Height(menuTop).Padding(0, 6).AlignItems(ui.Center).Gap(8).Children(m.head)
@@ -138,14 +125,16 @@ func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element 
 						m.sel = i
 						c.Invalidate()
 					}
-					if i == m.sel {
-						row.LinearGradient(chosenFill(t))
-						text, muted = cl.OnAccent, cl.OnAccent.Alpha(0.75)
+					if i == m.sel { // the PS3's bar of light
+						xmbLit(row)
+						if !it.danger {
+							text, muted = crossInk, crossInk.Alpha(0.75)
+						}
 					}
 					row.Children(func() {
 						if it.dot != nil {
 							ui.Box(c).Width(13).Height(13).Shrink(0).Center().Children(func() {
-								ui.Box(c).Size(8, 8).Radius(rad(3)).Background(*it.dot).Border(1, cl.OnAccent.Alpha(map[bool]float32{true: 0.7, false: 0}[i == m.sel]))
+								ui.Box(c).Size(8, 8).Radius(rad(3)).Background(*it.dot).Border(1, crossInk.Alpha(map[bool]float32{true: 0.7, false: 0}[i == m.sel]))
 							})
 						} else if it.glyph != nil && it.colored {
 							ui.Image(c, it.glyph).Width(15).Height(15)
@@ -153,7 +142,10 @@ func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element 
 							ui.Icon(c, it.glyph).Width(13).Height(13).TextColor(muted)
 						}
 						ui.Column(c).Grow(1).Shrink(1).Children(func() {
-							ui.Text(c, msg(it.title)).FontSize(12.5).TextColor(text).MaxLines(1) // the app's words are written in Turkish: shown in the window's language
+							tx := ui.Text(c, msg(it.title)).FontSize(12.5).TextColor(text).MaxLines(1) // the app's words are written in Turkish: shown in the window's language
+							if i == m.sel {
+								xmbBloom(tx)
+							}
 							if it.sub != "" {
 								ui.Text(c, msg(it.sub)).FontSize(10.5).TextColor(muted).MaxLines(1)
 							}

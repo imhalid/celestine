@@ -143,7 +143,7 @@ func (a *app) iconButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	b := ui.Box(c).Width(touchSize(26)).Height(touchSize(26)).Radius(rad(7)).AlignItems(ui.Center).Justify(ui.Center).
 		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	if !phone { // a finger has no hover to show a tooltip with
-		ryugo.Tooltip(c, b, label)
+		xmbTip(c, b, label)
 	}
 	ink := t.TextMuted
 	if b.Hovered() {

@@ -9,7 +9,6 @@ import (
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // The page's "…" menu, at the top right of the window while a page is open:
@@ -256,7 +255,7 @@ func (a *app) barButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	label = msg(label) // its tip, in the window's language
 	t := c.Theme()
 	b := ui.Box(c).Width(22).Height(18).Radius(rad(5)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-	ryugo.Tooltip(c, b, label)
+	xmbTip(c, b, label)
 	if b.Hovered() {
 		b.Background(t.SurfaceHover)
 	}

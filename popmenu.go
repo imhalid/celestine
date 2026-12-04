@@ -5,7 +5,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // The context menus (ctxmenu.go) and a block's menu (blockui.go) are MyGo's menus drawn in the window: a thing's
@@ -81,24 +80,20 @@ func menuIcon(glyph *ui.SVG, colored bool) ui.MenuIcon {
 	return ic
 }
 
-// menuPanelLook gives MyGo's menu panels, and their submenus', the app's own menu look: a layer above what they
-// open over, and a faint line around them (#394). The theme's surface is the sidebar's and the cards' color, so in
-// the dark the panel takes a step toward the text from it; in the light the surface is already the lightest there
-// is. The line is the text's color, barely there, so it reads on any theme. MyGo's own is the theme's background,
-// pure black in the dark.
+// menuPanelLook gives MyGo's menu panels, and their submenus', the PS3's glass (xmbPanel): dark, a faint line around
+// them and a line of light along their top (#394, #698).
 func menuPanelLook(c *ui.Context) func(ui.Element) {
-	tk := ryugo.From(c)
-	cl := tk.Colors
-	bg, line := cl.Surface, cl.Text.Alpha(0.1)
-	if tk.Dark {
-		bg, line = ryugo.Mix(cl.Surface, cl.Text, 0.07), cl.Text.Alpha(0.09)
-	}
-	return func(panel ui.Element) { panel.Background(bg).Border(1, line) }
+	return func(panel ui.Element) { xmbPanel(panel).Padding(5) }
 }
 
-// menuRowLook makes the rows of MyGo's menus slimmer than the theme's (#394): less room above and below the
-// label, the same at its sides.
-func menuRowLook(row ui.Element) { row.Padding(4, 8) }
+// menuRowLook makes the rows of MyGo's menus slimmer than the theme's (#394), and the one lit the PS3's bar of light
+// in place of the theme's accent (#698).
+func menuRowLook(row ui.Element) {
+	row.Padding(4, 8).Radius(rad(4))
+	if row.Highlighted() {
+		xmbLit(row.Background(ui.Transparent))
+	}
+}
 
 // popMenu gives el its right-click menu: items, drawn by MyGo in the window with the app's look (#575). It opens
 // where el was clicked with the secondary button, and below el for the menu key or Shift+F10 while el or one inside

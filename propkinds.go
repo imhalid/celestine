@@ -56,10 +56,10 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
 			return
 		}
 		for _, tag := range tags {
-			ryugo.Badge(c.Key(tag), tag, ryugo.ToneNeutral)
+			xmbBadge(c.Key(tag), tag, crossInk)
 		}
 	})
-	ryugo.Popover(kc, tr, open, func() {
+	xmbPopover(kc, tr, open, func() {
 		ui.Box(c.Key("prop-tags-pop")).Width(280).Children(func() { a.propTags(c, p, pr, key) })
 	})
 }
@@ -92,7 +92,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 			propEmpty(c)
 		}
 	})
-	ryugo.Popover(kc, tr, open, func() {
+	xmbPopover(kc, tr, open, func() {
 		ui.Column(c).Gap(4).Width(280).Children(func() {
 			if target != nil {
 				if a.quietButton(c.Key("prop-page-open"), iconPage, locales.PropsOpenPage(target.Title)) {
@@ -163,7 +163,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 			ui.Text(c, name).FontSize(propFs).TextColor(t.Text).MaxLines(1)
 		})
 	})
-	ryugo.Popover(kc, tr, open, func() {
+	xmbPopover(kc, tr, open, func() {
 		ui.Column(c).Gap(4).Width(240).Children(func() {
 			if safeAttachName(name) {
 				if a.quietButton(c.Key("prop-file-open"), iconAttach, locales.PropsOpenFile()) {

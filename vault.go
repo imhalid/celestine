@@ -471,7 +471,7 @@ func (a *app) vaultEditView(c *ui.Context) {
 				}), &e.v.Note, fieldOpts{})
 			})
 			xmbField(c, ryugo.FieldOptions{Label: locales.FilesColTags()}, func() {
-				ryugo.TagInput(c.Key("vault-tags"), &e.v.Tags, ryugo.TagInputOptions{
+				xmbTagInput(c.Key("vault-tags"), &e.v.Tags, ryugo.TagInputOptions{
 					Label: locales.FilesColTags(), Placeholder: locales.FilesTagsPlaceholder(),
 				})
 			})

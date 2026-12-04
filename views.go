@@ -542,14 +542,14 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 				}
 				if col.prop != nil && col.prop.Type == PropChoice {
 					if val := p.Value(col.prop); val != "" {
-						ryugo.Badge(c, val, choiceTone(col.prop, val))
+						xmbBadge(c, val, choiceTone(col.prop, val))
 					}
 					return
 				}
 				if col.prop != nil && IsList(col.prop.Type) {
 					ui.Row(c).Gap(4).AlignItems(ui.Center).Clip().Children(func() {
 						for _, tag := range SplitTags(p.Value(col.prop)) {
-							ryugo.Badge(c.Key(tag), tag, ryugo.ToneNeutral)
+							xmbBadge(c.Key(tag), tag, crossInk)
 						}
 					})
 					return
@@ -596,6 +596,19 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 	if len(pages) > tablePageSize {
 		height += ryugo.PaginationHeight(c, ryugo.From(c).Size) + 10
 	}
+	xmbTable(c, func() { a.pagesTable(c, pn, coll, v, tu, cols, pages, height) })
+	if pn.bulk.on {
+		pn.bulk.sel = map[*Page]bool{}
+		for k := range tu.st.Selected {
+			if p, ok := k.(*Page); ok {
+				pn.bulk.sel[p] = true
+			}
+		}
+	}
+}
+
+// pagesTable is Ryugo's Table of a collection's pages in a view, height high, with the columns cols.
+func (a *app) pagesTable(c *ui.Context, pn *paneState, coll *Collection, v *View, tu *tableUI, cols []ryugo.Column[*Page], pages []*Page, height float32) {
 	ryugo.Table(c.Key("table:"+coll.Dir+"|"+v.ID), &tu.st, cols, pages, ryugo.TableOptions[*Page]{
 		Key: func(p *Page) any { return p }, Label: locales.Pages(), Height: height + 2,
 		Selectable: pn.bulk.on, HideSelectionBar: true, PageSize: tablePageSize, Labels: tableLabels(),
@@ -620,26 +633,19 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 			a.contextOn(row, func() []menuItem { return a.pageMenu(p, false) })
 		},
 	})
-	if pn.bulk.on {
-		pn.bulk.sel = map[*Page]bool{}
-		for k := range tu.st.Selected {
-			if p, ok := k.(*Page); ok {
-				pn.bulk.sel[p] = true
-			}
-		}
-	}
 }
 
-// choiceTone colors an option of a choice property.
-func choiceTone(pr *Property, v string) ryugo.Tone {
+// choiceTone is the ink of an option of a choice property: white, the last of a few green as a task done is, those
+// between amber.
+func choiceTone(pr *Property, v string) ui.Color {
 	i := slices.Index(pr.Options, v)
 	switch n := len(pr.Options); {
 	case n > 5 || i <= 0:
-		return ryugo.ToneNeutral
+		return crossInk
 	case i == n-1:
-		return ryugo.ToneDown
+		return ui.RGB(110, 231, 183)
 	}
-	return ryugo.ToneWarn
+	return ui.RGB(252, 211, 77)
 }
 
 // columnTone derives a consistent palette color from a choice option name.

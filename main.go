@@ -379,7 +379,7 @@ func (a *app) status(c *ui.Context) {
 		if a.mcpServer != nil {
 			m := ui.Row(c.Key("mcp-status")).Gap(5).Padding(2, 6).Radius(rad(6)).AlignItems(ui.Center).
 				Label(locales.AppMcpSettings()).Role(ui.RoleButton)
-			ryugo.Tooltip(c, m, locales.AppMcpServerOn(a.mcpURL()))
+			xmbTip(c, m, locales.AppMcpServerOn(a.mcpURL()))
 			if m.Hovered() {
 				m.Background(t.SurfaceHover)
 			}

@@ -60,22 +60,23 @@ func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
 	})
 }
 
-// quietButton is a muted button of an icon and a few words, with no fill until the pointer is on it.
+// quietButton is a line of a popover: an icon and a few words, faint until the pointer or the keys are on it, then
+// the PS3's bar of light, its words white and blooming.
 func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
-	t := c.Theme()
-	b := ui.Row(c).Height(26).Gap(5).Padding(0, 8, 0, 6).Radius(rad(6)).AlignItems(ui.Center).
-		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).
-		Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
-	color := t.TextMuted.Alpha(0.7)
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
-		color = t.TextMuted
-	} else {
-		b.Background(t.SurfaceHover.Alpha(0))
+	b := ui.ButtonBase(c).Row().Height(28).Gap(7).Padding(0, 10, 0, 8).Radius(rad(4)).AlignItems(ui.Center).
+		Label(label).Cursor(ui.CursorPointer).FocusRing(false)
+	lit := b.Hovered() || b.FocusVisible()
+	color := crossInk.Alpha(0.72)
+	if lit {
+		xmbLit(b)
+		color = crossInk
 	}
 	b.Children(func() {
 		ui.Icon(c, glyph).Width(14).Height(14).TextColor(color)
-		ui.Text(c, label).FontSize(13).TextColor(color).NoWrap()
+		tx := ui.Text(c, label).FontSize(13).TextColor(color).NoWrap()
+		if lit {
+			xmbBloom(tx)
+		}
 	})
 	return b.Clicked()
 }
@@ -183,12 +184,12 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 			ui.Text(c, v).FontSize(12.5).FontWeight(560).TextColor(t.Text).NoWrap()
 		})
 	})
-	ryugo.Menu(kc, tr, open, func(m *ryugo.MenuList) {
-		if m.Item(locales.CommonEmpty(), ryugo.ItemOptions{Checkable: true, Checked: v == ""}) && v != "" {
+	xmbMenu(kc, tr, open, func(m *xmbMenuList) {
+		if m.Item(locales.CommonEmpty(), v == "") && v != "" {
 			a.setValue(p, pr.ID, "")
 		}
 		for _, o := range pr.Options {
-			if m.Item(o, ryugo.ItemOptions{Checkable: true, Checked: v == o}) && v != o {
+			if m.Item(o, v == o) && v != o {
 				a.setValue(p, pr.ID, o)
 			}
 		}
@@ -225,7 +226,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		}
 		ui.Text(c, shortDate(d)).FontSize(propFs).TextColor(t.Text).NoWrap().FontFeatures("tnum")
 	})
-	ryugo.Popover(kc, tr, open, func() {
+	xmbPopover(kc, tr, open, func() {
 		a.miniCalendar(c, month, d, func(day time.Time) {
 			a.setValue(p, pr.ID, day.Format("2006-01-02"))
 			*open = false

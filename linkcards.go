@@ -312,7 +312,7 @@ func (a *app) linkCardFoot(c *ui.Context, address string) {
 		btn := func(key string, glyph *ui.SVG, word, label string, danger bool, fn func()) {
 			e := ui.Row(c.Key(key)).Height(26).Padding(0, 8, 0, 7).Gap(5).Radius(rad(7)).AlignItems(ui.Center).Label(label).
 				Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 100 * time.Millisecond, Colors: true})
-			ryugo.Tooltip(c, e, label)
+			xmbTip(c, e, label)
 			col := cl.Text2
 			if e.Hovered() {
 				e.Background(cl.Fill)
