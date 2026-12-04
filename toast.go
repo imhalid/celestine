@@ -246,7 +246,7 @@ func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl r
 	card.Children(func() {
 		// its mark, in its color lightened, blooming as the cross's chosen picture does
 		ink := ryugo.Mix(tone, ui.RGB(255, 255, 255), 0.35)
-		ui.Box(c.Key("toast-mark:"+id)).Width(22).Height(22).Shrink(0).Children(func() {
+		ui.Box(c.Key("toast-mark:" + id)).Width(22).Height(22).Shrink(0).Children(func() {
 			ui.Box(c).Absolute().Left(0).Top(0).Blur(3).Opacity(0.8).PassThrough().Children(func() {
 				ui.Icon(c, mark).Width(22).Height(22).TextColor(ink)
 			})
