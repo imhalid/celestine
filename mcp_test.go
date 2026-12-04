@@ -188,9 +188,8 @@ func TestMCPHTTP(t *testing.T) {
 func TestSettingsDialog(t *testing.T) {
 	a, tt := newTestApp(t, "")
 	a.settings.Port = 0 // not a port in use: any free one
-	if err := tt.Click("Ayarlar"); err != nil {
-		t.Fatal(err)
-	}
+	a.openSettings()
+	tt.Frame()
 	tt.Advance(500 * time.Millisecond)
 	a.pane().settingsTab = tabAdvanced
 	tt.Advance(300 * time.Millisecond)

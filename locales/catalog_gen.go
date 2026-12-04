@@ -627,16 +627,6 @@ func (msgs Messages) AttachAFile() string {
 	return Catalog.Format(msgs.locale, "attachAFile", nil)
 }
 
-// Back2 says "Back (⌘[)"
-// in the language the app shows.
-func Back2() string { return In(i18n.Locale()).Back2() }
-
-// Back2 says "Back (⌘[)"
-// in the language of msgs.
-func (msgs Messages) Back2() string {
-	return Catalog.Format(msgs.locale, "back2", nil)
-}
-
 // Back3 says "back"
 // in the language the app shows.
 func Back3() string { return In(i18n.Locale()).Back3() }
@@ -4167,16 +4157,6 @@ func Forward() string { return In(i18n.Locale()).Forward() }
 // in the language of msgs.
 func (msgs Messages) Forward() string {
 	return Catalog.Format(msgs.locale, "forward", nil)
-}
-
-// Forward2 says "Forward (⌘])"
-// in the language the app shows.
-func Forward2() string { return In(i18n.Locale()).Forward2() }
-
-// Forward2 says "Forward (⌘])"
-// in the language of msgs.
-func (msgs Messages) Forward2() string {
-	return Catalog.Format(msgs.locale, "forward2", nil)
 }
 
 // FuncMainFmtPrintlnHelloWorld says "func main() '{' fmt.Println(\"hello, world\") '}'"
@@ -9913,16 +9893,6 @@ func TheTrashIsEmpty() string { return In(i18n.Locale()).TheTrashIsEmpty() }
 // in the language of msgs.
 func (msgs Messages) TheTrashIsEmpty() string {
 	return Catalog.Format(msgs.locale, "theTrashIsEmpty", nil)
-}
-
-// ThemesScrollBar says "Scroll bar"
-// in the language the app shows.
-func ThemesScrollBar() string { return In(i18n.Locale()).ThemesScrollBar() }
-
-// ThemesScrollBar says "Scroll bar"
-// in the language of msgs.
-func (msgs Messages) ThemesScrollBar() string {
-	return Catalog.Format(msgs.locale, "themes_scrollBar", nil)
 }
 
 // ThereIsAlreadyAnAccountWith says "There is already an account with this email: sign in."

@@ -58,13 +58,13 @@ type app struct {
 	// a time.
 	mu sync.Mutex
 
-	bars           map[string]*funBar // the scroll bars of the scroll areas, by name (funbar.go)
-	frameSeq       uint64             // the frames built, counted
-	frameNow       time.Time          // the window's time this frame (c.Now): what the app's own animations are timed by
-	meter          frameMeter         // what CELESTINE_FRAMES counts and the debug mode shows (framemeter.go)
-	wframe         frameState         // the window's frame (windowframe.go)
-	forcePhone     bool               // a phone's layout in any window (the tests); a narrow browser window has it anyway (mobile.go)
-	titleCache     [6]titleEntry      // recent title layouts cached so steady frames avoid Pango shaping (titlesize.go)
+	scrolls        map[string]*ui.ScrollState // the scrolls the app keeps for its scroll areas, by name (scrollareas.go)
+	frameSeq       uint64                     // the frames built, counted
+	frameNow       time.Time                  // the window's time this frame (c.Now): what the app's own animations are timed by
+	meter          frameMeter                 // what CELESTINE_FRAMES counts and the debug mode shows (framemeter.go)
+	wframe         frameState                 // the window's frame (windowframe.go)
+	forcePhone     bool                       // a phone's layout in any window (the tests); a narrow browser window has it anyway (mobile.go)
+	titleCache     [6]titleEntry              // recent title layouts cached so steady frames avoid Pango shaping (titlesize.go)
 	titleCacheNext int
 
 	// ryugoOwn are Ryugo's own colors in the window's appearance, before the app's color theme is put on them:
@@ -133,9 +133,9 @@ func (a *app) frameTheme(c *ui.Context) (*ryugo.Tokens, *richtext.Theme) {
 		t.Font = f
 		c.SetTheme(t)
 	}
-	// the scroll areas have the app's own bar (funbar.go); what MyGo still paints (a table that scrolls
-	// sideways, the board, the Dock) is slim, in the muted color of the theme
-	t.Scrollbar, t.ScrollbarWidth = tok.Colors.Muted.Alpha(0.45), 7
+	// no scroll bar shows, anywhere: the scroll areas turn MyGo's off (scrollareas.go), and what MyGo still paints
+	// (a table that scrolls sideways, the board, a text field) is clear (#698)
+	t.Scrollbar = ui.Transparent
 	th := richtext.DefaultTheme(t)
 	th.Caret = invisible // ours is drawn over it
 	th.ParagraphSpacing = a.paraGap()
