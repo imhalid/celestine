@@ -48,7 +48,7 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	tr.Expanded(*open)
 	cellFocus(tr, key)
-	hot := tr.Hovered() || tr.FocusVisible() || *open
+	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
 	propCell(c, tr, hot, true)
 	tags := SplitTags(p.Props[pr.ID])
 	tr.Clip().Children(func() {
@@ -81,7 +81,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 		*open, *query = !*open, ""
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open, false)
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false)
 	tr.Children(func() {
 		switch {
 		case target != nil:
@@ -155,7 +155,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 		}
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || tr.FocusVisible() || *open, false)
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false)
 	tr.Children(func() {
 		if name == "" {
 			propEmpty(c)

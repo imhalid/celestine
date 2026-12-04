@@ -235,10 +235,22 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	}
 	off := o.Disabled || o.Loading
 	e.Disabled(off)
-	if !off {
-		xmbStop(c, e)
+	if i := -1; !off {
+		// a stop of the arrows (xmbNav); out of a band, whose own keys go along its buttons, ← and → go to the stop
+		// before or after it too, as buttons stand side by side in a toolbar
+		if i = xmbStop(c, e); i >= 0 && !band.in {
+			switch {
+			case e.Shortcut(0, ui.KeyRight):
+				xmbNavMove(i, 1)
+				c.Invalidate()
+			case e.Shortcut(0, ui.KeyLeft):
+				if xmbNavMove(i, -1) {
+					c.Invalidate()
+				}
+			}
+		}
 	}
-	idx, lit := -1, !off && (e.Hovered() || e.FocusVisible()) // out of a band: lit under the pointer or the keys
+	idx, lit := -1, !off && (e.Hovered() || xmbShowsFocus(e)) // out of a band: lit under the pointer or the keys
 	if band.in {
 		idx = band.n
 		band.n++
@@ -317,7 +329,7 @@ func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool 
 				switch {
 				case on:
 					t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
-				case b.Hovered() || b.FocusVisible():
+				case b.Hovered() || xmbShowsFocus(b):
 					t.TextColor(crossInk.Alpha(0.75))
 				default:
 					t.TextColor(crossInk.Alpha(0.4))

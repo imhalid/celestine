@@ -34,7 +34,7 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 	root := ui.Row(c.Key("account-screen"))
 	entered := ui.Local(root, "entered", func() bool { return false })
 	if pn == a.pane() {
-		xmbNavBegin(!*entered, a.navSound)
+		xmbNavBegin(root, !*entered, a.navSound)
 		defer xmbNavEnd(c)
 		xmbNavEntry()
 	}

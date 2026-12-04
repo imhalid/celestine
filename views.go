@@ -67,7 +67,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 	root := ui.Column(c.Key("coll-screen:" + coll.Dir))
 	entered := ui.Local(root, "entered", func() bool { return false })
 	if pn == a.pane() { // the arrows go along its controls and its rows (xmbNav), the first row's as it comes
-		xmbNavBegin(!*entered, a.navSound)
+		xmbNavBegin(root, !*entered, a.navSound)
 		defer xmbNavEnd(c)
 	}
 	*entered = true

@@ -19,9 +19,22 @@ var xmbNav struct {
 	sound func(bool) // the cross's sound of a move, or of its end where the keys went nowhere
 }
 
-// xmbNavBegin starts the stops of a screen, in each of its frames before its controls are built; entered tells that
-// the screen has just come, and sound is the cross's sound of a move.
-func xmbNavBegin(entered bool, sound func(bool)) {
+// xmbKeyed tells that the keys moved the focus where it is, as the arrows do (xmbNav), into a row's values and back
+// from a menu, and no press of the pointer came since. MyGo shows a focus as it came from the keyboard only when its
+// own keys moved it (FocusVisible): a focus the app gives does not show, though the arrows brought it.
+var xmbKeyed bool
+
+// xmbShowsFocus reports whether e has the focus and should show it: brought by the keyboard, MyGo's own keys or the
+// app's arrows.
+func xmbShowsFocus(e ui.Element) bool { return e.FocusVisible() || xmbKeyed && e.Focused() }
+
+// xmbNavBegin starts the stops of a screen, root, in each of its frames before its controls are built; entered tells
+// that the screen has just come, and sound is the cross's sound of a move. A press of the pointer in it ends
+// xmbKeyed.
+func xmbNavBegin(root ui.Element, entered bool, sound func(bool)) {
+	if root.PressedInside() {
+		xmbKeyed = false
+	}
 	xmbNav.on, xmbNav.n, xmbNav.at, xmbNav.sound = true, 0, -1, sound
 	if entered {
 		xmbNav.enter, xmbNav.wants = true, false
@@ -78,7 +91,7 @@ func xmbStop(c *ui.Context, e ui.Element) int {
 	xmbNav.n++
 	if xmbNav.wants && xmbNav.want == i {
 		e.Focus()
-		xmbNav.wants = false
+		xmbNav.wants, xmbKeyed = false, true
 	}
 	if e.FocusWithin() {
 		xmbNav.at = i

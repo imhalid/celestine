@@ -65,7 +65,7 @@ func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
 func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	b := ui.ButtonBase(c).Row().Height(28).Gap(7).Padding(0, 10, 0, 8).Radius(rad(4)).AlignItems(ui.Center).
 		Label(label).Cursor(ui.CursorPointer).FocusRing(false)
-	lit := b.Hovered() || b.FocusVisible()
+	lit := b.Hovered() || xmbShowsFocus(b)
 	color := crossInk.Alpha(0.72)
 	if lit {
 		xmbLit(b)
@@ -164,7 +164,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 	}
 	tr.Expanded(*open)
 	cellFocus(tr, key)
-	hot := tr.Hovered() || tr.FocusVisible() || *open
+	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
 	propCell(c, tr, hot, fill)
 	v := p.Value(pr)
 	tr.Children(func() {
@@ -238,7 +238,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	}
 	tr.Expanded(*open)
 	cellFocus(tr, key)
-	hot := tr.Hovered() || tr.FocusVisible() || *open
+	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
 	propCell(c, tr, hot, fill)
 	tr.Children(func() {
 		if d.IsZero() {

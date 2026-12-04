@@ -105,7 +105,7 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 func xmbInBox(c *ui.Context, glyph *ui.SVG, label string) ui.Element {
 	b := ui.ButtonBase(c).Label(label).Center().Size(22, 22).Radius(rad(4)).Margin(0, -5, 0, 0).Cursor(ui.CursorPointer)
 	ink := crossInk.Alpha(0.5)
-	if b.Hovered() || b.FocusVisible() {
+	if b.Hovered() || xmbShowsFocus(b) {
 		ink = crossInk
 	}
 	b.Children(func() { ui.Icon(c, glyph).Width(14).Height(14).TextColor(ink) })
@@ -199,7 +199,7 @@ func xmbSwitch(c *ui.Context, on *bool, o ryugo.SwitchOptions) ui.Element {
 			*on = !*on
 		}
 		xmbStop(c, sw)
-		lit := sw.Hovered() || sw.FocusVisible()
+		lit := sw.Hovered() || xmbShowsFocus(sw)
 		sw.Children(func() {
 			for i, w := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
 				t := ui.Text(c, w).FontSize(15).MaxLines(1)
@@ -329,7 +329,7 @@ func xmbCheck(c *ui.Context, on *bool, label string, disabled bool) ui.Element {
 	if !disabled {
 		xmbStop(c, b)
 	}
-	lit := b.Hovered() || b.FocusVisible()
+	lit := b.Hovered() || xmbShowsFocus(b)
 	b.Children(func() {
 		box := ui.Box(c).Size(18, 18).Radius(rad(4)).Center()
 		if *on {

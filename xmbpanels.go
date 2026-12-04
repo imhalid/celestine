@@ -61,6 +61,7 @@ func xmbEscape(panel, anchor ui.Element, open *bool) {
 	if panel.Shortcut(0, ui.KeyEscape) {
 		*open = false
 		anchor.Focus()
+		xmbKeyed = true
 	}
 }
 
@@ -83,7 +84,7 @@ func (m *xmbMenuList) Item(label string, checked bool) bool {
 		e.AutoFocus()
 		m.first = false
 	}
-	lit := e.Hovered() || e.FocusVisible()
+	lit := e.Hovered() || xmbShowsFocus(e)
 	if lit {
 		xmbLit(e)
 	}

@@ -91,7 +91,7 @@ var rowCellWant string
 func cellFocus(el ui.Element, key string) {
 	if rowCellWant != "" && rowCellWant == key {
 		el.Focus()
-		rowCellWant = ""
+		rowCellWant, xmbKeyed = "", true
 	}
 }
 
@@ -208,7 +208,7 @@ func (a *app) rowsHead(c *ui.Context, pn *paneState, coll *Collection, v *View, 
 				}
 				b := ui.ButtonBase(c.Key("sort:" + id)).Label(label).Row().AlignItems(ui.Center).Gap(4).MinWidth(0).
 					Cursor(ui.CursorPointer).FocusRing(false)
-				if on || b.Hovered() || b.FocusVisible() {
+				if on || b.Hovered() || xmbShowsFocus(b) {
 					ink = crossInk
 				}
 				b.Children(func() {

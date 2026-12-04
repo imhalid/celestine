@@ -673,3 +673,50 @@ func TestCollectionKeys(t *testing.T) {
 		t.Fatalf("↵ on the row did not open its page: %v", a.pane().screen)
 	}
 }
+
+// TestCollectionToolbarKeys: the arrows go along the collection's buttons too, and the one they come to shows it,
+// though a click came before (#698): ↑ from the first row to the last button, ← and → along the buttons, ↵ pressing
+// one.
+func TestCollectionToolbarKeys(t *testing.T) {
+	a, tt, coll := viewsLibrary(t)
+	coll.Open = false
+	tt.SetSize(1600, 900)
+	a.openCollection(coll)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	r, _ := tt.Find("Kitaplar")
+	tt.ClickAt(r.X+r.W+200, r.Y) // a press of the pointer somewhere quiet first
+	tt.Advance(300 * time.Millisecond)
+	key := func(k ui.Key) {
+		t.Helper()
+		tt.Key(0, k)
+		tt.Advance(300 * time.Millisecond)
+	}
+	key(ui.KeyDown)
+	if xmbNav.at < 0 {
+		t.Fatal("↓ with no stop focused went nowhere")
+	}
+	for range 10 {
+		if tt.Focused("Anna Karenina") {
+			break
+		}
+		key(ui.KeyDown)
+	}
+	key(ui.KeyUp)
+	if !tt.Focused(newPageLabel(coll)) || !xmbKeyed {
+		t.Fatalf("↑ from the first row: new page focused %v, shown %v", tt.Focused(newPageLabel(coll)), xmbKeyed)
+	}
+	key(ui.KeyLeft)
+	if !tt.Focused(locales.ViewsSelect()) {
+		t.Fatal("← did not go to the button before")
+	}
+	key(ui.KeyRight)
+	if !tt.Focused(newPageLabel(coll)) {
+		t.Fatal("→ did not go to the button after")
+	}
+	key(ui.KeyLeft)
+	key(ui.KeyEnter)
+	if !a.pane().bulk.on {
+		t.Fatal("↵ did not press the button")
+	}
+}
