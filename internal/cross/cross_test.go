@@ -192,3 +192,28 @@ func TestRender(t *testing.T) {
 		}
 	}
 }
+
+// TestCoin: the task's coin is read from its model: four parts' triangles, as wide as forma made it. Rendered, its
+// open face shows in front, its middle the well of night, and its done one, emerald, once it is turned over.
+func TestCoin(t *testing.T) {
+	m := Coin()
+	if len(m.Tris) < 200 || m.Width < 0.019 || m.Width > 0.021 {
+		t.Fatalf("%d triangles, %v wide", len(m.Tris), m.Width)
+	}
+	cv := NewCanvas(64)
+	at := func(x, y int) [4]uint8 {
+		i := cv.Img.PixOffset(x, y)
+		return [4]uint8(cv.Img.Pix[i : i+4])
+	}
+	m.Render(cv, 0, 0)
+	if mid := at(32, 32); mid[3] != 255 || mid[2] < mid[0]+20 || mid[0] > 120 {
+		t.Fatalf("the open face's middle is %v, not the well", mid)
+	}
+	if corner := at(0, 0); corner[3] != 0 {
+		t.Fatalf("its corner is painted: %v", corner)
+	}
+	m.Render(cv, 180, 0)
+	if side := at(16, 32); side[1] < side[0]+60 {
+		t.Fatalf("the done face is %v, not emerald", side)
+	}
+}

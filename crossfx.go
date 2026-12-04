@@ -1,13 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"math"
-	"sort"
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/ryu-go"
+
+	"github.com/imhalid/celestine/internal/cross"
 )
 
 // The chosen row's light, the little things that make the cross feel as the PS3's did (#698): its words and its
@@ -185,9 +184,9 @@ func (a *app) crossBoot(c *ui.Context) crossBootStep {
 // lateRed is the red of what is past its day.
 var lateRed = ui.Hex("#FB7185")
 
-// A task ticked from the cross does not go at once (#698): its mark jumps and turns over as a coin in 3D, the open
-// mark on one face and the ticked one, green, on the other (the open box again as it is ticked on), lands on its new
-// face with a star, and then the row fades and the task is ticked.
+// A task's mark on the cross is a coin, a model made in forma (internal/cross/coin.forma), its front the open task
+// and its back the done one (#698). Ticked from the cross, a task does not go at once: its coin jumps and turns over,
+// lands on its other face with a star, and then the row fades and the task is ticked.
 
 const (
 	// coinTurn is how long the mark jumps and turns, and coinTime how long until the task is ticked, its row faded.
@@ -195,11 +194,6 @@ const (
 	coinTime = 950 * time.Millisecond
 	// coinTurns is how far the coin turns, in degrees: one turn and a half, so that it lands on its other face.
 	coinTurns = 540
-	// coinDepth is how thick the coin is, and coinSight how far it is seen from, in DIPs at the cross's size.
-	coinDepth = 8
-	coinSight = 150
-	// coinEdges is how many copies of a face's mark make up its half of the coin's edge.
-	coinEdges = 6
 )
 
 // coinFlip is a task's mark turning: its row's key, when it began, the task, and whether it is being done.
@@ -240,65 +234,78 @@ func (a *app) coinStep(c *ui.Context, key string) (coinFrame, bool) {
 	return f, true
 }
 
-// face is the row it with its mark's other face, the one it lands on: ticked and green, or open and white.
-func (f coinFrame) face(it crossItem) crossItem {
-	if f.done {
-		green := ui.Hex("#34D399")
-		it.glyph, it.tint = iconTask, &green
-	} else {
-		it.glyph, it.tint = iconTaskOpen, nil
-	}
-	return it
+const (
+	// coinRestTurn and coinRestTilt are how a task's coin rests on the cross, in degrees: turned a little to the left
+	// and its top a little away, so that its edge shows; coinFill is how much of its picture's box its canvas fills.
+	coinRestTurn = -22
+	coinRestTilt = 14
+	coinFill     = 1
+)
+
+// coinArt are the task's coins rendered (cross.Mesh.Render): those at rest, by their face and their size in pixels,
+// made once each, and the one turning, rendered again each frame into two canvases in turn, as the bitmap shows the
+// last until the next.
+var coinArt struct {
+	rest map[[2]int]*ui.Bitmap
+	turn [2]*cross.Canvas
+	bmp  *ui.Bitmap
+	n    int
+	last [3]float32 // the turn, the tilt and the pixels of what bmp shows, rendered once for the coin and its bloom
 }
 
-// crossCoin is the mark of row it turning as a coin, size wide, its bloom k: its two faces back to back, the mark it
-// had in front and the one it lands on behind, each seen only while it faces the viewer and dimmer as it turns away,
-// and between them the coin's edge, copies of the faces' marks in a darker ink, each face's half of it seen with its
-// face only (an open mark would show the other's through it), drawn from the farthest to the nearest as the turn has
-// them, since nothing else sorts them.
-func (a *app) crossCoin(c *ui.Context, it crossItem, f coinFrame, k, size, z float32) {
-	faces := [2]crossItem{it, f.face(it)}
-	inks := [2]ui.Color{crossInk, crossInk}
-	for i, x := range faces {
-		if x.tint != nil {
-			inks[i] = *x.tint
+// coinPixels is how many pixels the coin is rendered across to be shown size DIPs wide: twice the screen's, so that
+// its edges are smooth once it is shown smaller.
+func coinPixels(p *ui.Painter, size float32) int { return max(16, int(size*p.Scale()*2+0.5)) }
+
+// paintRestCoin paints the coin at rest in the middle of r, size wide, its done face when done.
+func paintRestCoin(p *ui.Painter, r ui.Rect, done bool, size float32) {
+	n := coinPixels(p, size)
+	key := [2]int{map[bool]int{true: 1}[done], n}
+	b := coinArt.rest[key]
+	if b == nil {
+		turn := float32(coinRestTurn)
+		if done {
+			turn += 180
+		}
+		cv := cross.NewCanvas(n)
+		cross.Coin().Render(cv, turn, coinRestTilt)
+		b = ui.NewBitmap(cv.Img)
+		if coinArt.rest == nil {
+			coinArt.rest = map[[2]int]*ui.Bitmap{}
+		}
+		coinArt.rest[key] = b
+	}
+	p.Image(b, ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}, ui.FillBox)
+}
+
+// paintTurningCoin paints the coin turning in the middle of r, size wide, turned and tilted (cross.Mesh.Frame).
+func paintTurningCoin(p *ui.Painter, r ui.Rect, turn, tilt, size float32) {
+	n := coinPixels(p, size)
+	if now := [3]float32{turn, tilt, float32(n)}; coinArt.bmp == nil || now != coinArt.last {
+		coinArt.last = now
+		coinArt.n ^= 1
+		cv := coinArt.turn[coinArt.n]
+		if cv == nil || cv.Img.Rect.Dx() != n {
+			cv = cross.NewCanvas(n)
+			coinArt.turn[coinArt.n] = cv
+		}
+		cross.Coin().Render(cv, turn, tilt)
+		if w := bitmapWidth(coinArt.bmp); w == n {
+			coinArt.bmp.Update(cv.Img)
+		} else {
+			coinArt.bmp = ui.NewBitmap(cv.Img)
 		}
 	}
-	cos := float32(math.Cos(float64(f.angle) * math.Pi / 180))
-	turn := func(el ui.Element, side int, dz float32) ui.Element {
-		return el.Absolute().Left(0).Top(0).Width(size).Height(size).PassThrough().
-			TranslateZ(dz).RotateY(f.angle + 180*float32(side)).Perspective(coinSight * z)
+	p.Image(coinArt.bmp, ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}, ui.FillBox)
+}
+
+// bitmapWidth is b's width in pixels, 0 for none.
+func bitmapWidth(b *ui.Bitmap) int {
+	if b == nil {
+		return 0
 	}
-	type slice struct {
-		side int
-		dz   float32
-	}
-	var edge []slice
-	for side := range 2 {
-		for j := range coinEdges {
-			edge = append(edge, slice{side, coinDepth * z / 2 * float32(j) / coinEdges})
-		}
-	}
-	near := func(s slice) float32 { return s.dz * cos * float32(1-2*s.side) } // how near it is turned, toward the viewer
-	sort.SliceStable(edge, func(i, j int) bool { return near(edge[i]) < near(edge[j]) })
-	for i, s := range edge {
-		x := faces[s.side]
-		dark := ryugo.Mix(inks[s.side], ui.RGB(0, 0, 0), 0.55)
-		x.tint = &dark
-		turn(ui.Box(c.Key(fmt.Sprintf("coin-edge:%d", i))), s.side, s.dz).BackfaceHidden().Children(func() { a.crossGlyph(c, x, size) })
-	}
-	for side, x := range faces {
-		facing := float32(math.Abs(float64(cos)))
-		lit := ryugo.Mix(inks[side], ryugo.Mix(inks[side], ui.RGB(0, 0, 0), 0.55), 0.6*(1-facing))
-		x.tint = &lit
-		turn(ui.Box(c.Key(fmt.Sprintf("coin-face:%d", side))), side, coinDepth*z/2).BackfaceHidden().Children(func() {
-			if k > 0.01 { // the chosen mark's bloom, turning with its face
-				ui.Box(c.Key("coin-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.75 * k * facing).
-					PassThrough().Children(func() { a.crossGlyph(c, x, size) })
-			}
-			a.crossGlyph(c, x, size)
-		})
-	}
+	w, _ := b.Size()
+	return w
 }
 
 // tickFlush ticks the task whose mark has turned, its row faded; now ticks it whatever its turn.

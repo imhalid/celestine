@@ -119,8 +119,8 @@ func (a *app) crossTasks() []crossItem {
 	out := []crossItem{
 		folder("today", locales.TasksDueToday(), iconCalendar, due(1), locales.TasksNoneOpen()),
 		folder("week", locales.TasksDueWeek(), iconCalendar, due(2), locales.TasksNoneOpen()),
-		folder("open", locales.TasksOpen(), iconTaskOpen, open, locales.TasksNoneOpen()),
-		folder("done", locales.TasksDone(), iconTask, done, locales.TasksNoneDoneHelp()),
+		withCoin(folder("open", locales.TasksOpen(), iconTaskOpen, open, locales.TasksNoneOpen()), 1),
+		withCoin(folder("done", locales.TasksDone(), iconTask, done, locales.TasksNoneDoneHelp()), 2),
 	}
 	// the open ones by collection and by kind, each that has some
 	byColl := map[*Collection][]taskItem{}
@@ -178,12 +178,13 @@ func (a *app) crossTaskRows(list []taskItem, none string) []crossItem {
 		if k.every != "" {
 			sub += "  ·  ↻ " + k.every
 		}
-		it := crossItem{key: "task:" + taskKey(k), label: k.text, sub: sub, glyph: iconTaskOpen,
+		it := crossItem{key: "task:" + taskKey(k), label: k.text, sub: sub, glyph: iconTaskOpen, coin: 1,
 			act: func() { a.crossTick(k) }, menu: func() []menuItem { return a.taskOptions(k) }}
 		switch {
 		case k.done:
-			it.glyph = iconTask
-		case k.kind != "":
+			it.glyph, it.coin = iconTask, 2
+		case k.kind != "": // a task of a kind keeps its kind's picture, until it is ticked
+			it.coin = 0
 			for _, tk := range taskKinds {
 				if tk.id == k.kind {
 					col := ui.Hex(tk.color)
@@ -370,5 +371,11 @@ func (a *app) filesSyncRow() crossItem {
 	case a.sy.err != "" || a.sy.offline:
 		it.label, it.act = locales.FilesSyncOffline(), toSettings
 	}
+	return it
+}
+
+// withCoin is row it with the task's coin for its picture: 1 open, 2 done.
+func withCoin(it crossItem, coin int) crossItem {
+	it.coin = coin
 	return it
 }
