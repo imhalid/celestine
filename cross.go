@@ -723,7 +723,7 @@ func (a *app) crossTop(c *ui.Context) {
 		// hands at the time; a notice opens it downward, drawn over the window, and while it is open the pane here
 		// keeps only its room (clockPane)
 		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(176)
-		if !a.clockBusy {
+		if !a.noticeInClock(c.Now()) {
 			xmbClockLook(clock).Children(func() { clockLine(c, now) })
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq

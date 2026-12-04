@@ -8,7 +8,8 @@ import (
 )
 
 // TestToastsInClockPane: over the wave a notice is in the pane of the day and the time, one at a time: the second
-// waits, its time not started, until the first is gone; one with a button comes at once, the one up giving way.
+// waits, its time not started, until the first is gone; one that could be undone comes at once, the one up giving
+// way, with no button in it; and the time is in its pane the frame the notice ends, not a frame after.
 func TestToastsInClockPane(t *testing.T) {
 	a, tt, _ := viewsLibrary(t)
 	tt.Frame()
@@ -46,15 +47,17 @@ func TestToastsInClockPane(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	if len(a.toasts.items) != 1 || a.toasts.items[0].text != "Deleted" || a.toasts.items[0].at.IsZero() {
-		t.Fatalf("a notice with a button does not come at once: %+v", a.toasts.items)
+		t.Fatalf("a notice that could be undone does not come at once: %+v", a.toasts.items)
 	}
-	tt.Click("Undo")
-	if !undone {
-		t.Fatal("the notice's button in the pane does not run")
+	if tt.HasText("Undo") || undone {
+		t.Fatal("the notice in the pane has a button, which a pad cannot reach")
 	}
-	tt.Advance(time.Second)
+	tt.Advance(time.Duration((a.toasts.items[0].stay+toastOut)*float64(time.Second)) + 100*time.Millisecond)
 	tt.Frame()
 	tt.Frame()
+	if !tt.HasText(crossDate(a.clock())) {
+		t.Fatal("the time is gone from its pane the frame the notice ends")
+	}
 	if len(a.toasts.items) != 0 || a.clockBusy {
 		t.Fatalf("the pane stays open with no notice: %+v", a.toasts.items)
 	}

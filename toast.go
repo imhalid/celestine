@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -13,12 +14,13 @@ import (
 )
 
 // The app's toasts, as the PS3's notices were (#698): over the wave, the pane of the day and the time at the window's
-// top right opens downward with a soft sound, and the notice is in it under the time, its mark and its words white, a
-// sheen passing over it once it is there; it shuts again as the notice goes. Notices come one at a time, each in its
-// turn, as the PS3's did; one with a button comes at once, the one up giving way. Off the wave (a wallpaper behind the
-// window), a toast is a box of dark glass of its own at the top right, coming in from the right and going back the
-// way it came, and those that come while one is up stand under it. A toast's mark has the color of what it says:
-// done, a warning, an error, or only news.
+// top right opens downward with a soft sound, and the notice is in it under the time, its words alone (no mark, no
+// button: a pad has nothing to reach one with) coming in one after another, a sheen passing over it once it is there;
+// it shuts again as the notice goes. Notices come one at a time, each in its turn, as the PS3's did; one that could be
+// undone comes at once, the one up giving way. Off the wave (a wallpaper behind the window), a toast is a box of dark
+// glass of its own at the top right, coming in from the right and going back the way it came, and those that come
+// while one is up stand under it. A toast's mark has the color of what it says: done, a warning, an error, or only
+// news.
 
 const (
 	toastIn    = 0.34 // seconds a toast takes to come in
@@ -144,6 +146,30 @@ var (
 
 // toastMoves reports whether the toasts move as they come and go.
 func toastMoves() bool { return toastShaders && !fx.still }
+
+// noticeInClock reports whether a notice will be in the pane of the day and the time this frame, at now on the
+// window's clock: the pane drawn over the window then has the time's line, and the one in its place keeps only its
+// room. It is asked before the toasts are drawn (crossTop comes first), so it says what toastView will find, not what
+// it found the frame before: had the pane waited a frame for it, the time would be gone a frame as a notice ended,
+// with nothing to draw it again until the next frame came of itself.
+func (a *app) noticeInClock(now time.Time) bool {
+	if !a.clockShown() {
+		return false
+	}
+	out := toastOut
+	if !toastMoves() {
+		out = 0
+	}
+	for _, t := range a.toasts.items {
+		if t.at.IsZero() && t.closing { // told to go before its turn: never seen
+			continue
+		}
+		if t.goneAt.IsZero() || now.Sub(t.goneAt).Seconds() < out {
+			return true
+		}
+	}
+	return false
+}
 
 // toastView draws the toasts and lets go of those gone.
 func (a *app) toastView(c *ui.Context) {
@@ -329,25 +355,61 @@ func (a *app) toastInPane(c *ui.Context, live []*toastItem) {
 	case !t.goneAt.IsZero(): // not moving: it is gone at the next frame, and the next notice comes
 		out = 1
 		c.After(16 * time.Millisecond)
-	case (in < 1 || sheen < 1) && toastMoves():
+	case (in < 1 || sheen < 1 || age < wordsDone(len(strings.Fields(t.text)))) && toastMoves():
 		c.AnimationFrame()
 	default:
 		c.After(t.until.Sub(now))
 	}
-	ui.Overlay(c, func() { a.clockPane(c, t, in, sheen, out) })
+	words := 1.0 // how far the words have come in: 1 for all of them when nothing moves
+	if toastMoves() {
+		words = age
+	}
+	ui.Overlay(c, func() { a.clockPane(c, t, in, sheen, out, words) })
+}
+
+const (
+	wordsAt   = 0.2   // seconds after a notice comes that its first word starts in, the pane half open
+	wordsStep = 0.035 // and each word after the one before it
+	wordsIn   = 0.34  // seconds a word takes to come in
+)
+
+// wordsDone is the age at which the last of n words is in.
+func wordsDone(n int) float64 { return wordsAt + float64(max(n-1, 0))*wordsStep + wordsIn }
+
+// wordIn is how far word i is in at age seconds: each rises and clears in after the one before it.
+func wordIn(age float64, i int) float32 {
+	return float32(toastEase(max(0, (age-wordsAt-float64(i)*wordsStep)/wordsIn)))
+}
+
+// lineWidth is how wide text is drawn on one line at size and weight, as the font measures it.
+func (a *app) lineWidth(text string, size float32, weight int) float32 {
+	l := ui.ShapeRichTextWith([]ui.Span{{Text: text, Size: size, Weight: weight}}, a.font, ui.TextShape{})
+	w, _ := l.Size()
+	return float32(math.Ceil(float64(w)))
 }
 
 // clockPane is the pane of the day and the time opened by a notice, over the window where the pane is: its line of
-// the time as ever, and under it the notice, the room it takes growing as in (0..1) comes and shrinking as out (0..1)
-// goes; sheen (0..1) passes a light over it once it is in.
-func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out float64) {
-	cl := ryugo.From(c).Colors
+// the time as ever, and under it the notice, the room it takes growing, in width and height together, as in (0..1)
+// comes and shrinking as out (0..1) goes; sheen (0..1) passes a light over it once it is in, and its words come in
+// one after another as words (seconds since it came) goes by. It has no mark: its words say what it is.
+func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float64) {
 	r := a.clockAt
 	w, _ := c.Size()
 	id := strconv.Itoa(t.id)
 	open := float32(in * (1 - out))
-	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).MinWidth(r.W).
-		MaxWidth(max(r.W, min(440, r.X+r.W-16))).Clip()
+	// the width the notice takes when open, its words on one line if they fit: the pane grows to it from the
+	// width of the time's line, never at once
+	const padL, padR, gap = 16, 10, 10
+	full := float32(padL + padR + 1) // a word is drawn alone (clockWords): the line is its words and the spaces between
+	for i, word := range strings.Fields(t.text) {
+		if i > 0 {
+			full += a.lineWidth(" ", 13.5, 400)
+		}
+		full += a.lineWidth(word, 13.5, 400)
+	}
+	full = max(r.W, min(full, 440, r.X+r.W-16))
+	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).
+		Width(r.W + (full-r.W)*open).Clip()
 	xmbClockLook(pane)
 	pane.DrawOver(func(p *ui.Painter, b ui.Rect) {
 		if sheen <= 0 || sheen >= 1 {
@@ -372,20 +434,36 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out float64) {
 	}
 	pane.Children(func() {
 		clockLine(c, a.clock())
-		// the notice's room, as tall as the notice was last laid out, times how far it is open
-		room := ui.Box(c.Key("clock-room")).FillWidth().Clip()
+		// the notice's room, as tall as the notice was last laid out, times how far it is open; the notice is laid
+		// out at its full width all the while, at the pane's right, so its words do not wrap anew as the pane grows
+		room := ui.Row(c.Key("clock-room")).FillWidth().Justify(ui.End).Clip()
 		h := ui.Local(room, "h", func() float32 { return 0 })
 		room.Height(*h * open)
 		room.Children(func() {
-			notice := ui.Row(c.Key("clock-notice:"+id)).FillWidth().AlignItems(ui.Center).Gap(9).Padding(2, 12, 9, 14).
-				Opacity(open).Role(ui.RoleStatus).Label(t.text)
+			notice := ui.Row(c.Key("clock-notice:"+id)).Width(full).Shrink(0).AlignItems(ui.Center).Gap(gap).
+				Padding(1, padR, 9, padL).Opacity(float32(1 - out)).Role(ui.RoleStatus).Label(t.text)
 			if b := notice.LayoutBounds(); b.H > 0 && b.H != *h {
 				*h = b.H
 				c.Invalidate()
 			}
-			notice.Children(func() { a.toastBody(c, t, id, cl, 16, 13.5) })
+			notice.Children(func() { a.clockWords(c, id, t.text, words) })
 		})
 	})
+}
+
+// clockWords is a notice's words in the pane, each rising a little and clearing in after the one before it. The pane
+// has no button, not even for an undo: it is said, not reached, as the PS3's were, a pad having nothing to press it
+// with.
+func (a *app) clockWords(c *ui.Context, id string, text string, age float64) {
+	fields := strings.Fields(text)
+	ui.Row(c.Key("clock-words:" + id)).Wrap().GapX(a.lineWidth(" ", 13.5, 400)).GapY(2).Grow(1).MinWidth(0).
+		Children(func() {
+			for i, word := range fields {
+				k := wordIn(age, i)
+				ui.Text(c, word).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).NoWrap().
+					Opacity(k).Translate(0, 5*(1-k)).Blur(1.5 * (1 - k))
+			}
+		})
 }
 
 // toastEase is how far a toast has come at t of 0..1: quick off, settling in.

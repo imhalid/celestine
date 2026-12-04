@@ -57,9 +57,10 @@ func TestRenameRelinks(t *testing.T) {
 	if !tt.HasText("2 bağlantı güncellendi") {
 		t.Fatalf("no toast: %v", tt.Texts())
 	}
-	if err := tt.Click("Geri al"); err != nil {
-		t.Fatal(err, tt.Texts())
+	if tt.HasText("Geri al") || len(a.toasts.items) != 1 || a.toasts.items[0].fn == nil { // no button over the wave (#698)
+		t.Fatalf("the notice: %v", tt.Texts())
 	}
+	a.toasts.items[0].fn()
 	tt.Advance(100 * time.Millisecond)
 	if got := text(); !strings.Contains(got, "[[Sayfa]] ve [[sayfa|takma ad]]") {
 		t.Fatalf("undo: %q", got)

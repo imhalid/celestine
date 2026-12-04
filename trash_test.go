@@ -76,8 +76,8 @@ func TestRestoreOnDisk(t *testing.T) {
 	}
 }
 
-// TestTrashUndoAndView: the toast's "Geri al" puts a page back and opens
-// it; thrown away again, the trash shows it and puts it back.
+// TestTrashUndoAndView: the undo the notice keeps puts a page back and opens it (over the wave the notice has no
+// button for it: a pad cannot reach one, #698); thrown away again, the trash shows it and puts it back.
 func TestTrashUndoAndView(t *testing.T) {
 	a, tt := newTestApp(t, "metin")
 	page := a.pane().page
@@ -93,9 +93,10 @@ func TestTrashUndoAndView(t *testing.T) {
 	if len(page.Children) != 0 {
 		t.Fatal("not thrown away")
 	}
-	if err := tt.Click("Geri al"); err != nil {
-		t.Fatal(err, tt.Texts())
+	if tt.HasText("Geri al") || len(a.toasts.items) != 1 || a.toasts.items[0].fn == nil {
+		t.Fatalf("the notice: %v", tt.Texts())
 	}
+	a.toasts.items[0].fn()
 	tt.Advance(100 * time.Millisecond)
 	if len(page.Children) != 1 || a.pane().page != page.Children[0] {
 		t.Fatalf("undo: %d children", len(page.Children))
