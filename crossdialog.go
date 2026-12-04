@@ -1,0 +1,212 @@
+package main
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/ryu-go"
+
+	"github.com/imhalid/celestine/internal/cross"
+	"github.com/imhalid/celestine/locales"
+)
+
+// The dialogs, as the PS3's were (#698): no card, but a band of dark glass across the whole window, a thin line of
+// light along its top and its bottom that fades out to the window's sides, its words in white, its buttons the
+// PS3's plain boxes of glass, the chosen one lit, and "Esc Back" at its corner. It opens from a line in the middle,
+// as the PS3's did, and closes back into it.
+
+var (
+	// dialogIn opens the band, dialogOut closes it.
+	dialogIn  = ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.EaseOut}
+	dialogOut = ui.Animation{Duration: 170 * time.Millisecond, Ease: ui.EaseOut}
+)
+
+// xmbDialog shows a dialog while *open is true, as ryugo.Dialog does and with its options: Title, Description,
+// Width (the words' width, 480 if none), Footer and NoClose (no "Esc Back"); Fixed and Bare are not used, the band
+// staying where it is. Escape, a click outside the band or "Esc Back" set *open to false. It returns the band, or
+// an empty element while closed.
+func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body func()) ui.Element {
+	host := ui.Box(c).Absolute().Size(0, 0).PassThrough()
+	shown := ui.Local(host, "shown", func() bool { return false })
+	if *open && !*shown {
+		*shown = true
+		host.Jump("p", 0)
+		a.sound(cross.CueOpen)
+	}
+	anim, to := dialogIn, float32(1)
+	if !*open {
+		anim, to = dialogOut, 0
+	}
+	if fx.still {
+		anim = ui.Animation{}
+	}
+	p := host.AnimateTo("p", to, anim)
+	if !*open && host.Settled("p") {
+		*shown = false
+	}
+	if !*shown {
+		return ui.Element{}
+	}
+	// while it closes, it is still drawn, but the pointer goes through it to what is under it
+	vis, closing := true, !*open
+	band := ui.DialogBase(c, &vis, func(backdrop, panel ui.Element) {
+		backdrop.Padding(24, 0).Background(ui.RGBA(0, 0, 6, 0.5*clamp01f(p)))
+		a.dialogBand(c, panel, open, o, body, p)
+		if closing {
+			backdrop.PassThrough().IgnoreInput(true)
+			panel.PassThrough().IgnoreInput(true)
+		}
+	})
+	if !vis {
+		*open = false
+	}
+	if closed := ui.Local(host, "closed", func() bool { return false }); closing && !*closed {
+		*closed = true
+		a.sound(cross.CueClose)
+	} else if !closing {
+		*closed = false
+	}
+	return band
+}
+
+// dialogBand builds the band in panel, p of the way open: its glass and its lines, then the words, the body and
+// the footer in a column o.Width wide in its middle.
+func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.DialogOptions, body func(), p float32) {
+	q := clamp01f(p)
+	bandHotWas, bandHot = bandHot, false
+	panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(4, 6, 14, 0.92), At: 0}, {Color: ui.RGBA(12, 16, 30, 0.86), At: 0.5}, {Color: ui.RGBA(4, 6, 14, 0.92), At: 1}}}).
+		DrawOver(func(pt *ui.Painter, r ui.Rect) {
+			line := ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.55), At: 0.3},
+				{Color: ui.RGBA(255, 255, 255, 0.55), At: 0.7}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}
+			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, line, 0)
+			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, line, 0)
+		})
+	words := clamp01f((p - 0.45) / 0.55) // the words come once the band is open
+	inner := ui.Element{}
+	build := func() {
+		inner = ui.Column(c).Width(or32(o.Width, 480)).MaxWidthPercent(100).Grow(1).MinHeight(0).Padding(26, 24, 22, 24).
+			Opacity(words).TextColor(crossInk)
+		inner.Children(func() {
+			if o.Bare != nil { // a dialog that builds itself: its own words, in the band
+				ui.Column(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
+					o.Bare(func(ui.Element) {}, func() { *open = false })
+				})
+				return
+			}
+			if o.Title != "" || o.Description != "" {
+				ui.Column(c).FillWidth().Gap(6).Padding(0, 0, 14, 0).Children(func() {
+					if o.Title != "" {
+						ui.Text(c, o.Title).FontSize(19).FontWeight(500).Wrap().TextColor(crossInk).
+							TextShadow(0, 0, 5, crossBloom(1, 0.55)).Role(ui.RoleHeading).Level(2)
+					}
+					if o.Description != "" {
+						ui.Text(c, o.Description).FontSize(13).TextColor(ui.RGBA(255, 255, 255, 0.66)).Wrap()
+					}
+				})
+			}
+			ui.Box(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
+				ui.Scroll(c.Key("band-body")).Fill().Scrollbars(false).Children(func() {
+					ui.Column(c).FillWidth().FontSize(13.5).TextColor(ui.RGBA(255, 255, 255, 0.86)).Children(body)
+				})
+			})
+			if o.Footer != nil {
+				ui.Row(c).FillWidth().Gap(10).Padding(18, 0, 0, 0).Justify(ui.End).AlignItems(ui.Center).Wrap().Children(o.Footer)
+			}
+		})
+	}
+	panel.Children(func() {
+		ui.Column(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(func() {
+			// the body's controls in the dark, whatever the window's appearance
+			if ryugo.From(c).Dark {
+				build()
+			} else {
+				ryugo.Scope(c, ryugo.Options{Mode: ryugo.Dark}).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(build)
+			}
+		})
+		if !o.NoClose {
+			back := ui.Row(c.Key("band-back")).Absolute().Right(22).Bottom(10).Gap(6).AlignItems(ui.Center).
+				Role(ui.RoleButton).Label(locales.CommonBack()).Cursor(ui.CursorPointer).Opacity(0.55 * words)
+			if back.Hovered() {
+				back.Opacity(words)
+			}
+			back.Children(func() {
+				ui.Box(c).Padding(1, 5).Radius(rad(4)).Border(1, ui.RGBA(255, 255, 255, 0.6)).Children(func() {
+					ui.Text(c, "esc").FontSize(10).FontWeight(600).TextColor(crossInk)
+				})
+				ui.Text(c, locales.CommonBack()).FontSize(12).TextColor(crossInk)
+			})
+			if back.Clicked() {
+				*open = false
+			}
+		}
+	})
+}
+
+// bandHot is whether a button of the band is under the pointer, in this frame so far; bandHotWas, in the last. A
+// dialog's own answer is lit only while no other button is.
+var bandHot, bandHotWas bool
+
+// xmbButton is a dialog's button as the PS3's were, in ryugo.Button's place and with its options: a box of glass
+// with a thin edge, lit when the pointer or the keys are on it, or when it is the dialog's own answer (a Solid one);
+// a destructive one's words are reddish. Clicked reports it was pressed.
+func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) ui.Element {
+	e := ui.ButtonBase(c).Label(label).Center().Height(30).Gap(6).Radius(rad(6)).Cursor(ui.CursorPointer).Shrink(0)
+	if o.IconOnly {
+		e.Width(30)
+	} else {
+		e.Padding(0, 18).MinWidth(96)
+	}
+	if o.Block {
+		e.FillWidth()
+	}
+	off := o.Disabled || o.Loading
+	e.Disabled(off)
+	hot := !off && (e.Hovered() || e.FocusVisible())
+	lit := hot || !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) && !bandHot && !bandHotWas
+	bandHot = bandHot || hot
+	ink := crossInk
+	if o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up {
+		ink = ui.RGBA(255, 178, 168, 1)
+	}
+	if lit {
+		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.24), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.09), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.85)).Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.32))
+	} else {
+		e.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.1), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.03), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.3))
+	}
+	if off {
+		e.Opacity(0.4)
+	}
+	if e.Pressed() {
+		e.Scale(0.97, 0.97)
+	}
+	e.Children(func() {
+		if o.Icon != nil {
+			ui.Icon(c, o.Icon).Width(14).Height(14).TextColor(ink)
+		}
+		if !o.IconOnly {
+			t := ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(ink).MaxLines(1)
+			if lit {
+				t.TextShadow(0, 0, 5, crossBloom(1, 0.6))
+			}
+		}
+	})
+	return e
+}
+
+// clamp01f is v held between 0 and 1.
+func clamp01f(v float32) float32 { return max(0, min(1, v)) }
+
+// or32 is v, or d when v is zero.
+func or32(v, d float32) float32 {
+	if v == 0 {
+		return d
+	}
+	return v
+}

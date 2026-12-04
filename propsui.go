@@ -399,8 +399,8 @@ func (a *app) propDialog(c *ui.Context) {
 	if e.id != "" {
 		title = locales.PropsEditProperty()
 	}
-	ryugo.Dialog(c.Key("prop-dialog"), &e.open, ryugo.DialogOptions{Title: title, Width: 440, Footer: func() {
-		if e.id != "" && e.page != nil && ryugo.Button(c.Key("prop-delete"), locales.CommonDeleteProperty(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
+	a.xmbDialog(c.Key("prop-dialog"), &e.open, ryugo.DialogOptions{Title: title, Width: 440, Footer: func() {
+		if e.id != "" && e.page != nil && xmbButton(c.Key("prop-delete"), locales.CommonDeleteProperty(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
 			a.removePageProperty(e.page, e.id)
 			e.open = false
 		}
@@ -409,7 +409,7 @@ func (a *app) propDialog(c *ui.Context) {
 		if e.id != "" {
 			label = locales.CommonSave()
 		}
-		if ryugo.Button(c.Key("prop-save"), label, ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("prop-save"), label, ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
 			a.saveProp()
 		}
 	}}, func() {

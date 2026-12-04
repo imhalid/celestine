@@ -1296,9 +1296,9 @@ func (a *app) vaultEditView(c *ui.Context) {
 		return
 	}
 	cl := ryugo.From(c).Colors
-	ryugo.Dialog(c.Key("vault-edit"), &e.open, ryugo.DialogOptions{Title: locales.FilesEditTitle(), Width: 460, Footer: func() {
+	a.xmbDialog(c.Key("vault-edit"), &e.open, ryugo.DialogOptions{Title: locales.FilesEditTitle(), Width: 460, Footer: func() {
 		ui.Spacer(c)
-		if ryugo.Button(c.Key("vault-edit-ok"), locales.CommonSave(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("vault-edit-ok"), locales.CommonSave(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
 			a.applyVaultEdit()
 		}
 	}}, func() {
@@ -1327,7 +1327,7 @@ func (a *app) vaultEditView(c *ui.Context) {
 						if strings.EqualFold(strings.TrimSpace(e.v.Group), g.Name) {
 							opts.Color, opts.Variant = cl.Accent, ryugo.Soft
 						}
-						if ryugo.Button(c.Key("g:"+g.Name), g.Name, opts).Clicked() {
+						if xmbButton(c.Key("g:"+g.Name), g.Name, opts).Clicked() {
 							e.v.Group = g.Name
 						}
 					}
@@ -1383,15 +1383,15 @@ func (a *app) vaultGroupEditView(c *ui.Context) {
 		title = locales.FilesEditGroup()
 	}
 	cl := ryugo.From(c).Colors
-	ryugo.Dialog(c.Key("vault-group-edit"), &e.open, ryugo.DialogOptions{Title: title, Width: 440, Footer: func() {
-		if e.was != "" && ryugo.Button(c.Key("vault-group-delete"), locales.FilesDeleteGroup(), ryugo.ButtonOptions{Icon: iconTrash, Size: ryugo.Sm, Color: cl.Up}).Clicked() {
+	a.xmbDialog(c.Key("vault-group-edit"), &e.open, ryugo.DialogOptions{Title: title, Width: 440, Footer: func() {
+		if e.was != "" && xmbButton(c.Key("vault-group-delete"), locales.FilesDeleteGroup(), ryugo.ButtonOptions{Icon: iconTrash, Size: ryugo.Sm, Color: cl.Up}).Clicked() {
 			was := e.was
 			*e = vaultGroupEdit{}
 			a.askDeleteVaultGroup(was)
 			return
 		}
 		ui.Spacer(c)
-		if ryugo.Button(c.Key("vault-group-ok"), locales.CommonSave(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("vault-group-ok"), locales.CommonSave(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
 			a.applyVaultGroupEdit()
 		}
 	}}, func() {
@@ -1460,7 +1460,7 @@ func (a *app) vaultMoveView(c *ui.Context) {
 		return
 	}
 	cl := ryugo.From(c).Colors
-	ryugo.Dialog(c.Key("vault-move"), &m.open, ryugo.DialogOptions{Title: locales.FilesMoveTitle(), Width: 380}, func() {
+	a.xmbDialog(c.Key("vault-move"), &m.open, ryugo.DialogOptions{Title: locales.FilesMoveTitle(), Width: 380}, func() {
 		ui.Column(c).Gap(4).Children(func() {
 			row := func(key, label, target string, glyph *ui.SVG, col ui.Color) {
 				r := ui.Row(c.Key(key)).Height(36).Padding(0, 10).Gap(10).Radius(rad(8)).AlignItems(ui.Center).

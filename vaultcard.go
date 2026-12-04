@@ -137,15 +137,15 @@ func (a *app) vaultCardView(c *ui.Context) {
 	now := a.clock()
 	prev := a.vaultPreviewOf(v)
 
-	ryugo.Dialog(c.Key("vault-card"), &cd.open, ryugo.DialogOptions{Title: v.Name, Width: 560, Footer: func() {
-		if ryugo.Button(c.Key("card-trash"), msg("moveToTrash"), ryugo.ButtonOptions{Icon: iconTrash, Size: ryugo.Sm, Color: cl.Up}).Clicked() {
+	a.xmbDialog(c.Key("vault-card"), &cd.open, ryugo.DialogOptions{Title: v.Name, Width: 560, Footer: func() {
+		if xmbButton(c.Key("card-trash"), msg("moveToTrash"), ryugo.ButtonOptions{Icon: iconTrash, Size: ryugo.Sm, Color: cl.Up}).Clicked() {
 			a.trashVaultEntries([]string{v.ID})
 		}
 		ui.Spacer(c)
-		if ryugo.Button(c.Key("card-edit"), locales.FilesEditShort(), ryugo.ButtonOptions{Icon: iconEdit, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("card-edit"), locales.FilesEditShort(), ryugo.ButtonOptions{Icon: iconEdit, Size: ryugo.Sm}).Clicked() {
 			a.editVaultEntry(v)
 		}
-		if ryugo.Button(c.Key("card-dl"), locales.FilesDownloadShort(), ryugo.ButtonOptions{Icon: iconDownload, Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
+		if xmbButton(c.Key("card-dl"), locales.FilesDownloadShort(), ryugo.ButtonOptions{Icon: iconDownload, Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
 			a.downloadVaultFile(v)
 		}
 	}}, func() {
@@ -201,7 +201,7 @@ func (a *app) vaultCardView(c *ui.Context) {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).MinWidth(0).Children(func() {
 							ui.Text(c, shortHash(prev.sha256)).Font(a.monoFont()).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
 							ui.Spacer(c)
-							if ryugo.Button(c.Key("copy-sha"), locales.FilesCopyHash(), ryugo.ButtonOptions{Icon: iconCopy, Size: ryugo.Sm}).Clicked() {
+							if xmbButton(c.Key("copy-sha"), locales.FilesCopyHash(), ryugo.ButtonOptions{Icon: iconCopy, Size: ryugo.Sm}).Clicked() {
 								a.copyVaultText(prev.sha256)
 							}
 						})
@@ -212,7 +212,7 @@ func (a *app) vaultCardView(c *ui.Context) {
 				ui.Text(c, locales.FilesPreview()).FontSize(12).FontWeight(650).TextColor(t.TextMuted)
 				ui.Spacer(c)
 				if prev.isText && (!prev.secret || cd.reveal) {
-					if ryugo.Button(c.Key("copy-prev-text"), locales.FilesCopyContent(), ryugo.ButtonOptions{Icon: iconCopy, Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("copy-prev-text"), locales.FilesCopyContent(), ryugo.ButtonOptions{Icon: iconCopy, Size: ryugo.Sm}).Clicked() {
 						a.copyVaultEntryContent(v)
 					}
 				}

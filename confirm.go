@@ -36,17 +36,17 @@ func (a *app) askView(c *ui.Context) {
 	}
 	was := q.open
 	cl := ryugo.From(c).Colors
-	ryugo.Dialog(c.Key("ask"), &q.open, ryugo.DialogOptions{Title: q.title, Width: 420, Footer: func() {
+	a.xmbDialog(c.Key("ask"), &q.open, ryugo.DialogOptions{Title: q.title, Width: 420, Footer: func() {
 		ui.Spacer(c)
-		if ryugo.Button(c.Key("ask-no"), locales.CommonCancel2(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
+		if xmbButton(c.Key("ask-no"), locales.CommonCancel2(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
 			q.open = false
 		}
-		if q.alt != "" && q.altRun != nil && ryugo.Button(c.Key("ask-alt"), q.alt, ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
+		if q.alt != "" && q.altRun != nil && xmbButton(c.Key("ask-alt"), q.alt, ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
 			altRun := q.altRun
 			*q = askState{}
 			altRun()
 		}
-		if ryugo.Button(c.Key("ask-yes"), q.action, ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Solid}).Clicked() {
+		if xmbButton(c.Key("ask-yes"), q.action, ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Solid}).Clicked() {
 			run := q.run
 			*q = askState{}
 			run()

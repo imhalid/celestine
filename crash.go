@@ -241,7 +241,7 @@ func (a *app) crashView(c *ui.Context) {
 	if a.crashPrev != "" || a.crashPath == "" && strings.HasPrefix(a.crashText, "Son oturum") {
 		title = locales.TheLastSessionEndedUnexpectedly()
 	}
-	ryugo.Dialog(c.Key("crash"), &a.crashOpen, ryugo.DialogOptions{Title: title, Width: 620}, func() {
+	a.xmbDialog(c.Key("crash"), &a.crashOpen, ryugo.DialogOptions{Title: title, Width: 620}, func() {
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
 			ui.Text(c, locales.AppYourLibraryWasNot()).FontSize(13).TextColor(cl.Muted).Wrap()
 			a.scrolled(c, "crash-scroll", nil, ui.Scroll(c.Key("crash-scroll")).MaxHeight(260), func() {
@@ -253,11 +253,11 @@ func (a *app) crashView(c *ui.Context) {
 				a.textMenu(ui.Text(c, a.crashPath).FontSize(11.5).Font(monoStack).TextColor(cl.Muted).Selectable().Wrap(), func() string { return a.crashPath }, nil)
 			}
 			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-				if ryugo.Button(c.Key("crash-copy"), locales.CommonCopy(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				if xmbButton(c.Key("crash-copy"), locales.CommonCopy(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 					a.copyText(a.crashText)
 					a.say(toastOK, locales.TheLogWasCopiedToThe())
 				}
-				if ryugo.Button(c.Key("crash-close"), locales.Close(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				if xmbButton(c.Key("crash-close"), locales.Close(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 					a.crashOpen = false
 				}
 			})

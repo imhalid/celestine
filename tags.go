@@ -494,13 +494,13 @@ func (a *app) tagRenameView(c *ui.Context) {
 	if !r.open {
 		return
 	}
-	ryugo.Dialog(c.Key("tag-rename"), &r.open, ryugo.DialogOptions{Title: locales.SidebarRenameTag(), Width: 420, Footer: func() {
+	a.xmbDialog(c.Key("tag-rename"), &r.open, ryugo.DialogOptions{Title: locales.SidebarRenameTag(), Width: 420, Footer: func() {
 		ui.Spacer(c)
 		label := locales.CommonSave()
 		if r.busy { // the pages are being rewritten
 			label = locales.CommonTrying()
 		}
-		if ryugo.Button(c.Key("tag-rename-ok"), label, ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("tag-rename-ok"), label, ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
 			a.applyTagRename()
 		}
 	}}, func() {

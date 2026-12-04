@@ -92,19 +92,19 @@ func (a *app) collSettingsView(c *ui.Context) {
 		}
 	}
 	d := &cs.draft
-	ryugo.Dialog(c.Key("coll-settings"), &cs.open, ryugo.DialogOptions{Title: d.Name + " / " + locales.CommonSettings(), Width: 720, Fixed: true, Footer: func() {
+	a.xmbDialog(c.Key("coll-settings"), &cs.open, ryugo.DialogOptions{Title: d.Name + " / " + locales.CommonSettings(), Width: 720, Fixed: true, Footer: func() {
 		if !cs.coll.Journal { // beside the buttons that close it, on the other side
-			if ryugo.Button(c.Key("cs-trash"), locales.CollectionMoveCollectionTrash(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Icon: iconTrash}).Clicked() {
+			if xmbButton(c.Key("cs-trash"), locales.CollectionMoveCollectionTrash(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Icon: iconTrash}).Clicked() {
 				coll := cs.coll
 				cs.open, cs.saved = false, true
 				a.trashCollection(coll)
 			}
 		}
 		ui.Spacer(c)
-		if ryugo.Button(c.Key("cs-cancel"), locales.CommonCancel(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("cs-cancel"), locales.CommonCancel(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 			cs.open = false
 		}
-		if ryugo.Button(c.Key("cs-save"), locales.CommonSave(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid}).Clicked() {
+		if xmbButton(c.Key("cs-save"), locales.CommonSave(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Solid}).Clicked() {
 			a.saveCollSettings()
 		}
 	}}, func() {

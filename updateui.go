@@ -40,7 +40,7 @@ func (a *app) updateView(c *ui.Context) {
 		title, notes = locales.UpdateWhatsNew(shownVersion(version)), a.settings.UpdateNotes
 	}
 	open := a.updOpen
-	ryugo.Dialog(c.Key("update"), &open, ryugo.DialogOptions{Title: title, Width: 560}, func() {
+	a.xmbDialog(c.Key("update"), &open, ryugo.DialogOptions{Title: title, Width: 560}, func() {
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
 			if a.updRel != nil && !a.updNotes {
 				ui.Text(c, releasedLine(a.updRel.Date)).FontSize(12.5).TextColor(cl.Muted)
@@ -60,30 +60,30 @@ func (a *app) updateView(c *ui.Context) {
 			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
 				switch {
 				case a.updNotes:
-					if ryugo.Button(c.Key("upd-ok"), locales.CommonOk(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
+					if xmbButton(c.Key("upd-ok"), locales.CommonOk(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
 						open = false
 					}
 				case a.updState == updReady:
-					if ryugo.Button(c.Key("upd-restart"), locales.UpdateRestart(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
+					if xmbButton(c.Key("upd-restart"), locales.UpdateRestart(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
 						a.restartApp()
 					}
-					if ryugo.Button(c.Key("upd-later2"), locales.UpdateLater(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("upd-later2"), locales.UpdateLater(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						open = false
 					}
 				case a.updState == updDownloading:
 					ui.Text(c, locales.UpdateDownloading()).FontSize(13).TextColor(cl.Muted)
 				default:
-					if ryugo.Button(c.Key("upd-skip"), locales.UpdateSkip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() && a.updRel != nil {
+					if xmbButton(c.Key("upd-skip"), locales.UpdateSkip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() && a.updRel != nil {
 						a.settings.UpdateSkip = a.updRel.Version
 						a.saveSettings()
 						open = false
 					}
-					if ryugo.Button(c.Key("upd-snooze"), locales.UpdateRemindLater(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("upd-snooze"), locales.UpdateRemindLater(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						a.settings.UpdateSnooze = a.clock().Add(72 * time.Hour).Unix()
 						a.saveSettings()
 						open = false
 					}
-					if ryugo.Button(c.Key("upd-now"), locales.UpdateUpdateNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
+					if xmbButton(c.Key("upd-now"), locales.UpdateUpdateNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
 						a.startUpdate()
 					}
 				}
