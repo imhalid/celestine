@@ -2,32 +2,32 @@ package main
 
 import (
 	"errors"
+	"math"
 	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/shader"
 	ryugo "github.com/imhalid/ryu-go"
+
+	"github.com/imhalid/celestine/internal/cross"
 )
 
-// The app's toasts: a line at the bottom right of the window, with a button when what it says can be taken back or
-// opened. A toast does not move as it comes or goes: a light runs across it from left to right and leaves it there,
-// as if a cover were pulled off it, then goes once round its edge; another light runs across it as it goes and takes
-// it away (toastShader). A toast has the color of what it says: done, a warning, an error, or only news. Toasts that
-// come while one is up stand over it.
+// The app's toasts, as the PS3's notices were (#698): a box of dark glass at the window's top right, under the day
+// and the time, its mark and its words white, a thin line of light along its top. It comes in from the right with a
+// soft sound, and a sheen passes over it once it is there; it goes back the way it came, fading. A toast's mark has
+// the color of what it says: done, a warning, an error, or only news. Toasts that come while one is up stand under it.
 
 const (
-	toastIn    = 0.95 // seconds the light takes to bring a toast
-	toastBeam  = 2.2  // and then to go round its edge
-	toastOut   = 0.62 // and to take it away
+	toastIn    = 0.34 // seconds a toast takes to come in
+	toastSheen = 0.8  // and the sheen to pass over it after
+	toastOut   = 0.3  // and to go
 	toastStay  = 4.0  // seconds a toast stays, the pointer not on it
 	toastStayA = 6.5  // one with a button, which takes longer to reach
 	toastMax   = 3    // at most this many at once: the oldest goes first
-	toastPad   = 40   // how far round a toast its light and shadow spill
 )
 
-// toastShaders is false in the tests, whose CPU renderer runs the light far too slowly for every toast of every test
-// (helpers_test.go); without it a toast comes and goes at once.
+// toastShaders is false in the tests, whose CPU renderer is too slow to paint every frame of every toast of every
+// test (helpers_test.go); without it, or with reduced motion, a toast comes and goes at once.
 var toastShaders = true
 
 // toastKind is what a toast says, which gives it its color and its mark.
@@ -132,18 +132,21 @@ var (
 	iconToastInfo = icon(`<path d="M12 11v6"/><path d="M12 7.5h.01"/>`)
 )
 
+// toastMoves reports whether the toasts move as they come and go.
+func toastMoves() bool { return toastShaders && !fx.still }
+
 // toastView draws the toasts and lets go of those gone.
 func (a *app) toastView(c *ui.Context) {
 	if len(a.toasts.items) == 0 {
 		return
 	}
 	now := c.Now()
+	out := toastOut
+	if !toastMoves() {
+		out = 0
+	}
 	live := a.toasts.items[:0]
 	for _, t := range a.toasts.items {
-		out := toastOut
-		if !toastShaders || !shadersOn() {
-			out = 0
-		}
 		if t.goneAt.IsZero() || now.Sub(t.goneAt).Seconds() < out {
 			live = append(live, t)
 		}
@@ -156,90 +159,102 @@ func (a *app) toastView(c *ui.Context) {
 	w, _ := c.Size()
 	// Where each toast is in its coming and going is worked out here, as the frame starts: what Overlay is given is
 	// built after the view, too late to ask for the frames.
-	type step struct{ in, beam, out float64 }
+	type step struct{ in, sheen, out float64 }
 	steps := make([]step, len(live))
 	moving, going := false, false
 	next := time.Duration(-1) // when the first toast's time runs out
 	for i, t := range live {
 		if t.at.IsZero() {
 			t.at, t.until = now, now.Add(time.Duration(t.stay*float64(time.Second)))
+			a.sound(cross.CueMenu)
 		}
 		if t.goneAt.IsZero() && (t.closing || !now.Before(t.until)) {
 			t.goneAt = now
 		}
 		age := now.Sub(t.at).Seconds()
-		st := step{in: toastEase(age / toastIn), beam: min(1, max(0, (age-toastIn)/toastBeam))}
+		st := step{in: 1, sheen: 1}
+		if toastMoves() {
+			st = step{in: toastEase(age / toastIn), sheen: min(1, max(0, (age-toastIn)/toastSheen))}
+		}
 		if !t.goneAt.IsZero() {
-			st.out = toastEase(now.Sub(t.goneAt).Seconds() / toastOut)
+			st.out = 1
+			if out > 0 {
+				st.out = toastEase(now.Sub(t.goneAt).Seconds() / out)
+			}
 			going = true
 		} else if d := t.until.Sub(now); next < 0 || d < next {
 			next = d
 		}
-		if st.in < 1 || st.beam < 1 {
+		if st.in < 1 || st.sheen < 1 {
 			moving = true
 		}
 		steps[i] = st
 	}
 	switch {
-	case (moving || going) && toastShaders && shadersOn(): // the light is set as the view is built, so its frames build it
+	case (moving || going) && toastMoves():
 		c.AnimationFrame()
-	case going: // no light: a toast going is gone at the next frame
+	case going: // not moving: a toast going is gone at the next frame
 		c.After(16 * time.Millisecond)
 	case next >= 0:
 		c.After(next)
 	}
 	ui.Overlay(c, func() {
-		bottom := float32(16)
-		if !a.settings.HideStatus { // over the status bar, not on it
-			bottom += 30
-		}
-		stack := ui.Column(c.Key("toasts")).Absolute().Right(16).Bottom(bottom).Gap(8).AlignItems(ui.End).MaxWidth(min(380, w-32))
+		stack := ui.Column(c.Key("toasts")).Absolute().Right(16).Top(54).Gap(8).AlignItems(ui.End).MaxWidth(min(380, w-32))
 		stack.Children(func() {
 			for i, t := range live {
-				a.toastOne(c, t, steps[i].in, steps[i].beam, steps[i].out, cl)
+				a.toastOne(c, t, steps[i].in, steps[i].sheen, steps[i].out, cl)
 			}
 		})
 	})
 }
 
-// toastOne is one toast: the card, tinted with its color from the top left, its mark, its words and its button; the
-// shader brings it (in, 0..1), runs the light round its edge (beam, 0..1) and takes it (out, 0..1), drawing its light
-// and the card's shadow in the room round it.
-func (a *app) toastOne(c *ui.Context, t *toastItem, in, beam, out float64, cl ryugo.Colors) {
+// toastOne is one toast: the box of glass, its mark in the color of what it says, its words and its button; in (0..1)
+// brings it from the right, sheen (0..1) passes a light over it, and out (0..1) takes it back, fading.
+func (a *app) toastOne(c *ui.Context, t *toastItem, in, sheen, out float64, cl ryugo.Colors) {
 	id := strconv.Itoa(t.id)
 	tone, mark := toastTone(cl, t.kind)
-	r := rad(10)
-	tint := tone.Alpha(0.16)
-	card := ui.Row(c.Key("toast:"+id)).AlignItems(ui.Center).Gap(11).Padding(10, 12, 10, 12).MinHeight(46).
-		Radius(r).Background(ryugo.Mix(cl.Surface, tone, 0.05)).Border(1, tone.Alpha(0.30)).Role(ui.RoleStatus).Label(t.text).
-		Shadow(0, 8, 24, -4, ui.RGBA(0, 0, 0, 0.14))
-	card.Draw(func(p *ui.Painter, b ui.Rect) {
-		p.FillRadialGradient(b, ryugo.RadialInOklch(ui.RadialGradient{Center: ui.Point{X: 0.001, Y: 0.001}, Radius: b.W * 0.8,
-			Stops: []ui.GradientStop{{Color: tint, At: 0}, {Color: tint.Alpha(0), At: 1}}}), r)
+	r := rad(8)
+	shift := float32(1-in)*40 + float32(out)*40
+	card := ui.Row(c.Key("toast:"+id)).AlignItems(ui.Center).Gap(11).Padding(10, 14, 10, 12).MinHeight(46).Radius(r).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(30, 34, 48, 0.86), At: 0}, {Color: ui.RGBA(8, 10, 18, 0.9), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.22)).Shadow(0, 6, 22, -4, ui.RGBA(0, 0, 0, 0.4)).
+		Translate(shift, 0).Opacity(float32(min(1, in*1.6) * (1 - out))).Role(ui.RoleStatus).Label(t.text)
+	card.DrawOver(func(p *ui.Painter, b ui.Rect) {
+		// the line of light along its top
+		p.FillGradient(ui.Rect{X: b.X + r, Y: b.Y + 1, W: b.W - 2*r, H: 1}, lightLine(0.45), 0)
+		// the sheen, once, from its left to past its right
+		if sheen > 0 && sheen < 1 {
+			e := 1 - (1-sheen)*(1-sheen)*(1-sheen)
+			bw := b.H * 1.2
+			x := b.X - bw + float32(e)*(b.W+2*bw)
+			f := float32(math.Sin(math.Pi * sheen))
+			p.Clip(b, r, func() {
+				p.Transform(ui.Skewing(-18, 0), x+bw/2, b.Y+b.H/2, func() {
+					p.FillGradient(ui.Rect{X: x, Y: b.Y, W: bw, H: b.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+						{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.16*f), At: 0.5},
+						{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+				})
+			})
+		}
 	})
-	if toastShaders && shadersOn() && (in < 1 || beam < 1 || out > 0) {
-		card.Effect(toastShader.Effect(shader.Options{
-			Uniforms: map[string]any{"In": float32(in), "Beam": float32(beam), "Out": float32(out), "Radius": r,
-				"Time": float32(c.Now().Sub(t.at).Seconds()), "Tone": tone},
-			MaxSampleOffset: ui.Point{X: toastPad, Y: toastPad},
-		}))
-	}
 	if card.Hovered() && t.goneAt.IsZero() { // the time stops under the pointer
 		if keep := c.Now().Add(1500 * time.Millisecond); keep.After(t.until) {
 			t.until = keep
 		}
 	}
 	card.Children(func() {
-		ui.Box(c.Key("toast-mark:" + id)).Width(24).Height(24).Radius(12).Background(tone.Alpha(0.16)).AlignItems(ui.Center).Justify(ui.Center).
-			Children(func() { ui.Icon(c, mark).Width(14).Height(14).TextColor(tone) })
-		ui.Text(c, t.text).FontSize(13.5).TextColor(cl.Text).Grow(1).MinWidth(0).MaxLines(3)
+		ui.Box(c.Key("toast-mark:"+id)).Width(24).Height(24).Radius(12).Background(tone.Alpha(0.22)).Border(1, tone.Alpha(0.5)).
+			AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
+			Children(func() { ui.Icon(c, mark).Width(14).Height(14).TextColor(crossInk) })
+		ui.Text(c, t.text).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).Grow(1).MinWidth(0).MaxLines(3)
 		if t.fn != nil {
-			b := ui.Row(c.Key("toast-act:"+id)).Padding(5, 11).Radius(rad(7)).Background(tone.Alpha(0.14)).
-				Role(ui.RoleButton).Label(t.action).Cursor(ui.CursorPointer)
+			b := ui.Row(c.Key("toast-act:"+id)).Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
+				Background(ui.RGBA(255, 255, 255, 0.08)).Role(ui.RoleButton).Label(t.action).Cursor(ui.CursorPointer).Shrink(0)
 			if b.Hovered() {
-				b.Background(tone.Alpha(0.26))
+				b.Background(ui.RGBA(255, 255, 255, 0.2)).Border(1, ui.RGBA(255, 255, 255, 0.8))
 			}
-			b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(620).TextColor(tone) })
+			b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(600).TextColor(crossInk) })
 			if b.Clicked() && t.goneAt.IsZero() {
 				t.closing = true
 				t.fn()
@@ -248,114 +263,10 @@ func (a *app) toastOne(c *ui.Context, t *toastItem, in, beam, out float64, cl ry
 	})
 }
 
-// toastEase is how far the light has run at t of 0..1: quick off, settling in.
+// toastEase is how far a toast has come at t of 0..1: quick off, settling in.
 func toastEase(t float64) float64 {
 	if t >= 1 {
 		return 1
 	}
 	return easeOut(t)
 }
-
-// toastShader brings a toast in with a light of its color running across it from left to right: behind the light the
-// toast is there, lit for a moment as if just uncovered; ahead of it, nothing. The light's edge is not straight but
-// wavers, with a few sparks thrown off it. Then a light goes once round the card's edge, with a tail behind it and a
-// glow outside it (Beam). Going, a second light runs across the same way and takes the toast with it. Its positions
-// start at the card's corner, and it draws a little round it too; at In 1, Beam 1 and Out 0 it gives the toast as it is.
-var toastShader = shader.MustCompile(`package main
-
-var In float
-var Beam float
-var Out float
-var Radius float
-var Time float
-var Tone vec4
-
-func hash(p vec2) float {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
-}
-
-func noise(x float) float {
-	i := floor(x)
-	f := fract(x)
-	u := f * f * (3 - 2*f)
-	return mix(hash(vec2(i, 0)), hash(vec2(i+1, 0)), u)
-}
-
-// card is how far pos is outside the card (negative inside)
-func card(p vec2, half vec2, r float) float {
-	q := abs(p) - (half - vec2(r))
-	return length(max(q, vec2(0))) + min(max(q.x, q.y), 0) - r
-}
-
-func band(d float, w float) float {
-	t := d / w
-	return exp(-t * t)
-}
-
-func LayerEffect(pos vec2) vec4 {
-	sz := rectSize()
-	cw := sz.x
-	half := sz * 0.5
-	rel := pos - half
-	sd := card(rel, half, Radius)
-	x := pos.x // across the card, 0 at its left
-	tone := Tone.rgb
-
-	// where each light is: from before the card's left to past its right, its edge wavering down the card
-	waver := (noise(pos.y/9+Time*3.0)-0.5)*14 + (noise(pos.y/3.5-Time*5.0)-0.5)*5
-	span := cw + 120
-	inEdge := -60 + span*In + waver
-	outEdge := -60 + span*Out + waver
-
-	shown := smoothstep(inEdge+2, inEdge-14, x) // behind the coming light
-	if Out > 0 {
-		shown *= smoothstep(outEdge-2, outEdge+14, x) // and ahead of the going one
-	}
-	col := layerSample(pos) * shown
-
-	// just uncovered, the toast is lit, fading as the light goes on
-	behind := max(inEdge-x, 0)
-	lit := exp(-behind/46) * shown * (1 - smoothstep(0.85, 1.0, In))
-	col.rgb += (col.rgb*0.5 + tone*0.22) * lit * col.a
-
-	// the running light: a thin white line in a glow of the toast's color, inside the card and a little past its edge
-	in := smoothstep(4, -1, sd)
-	near := exp(-max(sd, 0)/4) * 0.3
-	live := (1 - smoothstep(0.82, 1.0, In)) + step(0.001, Out)*(1-smoothstep(0.8, 1.0, Out))
-	edge := inEdge
-	if Out > 0 {
-		edge = outEdge
-	}
-	d := x - edge
-	core := band(d, 2.2)
-	glow := band(d, 16) * 0.55
-	wide := band(d+18, 48) * 0.18
-	light := (vec3(1)*core + mix(tone, vec3(1), 0.35)*glow + tone*wide) * max(in, near) * live
-
-	// sparks: a few points in cells along the edge, thrown back as the light runs
-	cell := floor(vec2(x-edge, pos.y) / vec2(9, 7))
-	h := hash(cell + floor(Time*14))
-	sp := step(0.93, h) * band(d+10, 16) * in * live
-	light += mix(tone, vec3(1), 0.6) * sp * 0.9
-
-	// the beam round the edge: a head going once round, from the left, clockwise, with a tail; it comes up and dies away
-	if Beam > 0 && Beam < 1 && Out == 0 {
-		ang := atan2(rel.y/half.y, rel.x/half.x)
-		head := -3.14159 + Beam*2.0*3.14159*1.15
-		lag := ang - head
-		lag = atan2(sin(lag), cos(lag)) // -pi..pi, behind the head negative
-		tail := exp(min(lag, 0)*1.6) * step(lag, 0.06) + band(lag, 0.06)
-		env := sin(3.14159 * Beam) // up and away
-		ring := exp(-abs(sd+0.6)/1.0) * 1.35
-		halo := exp(-max(sd, 0)/9) * step(-0.5, sd) * 0.75
-		inner := exp(min(sd, 0)/12) * step(sd, 0) * 0.16
-		b := (ring + halo + inner) * tail * env
-		light += mix(tone, vec3(1), 0.55*band(lag, 0.25)) * b
-	}
-
-	out := col
-	out.rgb += light
-	a := max(out.a, min(max(max(light.r, light.g), light.b), 1))
-	return vec4(out.rgb, a)
-}
-`)
