@@ -390,6 +390,7 @@ func (a *app) crossView(c *ui.Context) {
 	}
 
 	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion)
+	boot := a.crossBoot(c)
 	// the cross is placed in the room it had last frame: laid out for the first time, or elsewhere, it asks for another
 	if b := box.LayoutBounds(); b != cs.crossR || b.W <= 0 {
 		cs.crossR = b
@@ -460,6 +461,9 @@ func (a *app) crossView(c *ui.Context) {
 		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).Transition(crossColumnIn).
 			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.09}, {Color: ui.RGB(0, 0, 0), At: 0.84}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+		if boot.col < 1 { // the app starting: the column comes after the bar, from the right
+			col.Opacity(boot.col).Translate(28*(1-boot.col), 0)
+		}
 		col.Children(func() {
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
@@ -494,7 +498,7 @@ func (a *app) crossView(c *ui.Context) {
 		// the bar of the categories
 		bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
 		shift := bar.AnimateTo("folder", folderOn, crossGlide)
-		bar.Translate(-cross.FolderShift*cross.Step*z*shift, 0)
+		bar.Translate(-cross.FolderShift*cross.Step*z*shift, -10*(1-boot.bar)).Opacity(boot.bar)
 		bar.Children(func() {
 			for i, k := range cats {
 				on := i == at

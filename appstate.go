@@ -228,6 +228,7 @@ type overlayState struct {
 	cs         collSettings     // a collection's settings (collsettings.go)
 	asking     askState         // a question before an action that cannot be taken back (confirm.go)
 	sband      settingBand      // the band of a setting open over the cross (crossbands.go)
+	bootAt     time.Time        // when the cross was first shown, its coming as the app starts counted from it (crossBoot)
 	tagRen     tagRename        // the dialog to rename a tag (tags.go)
 	lightbox   *picHit          // the picture shown large
 	coverMenu  bool             // the cover's menu is open

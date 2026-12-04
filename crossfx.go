@@ -140,3 +140,41 @@ func paintRowFlash(p *ui.Painter, r ui.Rect, iconW, glyph float32, since time.Du
 	p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H*0.12, W: r.W + iconW, H: r.H * 0.76}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 		{Color: ui.RGBA(255, 255, 255, w), At: 0}, {Color: ui.RGBA(255, 255, 255, w*0.6), At: 0.6}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, r.H*0.38)
 }
+
+// crossBootTime is how long the cross takes to come as the app starts, as the PS3's did after its own start: the
+// wave out of the dark, then the bar of the categories, then the column.
+const crossBootTime = 1800 * time.Millisecond
+
+// crossBootStep is where the cross is in its coming: the dark over the wave (1 at first, 0 when it is gone), the bar
+// and the column (0 not there, 1 there).
+type crossBootStep struct{ dark, bar, col float32 }
+
+// crossBoot is where the cross is in its coming as the app starts, counted from the first frame it was shown: at
+// once there with reduced motion, without the shaders (the tests), after the first-run welcome, and when the app
+// started on a page and the cross is shown later. While it comes, it
+// asks for the frames, and the dark over the wave is laid over the window.
+func (a *app) crossBoot(c *ui.Context) crossBootStep {
+	done := crossBootStep{0, 1, 1}
+	if a.bootAt.IsZero() {
+		a.bootAt = c.Now()
+		if !crossShaders || fx.still || a.wel.on || a.frameSeq > 2 { // not as the app starts: a page was first
+			a.bootAt = c.Now().Add(-crossBootTime)
+		}
+	}
+	t := float32(c.Now().Sub(a.bootAt)) / float32(crossBootTime)
+	if t >= 1 {
+		return done
+	}
+	c.AnimationFrame()
+	ease := func(from, to float32) float32 {
+		u := clamp01f((t - from) / (to - from))
+		return 1 - (1-u)*(1-u)*(1-u)
+	}
+	st := crossBootStep{dark: 1 - ease(0, 0.42), bar: ease(0.3, 0.62), col: ease(0.48, 0.85)}
+	if st.dark > 0 {
+		ui.Overlay(c, func() {
+			ui.Box(c.Key("cross-boot")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Background(ui.RGBA(0, 0, 0, st.dark)).PassThrough()
+		})
+	}
+	return st
+}
