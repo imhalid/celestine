@@ -16,8 +16,9 @@ import (
 )
 
 // What a setting's row cannot hold is on the cross too, as on the PS3 (#698): a button is a row that does it in
-// place, a list is a folder, and what is typed, an account, a server, a typeface searched for, is on a band of glass
-// opened from its row (crossdialog.go), the cross waiting under it. There is no screen of the settings apart.
+// place, a list is a folder, and what is typed, a server, a typeface searched for, is on a band of glass opened from
+// its row (crossdialog.go), the cross waiting under it. There is no screen of the settings apart; the account has its
+// own (accountscreen.go).
 
 // settingBand is the band open over the cross, or closing: its key (settingBandOf), and whether it is open.
 type settingBand struct {
@@ -34,8 +35,6 @@ func (a *app) settingBandOf(key string) (title string, width float32, body func(
 		return msg("tasks_tagStatuses"), 620, a.settingsTaskTags, true
 	case "spell":
 		return locales.CrossSpellModel(), 560, a.settingsSpell, true
-	case "account":
-		return locales.AccountAccount(), 600, a.settingsSync, true
 	case "mcp":
 		return locales.CrossConnectAgent(), 640, a.settingsMCP, true
 	}
@@ -95,7 +94,7 @@ func (a *app) crossSettingMore(tab int) []crossItem {
 		if sub == "" {
 			sub = locales.CrossSignedOut()
 		}
-		return []crossItem{a.bandRow("account", sub, iconUser)}
+		return []crossItem{{key: "account", label: locales.AccountAccount(), sub: sub, glyph: iconUser, act: a.openAccount}}
 	case tabAdvanced:
 		var out []crossItem
 		if has("common_mcpServer") && (a.settings.MCP || a.mcpServer != nil) {

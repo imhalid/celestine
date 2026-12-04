@@ -346,9 +346,9 @@ func TestCrossCrumb(t *testing.T) {
 	}
 }
 
-// TestCrossSettingBands: what a setting's row cannot hold is on the cross, no "More settings" left: the sync's section
-// opens with the account's band over it, whose keys are its own, the cross's Space, Backspace and ← doing nothing
-// under it; Escape closes it to the section's folder. The welcome and the library's rows are there too.
+// TestCrossSettingBands: what a setting's row cannot hold is on the cross, no "More settings" left: the task tags' band
+// opens over the editor's section, its keys its own, the cross's Space, Backspace and ← doing nothing under it; Escape
+// closes it to the section's folder. The welcome, the library's and the account's rows are there too.
 func TestCrossSettingBands(t *testing.T) {
 	a, tt := crossApp(t)
 	pn := a.pane()
@@ -359,14 +359,15 @@ func TestCrossSettingBands(t *testing.T) {
 			}
 		}
 	}
-	a.openSettingsAt(tabSync)
+	a.openSettingsAt(tabEditor)
+	a.openBand("taskTags")
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	folder := "settings:" + settingsSections[tabSync].name
-	if !a.sband.open || a.sband.key != "account" || len(pn.crossFolders) != 1 || pn.crossFolders[0] != folder {
-		t.Fatalf("the sync's section did not open with the account's band: %+v %v", a.sband, pn.crossFolders)
+	folder := "settings:" + settingsSections[tabEditor].name
+	if !a.sband.open || a.sband.key != "taskTags" || len(pn.crossFolders) != 1 || pn.crossFolders[0] != folder {
+		t.Fatalf("the editor's section did not open with the tags' band: %+v %v", a.sband, pn.crossFolders)
 	}
-	if !tt.HasText(locales.AccountAccount()) {
+	if !tt.HasText(msg("tasks_tagStatuses")) {
 		t.Fatal("the band is not drawn")
 	}
 	for _, k := range []ui.Key{ui.KeySpace, ui.KeyBackspace, ui.KeyLeft} {
@@ -388,8 +389,32 @@ func TestCrossSettingBands(t *testing.T) {
 		return false
 	}
 	if !has(tabGeneral, "welcome-again") || !has(tabAppearance, "band:typefaces") || !has(tabEditor, "band:taskTags") ||
-		!has(tabLibrary, "library-folder") || !has(tabAdvanced, "update-check") {
+		!has(tabLibrary, "library-folder") || !has(tabSync, "account") || !has(tabAdvanced, "update-check") {
 		t.Fatal("a section's rows are missing")
+	}
+}
+
+// TestAccountScreen: the account is a screen of its own, opened from the sync's section, in the history as a screen is;
+// Escape goes back to the cross.
+func TestAccountScreen(t *testing.T) {
+	a, tt := crossApp(t)
+	pn := a.pane()
+	a.openSettingsAt(tabSync)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	if pn.screen != screenAccount || a.sband.open || a.hereOf(pn).kind != "account" {
+		t.Fatalf("the sync's section did not open the account's screen: %v %+v", pn.screen, a.sband)
+	}
+	if !tt.HasText(locales.AccountAccount()) || !tt.HasText(locales.CrossSignedOut()) {
+		t.Fatal("the account's screen is not drawn")
+	}
+	press(tt, ui.KeyEscape)
+	if !a.atHome(pn) {
+		t.Fatalf("Escape did not go back to the cross: %v", pn.screen)
+	}
+	a.goTo(place{kind: "account"})
+	if pn.screen != screenAccount {
+		t.Fatal("the history did not come back to the account")
 	}
 }
 

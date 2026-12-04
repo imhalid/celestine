@@ -361,7 +361,7 @@ func filesGroupHere(pn *paneState) string {
 // settings when it is off or cannot reach the server.
 func (a *app) filesSyncRow() crossItem {
 	it := crossItem{key: "files:sync", label: locales.FilesSyncCloud(), sub: locales.FilesSyncCloudTip(), glyph: iconShield, act: a.syncNow}
-	toSettings := func() { a.openBand("account") } // the account's band, over the files
+	toSettings := a.openAccount // the account's screen
 	switch {
 	case a.settings.SyncMode == "":
 		it.label, it.sub, it.act = locales.FilesSyncLocal(), locales.FilesSyncLocalTip(), toSettings

@@ -15,7 +15,8 @@ const (
 	screenSettings
 	screenSearch
 	screenTag
-	screenHome // the cross (cross.go)
+	screenHome    // the cross (cross.go)
+	screenAccount // the account (accountscreen.go)
 )
 
 // paneState is the content area's state: the screen shown, where its parts were laid out, and the state of each
@@ -74,6 +75,8 @@ func (a *app) paneTitleOf(pn *paneState) string {
 	switch pn.screen {
 	case screenSettings:
 		return locales.CommonSettings()
+	case screenAccount:
+		return locales.AccountAccount()
 	case screenSearch:
 		return locales.CommonSearch()
 	case screenTag:
@@ -156,6 +159,8 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				switch pn.screen {
 				case screenSettings:
 					a.settingsScreen(c, pn)
+				case screenAccount:
+					a.accountScreen(c, pn)
 				case screenTag:
 					a.tagView(c, pn)
 				case screenSearch:

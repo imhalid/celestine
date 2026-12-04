@@ -46,6 +46,8 @@ func (a *app) hereOf(pn *paneState) place {
 	switch pn.screen {
 	case screenSettings:
 		return place{kind: "settings"}
+	case screenAccount:
+		return place{kind: "account"}
 	case screenSearch:
 		return place{"search", pn.searchQ}
 	case screenTag:
@@ -114,6 +116,10 @@ func (a *app) goToIn(pn *paneState, p place) bool {
 	}
 	if p.kind == "settings" { // a place of the settings' old screen: the settings on the cross (#698)
 		a.crossShow(pn, "settings")
+		return true
+	}
+	if p.kind == "account" {
+		pn.show(screenAccount)
 		return true
 	}
 	if p.kind == "search" {
