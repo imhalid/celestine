@@ -219,7 +219,13 @@ func (a *app) crossTick(k taskItem) {
 	} else {
 		a.sound(cross.CueOn)
 	}
-	a.toggleTaskSoon(k)
+	a.tickFlush(true) // one ticked before, still turning: done at once
+	if !crossShaders || fx.still {
+		a.toggleTaskSoon(k)
+		return
+	}
+	// its mark turns as a coin first, then it is ticked (coinFlip, tickFlush)
+	a.coin = coinFlip{key: "task:" + taskKey(k), at: a.frameNow, k: k, done: !k.done}
 }
 
 // taskOptions are task k's options: tick it off or on again, go to it in its page, and complete every open task of

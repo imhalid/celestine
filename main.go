@@ -320,6 +320,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.tagRenameView(c)
 	a.vaultDialogs(c)
 	a.settingBandView(c)
+	a.tickFlush(false) // a task ticked from the cross, its mark turned
 	a.crashView(c)
 	a.frameMeterView(c)
 	a.askView(c)

@@ -562,12 +562,29 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
+		flip, turning := a.coinStep(c, it.key)
+		if turning { // its mark turning as a coin: its face the ticked one past the turn's middle
+			it = flip.face(it)
+			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * flip.stay)
+		}
 		icon.Children(func() {
-			if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
-				ui.Box(c.Key("row-bloom")).Absolute().Left((cross.IconBox - 44) * z / 2).Top((cross.Row - 44) * z / 2).Blur(3.5 * z).Opacity(0.75 * k).
-					PassThrough().Children(func() { a.crossGlyph(c, it, 44*z) })
+			coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
+			if turning {
+				coin.Translate(0, -flip.rise*30*z).Scale(max(0.04, flip.width)*flip.pop, flip.pop)
 			}
-			a.crossGlyph(c, it, 44*z)
+			coin.Children(func() {
+				if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
+					ui.Box(c.Key("row-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.75 * k).
+						PassThrough().Children(func() { a.crossGlyph(c, it, 44*z) })
+				}
+				a.crossGlyph(c, it, 44*z)
+			})
+			if turning && flip.burst > 0 { // as it lands, a star
+				ui.Box(c.Key("row-coin-star")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
+					DrawOver(func(p *ui.Painter, r ui.Rect) {
+						paintGlint(p, r.X+r.W/2, r.Y+r.H/2-flip.rise*30*z, 40*z*flip.burst, 45*flip.burst)
+					})
+			}
 		})
 		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {

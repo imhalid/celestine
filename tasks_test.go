@@ -495,3 +495,41 @@ func TestTasksGlide(t *testing.T) {
 		t.Fatalf("a frame moved the row %v (%v to %v): %v", jump, from.Y, end, ys)
 	}
 }
+
+// TestTaskCoin: with the cross moving, a task ticked from it is not ticked at once: its mark turns as a coin, its face
+// the ticked one past the turn's middle, and the task is ticked once the turn and its row's fading are over.
+func TestTaskCoin(t *testing.T) {
+	a, tt := newTestApp(t, "x\n")
+	tt.SetSize(1100, 800)
+	other, _ := a.pane().page.Coll.NewPage(nil, "Öteki")
+	other.SaveText("- [ ] para\n")
+	a.linksStale()
+	a.links.built = time.Time{}
+	tt.Frame()
+	var k taskItem
+	for _, x := range a.allTasks(true) {
+		if x.text == "para" {
+			k = x
+		}
+	}
+	crossShaders = true
+	a.crossTick(k)
+	crossShaders = false
+	if a.coin.key != "task:"+taskKey(k) || !a.coin.done {
+		t.Fatalf("no coin: %+v", a.coin)
+	}
+	tt.Frame()
+	if body, _ := other.Text(); strings.Contains(body, "[x]") {
+		t.Fatal("ticked before its mark turned")
+	}
+	f := coinFrame{turned: true, done: true}
+	if it := f.face(crossItem{glyph: iconTaskOpen}); it.glyph != iconTask || it.tint == nil {
+		t.Fatal("the turned face is not the ticked one")
+	}
+	tt.Advance(coinTime + 100*time.Millisecond)
+	tt.Frame()
+	a.toggling.Wait()
+	if body, _ := other.Text(); !strings.Contains(body, "- [x] para") || a.coin.key != "" {
+		t.Fatalf("not ticked after its turn: %q", body)
+	}
+}
