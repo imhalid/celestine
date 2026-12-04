@@ -342,6 +342,9 @@ func (d settingDef) fmt(v float64) string {
 	case "dk":
 		return locales.SettingsUnitMinutes(s)
 	}
+	if strings.Contains(d.unit, "_") { // a message's id: " spaces"
+		return s + msg(d.unit)
+	}
 	return s + d.unit
 }
 

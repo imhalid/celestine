@@ -248,3 +248,76 @@ func TestCrossWavePreview(t *testing.T) {
 		t.Fatalf("Return did not keep the black wave: %d", a.settings.Wave)
 	}
 }
+
+// TestCrossSettingsPlaced: every setting is a row of a section's folder on the cross, and none is placed that is not a
+// setting.
+func TestCrossSettingsPlaced(t *testing.T) {
+	names, placed := map[string]bool{}, map[string]int{}
+	for _, d := range settingDefsFor(true) {
+		names[d.name] = true
+	}
+	for _, rows := range settingRows {
+		for _, n := range rows {
+			placed[n]++
+			if !names[n] {
+				t.Errorf("%q is placed but is not a setting", n)
+			}
+		}
+	}
+	for n := range names {
+		if placed[n] != 1 {
+			t.Errorf("the setting %q is in %d sections of the cross", n, placed[n])
+		}
+	}
+}
+
+// TestCrossSettingPanel: a setting's row opens its values on the panel at the one it has; ↓ and Return keep another,
+// and Escape leaves it as it was, a coloring of the wave shown while it was passed over put back too.
+func TestCrossSettingPanel(t *testing.T) {
+	a, tt := crossApp(t)
+	cs := &a.pane().crossState
+	press(tt, ui.KeyLeft) // the settings
+	for range tabEditor {
+		press(tt, ui.KeyDown)
+	}
+	press(tt, ui.KeyEnter) // the editor's folder
+	rows := a.crossSettingRows(tabEditor)
+	if len(cs.crossFolders) != 1 || !tt.HasText(msg("common_fontSize")) || rows[len(rows)-1].label != locales.CrossMoreSettings() {
+		t.Fatalf("the editor's settings are not its folder: %v", cs.crossFolders)
+	}
+	for i, it := range a.crossSettingRows(tabEditor) {
+		if it.key == "setting:common_fontSize" {
+			cs.crossRows[cs.crossCat+"/"+cs.crossFolders[0]] = i
+		}
+	}
+	tt.Frame()
+	size := a.settings.FontSize
+	press(tt, ui.KeyEnter)
+	if cs.crossPick == nil || cs.crossPick.def.name != "common_fontSize" {
+		t.Fatal("the font size's panel did not open")
+	}
+	press(tt, ui.KeyDown)
+	press(tt, ui.KeyEnter)
+	if cs.crossPick != nil || a.settings.FontSize <= size {
+		t.Fatalf("↓ and Return kept %v, it was %v", a.settings.FontSize, size)
+	}
+
+	press(tt, ui.KeyEscape) // out of the folder
+	press(tt, ui.KeyUp)     // to the appearance
+	for range tabEditor - tabAppearance - 1 {
+		press(tt, ui.KeyUp)
+	}
+	press(tt, ui.KeyEnter)
+	press(tt, ui.KeyEnter) // its first row, the background
+	if cs.crossPick == nil || cs.crossPick.def.name != "cross_background" {
+		t.Fatalf("the background's panel did not open: %v", cs.crossPick)
+	}
+	press(tt, ui.KeyDown)
+	if a.settings.Wave != 1 {
+		t.Fatalf("the coloring passed over is not shown: %d", a.settings.Wave)
+	}
+	press(tt, ui.KeyEscape)
+	if cs.crossPick != nil || a.settings.Wave != 0 || !a.atHome(a.pane()) || len(cs.crossFolders) != 1 {
+		t.Fatalf("Escape did not leave the wave as it was: %d, folders %v", a.settings.Wave, cs.crossFolders)
+	}
+}

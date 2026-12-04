@@ -29,10 +29,11 @@ type crossState struct {
 	crossCat     string
 	crossFolders []string
 	crossRows    map[string]int
-	crossR       ui.Rect   // where the cross was laid out, last frame
-	crossBuilt   int       // the rows of the column built, last frame: the debug card shows it
-	crossMinute  int64     // the minute the window's top shows (crossTop)
-	crossTick    time.Time // when, in the window's time, the next minute's frame is due (crossTop)
+	crossR       ui.Rect      // where the cross was laid out, last frame
+	crossBuilt   int          // the rows of the column built, last frame: the debug card shows it
+	crossMinute  int64        // the minute the window's top shows (crossTop)
+	crossTick    time.Time    // when, in the window's time, the next minute's frame is due (crossTop)
+	crossPick    *crossPicker // a setting's values open on the panel at the right, nil with none (crosssettings.go)
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -151,7 +152,8 @@ func waveName(n int) string {
 func (a *app) crossSettings() []crossItem {
 	out := make([]crossItem, 0, len(settingsSections))
 	for i, s := range settingsSections {
-		out = append(out, crossItem{key: "settings:" + s.name, label: msg(s.name), sub: msg(s.blurb), glyph: s.glyph, open: func() { a.openSettingsAt(i) }})
+		out = append(out, crossItem{key: "settings:" + s.name, label: msg(s.name), sub: msg(s.blurb), glyph: s.glyph,
+			kids: func() []crossItem { return a.crossSettingRows(i) }})
 	}
 	return out
 }
@@ -327,8 +329,12 @@ func (a *app) crossView(c *ui.Context) {
 		folderOn = 1
 	}
 
-	// the keys, while nothing else has them
-	if !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
+	pk := pn.crossPick
+	if pk != nil && (cat.id != "settings" || folder == nil) { // the panel is the settings' own
+		pn.crossPick, pk = nil, nil
+	}
+	// the keys, while nothing else has them: the panel's first
+	if pk == nil && !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
 		switch {
 		case c.Shortcut(0, ui.KeyLeft):
 			if folder != nil {
@@ -399,6 +405,9 @@ func (a *app) crossView(c *ui.Context) {
 				leave()
 			}
 		}
+		if pk != nil {
+			a.crossPanel(c, pk, w, h, oy, z)
+		}
 		// the bar of the categories
 		bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
 		shift := bar.AnimateTo("folder", folderOn, crossGlide)
@@ -445,9 +454,10 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 	left := ox - cross.ItemLead*z
 	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop*z).Height(cross.Row * z).MaxWidth(max(0, w-left-24)).
 		AlignItems(ui.Center).Gap(18 * z).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
-	el.Translate(0, el.AnimateTo("slot", slot, crossRowGlide)*cross.Row*z)
+	at := el.AnimateTo("slot", slot, crossRowGlide)
+	el.Translate(0, at*cross.Row*z)
 	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide) // 0 a row at rest, 1 the chosen
-	el.Opacity(0.6 + 0.4*k)
+	el.Opacity((0.6 + 0.4*k) * cross.Crossing(at))
 	if it.menu != nil {
 		a.contextOn(el, it.menu)
 	}

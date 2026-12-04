@@ -47,6 +47,19 @@ func Slot(i, row int) float32 {
 	return float32(i-row) - barGap
 }
 
+// Crossing is how much a row is seen at slot s, on its way from under the bar to above it or back (Slot): whole at
+// rest, out of sight in the middle of the bar, so that a row going over the bar never stands on its categories.
+func Crossing(s float32) float32 {
+	if s >= 0 || s <= -1-barGap {
+		return 1
+	}
+	mid := float32(1+barGap) / 2
+	f := min(1, max(0, (abs(s+mid)-mid/3)/(mid*2/3)))
+	return f * f
+}
+
+func abs(v float32) float32 { return max(v, -v) }
+
 // Window is the rows built around the chosen one, from (included) to (excluded): a few before it, more after it, and
 // no others, so that a column of thousands of pages costs what one of twenty does.
 func Window(row, total int) (from, to int) {

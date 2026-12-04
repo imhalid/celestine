@@ -1,0 +1,239 @@
+package main
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
+	"github.com/imhalid/celestine/locales"
+)
+
+// The settings on the cross, as the PS3's were: each section of the settings a folder of the cross, each setting a
+// row of it with its value under it, and a setting opened a list of its values on a panel at the window's right, the
+// one it has chosen, which ↑ ↓ go along, Return keeps and Escape or ← leaves as it was (#698). What a row cannot say,
+// as the typefaces, the account or the server, is on the section's screen, its last row.
+
+// settingRows are the settings of each section of the settings, by their names (settingDef.name), in the order of
+// the section's folder on the cross. A setting in none is only in the palette; TestCrossSettingsPlaced holds the list
+// whole.
+var settingRows = [...][]string{
+	tabGeneral: {"common_language", "notify_name", "common_autosave", "common_saveDelay", "shortcutHints",
+		"common_sidePanel", "hideTheStatusBar", "saveStatusInTheStatusBar", "letterCountInTheStatusBar",
+		"lineAndColumnInTheStatus"},
+	tabAppearance: {"cross_background", "settings_wallpaperFrame", "common_theme", "common_colorTheme", "view_zoom",
+		"common_pageWidth", "appTypeface", "editorTypeface", "codeTypeface", "common_fontWeight", "letterSpacing",
+		"common_ligatures", "common_tabularNumbers", "common_corners", "common_cornerRoundness", "settings_glass",
+		"settings_reduceMotion", "settings_shaderEffects", "common_pressWaves"},
+	tabEditor: {"common_fontSize", "common_lineSpacing", "common_paragraphSpacing", "common_tabWidth", "caret",
+		"caretBlink", "common_jellyEffect", "common_lightMode", "spell_title", "settings_linkPreviews",
+		"settings_linkIcons", "journal_dayExtras", "tasks_look", "tasks_tint", "tasks_counts", "tasks_motion",
+		"tasks_burst"},
+	tabLibrary:  {"common_dailyBackup", "backup_every"},
+	tabSync:     {"sync4", "syncInterval"},
+	tabAdvanced: {"common_mcpServer", "checkForUpdates", "updateAutomatically", "quietUpdateMode", "updateCheckInterval"},
+}
+
+// crossPicker is a setting's list of values open on the panel: where it is in the list, and what was chosen when it
+// opened, put back if it is left.
+type crossPicker struct {
+	def  settingDef
+	at   int
+	was  int
+	opts []crossOption
+}
+
+// crossOption is a value of a setting on the panel: its words, whether it is the one chosen, and what keeping it
+// does; show shows it without keeping it, while it is passed over (a coloring of the wave, a theme).
+type crossOption struct {
+	label   string
+	current bool
+	keep    func()
+	show    func()
+}
+
+// settingOptions are def's values, in their order: on and off, a number's steps from its least to its most, a
+// choice's choices.
+func (a *app) settingOptions(def settingDef) []crossOption {
+	var out []crossOption
+	switch def.kind {
+	case setToggle:
+		on := def.on(a)
+		for _, v := range []bool{true, false} {
+			out = append(out, crossOption{label: map[bool]string{true: locales.SettingsOn(), false: locales.SettingsOff()}[v],
+				current: on == v, keep: func() { def.flip(a, v) }})
+		}
+	case setNumber:
+		cur, step := def.val(a), def.step
+		if step <= 0 {
+			step = 1
+		}
+		for v := def.min; v <= def.max+1e-9 && len(out) < 400; v += step {
+			out = append(out, crossOption{label: def.fmt(v), current: v-step/2 < cur && cur <= v+step/2, keep: func() { def.put(a, v) }})
+		}
+	case setChoice:
+		for _, ch := range def.choices(a) {
+			o := crossOption{label: msg(ch.name), current: ch.current, keep: func() { ch.set(a) }}
+			if ch.preview != nil {
+				o.show = func() { ch.preview(a) }
+			}
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// settingValue is what def is set to, in words: a row's line under its name.
+func (a *app) settingValue(def settingDef) string {
+	for _, o := range a.settingOptions(def) {
+		if o.current {
+			return o.label
+		}
+	}
+	if def.kind == setNumber {
+		return def.fmt(def.val(a))
+	}
+	return ""
+}
+
+// crossSettingRows are the rows of section tab's folder: its settings, then its screen, for what a row cannot say.
+func (a *app) crossSettingRows(tab int) []crossItem {
+	s := settingsSections[tab]
+	defs := map[string]settingDef{}
+	for _, d := range settingDefs() {
+		defs[d.name] = d
+	}
+	var out []crossItem
+	for _, name := range settingRows[tab] {
+		d, ok := defs[name]
+		if !ok { // another system's: the glass is macOS's
+			continue
+		}
+		out = append(out, crossItem{key: "setting:" + d.name, label: msg(d.name), sub: a.settingValue(d), glyph: s.glyph,
+			open: func() { a.openPicker(d) }})
+	}
+	return append(out, crossItem{key: "settings-screen:" + s.name, label: locales.CrossMoreSettings(), sub: msg(s.blurb),
+		glyph: iconMore, open: func() { a.openSettingsAt(tab) }})
+}
+
+// openPicker opens def's values on the panel, at the one it has.
+func (a *app) openPicker(def settingDef) {
+	opts := a.settingOptions(def)
+	if len(opts) == 0 {
+		return
+	}
+	at := 0
+	for i, o := range opts {
+		if o.current {
+			at = i
+		}
+	}
+	a.pane().crossPick = &crossPicker{def: def, at: at, was: at, opts: opts}
+}
+
+// pickerMove goes to the value at i on the panel, showing it when it shows without being kept.
+func (a *app) pickerMove(pk *crossPicker, i int) {
+	i = max(0, min(len(pk.opts)-1, i))
+	if i == pk.at {
+		return
+	}
+	pk.at = i
+	if show := pk.opts[i].show; show != nil {
+		show()
+	}
+}
+
+// pickerClose closes the panel: keeping the value it is at, or putting back the one it opened at.
+func (a *app) pickerClose(keep bool) {
+	pn := a.pane()
+	pk := pn.crossPick
+	if pk == nil {
+		return
+	}
+	pn.crossPick = nil
+	if keep {
+		pk.opts[pk.at].keep()
+		return
+	}
+	if show := pk.opts[pk.was].show; show != nil && pk.at != pk.was {
+		show()
+	}
+}
+
+// crossPanel is the opened setting's panel at the window's right, w by h, its sizes times z: a darker glass over the
+// wave from the top to the bottom, its values in a column whose chosen one stands level with the cross's chosen row,
+// as the PS3's did.
+func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
+	if !a.modal() && !a.ctx.open {
+		switch {
+		case c.Shortcut(0, ui.KeyUp):
+			a.pickerMove(pk, pk.at-1)
+		case c.Shortcut(0, ui.KeyDown):
+			a.pickerMove(pk, pk.at+1)
+		case c.Shortcut(0, ui.KeyPageUp):
+			a.pickerMove(pk, pk.at-8)
+		case c.Shortcut(0, ui.KeyPageDown):
+			a.pickerMove(pk, pk.at+8)
+		case c.Shortcut(0, ui.KeyHome):
+			a.pickerMove(pk, 0)
+		case c.Shortcut(0, ui.KeyEnd):
+			a.pickerMove(pk, len(pk.opts)-1)
+		case c.Shortcut(0, ui.KeyEnter), c.Shortcut(0, ui.KeySpace):
+			a.pickerClose(true)
+			return
+		case c.Shortcut(0, ui.KeyEscape), c.Shortcut(0, ui.KeyLeft), c.Shortcut(0, ui.KeyBackspace):
+			a.pickerClose(false)
+			return
+		}
+	}
+	tz := cross.TextZoom(z)
+	pw := min(max(0.34*w, 250), 460)
+	rowH := 48 * z
+	mid := oy + cross.ItemTop*z + cross.Row*z/2 // level with the chosen row's middle
+	panel := ui.Box(c.Key("cross-panel:" + pk.def.name)).Absolute().Right(0).Top(0).Bottom(0).Width(pw).ZIndex(2).
+		LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(0, 0, 0, 0.35), At: 0}, {Color: ui.RGBA(0, 0, 0, 0.62), At: 0.35}, {Color: ui.RGBA(0, 0, 0, 0.7), At: 1}}}).
+		Transition(crossPanelIn).Clip().Label(msg(pk.def.name)).Role(ui.RoleRegion)
+	panel.Children(func() {
+		// its edge: a line of light down its left side, as the PS3's panel had
+		ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(1).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.35), At: 0.5}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
+		// the chosen value's band of light, still, the values gliding through it
+		ui.Box(c.Key("cross-panel-band")).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
+			LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(255, 255, 255, 0.04), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.16), At: 0.5}, {Color: ui.RGBA(255, 255, 255, 0.04), At: 1}}}).
+			Shadow(0, 0, 18, 0, ui.RGBA(255, 255, 255, 0.10))
+		list := ui.Box(c.Key("cross-panel-list")).Absolute().Left(0).Right(0).Top(0).Bottom(0).
+			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.12}, {Color: ui.RGB(0, 0, 0), At: 0.88}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+		list.Children(func() {
+			from, to := max(0, pk.at-int(h/rowH)-2), min(len(pk.opts), pk.at+int(h/rowH)+3)
+			for i := from; i < to; i++ {
+				o := pk.opts[i]
+				on := i == pk.at
+				el := ui.Row(c.Key("cross-opt:"+o.label)).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
+					Padding(0, 20*z, 0, 28*z).Gap(10).AlignItems(ui.Center).Role(ui.RoleButton).Label(o.label).Cursor(ui.CursorPointer)
+				el.Translate(0, el.AnimateTo("slot", float32(i-pk.at), crossRowGlide)*rowH)
+				k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide)
+				el.Opacity(0.5 + 0.5*k)
+				el.Children(func() {
+					ui.Text(c, o.label).FontSize((17+3*k)*tz).FontWeight(map[bool]int{true: 560, false: 400}[on]).TextColor(crossInk).MaxLines(1).Grow(1).MinWidth(0).
+						TextShadow(0, 1, 6, crossShadow)
+					if i == pk.was { // the value it had: the PS3 marked it with a dot
+						ui.Box(c).Width(7).Height(7).Radius(4).Background(crossInk).Shrink(0).Shadow(0, 0, 8, 0, ui.RGBA(255, 255, 255, 0.6))
+					}
+				})
+				if el.Clicked() {
+					if on {
+						a.pickerClose(true)
+					} else {
+						a.pickerMove(pk, i)
+					}
+				}
+			}
+		})
+	})
+}
+
+// crossPanelIn is the panel coming in from the right, and going back out.
+var crossPanelIn = ui.ElementTransition{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1),
+	Enter: &ui.Motion{X: 60, Opacity: 0}, Exit: &ui.Motion{X: 60, Opacity: 0}}
