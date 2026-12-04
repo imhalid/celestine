@@ -44,6 +44,7 @@ func TestWallpaperGround(t *testing.T) {
 	tt.SetSize(1000, 700)
 	a.settings.Theme = 1
 	a.settings.WallpaperFrame = true
+	a.settings.Wave = 8 // the cross's wave, under the frame when there is no wallpaper: blue, not the red one's (#698)
 	tt.Frame()
 	wait := func() {
 		for range 200 {
@@ -62,7 +63,7 @@ func TestWallpaperGround(t *testing.T) {
 	if !a.wall.ok || a.wall.dark {
 		t.Fatalf("not read: %+v", a.wall)
 	}
-	pixel := func() color.NRGBA { // the frame's ground, at its left edge under the sidebar's buttons
+	pixel := func() color.NRGBA { // the frame's ground, at its left edge
 		return color.NRGBAModel.Convert(tt.Image().At(3, 350)).(color.NRGBA)
 	}
 	if p := pixel(); int(p.R) <= int(p.B)+20 {

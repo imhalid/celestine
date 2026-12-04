@@ -89,7 +89,8 @@ func TestContextMenus(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(100 * time.Millisecond)
-	if err := tt.RightClick("Sayfa: Sayfa"); err != nil {
+	crossTo(t, a, tt, "collections", "Test")
+	if err := tt.RightClick("Sayfa"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(100 * time.Millisecond)

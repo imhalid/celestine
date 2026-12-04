@@ -1,0 +1,513 @@
+package main
+
+import (
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
+	"github.com/imhalid/celestine/locales"
+	ryugo "github.com/imhalid/ryu-go"
+)
+
+// The cross (#698): the window's home, in place of a sidebar. The categories lie in a row across the window - the
+// profile, the settings, the journal, the collections, the tasks, the tags, the files and the trash - and the items of
+// the chosen one in a column under it, over the wave (crosswave.go). The cross does not move: the categories slide
+// along its bar and the rows up and down its column. The chosen row sits just under the bar, larger and lit; the rows
+// after it go down the window, and those before it over the bar. A collection, or a page with pages under it, is a
+// folder that opens in place: the bar slides left, an arrow back to it shows, and its items take the column. An item
+// opens its screen over the wave - a page's editor, a collection's table, the calendar - and ⌘\, the frame's button
+// or ⌘[ come back to the cross as it was. The concept is iBox's PS3 theme's (internal/cross).
+//
+// Keys: ← → the category (← out of a folder), ↑ ↓ the row, Page Up and Page Down eight rows, Home and End the ends,
+// Return opens, Space or the menu key the item's menu, Escape out of a folder or back to the first row.
+
+// crossState is the cross's state (screenHome): the category chosen, the folders open in it, outermost first, and the
+// row chosen in each column, kept while the app runs.
+type crossState struct {
+	crossCat     string
+	crossFolders []string
+	crossRows    map[string]int
+	crossR       ui.Rect // where the cross was laid out, last frame
+	crossBuilt   int     // the rows of the column built, last frame: the debug card shows it
+}
+
+// crossCategory is a category of the bar; its items are made only while it is chosen.
+type crossCategory struct {
+	id    string
+	label string
+	glyph *ui.SVG
+	items func() []crossItem
+}
+
+// crossItem is a row of the column: what opens a screen, or a folder of more rows.
+type crossItem struct {
+	key    string
+	label  string
+	sub    string
+	glyph  *ui.SVG
+	tint   *ui.Color
+	wave   int                // a coloring of the wave, drawn as its square: 1 + its number, 0 for none
+	open   func()             // what Return does; nil for a folder
+	kids   func() []crossItem // a folder's rows
+	menu   func() []menuItem  // what the item offers, Space or a right click
+	rename any                // the page or the collection the row renames in place
+}
+
+var (
+	// crossGlide is the bar's categories sliding along it.
+	crossGlide = ui.Animation{Duration: 280 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1)}
+	// crossRowGlide is the rows sliding up and down the column, and growing into the chosen one.
+	crossRowGlide = ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.CubicBezier(0.2, 0.8, 0.3, 1)}
+	// crossColumnIn is a column coming in, as a folder opens or a category is chosen: from a little right, faded.
+	crossColumnIn = ui.ElementTransition{Duration: 240 * time.Millisecond, Ease: ui.EaseOut, Enter: &ui.Motion{X: 24, Opacity: 0}}
+)
+
+// The cross's ink: white words over the wave, a shadow under them to keep them read over its light colorings.
+var (
+	crossInk    = ui.RGB(255, 255, 255)
+	crossShadow = ui.RGBA(0, 0, 0, 0.45)
+)
+
+// atHome reports whether pn shows the cross: the home screen, or a page or a collection screen with nothing left in
+// it (what was open went to the trash).
+func (a *app) atHome(pn *paneState) bool {
+	return pn.screen == screenHome || (pn.screen == screenPage && pn.page == nil) || (pn.screen == screenCollection && pn.coll == nil)
+}
+
+// goHome shows the cross, as it was left.
+func (a *app) goHome() {
+	pn := a.pane()
+	if pn.screen == screenHome {
+		return
+	}
+	a.flush()
+	pn.show(screenHome)
+	a.visitIn(pn)
+}
+
+// crossCategories are the categories of the bar, in their order.
+func (a *app) crossCategories(c *ui.Context) []crossCategory {
+	return []crossCategory{
+		{"profile", locales.CrossProfile(), iconUser, a.crossProfile},
+		{"settings", locales.CommonSettings(), iconSettings, a.crossSettings},
+		{"journal", locales.CommonJournal(), iconCalendar, a.crossJournal},
+		{"collections", locales.CrossCollections(), iconStack, func() []crossItem { return a.crossCollections(ryugo.From(c)) }},
+		{"tasks", locales.CommonTasks(), iconTask, func() []crossItem {
+			return []crossItem{{key: "tasks", label: locales.CrossAllTasks(), glyph: iconTask, open: a.openTasks}}
+		}},
+		{"tags", locales.CrossTags(), iconTag, a.crossTags},
+		{"files", locales.FilesTitle(), iconFolder, func() []crossItem {
+			return []crossItem{{key: "files", label: locales.FilesTitle(), glyph: iconVaultLok, open: a.openFiles}}
+		}},
+		{"trash", locales.CommonTrash(), iconTrash, func() []crossItem {
+			return []crossItem{{key: "trash", label: locales.CommonTrash(), glyph: iconTrash, open: a.openTrash}}
+		}},
+	}
+}
+
+// crossProfile is the profile's column: the account, and the wave's colorings.
+func (a *app) crossProfile() []crossItem {
+	return []crossItem{
+		{key: "account", label: locales.AccountAccount(), glyph: iconUser, open: func() { a.openSettingsAt(tabSync) }},
+		{key: "wave", label: locales.CrossBackground(), sub: waveName(a.settings.Wave), glyph: iconTheme, wave: a.settings.Wave + 1, kids: a.crossWaves},
+	}
+}
+
+// crossWaves are the wave's colorings to choose from: the month's, then the thirteen of cross.Colorings.
+func (a *app) crossWaves() []crossItem {
+	out := make([]crossItem, 0, len(cross.Colorings)+1)
+	for n := 0; n <= len(cross.Colorings); n++ {
+		it := crossItem{key: "wave:" + itoa(n), label: waveName(n), wave: n + 1, open: func() {
+			a.settings.Wave = n
+			a.saveSettings()
+		}}
+		if n == a.settings.Wave {
+			it.sub = locales.CrossChosen()
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// waveIDs are the messages of the wave's colorings: the month's, then those of cross.Colorings, in their order.
+var waveIDs = [len(cross.Colorings) + 1]string{"cross_monthsColor", "cross_wave1", "cross_wave2", "cross_wave3",
+	"cross_wave4", "cross_wave5", "cross_wave6", "cross_wave7", "cross_wave8", "cross_wave9", "cross_wave10", "cross_wave11",
+	"cross_wave12", "cross_wave13"}
+
+// waveName is coloring n's name: 0 the month's.
+func waveName(n int) string {
+	if n < 0 || n >= len(waveIDs) {
+		n = 0
+	}
+	return msg(waveIDs[n])
+}
+
+// crossSettings is the settings' column: a row for each of their sections.
+func (a *app) crossSettings() []crossItem {
+	out := make([]crossItem, 0, len(settingsSections))
+	for i, s := range settingsSections {
+		out = append(out, crossItem{key: "settings:" + s.name, label: msg(s.name), sub: msg(s.blurb), glyph: s.glyph, open: func() { a.openSettingsAt(i) }})
+	}
+	return out
+}
+
+// crossJournal is the journal's column: today, the calendar, and the days written, the last first.
+func (a *app) crossJournal() []crossItem {
+	out := []crossItem{{key: "today", label: locales.CommonToday(), sub: dayTitleOf(a.journalColl(), a.clock()), glyph: iconCalendar, open: a.openToday}}
+	j := a.journalColl()
+	if j == nil {
+		return out
+	}
+	out = append(out, crossItem{key: "calendar", label: locales.JournalViewCalendar(), glyph: iconGridView, open: func() { a.openCollection(j) }, menu: func() []menuItem { return a.collectionMenu(j) }})
+	days := append([]*Page(nil), j.Pages...)
+	sort.SliceStable(days, func(x, y int) bool { return dayOf(days[x]).After(dayOf(days[y])) })
+	for _, p := range days {
+		out = append(out, a.crossPage(p))
+	}
+	return out
+}
+
+// dayTitleOf is day d's title in the journal j, "" with no journal yet.
+func dayTitleOf(j *Collection, d time.Time) string {
+	if j == nil {
+		return ""
+	}
+	return dayTitle(j, d)
+}
+
+// crossCollections is the collections' column: each a folder, then a row that makes a new one.
+func (a *app) crossCollections(t *ryugo.Tokens) []crossItem {
+	var out []crossItem
+	for _, coll := range a.lib.Collections {
+		if coll.Journal {
+			continue
+		}
+		var tint *ui.Color
+		if col, ok := colorOf(t, coll.Color); ok {
+			tint = &col
+		}
+		out = append(out, crossItem{key: "coll:" + coll.Dir, label: collDisplayName(coll), sub: locales.CrossPageCount(len(coll.All())),
+			glyph: collGlyph(coll), tint: tint, rename: coll, menu: func() []menuItem { return a.collectionMenu(coll) },
+			kids: func() []crossItem {
+				kids := []crossItem{
+					{key: "open-coll:" + coll.Dir, label: locales.CrossOpenCollection(), glyph: iconTable, open: func() { a.openCollection(coll) }},
+					{key: "new-page:" + coll.Dir, label: msg(newPageLabel(coll)), glyph: iconPlus, open: func() { a.newPage(coll, nil) }},
+				}
+				for _, p := range coll.Pages {
+					kids = append(kids, a.crossPage(p))
+				}
+				return kids
+			}})
+	}
+	return append(out, crossItem{key: "new-coll", label: locales.NewCollection(), glyph: iconPlus, open: func() {
+		if coll, err := a.lib.NewCollection(msg("newCollection")); err == nil {
+			a.newPage(coll, nil)
+		} else {
+			a.fail(err)
+		}
+	}})
+}
+
+// crossPage is page p's row: it opens the page, or, with pages under it, is a folder whose first row opens it.
+func (a *app) crossPage(p *Page) crossItem {
+	it := crossItem{key: "page:" + p.Dir, label: p.Title, glyph: iconPage, rename: p, menu: func() []menuItem { return a.pageMenu(p, true) }}
+	if strings.TrimSpace(it.label) == "" {
+		it.label = locales.CommonUntitled()
+	}
+	if len(p.Children) == 0 {
+		it.open = func() { a.open(p) }
+		return it
+	}
+	it.glyph, it.sub = iconStack, locales.CrossPageCount(len(p.Children))
+	it.kids = func() []crossItem {
+		kids := []crossItem{{key: "open-page:" + p.Dir, label: locales.CrossOpenPage(), sub: it.label, glyph: iconPage, open: func() { a.open(p) }}}
+		for _, ch := range p.Children {
+			kids = append(kids, a.crossPage(ch))
+		}
+		return kids
+	}
+	return it
+}
+
+// crossTags is the tags' column, the most used first.
+func (a *app) crossTags() []crossItem {
+	tags := a.allTags()
+	if len(tags) == 0 {
+		return []crossItem{{key: "no-tags", label: locales.CrossNoTags(), glyph: iconTag}}
+	}
+	out := make([]crossItem, 0, len(tags))
+	for _, t := range tags {
+		out = append(out, crossItem{key: "tag:" + t.key, label: "#" + t.name, sub: locales.CrossPageCount(len(t.pages)), glyph: iconTag, open: func() { a.openTag(t.key) }})
+	}
+	return out
+}
+
+// crossColumn is what the column shows: the chosen category's rows, or its innermost folder's, a folder no longer
+// there closing with those inside it. It returns the folder open, nil for none.
+func (a *app) crossColumn(cat crossCategory, cs *crossState) (items []crossItem, folder *crossItem) {
+	items = cat.items()
+	for i, key := range cs.crossFolders {
+		found := false
+		for _, it := range items {
+			if it.key == key && it.kids != nil {
+				f := it
+				folder, items, found = &f, it.kids(), true
+				break
+			}
+		}
+		if !found {
+			cs.crossFolders = cs.crossFolders[:i]
+			break
+		}
+	}
+	return items, folder
+}
+
+// crossView is the cross, filling the room under the frame's top edge.
+func (a *app) crossView(c *ui.Context) {
+	pn := a.pane()
+	cs := &pn.crossState
+	if cs.crossRows == nil {
+		cs.crossRows = map[string]int{}
+	}
+	if cs.crossCat == "" {
+		cs.crossCat = "journal"
+	}
+	cats := a.crossCategories(c)
+	at := 0
+	for i, k := range cats {
+		if k.id == cs.crossCat {
+			at = i
+		}
+	}
+	cat := cats[at]
+	items, folder := a.crossColumn(cat, cs)
+	key := strings.Join(append([]string{cat.id}, cs.crossFolders...), "/")
+	row := max(0, min(cs.crossRows[key], len(items)-1))
+
+	setRow := func(to int) {
+		cs.crossRows[key] = max(0, min(len(items)-1, to))
+	}
+	setCat := func(to int) {
+		if to < 0 || to >= len(cats) || to == at {
+			return
+		}
+		cs.crossCat, cs.crossFolders = cats[to].id, nil
+	}
+	leave := func() { cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1] }
+	open := func(it crossItem) {
+		switch {
+		case it.kids != nil:
+			cs.crossFolders = append(cs.crossFolders, it.key)
+		case it.open != nil:
+			it.open()
+		}
+	}
+
+	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion)
+	// the cross is placed in the room it had last frame: laid out for the first time, or elsewhere, it asks for another
+	if b := box.LayoutBounds(); b != cs.crossR || b.W <= 0 {
+		cs.crossR = b
+		c.Invalidate()
+	}
+	w, h := cs.crossR.W, cs.crossR.H
+	if w <= 0 {
+		w, h = a.winW, a.winH
+	}
+	ox, oy := cross.Origin(w, h)
+	folderOn := float32(0)
+	if folder != nil {
+		folderOn = 1
+	}
+
+	// the keys, while nothing else has them
+	if !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
+		switch {
+		case c.Shortcut(0, ui.KeyLeft):
+			if folder != nil {
+				leave()
+			} else {
+				setCat(at - 1)
+			}
+		case c.Shortcut(0, ui.KeyRight):
+			if folder == nil {
+				setCat(at + 1)
+			}
+		case c.Shortcut(0, ui.KeyUp):
+			setRow(row - 1)
+		case c.Shortcut(0, ui.KeyDown):
+			setRow(row + 1)
+		case c.Shortcut(0, ui.KeyPageUp):
+			setRow(row - 8)
+		case c.Shortcut(0, ui.KeyPageDown):
+			setRow(row + 8)
+		case c.Shortcut(0, ui.KeyHome):
+			setRow(0)
+		case c.Shortcut(0, ui.KeyEnd):
+			setRow(len(items) - 1)
+		case c.Shortcut(0, ui.KeyEnter):
+			if row < len(items) {
+				open(items[row])
+			}
+		case c.Shortcut(0, ui.KeyEscape), c.Shortcut(0, ui.KeyBackspace):
+			if folder != nil {
+				leave()
+			} else {
+				setRow(0)
+			}
+		case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
+			if row < len(items) && items[row].menu != nil {
+				a.showContext(cs.crossR.X+ox+cross.IconBox, cs.crossR.Y+oy+cross.ItemTop+cross.Row, items[row].menu())
+			}
+		}
+	}
+
+	box.Children(func() {
+		// the column, under the bar
+		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).Transition(crossColumnIn).
+			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.09}, {Color: ui.RGB(0, 0, 0), At: 0.84}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+		col.Children(func() {
+			from, to := cross.Window(row, len(items))
+			cs.crossBuilt = to - from
+			for i := from; i < to; i++ {
+				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, func() {
+					if i == row {
+						open(items[i])
+					} else {
+						setRow(i)
+					}
+				})
+			}
+		})
+		// the folder open, left of the column: an arrow back to the one it is in
+		if folder != nil {
+			back := ui.Row(c.Key("cross-parent")).Absolute().Left(ox - cross.FolderShift*cross.Step - 70).Top(oy + cross.ItemTop).Height(cross.Row).
+				Gap(6).AlignItems(ui.Center).Opacity(0.7).Role(ui.RoleButton).Label(locales.CommonBack()).Cursor(ui.CursorPointer)
+			back.Children(func() {
+				ui.Icon(c, iconBack).Width(19).Height(19).TextColor(crossInk)
+				a.crossGlyph(c, *folder, 40)
+			})
+			if back.Clicked() {
+				leave()
+			}
+		}
+		// the bar of the categories
+		bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
+		shift := bar.AnimateTo("folder", folderOn, crossGlide)
+		bar.Translate(-cross.FolderShift*cross.Step*shift, 0)
+		bar.Children(func() {
+			for i, k := range cats {
+				on := i == at
+				el := ui.Column(c.Key("cross-cat:" + k.id)).Absolute().Left(-cross.Step / 2).Top(0).Width(cross.Step).
+					AlignItems(ui.Center).Gap(6).Role(ui.RoleButton).Label(k.label).Cursor(ui.CursorPointer)
+				off := el.AnimateTo("at", float32(i-at), crossGlide)
+				scale := el.AnimateTo("scale", map[bool]float32{true: 1.12, false: 0.82}[on], crossGlide)
+				light := float32(0.55)
+				switch {
+				case on:
+					light = 1
+				case folder != nil:
+					light = 0.15
+				}
+				el.Translate(off*cross.Step, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(el.AnimateTo("light", light, crossGlide))
+				el.Children(func() {
+					ui.Icon(c, k.glyph).Width(50).Height(50).TextColor(crossInk)
+					name := ui.Text(c, k.label).FontSize(16).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
+					name.Opacity(name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide))
+				})
+				if el.Clicked() {
+					switch {
+					case !on:
+						setCat(i)
+					case folder != nil:
+						leave()
+					default:
+						setRow(0)
+					}
+				}
+			}
+		})
+	})
+}
+
+// crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one; click is its click.
+func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w float32, click func()) {
+	left := ox - cross.ItemLead
+	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop).Height(cross.Row).MaxWidth(max(0, w-left-24)).
+		AlignItems(ui.Center).Gap(18).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
+	el.Translate(0, el.AnimateTo("slot", slot, crossRowGlide)*cross.Row)
+	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide) // 0 a row at rest, 1 the chosen
+	el.Opacity(0.6 + 0.4*k)
+	if it.menu != nil {
+		a.contextOn(el, it.menu)
+	}
+	el.Children(func() {
+		icon := ui.Box(c).Width(cross.IconBox).Height(cross.Row).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
+		s := 0.74 + 0.26*k
+		icon.Scale(s, s)
+		icon.Children(func() { a.crossGlyph(c, it, 44) })
+		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
+			if a.renaming != nil && a.renaming == it.rename {
+				a.renameField(c)
+				return
+			}
+			ui.Text(c, it.label).FontSize(20.8+4.8*k).LineHeight(1.35).TextColor(crossInk).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+			if on && it.sub != "" {
+				ui.Text(c, it.sub).FontSize(16).TextColor(crossInk.Alpha(0.75)).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+			}
+		})
+	})
+	if el.Clicked() {
+		click()
+	}
+}
+
+// crossGlyph is an item's picture, size DIPs: its icon in white or its own color, or a coloring's square of the wave.
+func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
+	if it.wave > 0 {
+		g := cross.Ground(it.wave-1, a.clock())
+		ui.Box(c).Width(size).Height(size).Radius(rad(8)).Border(1.5, ui.RGBA(255, 255, 255, 0.7)).Shadow(0, 3, 12, 0, crossShadow).
+			Draw(func(p *ui.Painter, r ui.Rect) { paintWaveFlat(p, r, g) })
+		return
+	}
+	ink := crossInk
+	if it.tint != nil {
+		ink = *it.tint
+	}
+	glyph := it.glyph
+	if glyph == nil {
+		glyph = iconPage
+	}
+	ui.Icon(c, glyph).Width(size).Height(size).TextColor(ink)
+}
+
+// shellButtons are the buttons at the window's top left: home, back, forward, and the settings. In the window's frame
+// they sit in its top edge (windowframe.go); without it, at the header's left end (topbar.go).
+func (a *app) shellButtons(c *ui.Context) {
+	ui.Box(c.Key("home")).Opacity(map[bool]float32{true: 0.35, false: 1}[a.atHome(a.pane())]).Children(func() {
+		if a.barIcon(c, iconHome, locales.CrossHome()) {
+			a.goHome()
+		}
+	})
+	// back and forward, faint when there is nowhere to go
+	for _, d := range []struct {
+		dir   int
+		glyph *ui.SVG
+		label string
+	}{{-1, iconBack, "back2"}, {1, iconChevron, "forward2"}} {
+		ui.Box(c.Key(d.label)).Opacity(map[bool]float32{true: 1, false: 0.35}[a.canStep(d.dir)]).Children(func() {
+			if a.barIcon(c, d.glyph, d.label) {
+				a.step(d.dir)
+			}
+		})
+	}
+	if a.barIcon(c, iconSettings, locales.CommonSettings()) {
+		a.openSettings()
+	}
+}
+
+// iconHome is the cross's own button: a cross of rows.
+var iconHome = icon(`<path d="M4 9h16M9 4v16M13 13h6M13 17h4"/>`)

@@ -304,11 +304,13 @@ func TestPalettePlaceholdersAndLabels(t *testing.T) {
 func TestPaletteOverDialog(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	a.openCollSettings(coll, 0)
+	tt.Frame()
 	tt.Advance(500 * time.Millisecond)
 	if !a.cs.open {
 		t.Fatal("the settings did not open")
 	}
 	a.openCommands() // ⌘P from the menu bar, which the dialog does not hold
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if !a.pal.open {
 		t.Fatal("⌘P did not open the palette")

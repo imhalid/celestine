@@ -54,10 +54,8 @@ type settingDef struct {
 // settingsApart are the fields of Settings that are not settings to change by a command, and why.
 var settingsApart = map[string]string{
 	"taskTags":       "the names of the tag statuses, typed in the settings' fields (taskstyle.go)",
-	"sidebarWidth":   "dragged at the sidebar's edge",
 	"dayFold":        "folded by their headings under a day of the journal",
 	"snippets":       "abbreviations and their texts, typed in the settings' list",
-	"sidebarName":    "a name typed in the settings, not turned on or off",
 	"updateChannel":  "trial versions are the maintainer's, set in the settings file: not shown (#407)",
 	"panelWidth":     "dragged at the side panel's edge",
 	"port":           "the MCP server's port: typed in its own settings",
@@ -91,8 +89,6 @@ var settingsApart = map[string]string{
 	"updateFor":      "and its number",
 	"updateSeen":     "the notes shown",
 	"welcomeDone":    "the first opening was seen",
-	"treeSaved":      "where the sidebar's tree was left",
-	"treeOpen":       "where the sidebar's tree was left",
 	"panes":          "the panes as they were left",
 	"glass":          "macOS only: Liquid Glass requires macOS NSGlassEffectView (#361)",
 }
@@ -157,6 +153,15 @@ func settingDefsFor(macOS bool) []settingDef {
 				out = append(out, settingChoice{name: t.name, current: a.settings.AppTheme%len(appThemes) == i,
 					set:     func(a *app) { a.setAppTheme(i) },
 					preview: func(a *app) { a.settings.AppTheme = i }})
+			}
+			return out
+		}},
+		{name: "cross_background", alias: "wave dalga background arka plan renk xmb", fields: []string{"wave"}, kind: setChoice, choices: func(a *app) []settingChoice {
+			var out []settingChoice
+			for i, id := range waveIDs {
+				out = append(out, settingChoice{name: id, current: a.settings.Wave == i,
+					set:     func(a *app) { a.settings.Wave = i; a.saveSettings() },
+					preview: func(a *app) { a.settings.Wave = i }})
 			}
 			return out
 		}},
@@ -287,13 +292,6 @@ func settingDefsFor(macOS bool) []settingDef {
 		simple("saveStatusInTheStatusBar", "kaydedildi status", "hideSaved", func(s *Settings) *bool { return &s.HideSaved }, true),
 		simple("letterCountInTheStatusBar", "karakter chars", "showChars", func(s *Settings) *bool { return &s.ShowChars }, false),
 		simple("lineAndColumnInTheStatus", "line column konum", "showPos", func(s *Settings) *bool { return &s.ShowPos }, false),
-		tog("sidebar", "sidebar", []string{"sidebarClosed"},
-			func(a *app) bool { return !a.settings.SidebarClosed },
-			func(a *app, v bool) {
-				if v == a.settings.SidebarClosed {
-					a.toggleSidebar()
-				}
-			}),
 		tog("common_sidePanel", "panel anahat outline", []string{"panelOpen"},
 			func(a *app) bool { return a.settings.PanelOpen },
 			func(a *app, v bool) {

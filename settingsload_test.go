@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/imhalid/celestine/locales"
 )
 
 // Settings that cannot be read are kept aside and not written over with the defaults, and a list index out of range
@@ -44,7 +42,6 @@ func TestPressWavesSetting(t *testing.T) {
 	if a.settings.NoWaves {
 		t.Fatal("the waves start off")
 	}
-	a.sidebarClosed = true // room for the rows' switches beside their titles, past the settings' own sidebar (#605)
 	a.pane().show(screenSettings)
 	a.pane().settingsTab = tabAppearance
 	tt.Advance(900 * time.Millisecond)
@@ -71,27 +68,6 @@ func TestPressWavesSetting(t *testing.T) {
 	}
 	if !flip() || a.settings.NoWaves {
 		t.Fatal("the switch did not turn the waves back on")
-	}
-}
-
-// TestSidebarOnGround: in the window's frame the sidebar lies on the frame's ground, and the settings have no switch
-// that gives it a background of its own (#381, #489, #629).
-func TestSidebarOnGround(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1000+2*frameW+frameGap, 3000) // the whole Appearance page
-	tt.Advance(100 * time.Millisecond)
-	if !a.wframe.on || !a.sideOnGround() {
-		t.Fatalf("framed %v, on the ground %v", a.wframe.on, a.sideOnGround())
-	}
-	a.sidebarClosed = true
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabAppearance
-	tt.Advance(900 * time.Millisecond)
-	if _, ok := tt.Find("Sidebar background"); ok {
-		t.Fatal("a Sidebar background row")
-	}
-	if _, ok := tt.Find(locales.SettingsSidebarName()); !ok {
-		t.Fatal("not the Appearance page")
 	}
 }
 

@@ -38,8 +38,8 @@ const welcome = `Here you **don't see Markdown's marks**: what you type turns in
 
 ## Pages
 
-- The + beside a collection on the left makes a page; the + beside a page makes a sub-page under it.
-- ⌃N makes a page in this collection.
+- ⌘\\ is the home screen: ← and → choose a category, ↑ and ↓ a row, Return opens it; a collection opens in place.
+- Space on a page's row is its menu: a sub-page, a new name, the trash. ⌃N makes a page in this collection.
 - [ ] Click the box
 - [x] A task that is done
 
@@ -230,7 +230,6 @@ func main() {
 	if a.settingsFile != "" || a.settingsStore != nil {
 		a.loadSettings()
 		a.seedNew(empty && store != nil)
-		a.applyTree()
 		a.finishRenames()         // a title being typed when the app last went: its links follow now (#560)
 		if a.keychainErr != nil { // its secrets not read: said, as no sign-out is (#163)
 			a.say(toastWarn, locales.KeychainNoAnswer())
@@ -276,7 +275,6 @@ func main() {
 		browserOnHide(func() {
 			a.mu.Lock()
 			a.flush()
-			a.keepTree(true)
 			if a.settingsDirty {
 				a.saveSettings()
 			}
@@ -296,7 +294,6 @@ func main() {
 			a.relinkRenamed(r.p, r.from, false)
 		}
 		a.flush()
-		a.keepTree(true)        // what was opened in the tree in its last second
 		a.keepPageIndexes(true) // the pages read again since the last write, for the next start (#594)
 		if a.settingsDirty {    // what saveSettingsSoon left
 			a.saveSettings()

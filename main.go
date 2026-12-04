@@ -39,7 +39,7 @@ type app struct {
 	mcpRuntime
 	syncRuntime
 	chromeState
-	sidebarState
+	shellState
 	editorRuntime
 	saveState
 	crashState
@@ -211,7 +211,8 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 
 	a.pageBg = a.bg(c)
-	a.syncWallpaper(tok.Dark) // the wallpaper as the frame's ground, read again as it changes (wallpaper.go)
+	a.sidePal = makeSidePalette(c.Theme(), ryugo.From(c).Colors.Accent) // the rows' colors, once a frame (rows.go)
+	a.syncWallpaper(tok.Dark)                                           // the wallpaper as the frame's ground, read again as it changes (wallpaper.go)
 	a.syncGlassTint(c)
 	// A new look (light or dark, or another color theme) is a new tree: what was there
 	// would take each color over a moment of its own - the sidebar, the inputs, the
@@ -229,21 +230,23 @@ func (a *app) viewFrame(c *ui.Context) {
 	if useGlass {
 		c.Root().Background(ui.Transparent)
 	}
+	home := a.atHome(pn) // the cross, over the wave, in place of a screen (cross.go)
 	var root ui.Element
 	if framed { // the window's frame around the content, a card in it, and the status bar under (windowframe.go)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch).Padding(0, frameW, 0, frameW)
 		switch g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; {
-		case a.wallActive() && a.wall.ok: // the wallpaper, the same whatever is behind the window (#606)
+		case a.wallActive() && a.wall.ok: // the wallpaper chosen in place of the wave, whatever is behind the window (#606)
 			root.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWallGround(p, r, g, dark) })
 		case !useGlass:
-			root.Draw(func(p *ui.Painter, r ui.Rect) { g.paint(p, r) })
+			a.waveGround(root, home)
 		}
 	} else {
-		bg := a.pageBg
+		root = ui.Column(c).Fill().AlignItems(ui.Stretch)
 		if useGlass {
-			bg = ui.Transparent
+			root.Background(ui.Transparent)
+		} else {
+			a.waveGround(root, home)
 		}
-		root = ui.Row(c).Fill().AlignItems(ui.Stretch).Background(bg)
 	}
 	a.welcomeRoot(c, root) // and the app hidden, then opened by a shader
 	// the sync's asks rest while nobody is here
@@ -266,43 +269,39 @@ func (a *app) viewFrame(c *ui.Context) {
 	if c.Shortcut(ui.Ctrl, ui.KeyN) && pn.page != nil {
 		a.newPage(pn.page.Coll, nil)
 	}
-	content := func() { // the sidebar, the header, the panes and the status bar
-		if !phone { // on a phone the sidebar is a drawer over everything, built last (mobile.go)
-			a.sidebarShown = a.sidebar(c)
-		}
+	content := func() { // the cross, or a screen and the status bar
 		col := ui.Column(c).Grow(1).MinWidth(0)
-		if framed { // in the window's frame, the gap after the sidebar's card, closing as it folds (windowframe.go)
-			col.Margin(0, 0, 0, min(a.sidebarShown, frameGap))
-		}
 		col.Children(func() { // the header, the content, the status bar: each a region of its own
 			if !framed { // in the frame, its top edge has the header's buttons (windowframe.go)
 				a.header(c)
+			}
+			if home {
+				a.crossView(c)
+				return
 			}
 			a.screenView(c, th)
 			if !framed && !a.settings.HideStatus { // in the frame, the status bar is its bottom edge
 				a.status(c)
 			}
-			a.keepTree(false)
 		})
-		if phone {
-			a.drawer(c)
-		} else {
+		if !phone && !home {
 			a.sidePanel(c)
-			if !framed {
-				a.sidebarButton(c)
-			}
 		}
 	}
 	root.Children(func() { // in the frame, the card; without it, the window
 		if framed {
 			a.frameTop(c)
 			ui.Row(c.Key("frame-cards")).Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(content) // no ground: each its own card
-			a.frameBottom(c)
+			if home {
+				// the cross reaches the frame's bottom edge: no status bar under it
+				ui.Box(c.Key("frame-bottom")).FillWidth().Height(frameW).Shrink(0)
+			} else {
+				a.frameBottom(c)
+			}
 		} else {
 			content()
 		}
 	})
-	a.collDragView(c)
 	a.textOverlays(c)
 	a.taskPickerView(c) // the picker of a task's status, ⌥-click on its box (taskstyle.go)
 	a.contextView(c)
@@ -328,10 +327,12 @@ func (a *app) viewFrame(c *ui.Context) {
 	// the palette over the dialogs: ⌘P with one open shows it above them, not behind (#483)
 	a.paletteView(c)
 	a.lightboxView(c)
-	if !a.treeHeld && a.treeFocus == nil { // the focus is not in the tree: no more arrow keys
-		a.treeNav = false
+	// a screen other than the settings and a page's goes back to the cross with Escape, as the settings go back to
+	// where they were opened from: asked last, after what is in the screen or over it (a day of the calendar, the
+	// palette) took the key for itself; the cross takes its own keys (cross.go)
+	if !home && pn.screen != screenSettings && pn.screen != screenPage && !a.modal() && !a.ctx.open && !c.FocusTakesText() && c.Shortcut(0, ui.KeyEscape) {
+		a.goHome()
 	}
-	a.treeHeld = false
 	a.runLater()
 	if a.propEditing != "" && !a.propEditSeen {
 		a.flushPropEdit()

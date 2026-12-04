@@ -542,7 +542,7 @@ func TestMCPRunnableCommandsReviewed(t *testing.T) {
 	reviewed := map[string]bool{}
 	for _, id := range []string{
 		"addASubPage", "appTypeface", "biggerText", "caret", "changeTheCaret",
-		"codeTypeface", "collectionSettings",
+		"codeTypeface", "collectionSettings", "cross_background", "cross_goHome",
 		"common_back", "common_backUpNow", "common_colorTheme", "common_cornerRoundness", "tasks_look", "tasks_motion", "tasks_burst", "tasks_tint", "tasks_counts", "settings_wallpaperFrame",
 		"common_corners", "common_fontSize",
 		"common_fontWeight", "common_goDate", "common_jellyEffect", "common_language", "common_ligatures",
@@ -553,8 +553,8 @@ func TestMCPRunnableCommandsReviewed(t *testing.T) {
 		"moveToTrash", "newCollection", "nextDay",
 		"previousDay", "randomDay", "redo",
 		"resetTheFontSize", "searchTheLibrary", "shortcutHints",
-		"sidebar", "smallerText", "todaysPage", "toggleTheSidePanel",
-		"toggleTheSidebar", "typefacePreset", "whatsNewInThisVersion",
+		"smallerText", "todaysPage", "toggleTheSidePanel",
+		"typefacePreset", "whatsNewInThisVersion",
 	} {
 		reviewed[id] = true
 	}

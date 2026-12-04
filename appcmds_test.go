@@ -52,11 +52,10 @@ func TestAppCommandsAreOneList(t *testing.T) {
 		t.Fatalf("accelLabel: %q", got)
 	}
 	// without a menu bar the window takes the keys
-	closed := a.sidebarClosed
 	tt.Key(ui.Cmd, ui.KeyBackslash)
 	tt.Advance(100 * time.Millisecond)
-	if a.sidebarClosed == closed {
-		t.Fatal("⌘\\ did not fold the sidebar")
+	if !a.atHome(a.pane()) {
+		t.Fatal("⌘\\ did not go to the cross")
 	}
 	n := len(a.lib.Collections)
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyN)

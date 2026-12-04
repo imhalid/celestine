@@ -1,8 +1,6 @@
 package main
 
 import (
-	"image/color"
-	"slices"
 	"testing"
 	"time"
 )
@@ -246,76 +244,4 @@ func TestJournalCollPrefersNonEmpty(t *testing.T) {
 	if got := a.journalColl(); got != real {
 		t.Fatalf("journalColl = %q, want %q", got.Name, real.Name)
 	}
-}
-
-// The sidebar lists a journal's days by their dates, newest first, whatever order they were made in, and lights up
-// today's, the light moving to the new day as the date changes (#685).
-func TestJournalDaysInTree(t *testing.T) {
-	a, tt := newTestApp(t, "Metin\n")
-	notes := a.pane().page
-	now := time.Date(2026, 11, 28, 10, 0, 0, 0, time.Local)
-	journalDays(t, a, now, "2026-11-26", "2026-11-05", "2026-11-27", "2026-11-28")
-	c, err := a.journal()
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Open = true
-	a.open(notes)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	order := func(want ...string) {
-		t.Helper()
-		last := float32(-1)
-		for _, d := range want {
-			r, ok := tt.Find(d)
-			if !ok {
-				t.Fatalf("%s is not in the tree", d)
-			}
-			if r.Y <= last {
-				t.Fatalf("%s is above the day before it in %v", d, want)
-			}
-			last = r.Y
-		}
-	}
-	order("2026-11-28", "2026-11-27", "2026-11-26", "2026-11-05")
-	if want := []string{"2026-11-28", "2026-11-27", "2026-11-26", "2026-11-05"}; !slices.EqualFunc(c.Pages, want, func(p *Page, s string) bool { return p.Title == s }) {
-		t.Fatalf("the journal's pages: %v", c.Pages)
-	}
-	// the ground at the end of a day's row, past its title
-	ground := func(d string) color.RGBA {
-		t.Helper()
-		r, ok := tt.Find(d)
-		if !ok {
-			t.Fatalf("%s is not in the tree", d)
-		}
-		return tt.Image().RGBAAt(int(r.X+r.W)-6, int(r.Y+r.H/2))
-	}
-	if ground("2026-11-28") == ground("2026-11-27") || ground("2026-11-27") != ground("2026-11-26") {
-		t.Fatalf("today's row is not lit: %v %v %v", ground("2026-11-28"), ground("2026-11-27"), ground("2026-11-26"))
-	}
-	// two days on: today's page is made, and goes first, lit; the 28th is a day like the others
-	journalDays(t, a, now.AddDate(0, 0, 2), "2026-11-30")
-	a.open(notes)
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	order("2026-11-30", "2026-11-28", "2026-11-27")
-	if ground("2026-11-30") == ground("2026-11-28") || ground("2026-11-28") != ground("2026-11-27") {
-		t.Fatalf("the light did not move: %v %v %v", ground("2026-11-30"), ground("2026-11-28"), ground("2026-11-27"))
-	}
-	// a day is not dragged among the others: they are in date order
-	at := -1
-	for j, e := range a.rows {
-		switch {
-		case e.page != nil && e.page.Title == "2026-11-05":
-			a.drag.page = e.page
-		case e.page != nil && e.page.Title == "2026-11-27":
-			at = j
-		}
-	}
-	a.drag.over, a.drag.y = true, (float32(at)+0.5)*rowH
-	a.aimTree()
-	if a.drag.target != nil {
-		t.Fatalf("a day dropped at %v", a.drag.target)
-	}
-	a.drag.page = nil
 }

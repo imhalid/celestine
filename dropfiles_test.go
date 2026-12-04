@@ -20,7 +20,7 @@ func TestDropFiles(t *testing.T) {
 	os.WriteFile(png, pngBytes(40, 20), 0o644)
 	tt.Frame()
 	before := len(a.pane().page.Coll.Pages)
-	// on the sidebar: not over the text
+	// beside the text: not over it
 	tt.DropFiles(60, 300, md)
 	tt.Advance(300 * time.Millisecond)
 	if len(a.pane().page.Coll.Pages) != before+1 || a.pane().page.Title != "Haftalık toplantı" {

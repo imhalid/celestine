@@ -1,5 +1,8 @@
 # 03 — Kenar çubuğu ve alt sayfalar
 
+> Since #698 the cross of the home screen takes the sidebar's place (docs/architecture.md); this note is kept as it was
+> written.
+
 Alt sayfalar, kenar çubuğu ağacı, `+` ve `…` düğmeleri ve sürükleyerek taşıma yapıldı. Kalanlar Thymer'deki karşılıklarıyla:
 
 Kenar çubuğundaki sayfa menüsünden [görüldü] bizde olmayanlar: **Set Title & Icon** (sayfaya ikon), **Pin** (sayfa sabitleme;

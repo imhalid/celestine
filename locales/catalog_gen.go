@@ -2333,26 +2333,6 @@ func (msgs Messages) CommonChooseFile() string {
 	return Catalog.Format(msgs.locale, "common_chooseFile", nil)
 }
 
-// CommonCloseDrawer says "Close the drawer"
-// in the language the app shows.
-func CommonCloseDrawer() string { return In(i18n.Locale()).CommonCloseDrawer() }
-
-// CommonCloseDrawer says "Close the drawer"
-// in the language of msgs.
-func (msgs Messages) CommonCloseDrawer() string {
-	return Catalog.Format(msgs.locale, "common_closeDrawer", nil)
-}
-
-// CommonCollectionLabel says "Collection: {name}"
-// in the language the app shows.
-func CommonCollectionLabel(name string) string { return In(i18n.Locale()).CommonCollectionLabel(name) }
-
-// CommonCollectionLabel says "Collection: {name}"
-// in the language of msgs.
-func (msgs Messages) CommonCollectionLabel(name string) string {
-	return Catalog.Format(msgs.locale, "common_collectionLabel", map[string]any{"name": name})
-}
-
 // CommonColorTheme says "Color theme"
 // in the language the app shows.
 func CommonColorTheme() string { return In(i18n.Locale()).CommonColorTheme() }
@@ -4855,16 +4835,6 @@ func (msgs Messages) Midnight() string {
 	return Catalog.Format(msgs.locale, "midnight", nil)
 }
 
-// MobileMenu says "Menu"
-// in the language the app shows.
-func MobileMenu() string { return In(i18n.Locale()).MobileMenu() }
-
-// MobileMenu says "Menu"
-// in the language of msgs.
-func (msgs Messages) MobileMenu() string {
-	return Catalog.Format(msgs.locale, "mobile_menu", nil)
-}
-
 // MoveDown says "Move down"
 // in the language the app shows.
 func MoveDown() string { return In(i18n.Locale()).MoveDown() }
@@ -5263,16 +5233,6 @@ func On() string { return In(i18n.Locale()).On() }
 // A key hint in the status bar: ↵ opens.
 func (msgs Messages) On() string {
 	return Catalog.Format(msgs.locale, "on", nil)
-}
-
-// OpenAPageFromTheTree says "Open a page from the tree on the left, or start a new one with the + next to a collection."
-// in the language the app shows.
-func OpenAPageFromTheTree() string { return In(i18n.Locale()).OpenAPageFromTheTree() }
-
-// OpenAPageFromTheTree says "Open a page from the tree on the left, or start a new one with the + next to a collection."
-// in the language of msgs.
-func (msgs Messages) OpenAPageFromTheTree() string {
-	return Catalog.Format(msgs.locale, "openAPageFromTheTree", nil)
 }
 
 // OpenBlockBeside says "Open block beside"
@@ -6317,16 +6277,6 @@ func (msgs Messages) PasteAsPlainText() string {
 	return Catalog.Format(msgs.locale, "pasteAsPlainText", nil)
 }
 
-// PickAPage says "Pick a page"
-// in the language the app shows.
-func PickAPage() string { return In(i18n.Locale()).PickAPage() }
-
-// PickAPage says "Pick a page"
-// in the language of msgs.
-func (msgs Messages) PickAPage() string {
-	return Catalog.Format(msgs.locale, "pickAPage", nil)
-}
-
 // Portal says "Portal"
 // in the language the app shows.
 func Portal() string { return In(i18n.Locale()).Portal() }
@@ -7143,38 +7093,6 @@ func (msgs Messages) SettingsShaderEffectsHelp() string {
 	return Catalog.Format(msgs.locale, "settings_shaderEffectsHelp", nil)
 }
 
-// SettingsSidebarName says "Sidebar name"
-// in the language the app shows.
-func SettingsSidebarName() string { return In(i18n.Locale()).SettingsSidebarName() }
-
-// SettingsSidebarName says "Sidebar name"
-// in the language of msgs.
-func (msgs Messages) SettingsSidebarName() string {
-	return Catalog.Format(msgs.locale, "settings_sidebarName", nil)
-}
-
-// SettingsSidebarNameHelp says "A name over the list of collections. Empty, there is none."
-// in the language the app shows.
-func SettingsSidebarNameHelp() string { return In(i18n.Locale()).SettingsSidebarNameHelp() }
-
-// SettingsSidebarNameHelp says "A name over the list of collections. Empty, there is none."
-// in the language of msgs.
-func (msgs Messages) SettingsSidebarNameHelp() string {
-	return Catalog.Format(msgs.locale, "settings_sidebarNameHelp", nil)
-}
-
-// SettingsSidebarNamePlaceholder says "None"
-// in the language the app shows.
-func SettingsSidebarNamePlaceholder() string {
-	return In(i18n.Locale()).SettingsSidebarNamePlaceholder()
-}
-
-// SettingsSidebarNamePlaceholder says "None"
-// in the language of msgs.
-func (msgs Messages) SettingsSidebarNamePlaceholder() string {
-	return Catalog.Format(msgs.locale, "settings_sidebarNamePlaceholder", nil)
-}
-
 // SettingsLinkPreviews says "Link previews"
 // in the language the app shows.
 func SettingsLinkPreviews() string { return In(i18n.Locale()).SettingsLinkPreviews() }
@@ -7741,26 +7659,6 @@ func (msgs Messages) ShowWhitespaceInCodeBlocks() string {
 	return Catalog.Format(msgs.locale, "showWhitespaceInCodeBlocks", nil)
 }
 
-// Sidebar says "Sidebar"
-// in the language the app shows.
-func Sidebar() string { return In(i18n.Locale()).Sidebar() }
-
-// Sidebar says "Sidebar"
-// in the language of msgs.
-func (msgs Messages) Sidebar() string {
-	return Catalog.Format(msgs.locale, "sidebar", nil)
-}
-
-// Sidebar3 says "sidebar"
-// in the language the app shows.
-func Sidebar3() string { return In(i18n.Locale()).Sidebar3() }
-
-// Sidebar3 says "sidebar"
-// in the language of msgs.
-func (msgs Messages) Sidebar3() string {
-	return Catalog.Format(msgs.locale, "sidebar3", nil)
-}
-
 // SidebarSettingsTrash says "Sidebar · Settings · Trash"
 // in the language the app shows.
 func SidebarSettingsTrash() string { return In(i18n.Locale()).SidebarSettingsTrash() }
@@ -7769,26 +7667,6 @@ func SidebarSettingsTrash() string { return In(i18n.Locale()).SidebarSettingsTra
 // in the language of msgs.
 func (msgs Messages) SidebarSettingsTrash() string {
 	return Catalog.Format(msgs.locale, "sidebarSettingsTrash", nil)
-}
-
-// SidebarAddLabel says "Add to: {name}"
-// in the language the app shows.
-func SidebarAddLabel(name string) string { return In(i18n.Locale()).SidebarAddLabel(name) }
-
-// SidebarAddLabel says "Add to: {name}"
-// in the language of msgs.
-func (msgs Messages) SidebarAddLabel(name string) string {
-	return Catalog.Format(msgs.locale, "sidebar_addLabel", map[string]any{"name": name})
-}
-
-// SidebarCollapseAll says "Collapse all"
-// in the language the app shows.
-func SidebarCollapseAll() string { return In(i18n.Locale()).SidebarCollapseAll() }
-
-// SidebarCollapseAll says "Collapse all"
-// in the language of msgs.
-func (msgs Messages) SidebarCollapseAll() string {
-	return Catalog.Format(msgs.locale, "sidebar_collapseAll", nil)
 }
 
 // SidebarIfYouTypeName says "If you use the name of an existing tag, the two are merged, and the #tags in your pages are updated."
@@ -7823,16 +7701,6 @@ func (msgs Messages) SidebarNewName() string {
 	return Catalog.Format(msgs.locale, "sidebar_newName", nil)
 }
 
-// SidebarPinLabel says "Pin: {name}"
-// in the language the app shows.
-func SidebarPinLabel(name string) string { return In(i18n.Locale()).SidebarPinLabel(name) }
-
-// SidebarPinLabel says "Pin: {name}"
-// in the language of msgs.
-func (msgs Messages) SidebarPinLabel(name string) string {
-	return Catalog.Format(msgs.locale, "sidebar_pinLabel", map[string]any{"name": name})
-}
-
 // SidebarRenameTag says "Rename tag"
 // in the language the app shows.
 func SidebarRenameTag() string { return In(i18n.Locale()).SidebarRenameTag() }
@@ -7841,16 +7709,6 @@ func SidebarRenameTag() string { return In(i18n.Locale()).SidebarRenameTag() }
 // in the language of msgs.
 func (msgs Messages) SidebarRenameTag() string {
 	return Catalog.Format(msgs.locale, "sidebar_renameTag", nil)
-}
-
-// SidebarSidebar says "Sidebar (⌘\\)"
-// in the language the app shows.
-func SidebarSidebar() string { return In(i18n.Locale()).SidebarSidebar() }
-
-// SidebarSidebar says "Sidebar (⌘\\)"
-// in the language of msgs.
-func (msgs Messages) SidebarSidebar() string {
-	return Catalog.Format(msgs.locale, "sidebar_sidebar", nil)
 }
 
 // SidebarTheTagsNewName says "New tag name"
@@ -7871,16 +7729,6 @@ func SidebarTopBar() string { return In(i18n.Locale()).SidebarTopBar() }
 // in the language of msgs.
 func (msgs Messages) SidebarTopBar() string {
 	return Catalog.Format(msgs.locale, "sidebar_topBar", nil)
-}
-
-// SidebarUnpinLabel says "Unpin {name}"
-// in the language the app shows.
-func SidebarUnpinLabel(name string) string { return In(i18n.Locale()).SidebarUnpinLabel(name) }
-
-// SidebarUnpinLabel says "Unpin {name}"
-// in the language of msgs.
-func (msgs Messages) SidebarUnpinLabel(name string) string {
-	return Catalog.Format(msgs.locale, "sidebar_unpinLabel", map[string]any{"name": name})
 }
 
 // SignedOutSignInAgain says "You were signed out. Sign in again."
@@ -10187,16 +10035,6 @@ func (msgs Messages) ToggleTheSidePanel() string {
 	return Catalog.Format(msgs.locale, "toggleTheSidePanel", nil)
 }
 
-// ToggleTheSidebar says "Toggle the sidebar"
-// in the language the app shows.
-func ToggleTheSidebar() string { return In(i18n.Locale()).ToggleTheSidebar() }
-
-// ToggleTheSidebar says "Toggle the sidebar"
-// in the language of msgs.
-func (msgs Messages) ToggleTheSidebar() string {
-	return Catalog.Format(msgs.locale, "toggleTheSidebar", nil)
-}
-
 // TooManyTriesTryAgainLater says "Too many tries; try again later."
 // in the language the app shows.
 func TooManyTriesTryAgainLater() string { return In(i18n.Locale()).TooManyTriesTryAgainLater() }
@@ -11527,11 +11365,11 @@ func (msgs Messages) DebugBuildsPaints(builds int, paints int) string {
 	return Catalog.Format(msgs.locale, "debug_buildsPaints", map[string]any{"builds": builds, "paints": paints})
 }
 
-// DebugRows says "{count, plural, one {# sidebar row} other {# sidebar rows}}"
+// DebugRows says "{count, plural, one {# row of the cross} other {# rows of the cross}}"
 // in the language the app shows.
 func DebugRows(count int) string { return In(i18n.Locale()).DebugRows(count) }
 
-// DebugRows says "{count, plural, one {# sidebar row} other {# sidebar rows}}"
+// DebugRows says "{count, plural, one {# row of the cross} other {# rows of the cross}}"
 // in the language of msgs.
 func (msgs Messages) DebugRows(count int) string {
 	return Catalog.Format(msgs.locale, "debug_rows", map[string]any{"count": count})
@@ -12635,4 +12473,280 @@ func FilesSortLabel() string { return In(i18n.Locale()).FilesSortLabel() }
 // in the language of msgs.
 func (msgs Messages) FilesSortLabel() string {
 	return Catalog.Format(msgs.locale, "files_sortLabel", nil)
+}
+
+// CrossProfile says "Profile"
+// in the language the app shows.
+func CrossProfile() string { return In(i18n.Locale()).CrossProfile() }
+
+// CrossProfile says "Profile"
+// in the language of msgs.
+func (msgs Messages) CrossProfile() string {
+	return Catalog.Format(msgs.locale, "cross_profile", nil)
+}
+
+// CrossCollections says "Collections"
+// in the language the app shows.
+func CrossCollections() string { return In(i18n.Locale()).CrossCollections() }
+
+// CrossCollections says "Collections"
+// in the language of msgs.
+func (msgs Messages) CrossCollections() string {
+	return Catalog.Format(msgs.locale, "cross_collections", nil)
+}
+
+// CrossTags says "Tags"
+// in the language the app shows.
+func CrossTags() string { return In(i18n.Locale()).CrossTags() }
+
+// CrossTags says "Tags"
+// in the language of msgs.
+func (msgs Messages) CrossTags() string {
+	return Catalog.Format(msgs.locale, "cross_tags", nil)
+}
+
+// CrossCategories says "The cross of the categories"
+// in the language the app shows.
+func CrossCategories() string { return In(i18n.Locale()).CrossCategories() }
+
+// CrossCategories says "The cross of the categories"
+// in the language of msgs.
+func (msgs Messages) CrossCategories() string {
+	return Catalog.Format(msgs.locale, "cross_categories", nil)
+}
+
+// CrossBackground says "Background"
+// in the language the app shows.
+func CrossBackground() string { return In(i18n.Locale()).CrossBackground() }
+
+// CrossBackground says "Background"
+// in the language of msgs.
+func (msgs Messages) CrossBackground() string {
+	return Catalog.Format(msgs.locale, "cross_background", nil)
+}
+
+// CrossMonthsColor says "The month's color"
+// in the language the app shows.
+func CrossMonthsColor() string { return In(i18n.Locale()).CrossMonthsColor() }
+
+// CrossMonthsColor says "The month's color"
+// in the language of msgs.
+func (msgs Messages) CrossMonthsColor() string {
+	return Catalog.Format(msgs.locale, "cross_monthsColor", nil)
+}
+
+// CrossChosen says "Chosen"
+// in the language the app shows.
+func CrossChosen() string { return In(i18n.Locale()).CrossChosen() }
+
+// CrossChosen says "Chosen"
+// in the language of msgs.
+func (msgs Messages) CrossChosen() string {
+	return Catalog.Format(msgs.locale, "cross_chosen", nil)
+}
+
+// CrossOpenCollection says "Open the collection"
+// in the language the app shows.
+func CrossOpenCollection() string { return In(i18n.Locale()).CrossOpenCollection() }
+
+// CrossOpenCollection says "Open the collection"
+// in the language of msgs.
+func (msgs Messages) CrossOpenCollection() string {
+	return Catalog.Format(msgs.locale, "cross_openCollection", nil)
+}
+
+// CrossOpenPage says "Open the page"
+// in the language the app shows.
+func CrossOpenPage() string { return In(i18n.Locale()).CrossOpenPage() }
+
+// CrossOpenPage says "Open the page"
+// in the language of msgs.
+func (msgs Messages) CrossOpenPage() string {
+	return Catalog.Format(msgs.locale, "cross_openPage", nil)
+}
+
+// CrossAllTasks says "All tasks"
+// in the language the app shows.
+func CrossAllTasks() string { return In(i18n.Locale()).CrossAllTasks() }
+
+// CrossAllTasks says "All tasks"
+// in the language of msgs.
+func (msgs Messages) CrossAllTasks() string {
+	return Catalog.Format(msgs.locale, "cross_allTasks", nil)
+}
+
+// CrossNoTags says "No tags yet"
+// in the language the app shows.
+func CrossNoTags() string { return In(i18n.Locale()).CrossNoTags() }
+
+// CrossNoTags says "No tags yet"
+// in the language of msgs.
+func (msgs Messages) CrossNoTags() string {
+	return Catalog.Format(msgs.locale, "cross_noTags", nil)
+}
+
+// CrossHome says "Home"
+// in the language the app shows.
+func CrossHome() string { return In(i18n.Locale()).CrossHome() }
+
+// CrossHome says "Home"
+// in the language of msgs.
+func (msgs Messages) CrossHome() string {
+	return Catalog.Format(msgs.locale, "cross_home", nil)
+}
+
+// CrossGoHome says "Go to the home screen"
+// in the language the app shows.
+func CrossGoHome() string { return In(i18n.Locale()).CrossGoHome() }
+
+// CrossGoHome says "Go to the home screen"
+// in the language of msgs.
+func (msgs Messages) CrossGoHome() string {
+	return Catalog.Format(msgs.locale, "cross_goHome", nil)
+}
+
+// CrossPageCount says "{count, plural, one {# page} other {# pages}}"
+// in the language the app shows.
+//
+// How many pages a collection, a page or a tag has, under its row on the
+// home screen.
+func CrossPageCount(count int) string { return In(i18n.Locale()).CrossPageCount(count) }
+
+// CrossPageCount says "{count, plural, one {# page} other {# pages}}"
+// in the language of msgs.
+//
+// How many pages a collection, a page or a tag has, under its row on the
+// home screen.
+func (msgs Messages) CrossPageCount(count int) string {
+	return Catalog.Format(msgs.locale, "cross_pageCount", map[string]any{"count": count})
+}
+
+// CrossWave1 says "Silver"
+// in the language the app shows.
+func CrossWave1() string { return In(i18n.Locale()).CrossWave1() }
+
+// CrossWave1 says "Silver"
+// in the language of msgs.
+func (msgs Messages) CrossWave1() string {
+	return Catalog.Format(msgs.locale, "cross_wave1", nil)
+}
+
+// CrossWave2 says "Gold"
+// in the language the app shows.
+func CrossWave2() string { return In(i18n.Locale()).CrossWave2() }
+
+// CrossWave2 says "Gold"
+// in the language of msgs.
+func (msgs Messages) CrossWave2() string {
+	return Catalog.Format(msgs.locale, "cross_wave2", nil)
+}
+
+// CrossWave3 says "Lime"
+// in the language the app shows.
+func CrossWave3() string { return In(i18n.Locale()).CrossWave3() }
+
+// CrossWave3 says "Lime"
+// in the language of msgs.
+func (msgs Messages) CrossWave3() string {
+	return Catalog.Format(msgs.locale, "cross_wave3", nil)
+}
+
+// CrossWave4 says "Pink"
+// in the language the app shows.
+func CrossWave4() string { return In(i18n.Locale()).CrossWave4() }
+
+// CrossWave4 says "Pink"
+// in the language of msgs.
+func (msgs Messages) CrossWave4() string {
+	return Catalog.Format(msgs.locale, "cross_wave4", nil)
+}
+
+// CrossWave5 says "Emerald"
+// in the language the app shows.
+func CrossWave5() string { return In(i18n.Locale()).CrossWave5() }
+
+// CrossWave5 says "Emerald"
+// in the language of msgs.
+func (msgs Messages) CrossWave5() string {
+	return Catalog.Format(msgs.locale, "cross_wave5", nil)
+}
+
+// CrossWave6 says "Lavender"
+// in the language the app shows.
+func CrossWave6() string { return In(i18n.Locale()).CrossWave6() }
+
+// CrossWave6 says "Lavender"
+// in the language of msgs.
+func (msgs Messages) CrossWave6() string {
+	return Catalog.Format(msgs.locale, "cross_wave6", nil)
+}
+
+// CrossWave7 says "Turquoise"
+// in the language the app shows.
+func CrossWave7() string { return In(i18n.Locale()).CrossWave7() }
+
+// CrossWave7 says "Turquoise"
+// in the language of msgs.
+func (msgs Messages) CrossWave7() string {
+	return Catalog.Format(msgs.locale, "cross_wave7", nil)
+}
+
+// CrossWave8 says "Ocean"
+// in the language the app shows.
+func CrossWave8() string { return In(i18n.Locale()).CrossWave8() }
+
+// CrossWave8 says "Ocean"
+// in the language of msgs.
+func (msgs Messages) CrossWave8() string {
+	return Catalog.Format(msgs.locale, "cross_wave8", nil)
+}
+
+// CrossWave9 says "Violet"
+// in the language the app shows.
+func CrossWave9() string { return In(i18n.Locale()).CrossWave9() }
+
+// CrossWave9 says "Violet"
+// in the language of msgs.
+func (msgs Messages) CrossWave9() string {
+	return Catalog.Format(msgs.locale, "cross_wave9", nil)
+}
+
+// CrossWave10 says "Amber"
+// in the language the app shows.
+func CrossWave10() string { return In(i18n.Locale()).CrossWave10() }
+
+// CrossWave10 says "Amber"
+// in the language of msgs.
+func (msgs Messages) CrossWave10() string {
+	return Catalog.Format(msgs.locale, "cross_wave10", nil)
+}
+
+// CrossWave11 says "Bronze"
+// in the language the app shows.
+func CrossWave11() string { return In(i18n.Locale()).CrossWave11() }
+
+// CrossWave11 says "Bronze"
+// in the language of msgs.
+func (msgs Messages) CrossWave11() string {
+	return Catalog.Format(msgs.locale, "cross_wave11", nil)
+}
+
+// CrossWave12 says "Red"
+// in the language the app shows.
+func CrossWave12() string { return In(i18n.Locale()).CrossWave12() }
+
+// CrossWave12 says "Red"
+// in the language of msgs.
+func (msgs Messages) CrossWave12() string {
+	return Catalog.Format(msgs.locale, "cross_wave12", nil)
+}
+
+// CrossWave13 says "Black"
+// in the language the app shows.
+func CrossWave13() string { return In(i18n.Locale()).CrossWave13() }
+
+// CrossWave13 says "Black"
+// in the language of msgs.
+func (msgs Messages) CrossWave13() string {
+	return Catalog.Format(msgs.locale, "cross_wave13", nil)
 }

@@ -66,7 +66,7 @@ type syncRuntime struct {
 }
 
 // chromeState is what the window's chrome was drawn with and where, around the pages: the frame and its glass, the
-// sidebar's and the panes' places, the status bar, the notices, and what the pointer is over. A frame writes it and
+// panes' places, the status bar, the notices, and what the pointer is over. A frame writes it and
 // the next reads it: under a.mu, as the frame is.
 type chromeState struct {
 	winW, winH    float32  // the window's size, last frame
@@ -74,11 +74,10 @@ type chromeState struct {
 	winRadius     float64  // the window's corners' radius as the system draws them, read each frame (cardR)
 	winBehind     bool     // the window is not the one in front: the glass is matte (glassLive)
 	barLeft       float32  // where macOS's window buttons end, as the frame's top edge last read it (frameTop)
-	topLeftR      ui.Rect  // where the window's top-left buttons are, the sidebar's (frameTop): a pane's bar starts after them
+	topLeftR      ui.Rect  // where the window's top-left buttons are, home, back, forward and the settings (frameTop): a pane's bar starts after them
 	panesR        ui.Rect  // where the panes were, last frame
-	sidebarR      ui.Rect  // where the sidebar was, last frame
 	statusH       float32  // the status bar's height, as it was laid out
-	edge          edgeDrag // the sidebar or the side panel being dragged wider or narrower
+	edge          edgeDrag // the side panel being dragged wider or narrower
 	pageBg        ui.Color // the page's background this frame (bg)
 	glassTint     string   // last CSS rgba() tint applied to macOS Liquid Glass
 	glassBg       ui.Color // the page background glassTint was made from
@@ -100,39 +99,19 @@ type chromeState struct {
 	coverHover bool  // the pointer is in the cover band
 }
 
-// sidebarState is the sidebar and its tree (sidebar.go, drag.go): the rows built, the one being renamed or dragged,
-// where it is scrolled, the journal's days in it, and the drawer it is on a phone. Under a.mu.
-type sidebarState struct {
-	census        census // the sidebar's tree, counted once a frame (sidebar.go)
-	sidebarClosed bool
-	sidebarShown  float32     // its width this frame, on the way to open or closed
-	sidePal       sidePalette // sidebar row colors precomputed once per sidebar frame (sidebar.go)
-	drawerOpen    bool        // on a phone, the sidebar is open over the page
-	drawerFrom    place       // what was shown when the drawer was looked at last: something else opened closes it
-	treeVirtual   bool        // the sidebar's tree builds only the rows near what it shows (sidebar.go)
-	treeTop       float32     // where the tree is scrolled, last frame
-	treeView      float32     // and how tall its view is
-	treeR         ui.Rect     // the tree's box, from its last frame
-	rows          []treeEntry // the tree's rows this frame, top to bottom
-	rowsLast      []treeEntry // the tree's rows, last frame
-	rowsBuilt     int         // the rows of the tree built in the last frame: the others are gaps (#581)
-	treeFocus     any         // the row the arrow keys moved to, to take the focus
-	treeNav       bool        // the focus is kept in the tree as the page opens: the arrow keys are in use
-	treeHeld      bool        // a row has the focus in this frame
-	treeStepped   bool        // Up/Down/Enter already handled at the sidebar level this frame
-	treeSigSeen   uint64
-	treeKeptAt    time.Time // when what is open in the tree was last looked at (keepTree)
-	drag          dragState // a page being dragged in the tree
-	cdrag         collDragState
-	collRects     map[*Collection]ui.Rect
-	renaming      any // the page or collection whose row is a field, being renamed
+// shellState is what the window keeps around its screens (#698): the rows' colors made once a frame, the row being
+// renamed in place, the journal's days put in order, and the wave under the cross. Under a.mu.
+type shellState struct {
+	sidePal       sidePalette // the rows' colors, made once a frame (rows.go)
+	renaming      any         // the page or collection whose row is a field, being renamed
 	renameText    string
 	renameFocused bool // the field has had the focus: losing it keeps the name
 
-	// The journal's days in the sidebar (#685).
-	daysSorted    uint64    // PagesGen when the journals' days were last put in date order (sortJournals)
-	daysSortedLib *Library  // and the library they were in
-	treeToday     time.Time // the day the tree's rows were drawn on, to light up the journal's page of it
+	// The journal's days, in date order (sortJournals).
+	daysSorted    uint64   // PagesGen when the journals' days were last put in date order
+	daysSortedLib *Library // and the library they were in
+
+	wave waveState // the wave as the paints keep it (crosswave.go)
 }
 
 // editorRuntime is what the page editors are drawn with beyond the open page's own state (editorState): the texts

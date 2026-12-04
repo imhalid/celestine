@@ -66,7 +66,7 @@ func appCommands() []appCmd {
 		{title: "common_trash", menu: "file", glyph: iconTrash, run: (*app).openTrash},
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
 
-		{title: "toggleTheSidebar", accel: "cmd+\\", menu: "view", glyph: iconSidebar, run: (*app).toggleSidebar},
+		{title: "cross_goHome", accel: "cmd+\\", menu: "view", glyph: iconHome, run: (*app).goHome},
 		{title: "toggleTheSidePanel", accel: "cmd+shift+\\", menu: "view", glyph: iconPanel, run: (*app).togglePanel, off: phoneOff},
 		{title: "changeTheCaret", accel: "cmd+shift+m", menu: "view", glyph: iconPage, run: func(a *app) { a.setCaret((a.caretKind + 1) % caretfx.Count()) }},
 		{title: "view_zoomIn", accel: "cmd+=", menu: "view", sep: true, glyph: iconMaximize, run: func(a *app) { a.stepZoom(1) }},

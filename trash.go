@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -10,7 +9,7 @@ import (
 )
 
 // The trash: what was thrown away, the last first, each to put back where
-// it was or to delete for good. Its row is at the bottom of the sidebar; a
+// it was or to delete for good. It is the last category of the cross; a
 // page or collection just thrown away is also offered back by a toast.
 
 // loadTrash reads what is in the trash.
@@ -80,33 +79,6 @@ func (a *app) restoreOutOf(item *TrashItem, p *Page) {
 	}
 	a.loadTrash()
 	a.say(toastOK, locales.TrashRestored(p.Title))
-}
-
-// trashRow is the foot of the sidebar, under its list: one line of icons, the files', the tasks' and the trash's, the
-// open one with its name (#680), each telling how much is in it. It stays at the bottom, as short as the list is (#489).
-func (a *app) trashRow(c *ui.Context) {
-	t := c.Theme()
-	if a.trashItems == nil {
-		a.loadTrash()
-		if a.trashItems == nil {
-			a.trashItems = []*TrashItem{}
-		}
-	}
-	ui.Box(c.Key("nav-divider")).Height(1).Background(t.Border.Alpha(0.6)).Margin(0, 12, 0, 12)
-	ui.Row(c.Key("foot-row")).FillWidth().Padding(6, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
-		a.filesRow(c)
-		a.tasksRow(c)
-		n := len(a.trashItems)
-		dot := ui.Color{}
-		if n > 0 {
-			dot = c.Theme().TextMuted
-		}
-		a.footButton(c, "trash", locales.CommonTrash(), iconTrash, a.pane().screen == screenTrash, dot, func() {
-			if n > 0 {
-				ryugo.Badge(c, strconv.Itoa(n), ryugo.ToneNeutral)
-			}
-		}, a.openTrash)
-	})
 }
 
 // trashView lists what is in the trash.
@@ -215,53 +187,6 @@ func (a *app) trashItemRow(c *ui.Context, item *TrashItem, now time.Time) {
 	})
 }
 
-// navRowState is the state of a row of the sidebar that opens a screen (Tasks, Trash): open while it shows.
-func navRowState(open, hovered, pressed bool) rowState {
-	switch {
-	case open && hovered:
-		return rowOpenHover
-	case open:
-		return rowOpen
-	case hovered && pressed:
-		return rowPress
-	case hovered:
-		return rowHover
-	}
-	return rowRest
-}
-
-// tasksRow is the task view's button, between the files' and the trash's, with how many tasks are late
-// or due today: thousands open say nothing, a day's say what is to be done.
-func (a *app) tasksRow(c *ui.Context) {
-	late, today := 0, 0
-	start := startOfDay(a.clock())
-	for _, k := range a.links.tasks {
-		switch {
-		case k.done || k.due.IsZero():
-		case k.due.Before(start):
-			late++
-		case sameDay(k.due, start):
-			today++
-		}
-	}
-	cl := ryugo.From(c).Colors
-	dot := ui.Color{}
-	switch {
-	case late > 0:
-		dot = cl.Up
-	case today > 0:
-		dot = cl.Warn
-	}
-	a.footButton(c, "tasks", locales.CommonTasks(), iconTask, a.pane().screen == screenTasks, dot, func() {
-		switch {
-		case late > 0:
-			ryugo.Badge(c.Key("due-badge"), strconv.Itoa(late+today), ryugo.ToneUp)
-		case today > 0:
-			ryugo.Badge(c.Key("due-badge"), strconv.Itoa(today), ryugo.ToneWarn)
-		}
-	}, a.openTasks)
-}
-
 // deleteForever asks, then deletes item from the trash for good: a page and its sub-pages, or a collection, with no
 // way back.
 func (a *app) deleteForever(item *TrashItem) {
@@ -273,38 +198,68 @@ func (a *app) deleteForever(item *TrashItem) {
 	})
 }
 
-// footButton is a button of the line of icons at the foot of the sidebar (Files, Tasks, Trash): closed, its icon alone
-// in a square, with its name as its label and its tooltip and, when there is something to tell, a small dot of color
-// dot on the icon; open, its icon and its name, taking the room left, and badge after them (#680). key names it (its
-// keyboard mark is "nav:"+key) and run is what it opens.
-func (a *app) footButton(c *ui.Context, key, label string, ic *ui.SVG, open bool, dot ui.Color, badge func(), run func()) {
-	r := ui.Row(c.Key(key + "-row")).Height(rowH).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
-		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(rowMove)
+// trashPage moves p to the library's trash; when it, or a page under it, is
+// open, the page above it opens, or the collection. A day of the journal is not moved, and the writer is told.
+func (a *app) trashPage(p *Page) {
+	if a.journalDay(p) { // a day of the journal stays (#631)
+		a.say(toastWarn, locales.JournalDayCannotBeTrashed())
+		return
+	}
+	open := pageUnder(a.pane().page, p)
 	if open {
-		r.Grow(1).MinWidth(0).Padding(0, 8)
-	} else {
-		r.Width(rowH).Shrink(0).Justify(ui.Center)
+		a.flush()
 	}
-	st := navRowState(open, r.Hovered(), r.Pressed())
-	textC, iconC := a.sideRowLook(r, st)
-	r.Children(func() {
-		a.selIndicator(c, "nav-"+key, open)
-		ui.Icon(c, ic).Width(15).Height(15).TextColor(iconC)
-		if !open {
-			if dot.A > 0 {
-				ui.Box(c.Key(key+"-dot")).Absolute().Top(5).Right(5).Size(6, 6).Radius(3).Background(dot).PassThrough()
-			}
-			return
-		}
-		ui.Text(c, label).FontSize(14).FontWeight(560).TextColor(textC).MaxLines(1).Grow(1).MinWidth(0)
-		if badge != nil {
-			badge()
-		}
-	})
-	if !open {
-		ryugo.Tooltip(c, r, label)
+	item, err := a.lib.TrashPage(p)
+	if err != nil {
+		a.fail(err)
+		return
 	}
-	if r.Clicked() {
-		run()
+	a.trashed = item
+	a.dropFromView(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
+	if open {
+		a.pane().page, a.pane().doc = nil, nil
+		if p.Parent != nil {
+			a.open(p.Parent)
+		} else {
+			a.openCollection(p.Coll)
+		}
+	}
+}
+
+// pageUnder says whether q is p, or a page below it.
+func pageUnder(q, p *Page) bool {
+	for ; q != nil; q = q.Parent {
+		if q == p {
+			return true
+		}
+	}
+	return false
+}
+
+// trashCollection moves c to the library's trash, and shows another one's first page.
+func (a *app) trashCollection(c *Collection) {
+	if c.Journal {
+		a.say(toastWarn, locales.TheJournalCannotBeMovedTo())
+		return
+	}
+	if a.pane().page != nil && a.pane().page.Coll == c {
+		a.flush()
+		a.pane().page, a.pane().doc = nil, nil
+	}
+	item, err := a.lib.TrashCollection(c)
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	a.trashed = item
+	a.dropFromView(func(*Page) bool { return false }, func(x *Collection) bool { return x == c })
+	if a.pane().coll == c {
+		a.pane().coll = nil
+	}
+	if a.pane().page == nil && a.pane().coll == nil {
+		for _, o := range a.lib.Collections {
+			a.openCollection(o)
+			break
+		}
 	}
 }

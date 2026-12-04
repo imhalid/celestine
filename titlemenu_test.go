@@ -83,7 +83,8 @@ func TestTitleMenuIsThePageMenu(t *testing.T) {
 	title := rightClick(msg("common_title"))
 	tt.CloseMenu()
 	tt.Frame()
-	if err := tt.RightClick("Sayfa: Sayfa"); err != nil || tt.Menu() == nil {
+	crossTo(t, a, tt, "collections", "Test")
+	if err := tt.RightClick("Sayfa"); err != nil || tt.Menu() == nil {
 		t.Fatalf("no menu on the row: %v", err)
 	}
 	row := tt.Menu()

@@ -6,13 +6,13 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The header: a region of the window of its own, as the sidebar, the content and the status bar
+// The header: a region of the window of its own, as the content and the status bar
 // are. It is a row across the top of the content, above every pane, as high as the window's own
 // title bar and never less than headerH, with a thin line under it. Nothing scrolls under it and
 // nothing moves it: one pane or many, a page or the settings, it is the same row in the same place.
 // It moves the window; it says what the pane in use shows, and holds the panel's button and the
-// window's controls, in the row, not over it. When the sidebar is folded, its buttons (which sit
-// over the sidebar's top) lie at the header's left end, and the header leaves them their room.
+// window's controls, in the row, not over it. At its left end, after the window's own buttons, are
+// the buttons home, back, forward and the settings (shellButtons).
 
 const headerH = 38
 
@@ -35,9 +35,8 @@ func (a *app) header(c *ui.Context) {
 				a.phoneHeader(c)
 				return
 			}
-			if a.sidebarShown < 1 { // the sidebar's buttons are here, over the header: their room
-				ui.Box(c).Width(a.titleBar(c).Left + sidebarButtonsW)
-			}
+			ui.Box(c).Width(a.titleBar(c).Left + barLead) // after the window's own buttons
+			ui.Row(c.Key("header-shell-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() { a.shellButtons(c) })
 			if title := a.headerTitle(); title != "" {
 				ui.Text(c, title).FontSize(12).FontWeight(560).TextColor(t.TextMuted).MaxLines(1).Grow(1).MinWidth(0)
 			} else {
@@ -49,7 +48,7 @@ func (a *app) header(c *ui.Context) {
 	})
 }
 
-// contentTop is where the sidebar, the panes and the side panel start: under the header, or in the window's
+// contentTop is where the content and the side panel start: under the header, or in the window's
 // frame, which has no header in its card, at the card's top.
 func (a *app) contentTop(c *ui.Context) float32 {
 	if a.wframe.on {

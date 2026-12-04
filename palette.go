@@ -34,6 +34,7 @@ type palette struct {
 	reveal bool      // the arrows (or a new query) moved the chosen row: the list scrolls to show it
 	was    string    // the query of the last frame, to start from the top when it changes
 	hx, hy float32   // where the pointer was last seen over the rows, in the window: a row is chosen by the pointer only when it moves
+	hset   bool      // hx and hy are known: the pointer first seen over the rows has not moved yet
 	snap   *palSnap  // the settings as they were when it opened, while a command is shown as a preview
 	pvKey  string    // the command being previewed
 	cat    string    // the group of commands opened, with nothing typed (palgroups.go)
@@ -53,12 +54,14 @@ type palKey struct {
 	pages, text uint64
 	theme, look int
 	caret       caretfx.Kind
+	wave        int
 }
 
 // palSnap is what a preview changes, as it was: it goes back when the palette closes without choosing.
 type palSnap struct {
 	theme, appTheme int
 	caret           caretfx.Kind
+	wave            int // the cross's wave (#698)
 }
 
 // palItem is a line of the palette.
@@ -206,9 +209,9 @@ func (a *app) commands() []palItem {
 	)
 	out = append(out, a.appPalette()...) // the app's commands, as the menu bar has them (appcmds.go)
 	if sn := a.pal.snap; sn != nil {
-		now := palSnap{a.settings.Theme, a.settings.AppTheme, a.caretKind}
-		a.settings.Theme, a.settings.AppTheme, a.caretKind = sn.theme, sn.appTheme, sn.caret
-		defer func() { a.settings.Theme, a.settings.AppTheme, a.caretKind = now.theme, now.appTheme, now.caret }()
+		now := a.palSnapNow()
+		a.palPut(*sn)
+		defer a.palPut(now)
 	}
 	out = append(out, a.settingCmds(cmd)...)
 	for i, b := range backup.List(a.backupDirOf()) { // a backup to go back to, the newest first
@@ -745,7 +748,7 @@ func palListH(items []palItem, empty bool) float32 {
 // palLines are the palette's lines for its query, made only when what they come from changed: made at every frame,
 // they were every command with its closures, the backups read from the disk, every page of the library (#186).
 func (a *app) palLines() []palItem {
-	k := palKey{query: a.pal.query, cat: a.pal.cat, pages: PagesGen.Load(), theme: a.settings.Theme, look: a.settings.AppTheme, caret: a.caretKind}
+	k := palKey{query: a.pal.query, cat: a.pal.cat, pages: PagesGen.Load(), theme: a.settings.Theme, look: a.settings.AppTheme, caret: a.caretKind, wave: a.settings.Wave}
 	if a.pane().doc != nil {
 		k.text = a.pane().doc.Version()
 	}
@@ -802,8 +805,8 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 	// the filter put under it, and Enter then ran that one, not the first
 	if x, y, over := row.PointerPosition(); over {
 		b := row.LayoutBounds()
-		moved := b.X+x != a.pal.hx || b.Y+y != a.pal.hy
-		a.pal.hx, a.pal.hy = b.X+x, b.Y+y
+		moved := a.pal.hset && (b.X+x != a.pal.hx || b.Y+y != a.pal.hy)
+		a.pal.hx, a.pal.hy, a.pal.hset = b.X+x, b.Y+y, true
 		if moved && a.pal.hseen != i {
 			a.pal.hseen, a.pal.sel = i, i
 			c.Invalidate()
@@ -909,9 +912,10 @@ func (a *app) palPreview(items []palItem) {
 		return
 	}
 	if s := a.pal.snap; s == nil {
-		a.pal.snap = &palSnap{a.settings.Theme, a.settings.AppTheme, a.caretKind}
+		now := a.palSnapNow()
+		a.pal.snap = &now
 	} else { // what the one before showed goes first: a color theme after "Theme: Dark" is not shown dark (#512)
-		a.settings.Theme, a.settings.AppTheme, a.caretKind = s.theme, s.appTheme, s.caret
+		a.palPut(*s)
 	}
 	show()
 }
@@ -923,5 +927,15 @@ func (a *app) palRestore() {
 		return
 	}
 	a.pal.snap, a.pal.pvKey = nil, ""
-	a.settings.Theme, a.settings.AppTheme, a.caretKind = s.theme, s.appTheme, s.caret
+	a.palPut(*s)
+}
+
+// palSnapNow is what a preview may change, as it is now.
+func (a *app) palSnapNow() palSnap {
+	return palSnap{a.settings.Theme, a.settings.AppTheme, a.caretKind, a.settings.Wave}
+}
+
+// palPut puts s back.
+func (a *app) palPut(s palSnap) {
+	a.settings.Theme, a.settings.AppTheme, a.caretKind, a.settings.Wave = s.theme, s.appTheme, s.caret, s.wave
 }

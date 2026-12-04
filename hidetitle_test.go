@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -333,22 +332,6 @@ func TestJournalRules(t *testing.T) {
 	}
 }
 
-// The sidebar's button closes every branch.
-func TestCollapseAll(t *testing.T) {
-	a, tt := newTestApp(t, "Metin\n")
-	child, _ := a.pane().page.Coll.NewPage(a.pane().page, "Çocuk")
-	_ = child
-	a.pane().page.Open, a.pane().page.Coll.Open = true, true
-	tt.Frame()
-	if err := tt.Click("Hepsini kapat"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.pane().page.Open || a.pane().page.Coll.Open {
-		t.Fatal("not closed")
-	}
-}
-
 // The unified Journal calendar shows all library pages on their days.
 func TestCalendarView(t *testing.T) {
 	a, tt, _ := viewsLibrary(t)
@@ -493,41 +476,9 @@ func TestCollectionScrolls(t *testing.T) {
 	}
 }
 
-// The arrow keys go through the tree from the row focused, opening what they
-// come to.
-func TestTreeArrowKeys(t *testing.T) {
-	a, tt := newTestApp(t, "Metin\n")
-	c := a.pane().page.Coll
-	b, _ := c.NewPage(nil, "Beta")
-	g, _ := c.NewPage(nil, "Gama")
-	first := a.pane().page
-	tt.Frame()
-	tt.Frame()
-	if err := tt.Click("Sayfa: Sayfa"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	tt.Key(0, ui.KeyDown)
-	tt.Advance(200 * time.Millisecond)
-	if a.pane().page != b {
-		t.Fatalf("↓ did not go to the page after: %v", a.pane().page.Title)
-	}
-	tt.Key(0, ui.KeyDown)
-	tt.Advance(200 * time.Millisecond)
-	if a.pane().page != g {
-		t.Fatalf("↓ again: %v", a.pane().page.Title)
-	}
-	tt.Key(0, ui.KeyUp)
-	tt.Key(0, ui.KeyUp)
-	tt.Advance(200 * time.Millisecond)
-	if a.pane().page != first {
-		t.Fatalf("↑↑ did not go back: %v", a.pane().page.Title)
-	}
-}
-
-// A collection pinned is unpinned from its own pin; collections are sorted
-// by hand within those pinned as they are; the sidebar is kept as it was left.
-func TestPinSortAndKeepSidebar(t *testing.T) {
+// A collection is pinned and unpinned from its row's menu on the cross; collections are sorted by hand within those
+// pinned as they are.
+func TestPinAndSortCollections(t *testing.T) {
 	a, tt := newTestApp(t, "Metin\n")
 	for _, n := range []string{"Beta", "Gama"} {
 		a.lib.NewCollection(n)
@@ -541,22 +492,23 @@ func TestPinSortAndKeepSidebar(t *testing.T) {
 		}
 		return nil
 	}
-	tt.Frame()
-	if r, ok := tt.Find("Koleksiyon: Gama"); ok { // the pointer on the row, as a hand would be
-		tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	crossTo(t, a, tt, "collections")
+	menu := func(item string) {
+		t.Helper()
+		if err := tt.RightClick("Gama"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(100 * time.Millisecond)
+		if err := tt.ChooseMenuItem(msg(item)); err != nil {
+			t.Fatal(err, tt.Menu())
+		}
 		tt.Advance(300 * time.Millisecond)
 	}
-	if err := tt.Click("Sabitle: Gama"); err != nil {
-		t.Fatalf("no pin button: %v", err)
-	}
-	tt.Frame()
+	menu("pin")
 	if !byName("Gama").Pinned || a.lib.Collections[0].Name != "Gama" {
 		t.Fatal("not pinned to the top")
 	}
-	if err := tt.Click("Sabitlemeyi kaldır: Gama"); err != nil {
-		t.Fatalf("no way to unpin: %v", err)
-	}
-	tt.Frame()
+	menu("unpin")
 	if byName("Gama").Pinned {
 		t.Fatal("still pinned")
 	}
@@ -570,17 +522,6 @@ func TestPinSortAndKeepSidebar(t *testing.T) {
 	}
 	if got := strings.Join(names, ","); got != "Gama,Beta,Test" {
 		t.Fatalf("by hand: %s", got)
-	}
-	// the sidebar kept
-	a.settingsFile = filepath.Join(t.TempDir(), "settings.json")
-	a.toggleSidebar()
-	if !a.settings.SidebarClosed {
-		t.Fatal("the sidebar's state is not kept")
-	}
-	a.sidebarClosed = false
-	a.applyTree()
-	if !a.sidebarClosed {
-		t.Fatal("not applied")
 	}
 }
 

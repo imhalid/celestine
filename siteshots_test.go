@@ -234,9 +234,8 @@ type siteShot struct {
 	dark bool
 }
 
-// tree folds the sidebar's tree but for the collection called name, and the Launch plan in Notes.
+// tree folds the collections but for the one called name, and the Launch plan in Notes.
 func (s *siteShot) tree(name string) {
-	s.a.collapseAll()
 	for _, c := range s.lib.Collections {
 		c.Open = c.Name == "Notes" || (c.Name == name && name != "Journal") // the journal has a page a day: its tree is long
 	}

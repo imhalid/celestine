@@ -20,7 +20,7 @@ import (
 //
 // Its sides are thin. Its bottom edge holds the status bar. Its top edge is thin however many panes show: each pane's
 // card has a bar of its own (panebar.go, #468). macOS's window buttons stay in the card's corner, beside the
-// sidebar's buttons.
+// shell's buttons (cross.go).
 
 // frameW is the frame's width around the card, and frameR the card's corner at the design's measure (radius.go):
 // with the window's corners frameR+frameW, as a titled macOS window without a toolbar draws its own (#600).
@@ -47,7 +47,7 @@ func (a *app) cardR() float32 {
 	return rad(frameR)
 }
 
-// frameGap is the room between the cards in the frame: the sidebar, the panes, the Dock's areas.
+// frameGap is the room between the cards in the frame: the panes, the side panel, the Dock's areas.
 const frameGap = 6
 
 // frameTopH is the top edge's height, the height of the window's own title bar's buttons and macOS's window
@@ -57,7 +57,7 @@ const (
 	frameTabH = 30
 )
 
-// chromeMid is the line macOS's window buttons, the sidebar's buttons at the top left and the pane bar's title are
+// chromeMid is the line macOS's window buttons, the shell's buttons at the top left and the pane bar's title are
 // centered on: the middle of the strip at the top of the card, under the frame's thin top edge (#604).
 const chromeMid = frameW + (frameTopH-frameW)/2
 
@@ -244,9 +244,6 @@ func (a *app) frameCard(c *ui.Context, el ui.Element, fill ui.Color, radius, lif
 		})
 }
 
-// sidebarGlass is how much of the sidebar's surface covers the frame's ground under it.
-const sidebarGlass = 0.82
-
 // glassTint formats a CSS rgba() tint from bg for macOS Liquid Glass (NSGlassEffectView.tintColor),
 // keeping the glass translucent while carrying the active theme's hue.
 func glassTint(bg ui.Color, alpha float32) string {
@@ -306,8 +303,8 @@ func (a *app) syncGlassTint(c *ui.Context) {
 	}
 }
 
-// noTabHeaderHeight is the room kept at the top of the sidebar's and the page's cards on macOS: the cards rise to
-// the window's top, round the window's buttons and the sidebar's, and what is in them starts, and scrolls, below
+// noTabHeaderHeight is the room kept at the top of the page's card on macOS: the cards rise to
+// the window's top, round the window's buttons and the shell's, and what is in them starts, and scrolls, below
 // those.
 func (a *app) noTabHeaderHeight() float32 {
 	if a.wframe.on && !ownWindowControls {
@@ -316,8 +313,8 @@ func (a *app) noTabHeaderHeight() float32 {
 	return 0
 }
 
-// frameTop is the frame's top edge, which moves the window: after macOS's window buttons the sidebar's buttons
-// (fold, back, forward, the settings); at the right end, on Linux and Windows, the window's own controls. The side
+// frameTop is the frame's top edge, which moves the window: after macOS's window buttons the shell's buttons
+// (home, back, forward, the settings: shellButtons); at the right end, on Linux and Windows, the window's own controls. The side
 // panel is opened from the page's menu ("Page info").
 func (a *app) frameTop(c *ui.Context) {
 	a.barLeft = a.titleBar(c).Left
@@ -339,8 +336,8 @@ func (a *app) frameTop(c *ui.Context) {
 			btns.Padding(frameW, 0, 0, left).DragWindow()
 		}
 		btns.Children(func() {
-			ui.Row(c.Key("frame-sidebar-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() {
-				a.sidebarButtons(c, frameW+left+3*barBtnW, frameTopH-4)
+			ui.Row(c.Key("frame-shell-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() {
+				a.shellButtons(c)
 			})
 		})
 		// the room between, where the panes' tabs were: each pane has a bar of its own now (panebar.go)

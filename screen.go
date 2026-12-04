@@ -18,6 +18,7 @@ const (
 	screenTasks
 	screenSearch
 	screenTag
+	screenHome // the cross (cross.go)
 )
 
 // paneState is the content area's state: the screen shown, where its parts were laid out, and the state of each
@@ -39,10 +40,11 @@ type paneState struct {
 	searchState     // screenSearch (search.go)
 	settingsState   // screenSettings (settings.go)
 	tagState        // screenTag (tags.go)
+	crossState      // screenHome (cross.go)
 }
 
 func newPaneState() *paneState {
-	return &paneState{editorState: newEditorState(), tasksState: newTasksState()}
+	return &paneState{screen: screenHome, editorState: newEditorState(), tasksState: newTasksState()}
 }
 
 // show switches the active screen; the collection and the tag shown are let go when their screen is left.
@@ -170,13 +172,7 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				case screenSearch:
 					a.searchView(c, pn)
 				case screenCollection:
-					if pn.coll != nil {
-						a.collectionView(c, pn)
-					} else {
-						a.emptyState(c, iconPage, locales.PickAPage(), locales.OpenAPageFromTheTree(), "", nil)
-					}
-				default:
-					a.emptyState(c, iconPage, locales.PickAPage(), locales.OpenAPageFromTheTree(), "", nil)
+					a.collectionView(c, pn) // with no collection, the cross is shown instead (atHome)
 				}
 			})
 		})

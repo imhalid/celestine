@@ -497,15 +497,6 @@
   "common_change": "Change",
   "common_choices": "Options",
   "common_chooseFile": "Choose a file",
-  "common_closeDrawer": "Close the drawer",
-  "common_collectionLabel": "Collection: {name}",
-  "@common_collectionLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "common_colorTheme": "Color theme",
   "common_commands": "Commands",
   "common_copied": "Copied",
@@ -975,7 +966,6 @@
   "mcp_writesAppIntoApps": "Adds Celestine to that app's list of servers (over stdio) without touching anything else there. Then restart that app.",
   "menusTheSidebarHeadingsAndButtons": "Menus, the sidebar, headings and buttons.",
   "midnight": "Midnight",
-  "mobile_menu": "Menu",
   "moveDown": "Move down",
   "moveTheBlockDown": "Move the block down",
   "moveTheBlockUp": "Move the block up",
@@ -1042,7 +1032,6 @@
   "@on": {
     "description": "A key hint in the status bar: ↵ opens."
   },
-  "openAPageFromTheTree": "Open a page from the tree on the left, or start a new one with the + next to a collection.",
   "openBlockBeside": "Open block beside",
   "openInASidePane": "Open in a side pane",
   "page": "Page",
@@ -1249,7 +1238,6 @@
   "pasteATableCsv": "Paste a table (CSV)",
   "pasteAsMarkdown": "Paste as Markdown",
   "pasteAsPlainText": "Paste as plain text",
-  "pickAPage": "Pick a page",
   "portal": "Portal",
   "previous": "previous",
   "previousDay": "Previous day",
@@ -1364,9 +1352,6 @@
   "settings_reduceMotionHelp": "Animations go straight to their end, and the caret, the welcome and the notices don't move. On by itself when the system asks for less motion.",
   "settings_shaderEffects": "Shader effects",
   "settings_shaderEffectsHelp": "The light and glass effects drawn on the graphics card. Turn them off on a slow computer: everything still works, only plainer.",
-  "settings_sidebarName": "Sidebar name",
-  "settings_sidebarNameHelp": "A name over the list of collections. Empty, there is none.",
-  "settings_sidebarNamePlaceholder": "None",
   "settings_linkPreviews": "Link previews",
   "settings_linkPreviewsHelp": "A web link shows its site's icon in the text, and its page's picture and title when the pointer rests on it. Each site is asked for them once.",
   "settings_aPressedButtonSends": "Buttons ripple out from where you press them. Off when Reduce motion is on in your system settings.",
@@ -1542,18 +1527,7 @@
   "showTheCrashLog": "Show the crash log",
   "showTheWelcomeScreen": "Show the welcome screen",
   "showWhitespaceInCodeBlocks": "Show whitespace in code blocks",
-  "sidebar": "Sidebar",
-  "sidebar3": "sidebar",
   "sidebarSettingsTrash": "Sidebar · Settings · Trash",
-  "sidebar_addLabel": "Add to: {name}",
-  "@sidebar_addLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "sidebar_collapseAll": "Collapse all",
   "sidebar_ifYouTypeName": "If you use the name of an existing tag, the two are merged, and the #tags in your pages are updated.",
   "sidebar_lineColumn": "Line {line}, column {column}",
   "@sidebar_lineColumn": {
@@ -1567,26 +1541,9 @@
     }
   },
   "sidebar_newName": "New name",
-  "sidebar_pinLabel": "Pin: {name}",
-  "@sidebar_pinLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sidebar_renameTag": "Rename tag",
-  "sidebar_sidebar": "Sidebar (⌘\\)",
   "sidebar_theTagsNewName": "New tag name",
   "sidebar_topBar": "Top bar",
-  "sidebar_unpinLabel": "Unpin {name}",
-  "@sidebar_unpinLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "signedOutSignInAgain": "You were signed out. Sign in again.",
   "slash_aMarkHereNote": "a marker here, with its note at the end of the page",
   "slash_aliasOf": "Another name of {title}",
@@ -2037,7 +1994,6 @@
   "toAddItToClaudeCode": "To add it to Claude Code",
   "todaysPage": "Today's page",
   "toggleTheSidePanel": "Toggle the side panel",
-  "toggleTheSidebar": "Toggle the sidebar",
   "tooManyTriesTryAgainLater": "Too many tries; try again later.",
   "torch": "Torch",
   "trash_deleteForGood2": "Delete for good?",
@@ -2465,7 +2421,7 @@
       }
     }
   },
-  "debug_rows": "{count, plural, one {# sidebar row} other {# sidebar rows}}",
+  "debug_rows": "{count, plural, one {# row of the cross} other {# rows of the cross}}",
   "@debug_rows": {
     "placeholders": {
       "count": {
@@ -2774,5 +2730,40 @@
   "files_syncLocalTip": "Files stay on this computer until sync is enabled. Click to open Sync settings.",
   "files_chooseSaveFolder": "Choose folder to save files",
   "files_chooseSaveFile": "Save file",
-  "files_sortLabel": "Sort"
+  "files_sortLabel": "Sort",
+  "cross_profile": "Profile",
+  "cross_collections": "Collections",
+  "cross_tags": "Tags",
+  "cross_categories": "The cross of the categories",
+  "cross_background": "Background",
+  "cross_monthsColor": "The month's color",
+  "cross_chosen": "Chosen",
+  "cross_openCollection": "Open the collection",
+  "cross_openPage": "Open the page",
+  "cross_allTasks": "All tasks",
+  "cross_noTags": "No tags yet",
+  "cross_home": "Home",
+  "cross_goHome": "Go to the home screen",
+  "cross_pageCount": "{count, plural, one {# page} other {# pages}}",
+  "@cross_pageCount": {
+    "description": "How many pages a collection, a page or a tag has, under its row on the home screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cross_wave1": "Silver",
+  "cross_wave2": "Gold",
+  "cross_wave3": "Lime",
+  "cross_wave4": "Pink",
+  "cross_wave5": "Emerald",
+  "cross_wave6": "Lavender",
+  "cross_wave7": "Turquoise",
+  "cross_wave8": "Ocean",
+  "cross_wave9": "Violet",
+  "cross_wave10": "Amber",
+  "cross_wave11": "Bronze",
+  "cross_wave12": "Red",
+  "cross_wave13": "Black"
 }

@@ -151,14 +151,14 @@ func (a *app) trashMenu(item *TrashItem) []menuItem {
 
 var iconPin = icon(`<path d="M12 16.5V21"/><path d="M9.2 10.3a2 2 0 0 1-1.1 1.8l-1.7.9a2 2 0 0 0-1.1 1.8v.2a1 1 0 0 0 1 1h11.4a1 1 0 0 0 1-1v-.2a2 2 0 0 0-1.1-1.8l-1.7-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H9a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>`)
 
-// pinCollection pins a collection to the top of the sidebar, or lets it go.
+// pinCollection pins a collection to the top of the cross's collections, or lets it go.
 func (a *app) pinCollection(c *Collection, pin bool) {
 	if err := a.lib.PinCollection(c, pin); err != nil {
 		a.fail(err)
 	}
 }
 
-// moveCollection moves a collection up or down in the sidebar.
+// moveCollection moves a collection up or down among the cross's collections.
 func (a *app) moveCollection(c *Collection, delta int) {
 	if err := a.lib.MoveCollection(c, delta); err != nil {
 		a.fail(err)

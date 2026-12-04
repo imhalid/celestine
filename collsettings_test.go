@@ -88,6 +88,7 @@ func TestViewOptions(t *testing.T) {
 	coll.AddProperty("Durum", PropChoice, []string{"Yapılacak", "Bitti"})
 	coll.AddProperty("Yazar", PropText, nil)
 	coll.View().Columns = []string{"prop:yazar", "created"}
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if !tt.HasText("Yazar") || tt.HasText("Üst sayfa") || tt.HasText("Değiştirilme") {
 		t.Fatalf("columns: %v", tt.Texts())

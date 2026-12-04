@@ -7,8 +7,7 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// The keyboard's side of dragging: the commands that put a page or a collection somewhere else, which the
-// sidebar does with the pointer.
+// The commands that put a page or a collection somewhere else, from the palette or a row's menu on the cross.
 
 // siblingsOf are the pages that p is in a row with.
 func siblingsOf(p *Page) []*Page {

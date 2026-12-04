@@ -168,7 +168,6 @@ func TestTaskFacesDrawn(t *testing.T) {
 func TestTaskSettings(t *testing.T) {
 	a, tt := newTestApp(t, "- [/] x\n")
 	tt.SetSize(1400, 5600) // the whole Editor section, its carets' tiles first
-	a.sidebarClosed = true
 	a.pane().show(screenSettings)
 	a.pane().settingsTab = tabEditor
 	tt.Advance(600 * time.Millisecond)

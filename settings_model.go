@@ -89,7 +89,6 @@ type Settings struct {
 	LetterSpacing  int      `json:"letterSpacing,omitempty"`  // how far apart the letters are: a step of letterSpacings
 	CaretBlink     int      `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
 	HideStatus     bool     `json:"hideStatus,omitempty"`     // the status bar is not shown at all
-	SidebarName    string   `json:"sidebarName,omitempty"`    // the name over the sidebar's list, "" none (#489)
 	Glass          bool     `json:"glass,omitempty"`          // experimental macOS Liquid Glass window/panel background (off by default)
 	HideHints      bool     `json:"hideHints,omitempty"`      // the keys to use are not written at the left of the status bar
 	Lang           string   `json:"lang,omitempty"`           // "tr", "en"; "" the system's (i18n.go)
@@ -111,19 +110,16 @@ type Settings struct {
 	HideSaved bool `json:"hideSaved,omitempty"`
 	ShowChars bool `json:"showChars,omitempty"`
 	// more of the status bar, all off to begin with (statusbar.go)
-	ShowPos bool `json:"showPos,omitempty"`
-	// the sidebar as it was left: shown or not, and what is open in its tree
-	SidebarClosed bool     `json:"sidebarClosed,omitempty"`
-	PanelOpen     bool     `json:"panelOpen,omitempty"`
-	SidebarWidth  int      `json:"sidebarWidth,omitempty"` // dragged at its edge; 0 is the design's own
-	PanelWidth    int      `json:"panelWidth,omitempty"`
-	NoDayExtras   bool     `json:"noDayExtras,omitempty"` // a day of the journal shows no tasks of the day nor earlier years under it (dayextras.go)
-	DayFold       []string `json:"dayFold,omitempty"`     // the sections under a day that are folded (dayextras.go)
-	NoWaves       bool     `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
-	Zoom          float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
-	Corner        *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
-	TreeSaved     bool     `json:"treeSaved,omitempty"`
-	TreeOpen      []string `json:"treeOpen,omitempty"`
+	ShowPos     bool     `json:"showPos,omitempty"`
+	PanelOpen   bool     `json:"panelOpen,omitempty"`
+	PanelWidth  int      `json:"panelWidth,omitempty"`
+	NoDayExtras bool     `json:"noDayExtras,omitempty"` // a day of the journal shows no tasks of the day nor earlier years under it (dayextras.go)
+	DayFold     []string `json:"dayFold,omitempty"`     // the sections under a day that are folded (dayextras.go)
+	NoWaves     bool     `json:"noWaves,omitempty"`     // a pressed button sends no wave through itself (Ryugo's Options.Waves)
+	Zoom        float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
+	Corner      *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
+	// Wave is the coloring of the wave under the cross: 0 the month's, 1 to 13 one of cross.Colorings (crosswave.go)
+	Wave int `json:"wave,omitempty"`
 }
 
 // the settings, with what is not set taken as the default

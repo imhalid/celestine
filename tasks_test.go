@@ -31,10 +31,7 @@ func TestTaskView(t *testing.T) {
 	a.linksStale()
 	a.links.built = time.Time{}
 	tt.Frame()
-	if err := tt.Click("Görevler"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
+	crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
 	if a.pane().screen != screenTasks || !tt.HasText("ilk görev") || !tt.HasText("öteki görev") || tt.HasText("yapılmış") {
 		t.Fatalf("view: open %v %v", (a.pane().screen == screenTasks), tt.Texts())
 	}
@@ -163,8 +160,7 @@ func TestTaskGoesToItsLine(t *testing.T) {
 	a.linksStale()
 	a.links.built = time.Time{}
 	tt.Frame()
-	tt.Click("Görevler")
-	tt.Advance(300 * time.Millisecond)
+	crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
 	if err := tt.Click("Satıra git: üçüncü"); err != nil {
 		t.Fatal(err, tt.Texts())
 	}
@@ -552,10 +548,7 @@ func TestTasksGlide(t *testing.T) {
 		a.linksStale()
 		a.links.built = time.Time{}
 		tt.Frame()
-		if err := tt.Click("Görevler"); err != nil {
-			t.Fatal(err)
-		}
-		tt.Advance(300 * time.Millisecond)
+		crossTo(t, a, tt, "tasks", msg("cross_allTasks"))
 		from, ok := tt.Find("Görev: üçüncü")
 		if !ok {
 			t.Fatalf("no row: %v", tt.Texts())

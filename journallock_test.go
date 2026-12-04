@@ -93,6 +93,7 @@ func TestDateLinkOpensItsDay(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.takeOutside(page)
+	tt.Frame() // the text taken in outside a frame is drawn once one is asked for
 	tt.Advance(300 * time.Millisecond)
 	pn := a.pane()
 	var hit *chipHit

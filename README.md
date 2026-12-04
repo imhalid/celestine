@@ -48,7 +48,7 @@ approved, an access code comes to your email, and you open your account with it 
 | ⌘P | Run a command |
 | ⌘N | New page |
 | ⌘F | Find in the page |
-| ⌘\ | Show or hide the sidebar |
+| ⌘\ | The home screen: ← → a category, ↑ ↓ a row, Return opens it |
 | ⌘, | Settings |
 | `/` at the start of a line | Turn it into another kind of block |
 

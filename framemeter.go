@@ -238,7 +238,7 @@ func (a *app) debugView(c *ui.Context) {
 	if !a.meter.hud.Load() {
 		return
 	}
-	rows := len(a.rows) // the sidebar's rows, under a.mu as the view is built
+	rows := a.pane().crossBuilt // the cross's rows built, under a.mu as the view is built
 	const pad, line, barsH = 10, 15, 40
 	h := float32(pad + 18 + 6*line + 6 + barsH + pad)
 	bg, fg, dim := ui.Hex("#101014e6"), ui.Hex("#f2f2f2"), ui.Hex("#9a9aa6")

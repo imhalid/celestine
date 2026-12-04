@@ -68,6 +68,8 @@ var cmdCategory = map[string]string{
 	"common_undo2":               "page",
 	"common_writeSettingsFile":   "filesAndSync",
 	"copyAsMarkdown":             "filesAndSync",
+	"cross_background":           "common_appearance",
+	"cross_goHome":               "common_go",
 	"duplicateTheBlock":          "page",
 	"exportAsMarkdownFolder":     "filesAndSync",
 	"exportAsMarkdownZip":        "filesAndSync",
@@ -101,7 +103,6 @@ var cmdCategory = map[string]string{
 	"showParagraphEnds":          "common_appearance",
 	"showTabs":                   "common_appearance",
 	"showWhitespaceInCodeBlocks": "common_appearance",
-	"sidebar":                    "panes",
 	"smallerText":                "writing",
 	"switchPane":                 "panes",
 	"sync4":                      "filesAndSync",
@@ -109,7 +110,6 @@ var cmdCategory = map[string]string{
 	"takeThePageOutOfIts":        "page",
 	"todaysPage":                 "page",
 	"toggleTheSidePanel":         "panes",
-	"toggleTheSidebar":           "panes",
 	"typefacePreset":             "writing",
 }
 

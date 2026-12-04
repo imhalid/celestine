@@ -5,25 +5,22 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The sidebar and the side panel are as wide as the user drags them (a strip at the edge toward the
+// The side panel is as wide as the user drags it (a strip at its edge toward the
 // text), and never more than a share of the window: a small window keeps room for the text, and the
 // search and the toolbar in it.
 
 const (
-	sidebarW      = 252 // the design's own widths
-	panelW        = 280
-	sidebarMin    = 170
+	panelW        = 280 // the design's own width
 	panelMin      = 210
 	sideMax       = 520
-	sidebarShare  = 0.30 // of the window, at most
-	panelShare    = 0.32
+	panelShare    = 0.32 // of the window, at most
 	edgeGripWidth = 7
 )
 
 // edgeDrag says which edge is being dragged, so that its width follows the pointer at once.
 type edgeDrag struct {
-	sidebar, panel bool
-	handleY        float32 // where the handle was, along the edge, for it to fade there when the pointer leaves
+	panel   bool
+	handleY float32 // where the handle was, along the edge, for it to fade there when the pointer leaves
 }
 
 // sideWidth is a width of the user's (0: the design's), within what the window allows.
@@ -38,23 +35,13 @@ func (a *app) sideWidth(user int, def, lo, share float32) float32 {
 	return max(lo, min(w, sideMax))
 }
 
-// sidebarWidth is the sidebar's width. In the window's frame on macOS its buttons sit in its card, after the
-// window's: it is never so narrow that they do not fit in it.
-func (a *app) sidebarWidth() float32 {
-	lo := float32(sidebarMin)
-	if a.wframe.on && !ownWindowControls {
-		lo = max(lo, a.barLeft-2*frameW+barLead+4*barBtnW+6)
-	}
-	return a.sideWidth(a.settings.SidebarWidth, sidebarW, lo, sidebarShare)
-}
-
 func (a *app) panelWidth() float32 {
 	return a.sideWidth(a.settings.PanelWidth, panelW, panelMin, panelShare)
 }
 
-// edgeGrip is the strip over the edge of the sidebar (right) or the side panel (left) that the pointer
+// edgeGrip is the strip over the edge of a side box (right) or the side panel (left) that the pointer
 // drags: the width is put in *user as it moves, and kept when it is let go; a double click goes back to
-// the design's width. box is the sidebar or the panel, whose edge it is.
+// the design's width. box is the panel, whose edge it is.
 //
 // The strip shows a handle: a short bar on the edge, at the pointer's height. It comes in faint as the
 // pointer nears the edge in the box, plain on the strip, and in the accent while it is dragged; elsewhere

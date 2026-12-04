@@ -200,6 +200,9 @@ func (a *app) gutterView(c *ui.Context) {
 				}
 			}
 		}
+		for _, f := range gut.DroppedFiles() { // beside the text, as elsewhere on the page (main.go)
+			a.dropFile(f, false)
+		}
 	})
 }
 

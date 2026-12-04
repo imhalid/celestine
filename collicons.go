@@ -6,8 +6,8 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// A collection's icon and color: chosen in its settings, shown in the
-// sidebar, on its page and in the palette.
+// A collection's icon and color: chosen in its settings, shown on the
+// cross, on its page and in the palette.
 
 // collIcons are the icons a collection can have, in the picker's order.
 var collIcons = []struct {

@@ -6,7 +6,7 @@ package main
 
 // place is something shown: a page or a collection by its folder, or the trash.
 type place struct {
-	kind string // "page", "coll", "trash", "files"
+	kind string // "page", "coll", "trash", "files", "home"…
 	dir  string
 }
 
@@ -40,6 +40,9 @@ func (a *app) placeNow(v visited) place {
 }
 
 func (a *app) hereOf(pn *paneState) place {
+	if a.atHome(pn) {
+		return place{kind: "home"}
+	}
 	switch pn.screen {
 	case screenSettings:
 		return place{kind: "settings"}
@@ -103,6 +106,10 @@ func (a *app) goTo(p place) bool { return a.goToIn(a.pane(), p) }
 func (a *app) goToIn(pn *paneState, p place) bool {
 	a.going = true
 	defer func() { a.going = false }()
+	if p.kind == "home" {
+		pn.show(screenHome)
+		return true
+	}
 	if p.kind == "trash" {
 		a.openTrashIn(pn)
 		return true

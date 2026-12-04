@@ -50,9 +50,9 @@ func (a *app) hints() []hint {
 	case a.pane().screen == screenSettings:
 		return []hint{{"Esc", "back3"}}
 	case a.pane().screen == screenTrash, a.pane().screen == screenFiles, a.pane().screen == screenTasks, a.pane().screen == screenSearch, a.pane().screen == screenTag:
-		return []hint{{"Esc", "back3"}}
+		return []hint{{"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection:
-		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "sidebar3"}}
+		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "cross_home"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenPage && a.pane().page != nil && a.pane().titleFocused:
 		return []hint{{"↵", "intoTheText"}}
 	}

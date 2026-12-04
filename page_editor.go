@@ -157,7 +157,7 @@ func (a *app) docFor(p *Page) *richtext.Document {
 		p.Unreadable = "" // read again: what it says now
 		if err != nil {   // shown read-only and never saved over, and its pictures kept (#125, #126)
 			p.Unreadable = err.Error()
-		} else if !a.treeNav { // skip synchronous directory sweep while rapidly stepping through notes
+		} else {
 			a.sweepPictures(p, body)
 		}
 		doc = richtext.NewDocument(a.parsePage(p, body))
@@ -217,8 +217,8 @@ func (a *app) newPage(c *Collection, parent *Page) {
 }
 
 // freshTitle readies the title of the page just made in pn to be typed: focused, and empty with "Untitled" as its
-// placeholder rather than the word to be typed over. The page keeps "Untitled" as its title, in the file, the
-// sidebar and the tabs, until another is typed, and the field shows it again if it is left with nothing typed (#598).
+// placeholder rather than the word to be typed over. The page keeps "Untitled" as its title, in the file, on
+// the cross and in the tabs, until another is typed, and the field shows it again if it is left with nothing typed (#598).
 func (a *app) freshTitle(pn *paneState) {
 	pn.fresh = true
 	if pn.page != nil && untitled(pn.page.Title) {
@@ -312,7 +312,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 	// it is: AutoFocus scrolls the editor into view, which for a text taller than the window puts its top at the
 	// window's and the title out of sight, a moment after the page opened at its top. The caret is brought into view, if
 	// it must be, by revealCaret.
-	if a.editorIsNew(ed) && !pn.titleFocused && !pn.fresh && !a.treeNav && !a.isInactivePane(pn) {
+	if a.editorIsNew(ed) && !pn.titleFocused && !pn.fresh && !a.isInactivePane(pn) {
 		ed.Focus(ui.FocusOptions{PreventScroll: true})
 	}
 	if pn.refocus && !a.isInactivePane(pn) {

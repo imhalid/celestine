@@ -394,7 +394,6 @@ func (a *app) reloadLibrary() {
 	}
 	a.agentRemap() // what the agents changed, followed to the new pages (#180)
 	// what was being done to what is gone is let go
-	a.drag = dragState{}
 	a.renaming = nil
 	a.prop.open = false
 	a.loadTrash()

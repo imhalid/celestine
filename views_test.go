@@ -43,10 +43,8 @@ func viewsLibrary(t *testing.T) (*app, *ui.Tester, *Collection) {
 	a := newApp(lib)
 	a.clock = func() time.Time { return now }
 	tt := ui.NewTester(a.view, 1180, 900)
-	if err := tt.Click("Koleksiyon: Kitaplar"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	crossTo(t, a, tt, "collections", "Kitaplar")
+	crossOpen(t, a, tt, locales.CrossOpenCollection())
 	if a.pane().coll != coll {
 		t.Fatal("clicking the collection does not open its page")
 	}

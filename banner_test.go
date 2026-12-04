@@ -29,6 +29,7 @@ func TestCollectionBanner(t *testing.T) {
 	if saved.Banner != first {
 		t.Fatalf("collection.json: %s", data)
 	}
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	// as tall as the picture is for the page's width, within its bounds: a 2:1 picture 840 wide is 420, cut at the top (#478)
 	if r, ok := tt.Find(locales.PageBanner()); !ok || r.H != min(max(r.W/2, bannerMinH), bannerMaxH) {

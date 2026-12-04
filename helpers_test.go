@@ -4,14 +4,17 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 )
 
-// pageMarkdown is the text as plain lines, as the tests compare it.
-// The toasts' light is off in the tests: the CPU renderer would run it on every frame of every toast (toast.go).
-func init() { toastShaders = false }
+// The toasts' light and the cross's wave are off in the tests: the CPU renderer would run their shaders on every
+// frame (toast.go, crosswave.go).
+func init() { toastShaders, crossShaders = false, false }
 
+// pageMarkdown is the text as plain lines, as the tests compare it.
 func (a *app) pageMarkdown(p *Page, t richtext.Text) string { return bodyMarkdown(t) }
 
 // writePageFile writes a page file by hand, as another process would.
@@ -23,4 +26,34 @@ func writePageFile(t testing.TB, path string, meta map[string]string, md string)
 	if err := os.WriteFile(path, JoinPage(meta, encodeBody(importMarkdown(md))), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// crossTo shows the cross's column of category cat, in the folders named by folders, each a row's label opened in
+// turn: the way to a collection or a page, as a hand would go, now that the cross is the app's only tree (#698).
+func crossTo(t *testing.T, a *app, tt *ui.Tester, cat string, folders ...string) {
+	t.Helper()
+	a.goHome()
+	cs := &a.pane().crossState
+	cs.crossCat, cs.crossFolders = cat, nil
+	tt.Frame() // what changed outside a frame is drawn only once a frame is asked for
+	tt.Advance(300 * time.Millisecond)
+	for _, name := range folders {
+		crossOpen(t, a, tt, name)
+	}
+}
+
+// crossOpen opens the cross's row named name: a click chooses it, and a click on it chosen opens it.
+func crossOpen(t *testing.T, a *app, tt *ui.Tester, name string) {
+	t.Helper()
+	n := len(a.pane().crossFolders)
+	for range 2 {
+		if err := tt.Click(name); err != nil {
+			t.Fatal(err, tt.Texts())
+		}
+		tt.Advance(300 * time.Millisecond)
+		if !a.atHome(a.pane()) || len(a.pane().crossFolders) != n {
+			return
+		}
+	}
+	t.Fatalf("the row %q did not open", name)
 }

@@ -72,7 +72,6 @@ func TestSpellModelDownloadedOnce(t *testing.T) {
 	}
 	// the settings show it, with its buttons
 	tt.SetSize(1400, 6400)
-	a.sidebarClosed = true
 	a.pane().show(screenSettings)
 	a.pane().settingsTab = tabEditor
 	tt.Advance(600 * time.Millisecond)

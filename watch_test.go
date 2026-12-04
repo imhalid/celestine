@@ -83,7 +83,7 @@ func TestWatchConflict(t *testing.T) {
 }
 
 // TestWatchPagesCome: pages made and removed outside come and go in the
-// tree; the open page and its document stay.
+// cross's column of their collection; the open page and its document stay.
 func TestWatchPagesCome(t *testing.T) {
 	a, tt := newTestApp(t, "metin")
 	page, doc := a.pane().page, a.pane().doc
@@ -93,17 +93,18 @@ func TestWatchPagesCome(t *testing.T) {
 	writePageFile(t, filepath.Join(dir, PageFileName), map[string]string{"title": "Dışarıdan"}, "merhaba")
 	a.checkDisk()
 	tt.Frame()
-	if !tt.HasText("Dışarıdan") {
-		t.Fatalf("the page from outside is not in the tree: %v", tt.Texts())
-	}
 	if a.pane().page == nil || a.pane().page.Dir != page.Dir || a.pane().doc != doc {
 		t.Fatal("the open page was lost")
+	}
+	crossTo(t, a, tt, "collections", "Test")
+	if !tt.HasText("Dışarıdan") {
+		t.Fatalf("the page from outside is not on the cross: %v", tt.Texts())
 	}
 	os.RemoveAll(dir)
 	a.checkDisk()
 	tt.Frame()
 	if tt.HasText("Dışarıdan") {
-		t.Fatal("a page removed outside is still in the tree")
+		t.Fatal("a page removed outside is still on the cross")
 	}
 }
 

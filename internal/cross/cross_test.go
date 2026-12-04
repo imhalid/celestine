@@ -1,0 +1,121 @@
+package cross
+
+import (
+	"testing"
+	"time"
+)
+
+func at(h, m int, month time.Month) time.Time {
+	return time.Date(2026, month, 3, h, m, 0, 0, time.Local)
+}
+
+func TestNightPart(t *testing.T) {
+	for _, c := range []struct {
+		h    int
+		want float32
+	}{{1, 1}, {12, 0}, {18, 0}, {23, 1}} {
+		if got := NightPart(at(c.h, 0, time.December)); got != c.want {
+			t.Errorf("NightPart at %d:00 = %v, want %v", c.h, got, c.want)
+		}
+	}
+	if k := NightPart(at(19, 25, time.December)); k < 0.2 || k > 0.8 {
+		t.Errorf("NightPart at 19:25 = %v, want it on its way", k)
+	}
+}
+
+func TestGroundColoring(t *testing.T) {
+	if len(Colorings) != 13 {
+		t.Fatalf("%d colorings, want 13", len(Colorings))
+	}
+	if Ground(0, at(12, 0, time.December)) != Ground(12, at(12, 0, time.December)) {
+		t.Error("the month's coloring in December is not the twelfth")
+	}
+	if Ground(0, at(12, 0, time.January)) != Ground(1, at(12, 0, time.December)) {
+		t.Error("the month's coloring in January is not the first")
+	}
+	if Ground(99, at(12, 0, time.March)) != Ground(3, at(12, 0, time.March)) {
+		t.Error("an unknown coloring is not the month's")
+	}
+	day, night := Ground(8, at(12, 0, time.May)), Ground(8, at(1, 0, time.May))
+	if day == night {
+		t.Error("the ground is the same by day and by night")
+	}
+	for _, v := range day {
+		if v < 0 || v > 1 {
+			t.Fatalf("a color of the ground is %v, out of 0 to 1", v)
+		}
+	}
+}
+
+func TestGlide(t *testing.T) {
+	var from, to [15]float32
+	for i := range to {
+		to[i] = 1
+	}
+	half := Glide(from, to, 450*time.Millisecond)
+	if half[0] <= 0 || half[0] >= 1 {
+		t.Errorf("a step of 450 ms glides to %v, want between", half[0])
+	}
+	if Glide(from, to, time.Hour) != Glide(from, to, 200*time.Millisecond) {
+		t.Error("a long step glides further than 200 ms")
+	}
+}
+
+func TestClock(t *testing.T) {
+	var c Clock
+	t0 := time.Unix(1000, 0)
+	if c.Tick(t0) != Start+Frame {
+		t.Error("the first tick is not a frame from the start")
+	}
+	if c.Tick(t0.Add(40*time.Millisecond)) != Start+Frame+40*time.Millisecond {
+		t.Error("a tick does not move the clock by the time since the last")
+	}
+	if c.Tick(t0.Add(time.Hour)) != Start+2*Frame+40*time.Millisecond {
+		t.Error("a tick after the wave was still jumps")
+	}
+}
+
+func TestSpeck(t *testing.T) {
+	a, b := SpeckAt(3, 10), SpeckAt(3, 10)
+	if a != b {
+		t.Error("a speck is not where it was at the same time")
+	}
+	if a == SpeckAt(4, 10) {
+		t.Error("two specks are in one place")
+	}
+	for i := range Specks {
+		s := SpeckAt(i, 123.4)
+		if s.X < -1.1 || s.X > 1.1 || s.Light < 0 || s.Light > 1.12 || s.Size < 1.6 || s.Size > 5 {
+			t.Fatalf("speck %d is %+v", i, s)
+		}
+	}
+}
+
+func TestWindow(t *testing.T) {
+	for _, c := range []struct{ row, total, from, to int }{{0, 3, 0, 3}, {500, 2000, 495, 510}, {1999, 2000, 1994, 2000}} {
+		if from, to := Window(c.row, c.total); from != c.from || to != c.to {
+			t.Errorf("Window(%d, %d) = %d, %d, want %d, %d", c.row, c.total, from, to, c.from, c.to)
+		}
+	}
+}
+
+func TestSlot(t *testing.T) {
+	if Slot(4, 4) != 0 || Slot(6, 4) != 2 {
+		t.Error("the chosen row and those after it are not under the bar in order")
+	}
+	if Slot(3, 4) >= -2 {
+		t.Error("the row before the chosen one does not jump over the bar")
+	}
+}
+
+func TestOrigin(t *testing.T) {
+	if x, _ := Origin(400, 300); x != 240 {
+		t.Errorf("a small window's column is at %v, want 240", x)
+	}
+	if x, _ := Origin(4000, 300); x != 544 {
+		t.Errorf("a wide window's column is at %v, want 544", x)
+	}
+	if _, y := Origin(1000, 1000); y != 230 {
+		t.Errorf("the bar is at %v, want 230", y)
+	}
+}

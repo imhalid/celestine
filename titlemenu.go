@@ -8,7 +8,7 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// A right click on the page's title opens the page's menu, the same as its row's in the sidebar (pageMenu); while
+// A right click on the page's title opens the page's menu, the same as its row's on the cross (pageMenu); while
 // the title is being edited, the title's text to cut, copy, paste or select comes first.
 
 var (

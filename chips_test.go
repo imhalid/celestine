@@ -80,6 +80,7 @@ func TestAtMenu(t *testing.T) {
 	tt.Frame()
 	a.pane().doc.SetSelection(a.pane().doc.Text().Len(), a.pane().doc.Text().Len())
 	a.insertChip(a.pane().doc.Text().Len(), &chip{kind: "page", target: "Yeni fikir"})
+	tt.Frame()
 	tt.Advance(100 * time.Millisecond)
 	x, y = chipAt(t, a, "Yeni fikir")
 	tt.ClickAt(x, y)

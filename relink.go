@@ -10,7 +10,7 @@ import (
 )
 
 // Links follow a page renamed: a link to a page names its title ([[Dune]], chips.go), so when a rename is done
-// (the title field left, a row renamed in the sidebar, an agent's update_page) the links to the old title, in every
+// (the title field left, a row renamed on the cross, an agent's update_page) the links to the old title, in every
 // page, are written to the new one, what they say instead of the title kept. The title itself is saved at each
 // key typed; its links are written once, when the field is left (#546). A toast says how many, with an Undo.
 //

@@ -16,27 +16,23 @@ func rectsOverlap(a, b ui.Rect) bool {
 	return a.X < b.X+b.W && a.X+a.W > b.X && a.Y < b.Y+b.H && a.Y+a.H > b.Y
 }
 
-// With no tabs and the sidebar folded, the pane card rises to frameW on macOS while keeping initial page
+// With no tabs, the pane card rises to frameW on macOS while keeping initial page
 // content and the Settings nav list clear of traffic lights and top-left buttons, and a second pane opened
 // keeps the cards at the top.
 func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 	a, tt := newTestApp(t, "Birinci paragraf\n")
 	tt.SetTitleBar(ui.TitleBar{Left: 84, Height: frameTopH})
 	tt.SetSize(680, 620)
-	a.toggleSidebar()
 	tt.Advance(1200 * time.Millisecond)
-	if a.sidebarShown > 0.1 {
-		t.Fatalf("sidebar did not close: %v", a.sidebarShown)
-	}
 	if frameW != 8 || frameR != 8 {
 		t.Fatalf("frame constants = (%d, %d), want (8, 8)", frameW, frameR)
 	}
 	if !ownWindowControls && (a.panesR.Y != frameW || a.pane().scrollR.Y != frameTopH+1) {
 		t.Fatalf("single-pane card = (%v, %v), want (%d, %d)", a.panesR.Y, a.pane().scrollR.Y, frameW, frameTopH+1)
 	}
-	sbBtn, ok := tt.Find(locales.SidebarSidebar())
+	sbBtn, ok := tt.Find(locales.CrossHome())
 	if !ok {
-		t.Fatal("sidebar button in top-left chrome not found")
+		t.Fatal("home button in top-left chrome not found")
 	}
 	if !ownWindowControls && sbBtn.X != 84+barLead { // room after the window's buttons, as macOS's own apps leave
 		t.Fatalf("the first of the top-left buttons is at %v, want %v: barLead after the window's buttons", sbBtn.X, 84+barLead)
@@ -71,18 +67,6 @@ func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 	}
 	a.pane().show(screenPage)
 	tt.Advance(200 * time.Millisecond)
-
-	// Open the sidebar again: both cards must share the exact same top edge and keep sidebar rows below buttons.
-	a.toggleSidebar()
-	tt.Advance(1200 * time.Millisecond)
-	if !ownWindowControls && a.sidebarR.Y != a.panesR.Y {
-		t.Fatalf("sidebar card top (%v) != pane card top (%v)", a.sidebarR.Y, a.panesR.Y)
-	}
-	if collHdr, ok := tt.Find(locales.SidebarCollapseAll()); ok && rectsOverlap(topLeft, collHdr) {
-		t.Fatalf("top-left chrome %+v overlaps the sidebar's head %+v", topLeft, collHdr)
-	}
-	a.toggleSidebar()
-	tt.Advance(1200 * time.Millisecond)
 }
 
 func regionDiffPixels(a, b *image.RGBA, r image.Rectangle) int {
@@ -109,7 +93,6 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	a, tt := newTestApp(t, b.String())
 	tt.SetTitleBar(ui.TitleBar{Left: 84, Height: frameTopH})
 	tt.SetSize(680, 620)
-	a.toggleSidebar()
 	tt.Advance(1200 * time.Millisecond)
 	setBtn, ok := tt.Find(locales.CommonSettings())
 	if !ok {
@@ -120,7 +103,7 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 
 	chrome := map[string]bool{
 		locales.SidebarTopBar():  true,
-		locales.SidebarSidebar(): true,
+		locales.CrossHome():      true,
 		msg("back2"):             true,
 		msg("forward2"):          true,
 		locales.CommonSettings(): true,
@@ -315,14 +298,13 @@ func TestTopLeftChromeSharesTheBarsMiddle(t *testing.T) {
 	if ownWindowControls {
 		t.Skip("the window draws its own controls here: the top-left buttons are in a strip of their own")
 	}
-	a, tt := newTestApp(t, "x\n")
+	_, tt := newTestApp(t, "x\n")
 	tt.SetTitleBar(ui.TitleBar{Left: 84, Height: frameTopH})
 	tt.SetSize(900, 600)
-	a.toggleSidebar()
 	tt.Advance(1200 * time.Millisecond)
-	btn, ok := tt.Find(locales.SidebarSidebar())
+	btn, ok := tt.Find(locales.CrossHome())
 	if !ok {
-		t.Fatal("sidebar button not found")
+		t.Fatal("home button not found")
 	}
 	if mid := btn.Y + btn.H/2; math.Abs(float64(mid-chromeMid)) > 0.5 {
 		t.Fatalf("button middle %v, want %v", mid, chromeMid)
@@ -359,26 +341,5 @@ func TestDefaultThemeGroundIsFlat(t *testing.T) {
 	tt.Frame()
 	if g := a.wframe.ground; a.wframe.key.flat || g.top == g.bottom {
 		t.Errorf("another theme's ground lost its gradient: %+v", g)
-	}
-}
-
-// TestSidebarFootIcons (#680): the sidebar's foot is a line of icons, Files, Tasks and Trash, none with its name;
-// the one that is open shows its name and takes the room left.
-func TestSidebarFootIcons(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.Frame()
-	for _, s := range []string{locales.CommonTasks(), locales.CommonTrash()} {
-		if r, ok := tt.Find(s); !ok || r.W != rowH {
-			t.Errorf("%s's button is %v, not an icon %v wide", s, r, rowH)
-		}
-	}
-	a.openTasks()
-	tt.Frame()
-	tt.Advance(time.Second)
-	if r, ok := tt.Find(locales.CommonTasks()); !ok || r.W <= 2*rowH {
-		t.Errorf("the open Tasks button is %v, not wide with its name", r)
-	}
-	if r, ok := tt.Find(locales.CommonTrash()); !ok || r.W != rowH {
-		t.Errorf("Trash beside the open Tasks is %v, not an icon", r)
 	}
 }

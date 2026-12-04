@@ -172,6 +172,7 @@ func TestTagRename(t *testing.T) {
 	a.links.built = time.Time{}
 	tt.Frame()
 	a.openTag("fikir")
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if err := tt.Click("Yeniden adlandır"); err != nil {
 		t.Fatal(err)
@@ -303,6 +304,7 @@ func TestTagViewShowsInSteps(t *testing.T) {
 	a.links.built = time.Time{}
 	tt.Frame()
 	a.openTag("kalabalık")
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	if !tt.HasText(locales.ViewsShowMore(251 - viewStep)) {
 		t.Fatalf("no row for more: %v", tt.Texts()[:12])

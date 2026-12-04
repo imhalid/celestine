@@ -103,10 +103,10 @@ func (a *app) toggleSettings() {
 	a.openSettings()
 }
 
-// closeSettings goes back to the place before the settings, or, with none, to no page.
+// closeSettings goes back to the place before the settings, or, with none, to the cross.
 func (a *app) closeSettings() {
 	if !a.step(-1) {
-		a.pane().show(screenPage)
+		a.pane().show(screenHome)
 	}
 }
 
@@ -540,18 +540,6 @@ func (a *app) settingsAppearance(c *ui.Context) {
 			a.saveSettings()
 		}
 	}
-	name := a.settings.SidebarName
-	settingGroup(c, "set-sidebar-name", func() {
-		settingRow(c, locales.SettingsSidebarName(), locales.SettingsSidebarNameHelp(), func() {
-			ui.Box(c).Width(220).Children(func() {
-				a.fieldMenu(ryugo.Input(c.Key("set-sidebar-name-in"), &name, ryugo.InputOptions{Label: locales.SettingsSidebarName(), Placeholder: locales.SettingsSidebarNamePlaceholder(), Size: ryugo.Sm}), &name, fieldOpts{oneLine: true})
-			})
-		})
-	})
-	if name != a.settings.SidebarName {
-		a.settings.SidebarName = name
-		a.saveSettingsSoon()
-	}
 	if runtime.GOOS == "darwin" {
 		glassOn := a.settings.Glass
 		settingGroup(c, "set-glass", func() {
@@ -810,7 +798,7 @@ func (a *app) statusPreview(c *ui.Context) {
 
 func (a *app) settingsLibrary(c *ui.Context) {
 	cl := ryugo.From(c).Colors
-	// no count of the collections and pages under the folder: the sidebar shows them (#497)
+	// no count of the collections and pages under the folder: the cross shows them (#497)
 	row := func(label, text, key string, more ...func()) func() { // more: buttons after its copy
 		return func() {
 			ryugo.Field(c, ryugo.FieldOptions{Label: msg(label)}, func() {

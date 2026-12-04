@@ -84,7 +84,8 @@ func TestTrashUndoAndView(t *testing.T) {
 	child, _ := page.Coll.NewPage(page, "Çocuk")
 	a.open(child)
 	tt.Advance(time.Second)
-	tt.RightClick("Sayfa: Çocuk")
+	crossTo(t, a, tt, "collections", "Test", "Sayfa")
+	tt.RightClick("Çocuk")
 	if err := tt.Click("Çöpe taşı"); err != nil {
 		t.Fatal(err)
 	}
@@ -100,13 +101,11 @@ func TestTrashUndoAndView(t *testing.T) {
 		t.Fatalf("undo: %d children", len(page.Children))
 	}
 	tt.Advance(5 * time.Second) // the toast goes
-	tt.RightClick("Sayfa: Çocuk")
+	crossTo(t, a, tt, "collections", "Test", "Sayfa")
+	tt.RightClick("Çocuk")
 	tt.Click("Çöpe taşı")
 	tt.Advance(100 * time.Millisecond)
-	if err := tt.Click("Çöp"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
+	crossTo(t, a, tt, "trash", "Çöp")
 	if a.pane().screen != screenTrash || !tt.HasText("Çocuk") {
 		t.Fatalf("trash view: %v", tt.Texts())
 	}
@@ -129,6 +128,7 @@ func TestTrashShowsCollectionPages(t *testing.T) {
 	a.lib.Collections = slices.DeleteFunc(a.lib.Collections, func(c *Collection) bool { return c == coll })
 	a.pane().coll, a.pane().page = nil, nil
 	a.openTrash()
+	tt.Frame()
 	tt.Advance(500 * time.Millisecond)
 	n := locales.CommonPageCount(4)
 	if !tt.HasText(n) || tt.HasText("Yüzyıllık Yalnızlık") {

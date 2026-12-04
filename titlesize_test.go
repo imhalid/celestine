@@ -12,7 +12,8 @@ import (
 // text: ↵ goes into the text and a pasted break is a space (#268).
 func TestLongTitleWraps(t *testing.T) {
 	a, tt := newTestApp(t, "gövde")
-	tt.SetSize(900, 700)
+	tt.SetSize(640, 700) // a page as narrow as one beside a sidebar was: the long title takes two lines there
+	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	short, ok := tt.Find("Başlık")
 	if !ok {

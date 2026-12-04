@@ -1,9 +1,10 @@
 package main
 
 import (
-	"github.com/imhalid/celestine/locales"
 	"testing"
 	"time"
+
+	"github.com/imhalid/celestine/locales"
 )
 
 // A phone: the sidebar is a drawer that ☰ opens and that goes as something is opened; one pane, no side
@@ -17,22 +18,17 @@ func TestPhoneLayout(t *testing.T) {
 	if !phone || rowH != 42 {
 		t.Fatalf("not a phone: %v, rows %v", phone, rowH)
 	}
-	if a.sidebarShown != 0 || a.drawerOpen {
-		t.Fatalf("the drawer is open at the start: %v %v", a.sidebarShown, a.drawerOpen)
-	}
-	if err := tt.Click(locales.MobileMenu()); err != nil {
+	if err := tt.Click(locales.CrossHome()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(600 * time.Millisecond)
-	if !a.drawerOpen || a.sidebarShown < 100 {
-		t.Fatalf("☰ did not open the drawer: %v %v", a.drawerOpen, a.sidebarShown)
+	if !a.atHome(a.pane()) {
+		t.Fatal("the header's home button did not show the cross")
 	}
-	if err := tt.Click("Sayfa: " + coll.Pages[0].Title); err != nil {
-		t.Fatal(err)
-	}
+	a.open(coll.Pages[0])
 	tt.Advance(600 * time.Millisecond)
-	if a.pane().page != coll.Pages[0] || a.drawerOpen {
-		t.Fatalf("a page opened from the drawer: page %v, drawer %v", a.pane().page, a.drawerOpen)
+	if a.pane().page != coll.Pages[0] || a.atHome(a.pane()) {
+		t.Fatalf("a page did not open over the cross: %v", a.pane().page)
 	}
 	for _, it := range a.commands() {
 		if it.title == msg("Yan paneli aç/kapat") && it.off == "" {

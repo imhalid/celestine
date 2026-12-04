@@ -63,13 +63,18 @@ func TestLibraryOnDisk(t *testing.T) {
 	}
 }
 
-// TestSidebarMakesSubPage clicks a page's + and gets a sub-page, open, on disk.
-func TestSidebarMakesSubPage(t *testing.T) {
+// TestMakesSubPage adds a sub-page from the menu of a page's row on the cross and gets it, open, on disk.
+func TestMakesSubPage(t *testing.T) {
 	a, tt := newTestApp(t, "gövde")
 	a.clock = tt.Now // the autosave's delay, in the tester's time
 	parent := a.pane().page
-	if err := tt.Click("Ekle: Sayfa"); err != nil {
+	crossTo(t, a, tt, "collections", "Test")
+	if err := tt.RightClick("Sayfa"); err != nil {
 		t.Fatal(err)
+	}
+	tt.Advance(100 * time.Millisecond)
+	if err := tt.ChooseMenuItem(msg("addASubPage")); err != nil {
+		t.Fatal(err, tt.Menu())
 	}
 	tt.Advance(50 * time.Millisecond)
 	if len(parent.Children) != 1 || a.pane().page != parent.Children[0] || a.pane().page.Title != "Adsız" {

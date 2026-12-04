@@ -118,23 +118,6 @@ func (a *app) openFilesIn(pn *paneState) {
 	a.visitIn(pn)
 }
 
-// filesRow renders the Files button at the foot of the sidebar beside Tasks and Trash.
-func (a *app) filesRow(c *ui.Context) {
-	if !a.vault.loaded {
-		a.loadVault()
-	}
-	n := len(a.vault.entries)
-	dot := ui.Color{}
-	if n > 0 {
-		dot = ryugo.From(c).Colors.Accent
-	}
-	a.footButton(c, "files", locales.FilesTitle(), iconFolder, a.pane().screen == screenFiles, dot, func() {
-		if n > 0 {
-			ryugo.Badge(c.Key("files-badge"), strconv.Itoa(n), ryugo.ToneNeutral)
-		}
-	}, a.openFiles)
-}
-
 // vaultScopeGroup returns the target folder name for newly uploaded/dropped files.
 func vaultScopeGroup(pn *paneState) string {
 	switch pn.filesScope {

@@ -126,8 +126,8 @@ func newerDay(x, y *Page) int {
 }
 
 // sortJournals puts the days of every journal in the library in date order, newest first, whatever order they were
-// made or synced in: the sidebar lists them so (#685). The pages are sorted where they are kept, so the tree, its
-// arrow keys and its rows agree; and only when the pages changed (PagesGen), as a journal of years is not walked at
+// made or synced in: the cross lists them so (#685, #698). The pages are sorted where they are kept, so the cross's
+// column, the calendar and the day's neighbors agree; and only when the pages changed (PagesGen), as a journal of years is not walked at
 // every frame. Other collections keep their own order. It is called with the lock held.
 func (a *app) sortJournals() {
 	gen := PagesGen.Load()
