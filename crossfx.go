@@ -49,13 +49,7 @@ func paintRowSheen(p *ui.Painter, r ui.Rect, iconW, glyph float32, since time.Du
 		}
 		fade := float32(math.Sin(math.Pi*float64(u))) * max(0, 1-out/bw) // in and out at the ends
 		if fade > 0.005 {
-			p.Clip(ui.Rect{X: words.X - 2*bw, Y: words.Y, W: words.W + 4*bw, H: words.H}, 0, func() {
-				p.Transform(ui.Skewing(-18, 0), x+bw/2, words.Y+words.H/2, func() {
-					p.FillGradient(ui.Rect{X: x, Y: words.Y, W: bw, H: words.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-						{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.22*fade), At: 0.5},
-						{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
-				})
-			})
+			paintSoftBand(p, x+bw/2, words.Y+words.H/2, bw, words.H, 0.22*fade)
 		}
 	}
 	// the star: a glint as the row is chosen, then one now and then, a smaller one after it at the other corner
@@ -122,6 +116,18 @@ const (
 	rowFlash  = 700 * time.Millisecond
 	rowSwitch = 260 * time.Millisecond
 )
+
+// paintSoftBand paints a slanted band of white light at its brightest light, w wide and h high, about cx, cy: an
+// ellipse whose light fades out to every side of it, with no edge, as a band clipped to the words' box had at its top
+// and bottom.
+func paintSoftBand(p *ui.Painter, cx, cy, w, h, light float32) {
+	rad := h * 0.62 // a circle a little taller than the words, squeezed to the band's width and slanted
+	p.Transform(ui.Scaling(w/(2*rad)*1.4, 1).Then(ui.Skewing(-18, 0)), cx, cy, func() {
+		p.FillRadialGradient(ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad}, ui.RadialGradient{Radius: rad, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, light), At: 0}, {Color: ui.RGBA(255, 255, 255, light*0.55), At: 0.4},
+			{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, rad)
+	})
+}
 
 // paintRowFlash paints the flash of a row whose setting just changed, since ago, its picture glyph DIPs big in the
 // middle of iconW: two thin rings of light, crisp, the second fainter and a moment after the first, that grow out of
