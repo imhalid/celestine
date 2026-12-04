@@ -249,6 +249,9 @@ func main() {
 		a.markPristine()
 	}
 	a.wel.on = a.wantWelcome() // the first opening, if it is one
+	if !a.wel.on {             // the app opens on the cross, as the PS3 did on its own (#698)
+		a.goHome()
+	}
 	if runtime.GOOS != "js" {
 		go func() { defer a.guard(); clearOpenedCopies() }() // the copies a session that ended badly left
 	}

@@ -234,22 +234,14 @@ func (a *app) viewFrame(c *ui.Context) {
 	var root ui.Element
 	if framed { // the window's frame around the content, a card in it, and the status bar under (windowframe.go)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch).Padding(0, frameW, 0, frameW)
-		switch g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; {
-		case home: // the cross is on its wave, whatever is under the screens
-			a.waveGround(root)
-		case a.wallActive() && a.wall.ok: // the wallpaper chosen in place of the wave, whatever is behind the window (#606)
+		if g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; !home && a.wallChosen() { // the wallpaper chosen in place of the wave (#606)
 			root.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWallGround(p, r, g, dark) })
-		case !useGlass:
+		} else { // the wave, over the glass too: the PS3's ground (#698)
 			a.waveGround(root)
 		}
-	} else {
-		// without the frame a screen fills the window, on the wave too (screenView), and on the glass when it is on
+	} else { // without the frame a screen fills the window, on the wave too (screenView)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch)
-		if useGlass && !home {
-			root.Background(ui.Transparent)
-		} else {
-			a.waveGround(root)
-		}
+		a.waveGround(root)
 	}
 	a.welcomeRoot(c, root) // and the app hidden, then opened by a shader
 	// the sync's asks rest while nobody is here

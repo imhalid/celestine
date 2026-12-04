@@ -25,10 +25,7 @@ func (a *app) headerHeight(c *ui.Context) float32 {
 }
 
 // headerBg is the header's color: the page's, letting the wave show through as the screen's card does (#698).
-func (a *app) headerBg(c *ui.Context) ui.Color {
-	if a.glassLive(c) {
-		return a.pageBg
-	}
+func (a *app) headerBg() ui.Color {
 	return a.pageBg.Alpha(waveCard)
 }
 
@@ -37,7 +34,7 @@ func (a *app) header(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	t := c.Theme()
 	h := a.headerHeight(c)
-	ui.Column(c.Key("header")).FillWidth().Height(h).Label(locales.SidebarTopBar()).Background(a.headerBg(c)).Children(func() {
+	ui.Column(c.Key("header")).FillWidth().Height(h).Label(locales.SidebarTopBar()).Background(a.headerBg()).Children(func() {
 		ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Center).Padding(0, 8, 0, 14).Gap(6).DragWindow().Children(func() {
 			if phone {
 				a.phoneHeader(c)

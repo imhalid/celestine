@@ -157,10 +157,17 @@ func (a *app) waveGround(el ui.Element) {
 	el.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWave(p, r, n, moving) })
 }
 
-// onWave reports whether the screens are over the wave, their cards letting it show through: not over the glass nor
-// over the wallpaper chosen in its place.
-func (a *app) onWave(c *ui.Context) bool {
-	return !a.glassLive(c) && !(a.wallActive() && a.wall.ok)
+// onWave reports whether the window's ground is the wave, the screens' cards letting it show through: always, but for
+// the wallpaper chosen in its place (Settings.WallpaperFrame). The glass is under it, unseen: the PS3's ground was its
+// wave (#698).
+func (a *app) onWave() bool {
+	return !a.wallChosen()
+}
+
+// wallChosen reports whether the desktop's wallpaper, chosen in the settings and read, is the ground in place of the
+// wave.
+func (a *app) wallChosen() bool {
+	return a.settings.WallpaperFrame && a.wallActive() && a.wall.ok
 }
 
 // waveCard is how opaque a screen's card is over the wave: the wave shows through it, faintly, under the words.
