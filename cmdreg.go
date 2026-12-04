@@ -13,8 +13,8 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// The settings as one list, which the palette reads: every setting of the settings screen is a command,
-// so that nothing needs the mouse. A toggle is turned over, a number is stepped or typed ("yazı boyutu 18"),
+// The settings as one list, which the palette and the cross read: every setting is a command, and a row of the
+// settings on the cross (crosssettings.go), so that nothing needs the mouse. A toggle is turned over, a number is stepped or typed ("yazı boyutu 18"),
 // a choice is each of its values. A test checks that every field of Settings is in the list or has a
 // reason not to be (settingsApart).
 
@@ -101,31 +101,20 @@ var settingsApart = map[string]string{
 
 func (a *app) save1() { a.saveSettings() }
 
-// settingDefs is the list of settings. The settings screen draws its own rows; this list is what the
-// palette and the argument commands go by, and the test holds the two together.
+// settingDefs is the list of settings: what the cross's rows of the settings, the palette and the argument commands
+// go by.
 func settingDefs() []settingDef {
 	madeDefs.Do(func() { allDefs = settingDefsFor(runtime.GOOS == "darwin") })
 	return allDefs
 }
 
-// allDefs are the definitions, made once (madeDefs): about eighty, each with its closures, which the settings
-// screen asked for six times and more a frame (settingLimits, changedDefs, profileChanges, #543). Nothing in making
-// them reads the app or the language: what they say is said when their functions run.
+// allDefs are the definitions, made once (madeDefs): about eighty, each with its closures, which the settings are
+// asked for many times a frame (#543). Nothing in making them reads the app or the language: what they say is said
+// when their functions run.
 var (
 	madeDefs sync.Once
 	allDefs  []settingDef
 )
-
-// settingLimits are the bounds of the number setting that covers field, as the palette's command has them: the
-// settings screen's slider takes them too, so a value set by the command is never past the slider's end (#224).
-func settingLimits(field string) (lo, hi float64) {
-	for _, d := range settingDefs() {
-		if d.kind == setNumber && len(d.fields) == 1 && d.fields[0] == field {
-			return d.min, d.max
-		}
-	}
-	panic("no number setting covers " + field)
-}
 
 // settingDefsFor returns the command-palette setting definitions for the given platform capability.
 func settingDefsFor(macOS bool) []settingDef {

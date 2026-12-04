@@ -266,23 +266,6 @@ func glassOpacity(c *ui.Context, dark float32) float32 {
 	return 0.95
 }
 
-// setGlass persists the macOS Liquid Glass preference (applied on next launch so the window keeps its
-// launch vibrancy/transparency state) and clears any cached theme tint when turned off.
-func (a *app) setGlass(on bool) {
-	a.settings.Glass = on
-	a.saveSettings()
-	if runtime.GOOS != "darwin" {
-		return
-	}
-	if !on && (a.glassTint != "" || a.glassHasTint) {
-		a.glassTint = ""
-		a.glassHasTint = false
-		if a.wel.win != nil {
-			a.wel.win.SetVibrancyTint("")
-		}
-	}
-}
-
 // syncGlassTint tints the main window's glass with the page's background. The tint is made
 // again only when that background changes (another theme, light or dark, a custom colour), not every frame.
 func (a *app) syncGlassTint(c *ui.Context) {

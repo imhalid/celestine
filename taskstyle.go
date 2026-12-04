@@ -26,11 +26,6 @@ const (
 	taskLookMinimal = "minimal"
 )
 
-// taskLooks are the presets, each with its name.
-var taskLooks = []struct{ id, name string }{
-	{taskLookNeon, "tasks_lookNeon"}, {taskLookVivid, "tasks_lookVivid"}, {taskLookMinimal, "tasks_lookMinimal"},
-}
-
 // taskDone is the color of a plain task done.
 const taskDone = "#10B981"
 
@@ -312,60 +307,6 @@ func (a *app) taskPickerView(c *ui.Context) {
 
 // ---- settings ----
 
-// settingsTasks is the settings of the task boxes, in the Editor's section, as BetterTask's page: the presets as
-// tiles, the switches, the statuses as cards, and the custom statuses, each with its tag's name.
-func (a *app) settingsTasks(c *ui.Context) {
-	cl := ryugo.From(c).Colors
-	settingGroup(c, "set-task-look", func() {
-		ui.Column(c).Gap(14).Children(func() {
-			settingTitle(c, cl, msg("tasks_look"))
-			ui.Row(c).Gap(14).Wrap().Children(func() {
-				for _, l := range taskLooks {
-					id := l.id
-					if choiceTile(c, "tile-tasklook-"+strconv.Itoa(len(id)), msg(l.name), a.settings.TaskLook == id, func() { a.taskLookMock(c, id) }) {
-						a.settings.TaskLook = id
-						a.saveSettings()
-					}
-				}
-			})
-			ui.Row(c).Gap(10).Wrap().Children(func() {
-				card := func(key string, f taskFace, name, kbd string) {
-					ui.Column(c.Key(key)).Width(146).Gap(10).Padding(12).Radius(12).Border(1, rgba(148, 163, 184, 0.16)).
-						Background(rgba(148, 163, 184, 0.04)).Children(func() {
-						ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
-							ui.Box(c).Size(20, 20).Draw(func(p *ui.Painter, r ui.Rect) { a.drawFace(p, r, f, p.Now()) })
-							ui.Text(c, kbd).FontSize(11).FontWeight(700).Font(monoStack).TextColor(cl.Muted).Padding(2, 6).Radius(6).
-								Background(rgba(148, 163, 184, 0.14))
-						})
-						ui.Text(c, name).FontSize(13).FontWeight(650).TextColor(cl.Text).MaxLines(1)
-					})
-				}
-				card("taskcard-open", taskFace{slot: -1, color: ui.Hex(taskDone)}, msg("common_task"), "[ ]")
-				for _, k := range taskKinds {
-					card("taskcard-"+k.id, taskFace{id: k.id, slot: -1, color: ui.Hex(k.color)}, msg(k.name), "["+k.md+"]")
-				}
-			})
-		})
-	})
-	toggle := func(key, title, help string, v *bool, invert bool) func() {
-		return func() {
-			on := *v != invert
-			settingRow(c, title, help, func() { ryugo.Switch(c.Key(key), &on, ryugo.SwitchOptions{}).Label(msg(title)) })
-			if on != (*v != invert) {
-				*v = on != invert
-				a.saveSettings()
-			}
-		}
-	}
-	settingGroup(c, "set-task-fx",
-		toggle("set-task-motion", "tasks_motion", "tasks_motionHelp", &a.settings.TaskStill, true),
-		toggle("set-task-burst", "tasks_burst", "tasks_burstHelp", &a.settings.TaskNoFX, true),
-		toggle("set-task-tint", "tasks_tint", "tasks_tintHelp", &a.settings.TaskNoTint, true),
-		toggle("set-task-counts", "tasks_counts", "tasks_countsHelp", &a.settings.TaskNoCounts, true),
-	)
-	a.settingsTaskTags(c)
-}
-
 // settingsTaskTags is the custom statuses of the task boxes, each with the name of the tag that marks it: on the
 // cross, a band of its own (crossbands.go).
 func (a *app) settingsTaskTags(c *ui.Context) {
@@ -404,18 +345,5 @@ func (a *app) settingsTaskTags(c *ui.Context) {
 				}
 			})
 		})
-	})
-}
-
-// taskLookMock is a preset's tile: a few tasks, each status in that preset.
-func (a *app) taskLookMock(c *ui.Context, look string) {
-	cl := ryugo.From(c).Colors
-	ui.Box(c).Width(112).Height(66).Background(cl.Card).Draw(func(p *ui.Painter, r ui.Rect) {
-		faces := []taskFace{{id: "progress", slot: -1}, {id: "important", slot: -1}, {id: "tag", slot: 6}, {id: "star", slot: -1}}
-		for i, f := range faces {
-			at := ui.Rect{X: r.X + 12 + float32(i%2)*50, Y: r.Y + 12 + float32(i/2)*26, W: 14, H: 14}
-			a.drawFaceLook(p, at, f, look, p.Now())
-			p.Fill(ui.Rect{X: at.X + 20, Y: at.Y + 5, W: 22, H: 4}, cl.Text.Alpha(0.3), 2)
-		}
 	})
 }

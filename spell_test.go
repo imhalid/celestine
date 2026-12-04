@@ -71,10 +71,8 @@ func TestSpellModelDownloadedOnce(t *testing.T) {
 		t.Fatalf("asked %d", asked.Load())
 	}
 	// the settings show it, with its buttons
-	tt.SetSize(1400, 6400)
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabEditor
-	tt.Advance(600 * time.Millisecond)
+	tt.SetSize(1400, 1000)
+	showBand(a, tt, "spell")
 	for _, s := range []string{msg("spell_title"), locales.SpellDownloadAgain(), msg("common_delete")} {
 		if _, ok := tt.Find(s); !ok {
 			t.Fatalf("no %q in the settings", s)

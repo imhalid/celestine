@@ -429,12 +429,6 @@ func (a *app) drawFace(p *ui.Painter, at ui.Rect, f taskFace, now time.Time) {
 	a.drawBoxLook(p, at, f, false, a.settings.TaskLook, now)
 }
 
-// drawFaceLook draws the face of a task not done using an explicit preset look (safe to call during paint without
-// mutating a.settings.TaskLook).
-func (a *app) drawFaceLook(p *ui.Painter, at ui.Rect, f taskFace, look string, now time.Time) {
-	a.drawBoxLook(p, at, f, false, look, now)
-}
-
 // drawFaceBack draws a task done: its status's done look, a white tick in it.
 func (a *app) drawFaceBack(p *ui.Painter, at ui.Rect, f taskFace, now time.Time) {
 	a.drawBoxLook(p, at, f, true, a.settings.TaskLook, now)

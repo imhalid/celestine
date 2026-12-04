@@ -4,7 +4,6 @@ import (
 	"reflect"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
 
@@ -75,15 +74,6 @@ func (t appTheme) colors(dark bool) skinColors {
 // appTheme is the theme in use.
 func (a *app) appTheme() appTheme {
 	return appThemes[a.settings.AppTheme%len(appThemes)]
-}
-
-// setAppTheme chooses theme i and keeps it.
-func (a *app) setAppTheme(i int) {
-	if i < 0 || i >= len(appThemes) || i == a.settings.AppTheme {
-		return
-	}
-	a.settings.AppTheme = i
-	a.saveSettings()
 }
 
 // accentOf is the accent Ryugo is given for the appearance: it tells the scopes apart, too.
@@ -184,51 +174,6 @@ func mixClamp(a, b ui.Color, f float64) ui.Color {
 		return uint8(min(max(v, 0), 255) + 0.5)
 	}
 	return ui.Color{R: ch(a.R, b.R), G: ch(a.G, b.G), B: ch(a.B, b.B), A: 255}
-}
-
-// appThemePicker is the settings' choice of the theme: a tile for each, with the window in its colors.
-func (a *app) appThemePicker(c *ui.Context) {
-	cl := ryugo.From(c).Colors
-	dark := ryugo.From(c).Dark
-	ui.Column(c).Gap(14).Children(func() {
-		settingTitle(c, cl, locales.CommonColorTheme()) // the tiles say what each is: no line under it (#497)
-		ui.Row(c).Gap(14).Wrap().Children(func() {
-			for i, th := range appThemes {
-				p := th.colors(dark)
-				// the Default tile in Ryugo's own colors, not the window's, which another theme has painted over
-				if choiceTile(c, "theme-tile:"+th.name, th.name, a.settings.AppTheme%len(appThemes) == i, func() { themeMock(c, p, dark, a.ryugoOwn) }) {
-					a.setAppTheme(i)
-				}
-			}
-		})
-	})
-}
-
-// themeMock is a little window in the colors of p (Ryugo's own for an empty one).
-func themeMock(c *ui.Context, p skinColors, dark bool, own ryugo.Colors) {
-	bg, fg, ac := own.Bg, own.Text, own.Accent
-	side := fg.Alpha(0.08)
-	if p.bg != "" {
-		bg, fg, ac = ui.Hex(p.bg), ui.Hex(p.text), ui.Hex(p.accent)
-		side = fg.Alpha(0.08)
-		if p.side != "" {
-			side = ui.Hex(p.side)
-		}
-	} else if dark != ryugo.From(c).Dark {
-		bg, fg = ui.Hex("#f4f4f6"), ui.Hex("#1b1b1f")
-		side = fg.Alpha(0.08)
-	}
-	ui.Row(c).Width(112).Height(66).Background(bg).Clip().Children(func() {
-		ui.Box(c).Width(26).Height(66).Background(side).Shrink(0).Children(func() {
-			ui.Box(c).Width(14).Height(5).Radius(rad(2)).Background(ac).Margin(14, 0, 0, 6)
-		})
-		ui.Column(c).Padding(12, 9).Gap(6).Children(func() {
-			ui.Box(c).Width(44).Height(6).Radius(rad(3)).Background(fg.Alpha(0.85))
-			ui.Box(c).Width(58).Height(4).Radius(rad(2)).Background(fg.Alpha(0.35))
-			ui.Box(c).Width(48).Height(4).Radius(rad(2)).Background(fg.Alpha(0.35))
-			ui.Box(c).Width(30).Height(8).Radius(rad(4)).Background(ac)
-		})
-	})
 }
 
 // leveled are the scopes of Ryugo's own light already given lightLevels.

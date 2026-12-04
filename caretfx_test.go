@@ -39,20 +39,6 @@ func TestCaretKindsDraw(t *testing.T) {
 	}
 }
 
-// The settings show every caret as a tile.
-func TestCaretTiles(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1000, 700)
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabEditor
-	tt.Advance(900 * time.Millisecond)
-	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {
-		if !tt.HasText(msg(caretfx.Name(k))) { // shown in the window's language: Line is Çizgi
-			t.Fatalf("no tile for %s: %v", caretfx.Name(k), tt.Texts())
-		}
-	}
-}
-
 // The jelly, on, stretches a caret that is not the slime; every caret still draws.
 func TestJellyOnEveryCaret(t *testing.T) {
 	for k := caretfx.Kind(0); k < caretfx.Count(); k++ {

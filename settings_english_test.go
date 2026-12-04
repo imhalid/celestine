@@ -56,8 +56,8 @@ func TestTurkishPathFilter(t *testing.T) {
 	}
 }
 
-// In English, every tab of the settings says everything in English: the names, the lines under them, the
-// buttons and the notes, with the MCP server on and off and each kind of sync.
+// In English, every section of the settings on the cross and each of their bands says everything in English: the
+// names, the lines under them, the buttons and the notes, with the MCP server on and off and each kind of sync.
 func TestSettingsInEnglish(t *testing.T) {
 	setLang("en")
 	defer setLang("tr")
@@ -69,7 +69,6 @@ func TestSettingsInEnglish(t *testing.T) {
 		seen[s] = true
 	}
 	seen[langName("tr")] = true // a language is named in its own words
-	a.openSettings()
 	var found []string
 	look := func(where string) {
 		tt.Frame()
@@ -83,15 +82,20 @@ func TestSettingsInEnglish(t *testing.T) {
 		}
 	}
 	for tab := range settingsSections {
-		a.pane().settingsTab = tab
+		a.sband.open = false
+		a.openSettingsAt(tab)
 		look(msg(settingsSections[tab].name))
 	}
-	a.pane().settingsTab = tabAdvanced
+	for _, key := range settingBands {
+		showBand(a, tt, key)
+		look("band " + key)
+	}
 	a.settings.Port = 0
 	a.setMCP(true)
 	defer a.setMCP(false)
+	showBand(a, tt, "mcp")
 	look("MCP on")
-	a.pane().settingsTab = tabSync
+	showBand(a, tt, "account")
 	for _, mode := range []string{"dir", "server"} {
 		a.settings.SyncMode = mode
 		look("Sync " + mode)
@@ -99,18 +103,5 @@ func TestSettingsInEnglish(t *testing.T) {
 	a.settings.SyncMode = ""
 	if len(found) > 0 {
 		t.Fatalf("Turkish in the English settings:\n%s", strings.Join(found, "\n"))
-	}
-}
-
-// The settings screen's sliders take their bounds from the palette's commands, which are those the getters keep:
-// a value set by a command is never past a slider's end (#224).
-func TestSettingSliderLimits(t *testing.T) {
-	for _, c := range []struct {
-		field  string
-		lo, hi float64
-	}{{"fontSize", minFont, maxFont}, {"lineHeight", 1.2, 2.2}, {"pageWidth", 480, 1200}, {"corner", 0, 200}} {
-		if lo, hi := settingLimits(c.field); lo != c.lo || hi != c.hi {
-			t.Errorf("%s: %v..%v, want %v..%v", c.field, lo, hi, c.lo, c.hi)
-		}
 	}
 }

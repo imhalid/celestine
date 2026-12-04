@@ -47,8 +47,6 @@ func (a *app) hints() []hint {
 		return []hint{{"↵", "next"}, {"⇧↵", "previous"}, {"Esc", "off3"}}
 	case a.slash.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
-	case a.pane().screen == screenSettings:
-		return []hint{{"Esc", "back3"}}
 	case a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection:

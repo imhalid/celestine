@@ -12,8 +12,8 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// In English the settings' Library tab of a one-file library, with backups of each kind, has no Turkish left: its
-// buttons, its notes, the backups' kinds; and the bar's tips are English too (#285).
+// In English the settings' Library on the cross, of a one-file library with backups of each kind, has no Turkish
+// left: its rows, their notes and options, the backups' kinds; and the cross's own words are English too (#285).
 func TestLibrarySettingsInEnglish(t *testing.T) {
 	withLang(t, "en")
 	tmp := t.TempDir()
@@ -34,32 +34,45 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 	a := newApp(lib)
 	tt := ui.NewTester(a.view, 1200, 1100)
 	tt.Advance(300 * time.Millisecond)
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabLibrary
+	a.openSettingsAt(tabLibrary)
+	tt.Frame()
 	tt.Advance(900 * time.Millisecond)
-	texts := tt.Texts()
-	from, to := slices.Index(texts, msg("theFilesAndWhereTheyAre")), len(texts)
-	if from < 0 {
-		t.Fatalf("not the Library tab: %q", texts)
+	if !tt.HasText(locales.CommonBackUpNow()) {
+		t.Fatalf("not the Library's folder: %q", tt.Texts())
 	}
-	turkish := regexp.MustCompile(`[çğıöşüÇĞİÖŞÜ]`)
-	for _, s := range texts[from:to] {
-		if turkish.MatchString(s) {
-			t.Errorf("Turkish in the Library tab: %q", s)
+	// what the Library's rows say, its backups' folder's and their options too
+	var texts []string
+	var add func(items []crossItem)
+	add = func(items []crossItem) {
+		for _, it := range items {
+			texts = append(texts, it.label, it.sub)
+			if it.menu != nil {
+				for _, m := range it.menu() {
+					texts = append(texts, m.title)
+				}
+			}
+			if it.kids != nil {
+				add(it.kids())
+			}
 		}
 	}
-	for _, want := range []string{locales.SettingsWriteZip(), locales.CommonBackUpNow(), locales.CommonRestore(), locales.BackupBackups(), backupKind("elle") + " · ", backupKind("içe-aktarma") + " · ", backupKind("") + " · "} {
+	add(a.crossSettingRows(tabLibrary))
+	turkish := regexp.MustCompile(`[çğıöşüÇĞİÖŞÜ]`)
+	for _, s := range texts {
+		if turkish.MatchString(s) {
+			t.Errorf("Turkish in the Library: %q", s)
+		}
+	}
+	for _, want := range []string{locales.SettingsMarkdownAsZip(), locales.CommonBackUpNow(), locales.CommonRestore(), locales.BackupBackups(), backupKind("elle") + " · ", backupKind("içe-aktarma") + " · ", backupKind("") + " · "} {
 		found := false
-		for _, s := range texts[from:to] {
+		for _, s := range texts {
 			found = found || s == want || len(s) > len(want) && s[:len(want)] == want
 		}
 		if !found {
-			t.Errorf("no %q in the Library tab", want)
+			t.Errorf("no %q in the Library", want)
 		}
 	}
-	for _, tip := range []string{"Settings"} {
-		if !slices.Contains(texts, tip) {
-			t.Errorf("no tip %q", tip)
-		}
+	if !slices.Contains(tt.Texts(), "Settings") {
+		t.Errorf("no %q on the cross", "Settings")
 	}
 }

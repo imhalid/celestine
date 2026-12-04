@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -110,4 +111,40 @@ func crossAct(t *testing.T, a *app, tt *ui.Tester, name string) {
 		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(300 * time.Millisecond)
+}
+
+// crossChooseKey chooses the row of key among rows, the column open on the cross, as ↓ would come to it: a row far
+// down a column is drawn only once it is near the one chosen, where a click can reach it.
+func crossChooseKey(t *testing.T, a *app, tt *ui.Tester, rows []crossItem, key string) {
+	t.Helper()
+	cs := &a.pane().crossState
+	if cs.crossRows == nil {
+		cs.crossRows = map[string]int{}
+	}
+	for i, it := range rows {
+		if it.key == key {
+			cs.crossRows[strings.Join(append([]string{cs.crossCat}, cs.crossFolders...), "/")] = i
+			tt.Frame()
+			tt.Advance(400 * time.Millisecond)
+			return
+		}
+	}
+	t.Fatalf("no row %q", key)
+}
+
+// settingBands are the keys of the settings' bands over the cross (settingBandOf), what a setting's row cannot hold,
+// and "account", the account's screen (accountscreen.go).
+var settingBands = []string{"typefaces", "taskTags", "spell", "account", "mcp"}
+
+// showBand opens the band of key over the settings on the cross, or the account's screen for "account", and draws
+// it: what changed outside a frame is drawn only once a frame is asked for.
+func showBand(a *app, tt *ui.Tester, key string) {
+	if key == "account" {
+		a.openAccount()
+	} else {
+		a.toggleSettings()
+		a.openBand(key)
+	}
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
 }

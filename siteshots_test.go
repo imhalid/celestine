@@ -331,7 +331,7 @@ var siteScenes = []siteScene{
 	}},
 	{"settings", func(t *testing.T, s *siteShot) {
 		s.page()
-		s.a.openSettings()
+		s.a.toggleSettings()
 		s.tt.Advance(600 * time.Millisecond)
 		s.window(t, "settings")
 	}},

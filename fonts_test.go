@@ -119,11 +119,8 @@ func TestFontSettingsPage(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	tt.SetSize(1000, 6000) // tall: the typefaces are under the appearance's other cards
 	waitFonts(t, a)
-	a.openSettings()
-	a.pane().settingsTab = tabAppearance
 	a.fonts.open = [3]bool{true, true, true}
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	showBand(a, tt, "typefaces")
 	if _, ok := tt.Find("Okuma"); !ok {
 		t.Fatalf("no preset buttons: %v", tt.Texts())
 	}

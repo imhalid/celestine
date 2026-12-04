@@ -627,26 +627,6 @@ func (msgs Messages) AttachAFile() string {
 	return Catalog.Format(msgs.locale, "attachAFile", nil)
 }
 
-// Back3 says "back"
-// in the language the app shows.
-func Back3() string { return In(i18n.Locale()).Back3() }
-
-// Back3 says "back"
-// in the language of msgs.
-func (msgs Messages) Back3() string {
-	return Catalog.Format(msgs.locale, "back3", nil)
-}
-
-// BackupACompressedCopyLibrary says "A compressed copy of the library is made the first time you open the app each day, week or month, as chosen; the last…"
-// in the language the app shows.
-func BackupACompressedCopyLibrary() string { return In(i18n.Locale()).BackupACompressedCopyLibrary() }
-
-// BackupACompressedCopyLibrary says "A compressed copy of the library is made the first time you open the app each day, week or month, as chosen; the last…"
-// in the language of msgs.
-func (msgs Messages) BackupACompressedCopyLibrary() string {
-	return Catalog.Format(msgs.locale, "backup_aCompressedCopyLibrary", nil)
-}
-
 // BackupBackedUp says "Backed up: {name}"
 // in the language the app shows.
 func BackupBackedUp(name string) string { return In(i18n.Locale()).BackupBackedUp(name) }
@@ -715,16 +695,6 @@ func BackupEveryMonth() string { return In(i18n.Locale()).BackupEveryMonth() }
 // in the language of msgs.
 func (msgs Messages) BackupEveryMonth() string {
 	return Catalog.Format(msgs.locale, "backup_everyMonth", nil)
-}
-
-// BackupDeleteSure says "Sure? Delete"
-// in the language the app shows.
-func BackupDeleteSure() string { return In(i18n.Locale()).BackupDeleteSure() }
-
-// BackupDeleteSure says "Sure? Delete"
-// in the language of msgs.
-func (msgs Messages) BackupDeleteSure() string {
-	return Catalog.Format(msgs.locale, "backup_deleteSure", nil)
 }
 
 // BackupDeleted says "The backup of {date} is deleted."
@@ -2323,16 +2293,6 @@ func (msgs Messages) CommonChooseFile() string {
 	return Catalog.Format(msgs.locale, "common_chooseFile", nil)
 }
 
-// CommonColorTheme says "Color theme"
-// in the language the app shows.
-func CommonColorTheme() string { return In(i18n.Locale()).CommonColorTheme() }
-
-// CommonColorTheme says "Color theme"
-// in the language of msgs.
-func (msgs Messages) CommonColorTheme() string {
-	return Catalog.Format(msgs.locale, "common_colorTheme", nil)
-}
-
 // CommonCommands says "Commands"
 // in the language the app shows.
 func CommonCommands() string { return In(i18n.Locale()).CommonCommands() }
@@ -2451,16 +2411,6 @@ func CommonDailyBackup() string { return In(i18n.Locale()).CommonDailyBackup() }
 // in the language of msgs.
 func (msgs Messages) CommonDailyBackup() string {
 	return Catalog.Format(msgs.locale, "common_dailyBackup", nil)
-}
-
-// CommonDark says "Dark"
-// in the language the app shows.
-func CommonDark() string { return In(i18n.Locale()).CommonDark() }
-
-// CommonDark says "Dark"
-// in the language of msgs.
-func (msgs Messages) CommonDark() string {
-	return Catalog.Format(msgs.locale, "common_dark", nil)
 }
 
 // CommonDelete says "Delete"
@@ -2661,16 +2611,6 @@ func CommonLigatures() string { return In(i18n.Locale()).CommonLigatures() }
 // in the language of msgs.
 func (msgs Messages) CommonLigatures() string {
 	return Catalog.Format(msgs.locale, "common_ligatures", nil)
-}
-
-// CommonLight says "Light"
-// in the language the app shows.
-func CommonLight() string { return In(i18n.Locale()).CommonLight() }
-
-// CommonLight says "Light"
-// in the language of msgs.
-func (msgs Messages) CommonLight() string {
-	return Catalog.Format(msgs.locale, "common_light", nil)
 }
 
 // CommonLightMode says "Plain caret"
@@ -2917,16 +2857,6 @@ func (msgs Messages) CommonPaste() string {
 	return Catalog.Format(msgs.locale, "common_paste", nil)
 }
 
-// CommonPressWaves says "Ripple on press"
-// in the language the app shows.
-func CommonPressWaves() string { return In(i18n.Locale()).CommonPressWaves() }
-
-// CommonPressWaves says "Ripple on press"
-// in the language of msgs.
-func (msgs Messages) CommonPressWaves() string {
-	return Catalog.Format(msgs.locale, "common_pressWaves", nil)
-}
-
 // CommonPreviousMonth says "Previous month"
 // in the language the app shows.
 func CommonPreviousMonth() string { return In(i18n.Locale()).CommonPreviousMonth() }
@@ -2995,16 +2925,6 @@ func CommonResetAllDefaults() string { return In(i18n.Locale()).CommonResetAllDe
 // in the language of msgs.
 func (msgs Messages) CommonResetAllDefaults() string {
 	return Catalog.Format(msgs.locale, "common_resetAllDefaults", nil)
-}
-
-// CommonRestart says "Restart"
-// in the language the app shows.
-func CommonRestart() string { return In(i18n.Locale()).CommonRestart() }
-
-// CommonRestart says "Restart"
-// in the language of msgs.
-func (msgs Messages) CommonRestart() string {
-	return Catalog.Format(msgs.locale, "common_restart", nil)
 }
 
 // CommonRestore says "Restore"
@@ -3215,16 +3135,6 @@ func CommonThePropertysName() string { return In(i18n.Locale()).CommonThePropert
 // in the language of msgs.
 func (msgs Messages) CommonThePropertysName() string {
 	return Catalog.Format(msgs.locale, "common_thePropertysName", nil)
-}
-
-// CommonTheme says "Theme"
-// in the language the app shows.
-func CommonTheme() string { return In(i18n.Locale()).CommonTheme() }
-
-// CommonTheme says "Theme"
-// in the language of msgs.
-func (msgs Messages) CommonTheme() string {
-	return Catalog.Format(msgs.locale, "common_theme", nil)
 }
 
 // CommonThisPage says "This page"
@@ -3627,16 +3537,6 @@ func (msgs Messages) EditorTypeface() string {
 	return Catalog.Format(msgs.locale, "editorTypeface", nil)
 }
 
-// EditorAPlainLineDrawn says "The caret is a plain line with no effects, whichever caret you've chosen."
-// in the language the app shows.
-func EditorAPlainLineDrawn() string { return In(i18n.Locale()).EditorAPlainLineDrawn() }
-
-// EditorAPlainLineDrawn says "The caret is a plain line with no effects, whichever caret you've chosen."
-// in the language of msgs.
-func (msgs Messages) EditorAPlainLineDrawn() string {
-	return Catalog.Format(msgs.locale, "editor_aPlainLineDrawn", nil)
-}
-
 // EditorCouldNotSave says "couldn't save: {error}"
 // in the language the app shows.
 func EditorCouldNotSave(error string) string { return In(i18n.Locale()).EditorCouldNotSave(error) }
@@ -3655,26 +3555,6 @@ func EditorFootnoteMissing(id string) string { return In(i18n.Locale()).EditorFo
 // in the language of msgs.
 func (msgs Messages) EditorFootnoteMissing(id string) string {
 	return Catalog.Format(msgs.locale, "editor_footnoteMissing", map[string]any{"id": id})
-}
-
-// EditorHowManySpacesTab says "Number of spaces Tab inserts; 0 inserts a real tab."
-// in the language the app shows.
-func EditorHowManySpacesTab() string { return In(i18n.Locale()).EditorHowManySpacesTab() }
-
-// EditorHowManySpacesTab says "Number of spaces Tab inserts; 0 inserts a real tab."
-// in the language of msgs.
-func (msgs Messages) EditorHowManySpacesTab() string {
-	return Catalog.Format(msgs.locale, "editor_howManySpacesTab", nil)
-}
-
-// EditorItSavedThisLong says "Saves this long after your last keystroke."
-// in the language the app shows.
-func EditorItSavedThisLong() string { return In(i18n.Locale()).EditorItSavedThisLong() }
-
-// EditorItSavedThisLong says "Saves this long after your last keystroke."
-// in the language of msgs.
-func (msgs Messages) EditorItSavedThisLong() string {
-	return Catalog.Format(msgs.locale, "editor_itSavedThisLong", nil)
 }
 
 // EditorNotSaved says "not saved"
@@ -3715,56 +3595,6 @@ func EditorSaving() string { return In(i18n.Locale()).EditorSaving() }
 // in the language of msgs.
 func (msgs Messages) EditorSaving() string {
 	return Catalog.Format(msgs.locale, "editor_saving", nil)
-}
-
-// EditorSavingByHandUnsaved says "Manual saving: the status bar shows “not saved” on unsaved pages."
-// in the language the app shows.
-func EditorSavingByHandUnsaved() string { return In(i18n.Locale()).EditorSavingByHandUnsaved() }
-
-// EditorSavingByHandUnsaved says "Manual saving: the status bar shows “not saved” on unsaved pages."
-// in the language of msgs.
-func (msgs Messages) EditorSavingByHandUnsaved() string {
-	return Catalog.Format(msgs.locale, "editor_savingByHandUnsaved", nil)
-}
-
-// EditorSpacesN says "{count, plural, one {# space} other {# spaces}}"
-// in the language the app shows.
-func EditorSpacesN(count int) string { return In(i18n.Locale()).EditorSpacesN(count) }
-
-// EditorSpacesN says "{count, plural, one {# space} other {# spaces}}"
-// in the language of msgs.
-func (msgs Messages) EditorSpacesN(count int) string {
-	return Catalog.Format(msgs.locale, "editor_spacesN", map[string]any{"count": count})
-}
-
-// EditorTab says "tab"
-// in the language the app shows.
-func EditorTab() string { return In(i18n.Locale()).EditorTab() }
-
-// EditorTab says "tab"
-// in the language of msgs.
-func (msgs Messages) EditorTab() string {
-	return Catalog.Format(msgs.locale, "editor_tab", nil)
-}
-
-// EditorTheRoomBetweenTwo says "Space between paragraphs, as a multiple of the font size."
-// in the language the app shows.
-func EditorTheRoomBetweenTwo() string { return In(i18n.Locale()).EditorTheRoomBetweenTwo() }
-
-// EditorTheRoomBetweenTwo says "Space between paragraphs, as a multiple of the font size."
-// in the language of msgs.
-func (msgs Messages) EditorTheRoomBetweenTwo() string {
-	return Catalog.Format(msgs.locale, "editor_theRoomBetweenTwo", nil)
-}
-
-// EditorWhenOffPageSaved says "When off, save with ⌘S. What you type is still saved when you switch pages or quit, so nothing is lost."
-// in the language the app shows.
-func EditorWhenOffPageSaved() string { return In(i18n.Locale()).EditorWhenOffPageSaved() }
-
-// EditorWhenOffPageSaved says "When off, save with ⌘S. What you type is still saved when you switch pages or quit, so nothing is lost."
-// in the language of msgs.
-func (msgs Messages) EditorWhenOffPageSaved() string {
-	return Catalog.Format(msgs.locale, "editor_whenOffPageSaved", nil)
 }
 
 // Email says "Email"
@@ -4345,16 +4175,6 @@ func (msgs Messages) JournalDayExtras() string {
 	return Catalog.Format(msgs.locale, "journal_dayExtras", nil)
 }
 
-// JournalDayExtrasHelp says "A day of the journal shows the tasks due that day, today’s overdue ones too, and its pages of the same day in earli…"
-// in the language the app shows.
-func JournalDayExtrasHelp() string { return In(i18n.Locale()).JournalDayExtrasHelp() }
-
-// JournalDayExtrasHelp says "A day of the journal shows the tasks due that day, today’s overdue ones too, and its pages of the same day in earli…"
-// in the language of msgs.
-func (msgs Messages) JournalDayExtrasHelp() string {
-	return Catalog.Format(msgs.locale, "journal_dayExtrasHelp", nil)
-}
-
 // JournalDayTasks says "{count, plural, one {# task for this day} other {# tasks for this day}}"
 // in the language the app shows.
 //
@@ -4461,16 +4281,6 @@ func (msgs Messages) JournalLockedBadge() string {
 	return Catalog.Format(msgs.locale, "journal_lockedBadge", nil)
 }
 
-// LetterCount says "Character count"
-// in the language the app shows.
-func LetterCount() string { return In(i18n.Locale()).LetterCount() }
-
-// LetterCount says "Character count"
-// in the language of msgs.
-func (msgs Messages) LetterCount() string {
-	return Catalog.Format(msgs.locale, "letterCount", nil)
-}
-
 // LetterCountInTheStatusBar says "Character count in the status bar"
 // in the language the app shows.
 func LetterCountInTheStatusBar() string { return In(i18n.Locale()).LetterCountInTheStatusBar() }
@@ -4509,16 +4319,6 @@ func Line() string { return In(i18n.Locale()).Line() }
 // in the language of msgs.
 func (msgs Messages) Line() string {
 	return Catalog.Format(msgs.locale, "line", nil)
-}
-
-// LineAndColumn says "Line and column"
-// in the language the app shows.
-func LineAndColumn() string { return In(i18n.Locale()).LineAndColumn() }
-
-// LineAndColumn says "Line and column"
-// in the language of msgs.
-func (msgs Messages) LineAndColumn() string {
-	return Catalog.Format(msgs.locale, "lineAndColumn", nil)
 }
 
 // LineAndColumnInTheStatus says "Line and column in the status bar"
@@ -5037,16 +4837,6 @@ func (msgs Messages) NextDay() string {
 	return Catalog.Format(msgs.locale, "nextDay", nil)
 }
 
-// NothingIsDrawnAtTheBottom says "Hides everything at the bottom for a focused view. You can still reach the theme and typeface buttons from ⌘P."
-// in the language the app shows.
-func NothingIsDrawnAtTheBottom() string { return In(i18n.Locale()).NothingIsDrawnAtTheBottom() }
-
-// NothingIsDrawnAtTheBottom says "Hides everything at the bottom for a focused view. You can still reach the theme and typeface buttons from ⌘P."
-// in the language of msgs.
-func (msgs Messages) NothingIsDrawnAtTheBottom() string {
-	return Catalog.Format(msgs.locale, "nothingIsDrawnAtTheBottom", nil)
-}
-
 // NotifyAllow says "Notify me"
 // in the language the app shows.
 func NotifyAllow() string { return In(i18n.Locale()).NotifyAllow() }
@@ -5105,16 +4895,6 @@ func NotifyOnTitle() string { return In(i18n.Locale()).NotifyOnTitle() }
 // in the language of msgs.
 func (msgs Messages) NotifyOnTitle() string {
 	return Catalog.Format(msgs.locale, "notify_onTitle", nil)
-}
-
-// NotifySub says "While Celestine is behind other apps, a notification says when sync stops or finds a conflict, and when a new version…"
-// in the language the app shows.
-func NotifySub() string { return In(i18n.Locale()).NotifySub() }
-
-// NotifySub says "While Celestine is behind other apps, a notification says when sync stops or finds a conflict, and when a new version…"
-// in the language of msgs.
-func (msgs Messages) NotifySub() string {
-	return Catalog.Format(msgs.locale, "notify_sub", nil)
 }
 
 // NotifySyncConflicts says "Sync found a conflict"
@@ -6751,16 +6531,6 @@ func (msgs Messages) Row() string {
 	return Catalog.Format(msgs.locale, "row", nil)
 }
 
-// SaveStatus says "Save status"
-// in the language the app shows.
-func SaveStatus() string { return In(i18n.Locale()).SaveStatus() }
-
-// SaveStatus says "Save status"
-// in the language of msgs.
-func (msgs Messages) SaveStatus() string {
-	return Catalog.Format(msgs.locale, "saveStatus", nil)
-}
-
 // SaveStatusInTheStatusBar says "Save status in the status bar"
 // in the language the app shows.
 func SaveStatusInTheStatusBar() string { return In(i18n.Locale()).SaveStatusInTheStatusBar() }
@@ -6769,16 +6539,6 @@ func SaveStatusInTheStatusBar() string { return In(i18n.Locale()).SaveStatusInTh
 // in the language of msgs.
 func (msgs Messages) SaveStatusInTheStatusBar() string {
 	return Catalog.Format(msgs.locale, "saveStatusInTheStatusBar", nil)
-}
-
-// SavedSaving says "Saved, saving…"
-// in the language the app shows.
-func SavedSaving() string { return In(i18n.Locale()).SavedSaving() }
-
-// SavedSaving says "Saved, saving…"
-// in the language of msgs.
-func (msgs Messages) SavedSaving() string {
-	return Catalog.Format(msgs.locale, "savedSaving", nil)
 }
 
 // SearchTheLibrary says "Search the library"
@@ -7023,16 +6783,6 @@ func (msgs Messages) SettingsLinkIcons() string {
 	return Catalog.Format(msgs.locale, "settings_linkIcons", nil)
 }
 
-// SettingsLinkIconsHelp says "A web link has its site's icon before it in the text."
-// in the language the app shows.
-func SettingsLinkIconsHelp() string { return In(i18n.Locale()).SettingsLinkIconsHelp() }
-
-// SettingsLinkIconsHelp says "A web link has its site's icon before it in the text."
-// in the language of msgs.
-func (msgs Messages) SettingsLinkIconsHelp() string {
-	return Catalog.Format(msgs.locale, "settings_linkIconsHelp", nil)
-}
-
 // SettingsReduceMotion says "Reduce motion"
 // in the language the app shows.
 func SettingsReduceMotion() string { return In(i18n.Locale()).SettingsReduceMotion() }
@@ -7041,16 +6791,6 @@ func SettingsReduceMotion() string { return In(i18n.Locale()).SettingsReduceMoti
 // in the language of msgs.
 func (msgs Messages) SettingsReduceMotion() string {
 	return Catalog.Format(msgs.locale, "settings_reduceMotion", nil)
-}
-
-// SettingsReduceMotionHelp says "Animations go straight to their end, and the caret, the welcome and the notices don't move. On by itself when the sys…"
-// in the language the app shows.
-func SettingsReduceMotionHelp() string { return In(i18n.Locale()).SettingsReduceMotionHelp() }
-
-// SettingsReduceMotionHelp says "Animations go straight to their end, and the caret, the welcome and the notices don't move. On by itself when the sys…"
-// in the language of msgs.
-func (msgs Messages) SettingsReduceMotionHelp() string {
-	return Catalog.Format(msgs.locale, "settings_reduceMotionHelp", nil)
 }
 
 // SettingsShaderEffects says "Shader effects"
@@ -7063,16 +6803,6 @@ func (msgs Messages) SettingsShaderEffects() string {
 	return Catalog.Format(msgs.locale, "settings_shaderEffects", nil)
 }
 
-// SettingsShaderEffectsHelp says "The light and glass effects drawn on the graphics card. Turn them off on a slow computer: everything still works, onl…"
-// in the language the app shows.
-func SettingsShaderEffectsHelp() string { return In(i18n.Locale()).SettingsShaderEffectsHelp() }
-
-// SettingsShaderEffectsHelp says "The light and glass effects drawn on the graphics card. Turn them off on a slow computer: everything still works, onl…"
-// in the language of msgs.
-func (msgs Messages) SettingsShaderEffectsHelp() string {
-	return Catalog.Format(msgs.locale, "settings_shaderEffectsHelp", nil)
-}
-
 // SettingsLinkPreviews says "Link previews"
 // in the language the app shows.
 func SettingsLinkPreviews() string { return In(i18n.Locale()).SettingsLinkPreviews() }
@@ -7081,36 +6811,6 @@ func SettingsLinkPreviews() string { return In(i18n.Locale()).SettingsLinkPrevie
 // in the language of msgs.
 func (msgs Messages) SettingsLinkPreviews() string {
 	return Catalog.Format(msgs.locale, "settings_linkPreviews", nil)
-}
-
-// SettingsLinkPreviewsHelp says "A web link shows its site's icon in the text, and its page's picture and title when the pointer rests on it. Each sit…"
-// in the language the app shows.
-func SettingsLinkPreviewsHelp() string { return In(i18n.Locale()).SettingsLinkPreviewsHelp() }
-
-// SettingsLinkPreviewsHelp says "A web link shows its site's icon in the text, and its page's picture and title when the pointer rests on it. Each sit…"
-// in the language of msgs.
-func (msgs Messages) SettingsLinkPreviewsHelp() string {
-	return Catalog.Format(msgs.locale, "settings_linkPreviewsHelp", nil)
-}
-
-// SettingsAPressedButtonSends says "Buttons ripple out from where you press them. Off when Reduce motion is on in your system settings."
-// in the language the app shows.
-func SettingsAPressedButtonSends() string { return In(i18n.Locale()).SettingsAPressedButtonSends() }
-
-// SettingsAPressedButtonSends says "Buttons ripple out from where you press them. Off when Reduce motion is on in your system settings."
-// in the language of msgs.
-func (msgs Messages) SettingsAPressedButtonSends() string {
-	return Catalog.Format(msgs.locale, "settings_aPressedButtonSends", nil)
-}
-
-// SettingsAllCornersAreWorked says "All corners follow one value: 0 is square, 100 is the original design, 200 is twice as round."
-// in the language the app shows.
-func SettingsAllCornersAreWorked() string { return In(i18n.Locale()).SettingsAllCornersAreWorked() }
-
-// SettingsAllCornersAreWorked says "All corners follow one value: 0 is square, 100 is the original design, 200 is twice as round."
-// in the language of msgs.
-func (msgs Messages) SettingsAllCornersAreWorked() string {
-	return Catalog.Format(msgs.locale, "settings_allCornersAreWorked", nil)
 }
 
 // SettingsAlreadyDefault says "{setting} is already at its default ({value})"
@@ -7183,18 +6883,6 @@ func (msgs Messages) SettingsDoesntSee() string {
 	return Catalog.Format(msgs.locale, "settings_doesntSee", nil)
 }
 
-// SettingsEveryCaretStretchesWay says "Every caret stretches as it moves and springs into place. Slime is already jelly."
-// in the language the app shows.
-func SettingsEveryCaretStretchesWay() string {
-	return In(i18n.Locale()).SettingsEveryCaretStretchesWay()
-}
-
-// SettingsEveryCaretStretchesWay says "Every caret stretches as it moves and springs into place. Slime is already jelly."
-// in the language of msgs.
-func (msgs Messages) SettingsEveryCaretStretchesWay() string {
-	return Catalog.Format(msgs.locale, "settings_everyCaretStretchesWay", nil)
-}
-
 // SettingsExportAsMarkdown says "Export as Markdown"
 // in the language the app shows.
 func SettingsExportAsMarkdown() string { return In(i18n.Locale()).SettingsExportAsMarkdown() }
@@ -7255,16 +6943,6 @@ func (msgs Messages) SettingsOn() string {
 	return Catalog.Format(msgs.locale, "settings_on", nil)
 }
 
-// SettingsOneIdeaOnePage says "One idea, one page. As you type, lines take shape on their own: heading, list, task. This is how the line spacing and…"
-// in the language the app shows.
-func SettingsOneIdeaOnePage() string { return In(i18n.Locale()).SettingsOneIdeaOnePage() }
-
-// SettingsOneIdeaOnePage says "One idea, one page. As you type, lines take shape on their own: heading, list, task. This is how the line spacing and…"
-// in the language of msgs.
-func (msgs Messages) SettingsOneIdeaOnePage() string {
-	return Catalog.Format(msgs.locale, "settings_oneIdeaOnePage", nil)
-}
-
 // SettingsOnlyFromThisComputer says "Connections only from this computer, with this key."
 // in the language the app shows.
 func SettingsOnlyFromThisComputer() string { return In(i18n.Locale()).SettingsOnlyFromThisComputer() }
@@ -7273,16 +6951,6 @@ func SettingsOnlyFromThisComputer() string { return In(i18n.Locale()).SettingsOn
 // in the language of msgs.
 func (msgs Messages) SettingsOnlyFromThisComputer() string {
 	return Catalog.Format(msgs.locale, "settings_onlyFromThisComputer", nil)
-}
-
-// SettingsPreview says "Preview"
-// in the language the app shows.
-func SettingsPreview() string { return In(i18n.Locale()).SettingsPreview() }
-
-// SettingsPreview says "Preview"
-// in the language of msgs.
-func (msgs Messages) SettingsPreview() string {
-	return Catalog.Format(msgs.locale, "settings_preview", nil)
 }
 
 // SettingsReadSettingsFile says "Import a settings file"
@@ -7339,38 +7007,6 @@ func (msgs Messages) SettingsSetToClamped(setting string, value string, min stri
 	return Catalog.Format(msgs.locale, "settings_setToClamped", map[string]any{"setting": setting, "value": value, "min": min, "max": max})
 }
 
-// SettingsShowsFirstRunsWelcome says "Shows the first-run welcome again from the beginning, in the look you choose."
-// in the language the app shows.
-func SettingsShowsFirstRunsWelcome() string { return In(i18n.Locale()).SettingsShowsFirstRunsWelcome() }
-
-// SettingsShowsFirstRunsWelcome says "Shows the first-run welcome again from the beginning, in the look you choose."
-// in the language of msgs.
-func (msgs Messages) SettingsShowsFirstRunsWelcome() string {
-	return Catalog.Format(msgs.locale, "settings_showsFirstRunsWelcome", nil)
-}
-
-// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Line is a plain bar; Back-man bites the letters you erase; Speed demon throws sparks as …"
-// in the language the app shows.
-func SettingsSlimeStretchesAsYou() string { return In(i18n.Locale()).SettingsSlimeStretchesAsYou() }
-
-// SettingsSlimeStretchesAsYou says "Slime stretches as you type; Line is a plain bar; Back-man bites the letters you erase; Speed demon throws sparks as …"
-// in the language of msgs.
-func (msgs Messages) SettingsSlimeStretchesAsYou() string {
-	return Catalog.Format(msgs.locale, "settings_slimeStretchesAsYou", nil)
-}
-
-// SettingsTheLanguageInterfaceMenus says "The interface language. Menus change the next time you open the app."
-// in the language the app shows.
-func SettingsTheLanguageInterfaceMenus() string {
-	return In(i18n.Locale()).SettingsTheLanguageInterfaceMenus()
-}
-
-// SettingsTheLanguageInterfaceMenus says "The interface language. Menus change the next time you open the app."
-// in the language of msgs.
-func (msgs Messages) SettingsTheLanguageInterfaceMenus() string {
-	return Catalog.Format(msgs.locale, "settings_theLanguageInterfaceMenus", nil)
-}
-
 // SettingsTheOthersNewOnes says "Other and new collections"
 // in the language the app shows.
 func SettingsTheOthersNewOnes() string { return In(i18n.Locale()).SettingsTheOthersNewOnes() }
@@ -7389,16 +7025,6 @@ func SettingsTheSameAsSingle() string { return In(i18n.Locale()).SettingsTheSame
 // in the language of msgs.
 func (msgs Messages) SettingsTheSameAsSingle() string {
 	return Catalog.Format(msgs.locale, "settings_theSameAsSingle", nil)
-}
-
-// SettingsTheWidthTextColumn says "The width of the text column."
-// in the language the app shows.
-func SettingsTheWidthTextColumn() string { return In(i18n.Locale()).SettingsTheWidthTextColumn() }
-
-// SettingsTheWidthTextColumn says "The width of the text column."
-// in the language of msgs.
-func (msgs Messages) SettingsTheWidthTextColumn() string {
-	return Catalog.Format(msgs.locale, "settings_theWidthTextColumn", nil)
 }
 
 // SettingsTurnMcpServer says "Turn the MCP server on"
@@ -7475,30 +7101,6 @@ func (msgs Messages) SettingsUnitSpaces(value string, count int) string {
 	return Catalog.Format(msgs.locale, "settings_unitSpaces", map[string]any{"value": value, "count": count})
 }
 
-// SettingsUpdateWaits says "Version {version} is ready"
-// in the language the app shows.
-func SettingsUpdateWaits(version string) string {
-	return In(i18n.Locale()).SettingsUpdateWaits(version)
-}
-
-// SettingsUpdateWaits says "Version {version} is ready"
-// in the language of msgs.
-func (msgs Messages) SettingsUpdateWaits(version string) string {
-	return Catalog.Format(msgs.locale, "settings_updateWaits", map[string]any{"version": version})
-}
-
-// SettingsVersionLine says "Celestine {version}"
-// in the language the app shows.
-func SettingsVersionLine(version string) string {
-	return In(i18n.Locale()).SettingsVersionLine(version)
-}
-
-// SettingsVersionLine says "Celestine {version}"
-// in the language of msgs.
-func (msgs Messages) SettingsVersionLine(version string) string {
-	return Catalog.Format(msgs.locale, "settings_versionLine", map[string]any{"version": version})
-}
-
 // SettingsWallpaperFrame says "Wallpaper behind the frame"
 // in the language the app shows.
 func SettingsWallpaperFrame() string { return In(i18n.Locale()).SettingsWallpaperFrame() }
@@ -7507,16 +7109,6 @@ func SettingsWallpaperFrame() string { return In(i18n.Locale()).SettingsWallpape
 // in the language of msgs.
 func (msgs Messages) SettingsWallpaperFrame() string {
 	return Catalog.Format(msgs.locale, "settings_wallpaperFrame", nil)
-}
-
-// SettingsWallpaperFrameHelp says "The desktop's wallpaper, blurred, as the window's ground, where the window stands on its display. With Liquid Glass o…"
-// in the language the app shows.
-func SettingsWallpaperFrameHelp() string { return In(i18n.Locale()).SettingsWallpaperFrameHelp() }
-
-// SettingsWallpaperFrameHelp says "The desktop's wallpaper, blurred, as the window's ground, where the window stands on its display. With Liquid Glass o…"
-// in the language of msgs.
-func (msgs Messages) SettingsWallpaperFrameHelp() string {
-	return Catalog.Format(msgs.locale, "settings_wallpaperFrameHelp", nil)
 }
 
 // SettingsWelcomeScreen says "Welcome screen"
@@ -7547,26 +7139,6 @@ func SettingsWhenAgentsClaudeCode() string { return In(i18n.Locale()).SettingsWh
 // in the language of msgs.
 func (msgs Messages) SettingsWhenAgentsClaudeCode() string {
 	return Catalog.Format(msgs.locale, "settings_whenAgentsClaudeCode", nil)
-}
-
-// SettingsWindowClassic says "Classic"
-// in the language the app shows.
-func SettingsWindowClassic() string { return In(i18n.Locale()).SettingsWindowClassic() }
-
-// SettingsWindowClassic says "Classic"
-// in the language of msgs.
-func (msgs Messages) SettingsWindowClassic() string {
-	return Catalog.Format(msgs.locale, "settings_windowClassic", nil)
-}
-
-// SettingsWriteZip says "Export zip"
-// in the language the app shows.
-func SettingsWriteZip() string { return In(i18n.Locale()).SettingsWriteZip() }
-
-// SettingsWriteZip says "Export zip"
-// in the language of msgs.
-func (msgs Messages) SettingsWriteZip() string {
-	return Catalog.Format(msgs.locale, "settings_writeZip", nil)
 }
 
 // ShortcutHints says "Shortcut hints"
@@ -8057,16 +7629,6 @@ func (msgs Messages) SomethingWentWrong() string {
 	return Catalog.Format(msgs.locale, "somethingWentWrong", nil)
 }
 
-// SpacesAndLineEndsAreNot says "Spaces and line ends are not counted."
-// in the language the app shows.
-func SpacesAndLineEndsAreNot() string { return In(i18n.Locale()).SpacesAndLineEndsAreNot() }
-
-// SpacesAndLineEndsAreNot says "Spaces and line ends are not counted."
-// in the language of msgs.
-func (msgs Messages) SpacesAndLineEndsAreNot() string {
-	return Catalog.Format(msgs.locale, "spacesAndLineEndsAreNot", nil)
-}
-
 // SpeedDemon says "Speed demon"
 // in the language the app shows.
 func SpeedDemon() string { return In(i18n.Locale()).SpeedDemon() }
@@ -8217,16 +7779,6 @@ func SpellCredits() string { return In(i18n.Locale()).SpellCredits() }
 // in the language of msgs.
 func (msgs Messages) SpellCredits() string {
 	return Catalog.Format(msgs.locale, "spell_credits", nil)
-}
-
-// StatusBar says "Status bar"
-// in the language the app shows.
-func StatusBar() string { return In(i18n.Locale()).StatusBar() }
-
-// StatusBar says "Status bar"
-// in the language of msgs.
-func (msgs Messages) StatusBar() string {
-	return Catalog.Format(msgs.locale, "statusBar", nil)
 }
 
 // StrikeTheSelectionThrough says "Strike through the selection"
@@ -9029,16 +8581,6 @@ func (msgs Messages) TasksBurst() string {
 	return Catalog.Format(msgs.locale, "tasks_burst", nil)
 }
 
-// TasksBurstHelp says "A small burst in the task's colors as it is ticked."
-// in the language the app shows.
-func TasksBurstHelp() string { return In(i18n.Locale()).TasksBurstHelp() }
-
-// TasksBurstHelp says "A small burst in the task's colors as it is ticked."
-// in the language of msgs.
-func (msgs Messages) TasksBurstHelp() string {
-	return Catalog.Format(msgs.locale, "tasks_burstHelp", nil)
-}
-
 // TasksCanceled says "Canceled"
 // in the language the app shows.
 func TasksCanceled() string { return In(i18n.Locale()).TasksCanceled() }
@@ -9057,76 +8599,6 @@ func TasksCounts() string { return In(i18n.Locale()).TasksCounts() }
 // in the language of msgs.
 func (msgs Messages) TasksCounts() string {
 	return Catalog.Format(msgs.locale, "tasks_counts", nil)
-}
-
-// TasksCountsHelp says "Under a task with subtasks, how many are done."
-// in the language the app shows.
-func TasksCountsHelp() string { return In(i18n.Locale()).TasksCountsHelp() }
-
-// TasksCountsHelp says "Under a task with subtasks, how many are done."
-// in the language of msgs.
-func (msgs Messages) TasksCountsHelp() string {
-	return Catalog.Format(msgs.locale, "tasks_countsHelp", nil)
-}
-
-// TasksLook says "Task boxes"
-// in the language the app shows.
-func TasksLook() string { return In(i18n.Locale()).TasksLook() }
-
-// TasksLook says "Task boxes"
-// in the language of msgs.
-func (msgs Messages) TasksLook() string {
-	return Catalog.Format(msgs.locale, "tasks_look", nil)
-}
-
-// TasksLookMinimal says "Minimal Crisp"
-// in the language the app shows.
-func TasksLookMinimal() string { return In(i18n.Locale()).TasksLookMinimal() }
-
-// TasksLookMinimal says "Minimal Crisp"
-// in the language of msgs.
-func (msgs Messages) TasksLookMinimal() string {
-	return Catalog.Format(msgs.locale, "tasks_lookMinimal", nil)
-}
-
-// TasksLookNeon says "Neon Glass"
-// in the language the app shows.
-func TasksLookNeon() string { return In(i18n.Locale()).TasksLookNeon() }
-
-// TasksLookNeon says "Neon Glass"
-// in the language of msgs.
-func (msgs Messages) TasksLookNeon() string {
-	return Catalog.Format(msgs.locale, "tasks_lookNeon", nil)
-}
-
-// TasksLookVivid says "Vivid Solid"
-// in the language the app shows.
-func TasksLookVivid() string { return In(i18n.Locale()).TasksLookVivid() }
-
-// TasksLookVivid says "Vivid Solid"
-// in the language of msgs.
-func (msgs Messages) TasksLookVivid() string {
-	return Catalog.Format(msgs.locale, "tasks_lookVivid", nil)
-}
-
-// TasksMotion says "Ambient motion"
-// in the language the app shows.
-func TasksMotion() string { return In(i18n.Locale()).TasksMotion() }
-
-// TasksMotion says "Ambient motion"
-// in the language of msgs.
-func (msgs Messages) TasksMotion() string {
-	return Catalog.Format(msgs.locale, "tasks_motion", nil)
-}
-
-// TasksMotionHelp says "The boxes of tasks with a status move a little: a ring turns, a star twinkles. Never with reduced motion."
-// in the language the app shows.
-func TasksMotionHelp() string { return In(i18n.Locale()).TasksMotionHelp() }
-
-// TasksMotionHelp says "The boxes of tasks with a status move a little: a ring turns, a star twinkles. Never with reduced motion."
-// in the language of msgs.
-func (msgs Messages) TasksMotionHelp() string {
-	return Catalog.Format(msgs.locale, "tasks_motionHelp", nil)
 }
 
 // TasksStatusPicker says "Task status"
@@ -9287,26 +8759,6 @@ func TasksTagStatusesHelp() string { return In(i18n.Locale()).TasksTagStatusesHe
 // in the language of msgs.
 func (msgs Messages) TasksTagStatusesHelp() string {
 	return Catalog.Format(msgs.locale, "tasks_tagStatusesHelp", nil)
-}
-
-// TasksTint says "Row tint"
-// in the language the app shows.
-func TasksTint() string { return In(i18n.Locale()).TasksTint() }
-
-// TasksTint says "Row tint"
-// in the language of msgs.
-func (msgs Messages) TasksTint() string {
-	return Catalog.Format(msgs.locale, "tasks_tint", nil)
-}
-
-// TasksTintHelp says "A soft tint of the status's color along a task's line."
-// in the language the app shows.
-func TasksTintHelp() string { return In(i18n.Locale()).TasksTintHelp() }
-
-// TasksTintHelp says "A soft tint of the status's color along a task's line."
-// in the language of msgs.
-func (msgs Messages) TasksTintHelp() string {
-	return Catalog.Format(msgs.locale, "tasks_tintHelp", nil)
 }
 
 // TasksToggleNotMade says "The task couldn't be ticked: its page changed meanwhile. Try again."
@@ -9563,16 +9015,6 @@ func (msgs Messages) TheAccountWasDeleted() string {
 	return Catalog.Format(msgs.locale, "theAccountWasDeleted", nil)
 }
 
-// TheCaretsParagraphAndItsPlace says "The caret's paragraph and its position in it."
-// in the language the app shows.
-func TheCaretsParagraphAndItsPlace() string { return In(i18n.Locale()).TheCaretsParagraphAndItsPlace() }
-
-// TheCaretsParagraphAndItsPlace says "The caret's paragraph and its position in it."
-// in the language of msgs.
-func (msgs Messages) TheCaretsParagraphAndItsPlace() string {
-	return Catalog.Format(msgs.locale, "theCaretsParagraphAndItsPlace", nil)
-}
-
 // TheEmailOrTheAccessCode says "The email or the access code is wrong, or the code has expired."
 // in the language the app shows.
 func TheEmailOrTheAccessCode() string { return In(i18n.Locale()).TheEmailOrTheAccessCode() }
@@ -9641,16 +9083,6 @@ func TheJournalHasNoLaterDay() string { return In(i18n.Locale()).TheJournalHasNo
 // in the language of msgs.
 func (msgs Messages) TheJournalHasNoLaterDay() string {
 	return Catalog.Format(msgs.locale, "theJournalHasNoLaterDay", nil)
-}
-
-// TheKeysThatCanBeUsed says "Shows the keys you can use right now at the bottom."
-// in the language the app shows.
-func TheKeysThatCanBeUsed() string { return In(i18n.Locale()).TheKeysThatCanBeUsed() }
-
-// TheKeysThatCanBeUsed says "Shows the keys you can use right now at the bottom."
-// in the language of msgs.
-func (msgs Messages) TheKeysThatCanBeUsed() string {
-	return Catalog.Format(msgs.locale, "theKeysThatCanBeUsed", nil)
 }
 
 // TheLastSessionEndedUnexpectedly says "The last session ended unexpectedly"
@@ -9999,16 +9431,6 @@ func (msgs Messages) TypeAPassword() string {
 	return Catalog.Format(msgs.locale, "typeAPassword", nil)
 }
 
-// Typeface says "Typeface"
-// in the language the app shows.
-func Typeface() string { return In(i18n.Locale()).Typeface() }
-
-// Typeface says "Typeface"
-// in the language of msgs.
-func (msgs Messages) Typeface() string {
-	return Catalog.Format(msgs.locale, "typeface", nil)
-}
-
 // TypefacePreset says "Typeface preset"
 // in the language the app shows.
 func TypefacePreset() string { return In(i18n.Locale()).TypefacePreset() }
@@ -10079,16 +9501,6 @@ func (msgs Messages) UpdateAuto() string {
 	return Catalog.Format(msgs.locale, "update_auto", nil)
 }
 
-// UpdateAutoHelp says "A new version is downloaded without asking, its signature is checked, and it's installed; you're then asked to restart."
-// in the language the app shows.
-func UpdateAutoHelp() string { return In(i18n.Locale()).UpdateAutoHelp() }
-
-// UpdateAutoHelp says "A new version is downloaded without asking, its signature is checked, and it's installed; you're then asked to restart."
-// in the language of msgs.
-func (msgs Messages) UpdateAutoHelp() string {
-	return Catalog.Format(msgs.locale, "update_autoHelp", nil)
-}
-
 // UpdateCannotCheck says "This build was made by hand, without an update address: new versions are on the releases page."
 // in the language the app shows.
 func UpdateCannotCheck() string { return In(i18n.Locale()).UpdateCannotCheck() }
@@ -10119,16 +9531,6 @@ func (msgs Messages) UpdateReleases() string {
 	return Catalog.Format(msgs.locale, "update_releases", nil)
 }
 
-// UpdateCheck says "Check for updates"
-// in the language the app shows.
-func UpdateCheck() string { return In(i18n.Locale()).UpdateCheck() }
-
-// UpdateCheck says "Check for updates"
-// in the language of msgs.
-func (msgs Messages) UpdateCheck() string {
-	return Catalog.Format(msgs.locale, "update_check", nil)
-}
-
 // UpdateCheckFailed says "Couldn't check for updates: {error}"
 // in the language the app shows.
 func UpdateCheckFailed(error string) string { return In(i18n.Locale()).UpdateCheckFailed(error) }
@@ -10137,16 +9539,6 @@ func UpdateCheckFailed(error string) string { return In(i18n.Locale()).UpdateChe
 // in the language of msgs.
 func (msgs Messages) UpdateCheckFailed(error string) string {
 	return Catalog.Format(msgs.locale, "update_checkFailed", map[string]any{"error": error})
-}
-
-// UpdateCheckHelp says "Only this version's number is sent, nothing from your library. When it's off, the app never goes online to check."
-// in the language the app shows.
-func UpdateCheckHelp() string { return In(i18n.Locale()).UpdateCheckHelp() }
-
-// UpdateCheckHelp says "Only this version's number is sent, nothing from your library. When it's off, the app never goes online to check."
-// in the language of msgs.
-func (msgs Messages) UpdateCheckHelp() string {
-	return Catalog.Format(msgs.locale, "update_checkHelp", nil)
 }
 
 // UpdateCheckNow says "Check now"
@@ -10385,16 +9777,6 @@ func (msgs Messages) UpdateQuiet() string {
 	return Catalog.Format(msgs.locale, "update_quiet", nil)
 }
 
-// UpdateQuietHelp says "New versions don't open a dialog; they only show here."
-// in the language the app shows.
-func UpdateQuietHelp() string { return In(i18n.Locale()).UpdateQuietHelp() }
-
-// UpdateQuietHelp says "New versions don't open a dialog; they only show here."
-// in the language of msgs.
-func (msgs Messages) UpdateQuietHelp() string {
-	return Catalog.Format(msgs.locale, "update_quietHelp", nil)
-}
-
 // UpdateReleasedYouHave says "Released {date}. You have version {current}."
 // in the language the app shows.
 //
@@ -10467,26 +9849,6 @@ func (msgs Messages) UpdateSkip() string {
 	return Catalog.Format(msgs.locale, "update_skip", nil)
 }
 
-// UpdateSkipped says "Skipped version: {version}"
-// in the language the app shows.
-func UpdateSkipped(version string) string { return In(i18n.Locale()).UpdateSkipped(version) }
-
-// UpdateSkipped says "Skipped version: {version}"
-// in the language of msgs.
-func (msgs Messages) UpdateSkipped(version string) string {
-	return Catalog.Format(msgs.locale, "update_skipped", map[string]any{"version": version})
-}
-
-// UpdateSkippedHelp says "You won't be offered this version again; you'll hear when a newer one is out."
-// in the language the app shows.
-func UpdateSkippedHelp() string { return In(i18n.Locale()).UpdateSkippedHelp() }
-
-// UpdateSkippedHelp says "You won't be offered this version again; you'll hear when a newer one is out."
-// in the language of msgs.
-func (msgs Messages) UpdateSkippedHelp() string {
-	return Catalog.Format(msgs.locale, "update_skippedHelp", nil)
-}
-
 // UpdateStatus says "Version {version}"
 // in the language the app shows.
 func UpdateStatus(version string) string { return In(i18n.Locale()).UpdateStatus(version) }
@@ -10531,26 +9893,6 @@ func UpdateStatusFailed(version string, error string) string {
 // in the language of msgs.
 func (msgs Messages) UpdateStatusFailed(version string, error string) string {
 	return Catalog.Format(msgs.locale, "update_statusFailed", map[string]any{"version": version, "error": error})
-}
-
-// UpdateStatusTitle says "Status"
-// in the language the app shows.
-func UpdateStatusTitle() string { return In(i18n.Locale()).UpdateStatusTitle() }
-
-// UpdateStatusTitle says "Status"
-// in the language of msgs.
-func (msgs Messages) UpdateStatusTitle() string {
-	return Catalog.Format(msgs.locale, "update_statusTitle", nil)
-}
-
-// UpdateUnskip says "Offer it again"
-// in the language the app shows.
-func UpdateUnskip() string { return In(i18n.Locale()).UpdateUnskip() }
-
-// UpdateUnskip says "Offer it again"
-// in the language of msgs.
-func (msgs Messages) UpdateUnskip() string {
-	return Catalog.Format(msgs.locale, "update_unskip", nil)
 }
 
 // UpdateUpToDate says "You have the latest version, {version}."
@@ -10611,16 +9953,6 @@ func UpdateYouHave(current string) string { return In(i18n.Locale()).UpdateYouHa
 // in the language of msgs.
 func (msgs Messages) UpdateYouHave(current string) string {
 	return Catalog.Format(msgs.locale, "update_youHave", map[string]any{"current": current})
-}
-
-// Updates says "Updates"
-// in the language the app shows.
-func Updates() string { return In(i18n.Locale()).Updates() }
-
-// Updates says "Updates"
-// in the language of msgs.
-func (msgs Messages) Updates() string {
-	return Catalog.Format(msgs.locale, "updates", nil)
 }
 
 // View says "View: "
@@ -11179,46 +10511,6 @@ func DebugHeap(mb string, gc int) string { return In(i18n.Locale()).DebugHeap(mb
 // in the language of msgs.
 func (msgs Messages) DebugHeap(mb string, gc int) string {
 	return Catalog.Format(msgs.locale, "debug_heap", map[string]any{"mb": mb, "gc": gc})
-}
-
-// SettingsExperimental says "Experimental"
-// in the language the app shows.
-func SettingsExperimental() string { return In(i18n.Locale()).SettingsExperimental() }
-
-// SettingsExperimental says "Experimental"
-// in the language of msgs.
-func (msgs Messages) SettingsExperimental() string {
-	return Catalog.Format(msgs.locale, "settings_experimental", nil)
-}
-
-// SettingsGlass says "Liquid Glass"
-// in the language the app shows.
-func SettingsGlass() string { return In(i18n.Locale()).SettingsGlass() }
-
-// SettingsGlass says "Liquid Glass"
-// in the language of msgs.
-func (msgs Messages) SettingsGlass() string {
-	return Catalog.Format(msgs.locale, "settings_glass", nil)
-}
-
-// SettingsGlassHelp says "Translucent macOS glass background tinted to the active theme."
-// in the language the app shows.
-func SettingsGlassHelp() string { return In(i18n.Locale()).SettingsGlassHelp() }
-
-// SettingsGlassHelp says "Translucent macOS glass background tinted to the active theme."
-// in the language of msgs.
-func (msgs Messages) SettingsGlassHelp() string {
-	return Catalog.Format(msgs.locale, "settings_glassHelp", nil)
-}
-
-// SettingsNeedsRestart says "Needs a restart"
-// in the language the app shows.
-func SettingsNeedsRestart() string { return In(i18n.Locale()).SettingsNeedsRestart() }
-
-// SettingsNeedsRestart says "Needs a restart"
-// in the language of msgs.
-func (msgs Messages) SettingsNeedsRestart() string {
-	return Catalog.Format(msgs.locale, "settings_needsRestart", nil)
 }
 
 // SettingsGeneral says "General"

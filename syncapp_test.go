@@ -187,10 +187,7 @@ func TestSyncPassphraseField(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.SyncMode, a.settings.SyncDir = "dir", t.TempDir()
 	a.settings.SyncKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
-	a.openSettings()
-	a.pane().settingsTab = tabSync
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	showBand(a, tt, "account")
 	if !tt.HasText(locales.SyncEndEndEncryption()) {
 		t.Fatalf("no encryption row: %v", tt.Texts())
 	}
@@ -280,10 +277,7 @@ func TestSyncPassphrasePanicLetsGo(t *testing.T) {
 func TestSyncSettingsPage(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.SyncMode = "dir"
-	a.openSettings()
-	a.pane().settingsTab = tabSync
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	showBand(a, tt, "account")
 	for _, want := range []string{"Nereye", "Uçtan uca şifreleme", "Durum"} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %v", want, tt.Texts())
@@ -909,10 +903,7 @@ func TestSyncTrustRemoteAgainShown(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.SyncMode = "dir"
 	a.sy.refused = []string{"Not/Bir/page.json", "Not/İki/page.json"}
-	a.openSettings()
-	a.pane().settingsTab = tabSync
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	showBand(a, tt, "account")
 	for _, want := range []string{locales.SyncRefusedFiles(2), locales.SyncTrustRemoteAgain(), "Not/İki/page.json"} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %v", want, tt.Texts())
@@ -961,10 +952,7 @@ func TestSyncFolderNotThereButton(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.SyncMode, a.settings.SyncDir = "dir", filepath.Join(t.TempDir(), "New")
 	a.sy.noFolder, a.sy.err = true, locales.SyncErrNoFolder()
-	a.openSettings()
-	a.pane().settingsTab = tabSync
-	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	showBand(a, tt, "account")
 	r, ok := tt.Find(locales.SyncCreateFolder())
 	if !ok {
 		t.Fatalf("no button to make the folder: %v", tt.Texts())

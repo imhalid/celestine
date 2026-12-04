@@ -5,12 +5,11 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/celestine/internal/updater"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The dialog of an update: "a new version is out" with its notes, and the settings' section.
+// The dialog of an update: "a new version is out" with its notes.
 
 // restartApp starts the program again and quits this one.
 func (a *app) restartApp() {
@@ -97,83 +96,6 @@ func (a *app) updateView(c *ui.Context) {
 			a.updNotes = false
 		}
 		a.updOpen = false
-	}
-}
-
-// settingsUpdate is the settings' section of the updates.
-func (a *app) settingsUpdate(c *ui.Context) {
-	cl := ryugo.From(c).Colors
-	check := !a.settings.UpdateOff
-	quiet := a.settings.UpdateQuiet
-	auto := a.settings.UpdateAuto
-	status := locales.UpdateStatus(shownVersion(version))
-	switch {
-	case a.updRel != nil:
-		status = locales.UpdateStatusAvailable(shownVersion(version), shownVersion(a.updRel.Version))
-	case a.updErr != "":
-		status = locales.UpdateStatusFailed(shownVersion(version), a.updErr)
-	case a.settings.UpdateAt > 0:
-		status = locales.UpdateStatusChecked(shownVersion(version), dateTime(time.Unix(a.settings.UpdateAt, 0), false))
-	}
-	local := a.updateURLOf() == "" // a build made by hand, with no address to ask: it says so, and where releases are (#497)
-	if local {
-		status = locales.UpdateLocalBuild(shownVersion(version))
-	}
-	settingGroup(c, "set-update",
-		func() {
-			settingRow(c, locales.UpdateCheck(), locales.UpdateCheckHelp(), func() {
-				ryugo.Switch(c.Key("set-upd-on"), &check, ryugo.SwitchOptions{}).Label(locales.UpdateCheck())
-			})
-		},
-		func() {
-			settingRow(c, locales.UpdateStatusTitle(), status, func() {
-				ui.Row(c).Gap(8).Children(func() {
-					if local {
-						if xmbButton(c.Key("upd-releases"), locales.UpdateReleases(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-							a.shellOpenSoon(updater.ReleasesPage, false)
-						}
-						return
-					}
-					if xmbButton(c.Key("upd-check"), locales.UpdateCheckNow(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-						a.checkUpdate(true)
-					}
-					if a.updRel != nil && xmbButton(c.Key("upd-show"), locales.UpdateShowNew(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
-						a.updNotes, a.updOpen = false, true
-					}
-				})
-			})
-		},
-		func() {
-			settingRow(c, locales.UpdateQuiet(), locales.UpdateQuietHelp(), func() {
-				ryugo.Switch(c.Key("set-upd-quiet"), &quiet, ryugo.SwitchOptions{}).Label(locales.UpdateQuiet())
-			})
-		},
-		func() {
-			settingRow(c, locales.UpdateAuto(), locales.UpdateAutoHelp(), func() {
-				ryugo.Switch(c.Key("set-upd-auto"), &auto, ryugo.SwitchOptions{}).Label(locales.UpdateAuto())
-			})
-		})
-	if check != !a.settings.UpdateOff {
-		a.settings.UpdateOff = !check
-		a.saveSettings()
-	}
-	if quiet != a.settings.UpdateQuiet {
-		a.settings.UpdateQuiet = quiet
-		a.saveSettings()
-	}
-	if auto != a.settings.UpdateAuto {
-		a.settings.UpdateAuto = auto
-		a.saveSettings()
-	}
-	if a.settings.UpdateSkip != "" {
-		settingGroup(c, "set-upd-skip", func() {
-			settingRow(c, locales.UpdateSkipped(shownVersion(a.settings.UpdateSkip)), locales.UpdateSkippedHelp(), func() {
-				if xmbButton(c.Key("upd-unskip"), locales.UpdateUnskip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-					a.settings.UpdateSkip = ""
-					a.saveSettings()
-				}
-			})
-		})
 	}
 }
 

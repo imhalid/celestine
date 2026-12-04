@@ -551,53 +551,29 @@ func TestPastedLinkBecomesChip(t *testing.T) {
 	}
 }
 
-// The settings are a screen of the window, like the trash: the sections listed at the left, a
-// section chosen at the right; it is in the history, and Esc and ⌘, go back to the page.
-func TestSettingsScreen(t *testing.T) {
+// ⌘, shows the settings on the cross, each section a row of their column, and not as a modal; a page opened takes
+// them away (#698).
+func TestSettingsOnCross(t *testing.T) {
 	a, tt := newTestApp(t, "Metin\n")
 	tt.SetSize(1300, 800)
 	tt.Frame()
 	page := a.pane().page
-	a.openSettings()
+	a.toggleSettings()
 	tt.Frame()
 	tt.Advance(900 * time.Millisecond)
-	if a.pane().screen != screenSettings {
-		t.Fatal("the settings did not open")
+	if a.pane().screen != screenHome || a.pane().crossCat != "settings" {
+		t.Fatal("toggle did not show the settings on the cross")
 	}
 	for _, s := range settingsSections {
 		if !tt.HasText(msg(s.name)) {
-			t.Fatalf("no %q in the list: %v", s.name, tt.Texts())
+			t.Fatalf("no %q in the column: %v", s.name, tt.Texts())
 		}
 	}
 	if a.modal() {
 		t.Fatal("the settings are a modal: they must not be")
 	}
-	if a.here().kind != "settings" {
-		t.Fatalf("not in the history: %+v", a.here())
-	}
-	// a section chosen
-	if err := tt.Click(msg("settings_advanced")); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(400 * time.Millisecond)
-	if a.pane().settingsTab != tabAdvanced {
-		t.Fatalf("tab %d", a.pane().settingsTab)
-	}
-	// Esc goes back to the page
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(500 * time.Millisecond)
-	if (a.pane().screen == screenSettings) || a.pane().page != page {
-		t.Fatalf("Esc did not go back: settings %v, page %v", (a.pane().screen == screenSettings), a.pane().page != nil)
-	}
-	// ⌘, shows the settings on the cross (#698)
-	a.toggleSettings()
-	if a.pane().screen != screenHome || a.pane().crossCat != "settings" {
-		t.Fatal("toggle did not show the settings on the cross")
-	}
-	// another view takes it away
-	a.openSettings()
-	a.openTrash()
-	if a.pane().screen == screenSettings {
-		t.Fatal("the settings stayed under the trash")
+	a.open(page)
+	if a.atHome(a.pane()) || a.pane().page != page {
+		t.Fatal("the settings stayed over the page")
 	}
 }

@@ -3,17 +3,14 @@ package main
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/internal/backup"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // The app's side of the backups of the library's file (internal/backup, #696): taking them when they are due and
@@ -162,114 +159,16 @@ func (a *app) exportZip(store *Store) (string, bool) {
 	return locales.CommonSavedTo(zipPath), true
 }
 
-// backupUI is the backups' settings as they are used: when the last one by hand was taken, and the one whose delete was
-// asked, for a moment.
+// backupUI is the backups' settings as they are used: when the last one by hand was taken.
 type backupUI struct {
 	handAt time.Time
-	del    string
-	delAt  time.Time
 }
 
 // backupRest is how long Back up now rests after a backup: one a second is no use (#409).
 const backupRest = 60 * time.Second
 
-// backupConfirm is how long a delete asked waits for its second click.
-const backupConfirm = 4 * time.Second
-
-// settingsBackup is the settings' group of the backups: on or off and how often, the folder and a backup by hand,
-// and the list, each to look at, restore or delete.
-func (a *app) settingsBackup(c *ui.Context) {
-	cl := ryugo.From(c).Colors
-	dir := a.backupDirOf()
-	on := !a.settings.NoBackup
-	every := a.settings.BackupEvery
-	list := backup.List(dir)
-	now := c.Now()
-	settingGroup(c, "set-backup",
-		func() {
-			settingRow(c, locales.CommonDailyBackup(), locales.BackupACompressedCopyLibrary(), func() {
-				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-					if on {
-						opts := []ryugo.Option[string]{{Value: "", Label: locales.BackupEveryDay()}, {Value: "week", Label: locales.BackupEveryWeek()},
-							{Value: "month", Label: locales.BackupEveryMonth()}}
-						ryugo.Select(c.Key("set-backup-every"), &every, opts, ryugo.SelectOptions{Label: locales.BackupEvery(), Size: ryugo.Sm}).Width(140)
-					}
-					ryugo.Switch(c.Key("set-backup-on"), &on, ryugo.SwitchOptions{}).Label(locales.CommonDailyBackup())
-				})
-			})
-		},
-		func() {
-			settingRow(c, locales.BackupBackupFolder(), dir, func() {
-				// the folder, to open or to copy where it is (#497)
-				if xmbButton(c.Key("backup-open"), locales.CommonOpen(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
-					os.MkdirAll(dir, 0o700)
-					a.shellOpenSoon(dir, false)
-				}
-				ryugo.CopyButton(c.Key("backup-copy"), dir, ryugo.CopyOptions{Label: locales.CommonCopyLabel(locales.BackupBackupFolder())})
-				rest := a.bk.handAt.Add(backupRest).Sub(now)
-				b := xmbButton(c.Key("backup-now"), locales.CommonBackUpNow(), ryugo.ButtonOptions{Size: ryugo.Sm})
-				if rest > 0 || a.backupBusy.Load() { // resting after one: it comes back by itself
-					b.Disabled(true)
-					c.After(max(rest, 100*time.Millisecond))
-				} else if b.Clicked() {
-					a.bk.handAt = now
-					a.backupNow("elle", false)
-				}
-			})
-		})
-	if on != !a.settings.NoBackup {
-		a.settings.NoBackup = !on
-		a.saveSettings()
-	}
-	if every != a.settings.BackupEvery {
-		a.settings.BackupEvery = every
-		a.saveSettings()
-	}
-	if len(list) == 0 {
-		return
-	}
-	if a.bk.del != "" && now.Sub(a.bk.delAt) >= backupConfirm { // not clicked again: not deleted
-		a.bk.del = ""
-	}
-	rows := []func(){}
-	for i, b := range list {
-		if i >= 12 {
-			break
-		}
-		rows = append(rows, func() {
-			what := locales.CommonDaily()
-			if b.Label != "" {
-				what = backupKind(b.Label) // what it was taken for, as the file names it: elle, içe-aktarma
-			}
-			settingRow(c, dateTime(b.At, true), what+" · "+fmt.Sprintf("%.1f MB", float64(b.Size)/1e6), func() {
-				ui.Row(c).Gap(6).Children(func() {
-					if xmbButton(c.Key("restore:"+b.Path), locales.CommonRestore(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-						a.restoreFrom(b)
-					}
-					asked := a.bk.del == b.Path
-					label, opts := locales.CommonDelete(), ryugo.ButtonOptions{Size: ryugo.Sm}
-					if asked { // the second click deletes: a file gone is gone
-						label, opts.Color, opts.Variant = locales.BackupDeleteSure(), cl.Up, ryugo.Solid
-						c.After(a.bk.delAt.Add(backupConfirm).Sub(now))
-					}
-					if xmbButton(c.Key("delete:"+b.Path), label, opts).Clicked() {
-						if asked {
-							a.deleteBackup(b)
-						} else {
-							a.bk.del, a.bk.delAt = b.Path, now
-						}
-					}
-				})
-			})
-		})
-	}
-	ui.Text(c, locales.BackupBackups()).FontSize(13).FontWeight(620).TextColor(cl.Muted)
-	settingGroup(c, "set-backups", rows...)
-}
-
 // deleteBackup removes a backup's file, and says so.
 func (a *app) deleteBackup(b backup.Backup) {
-	a.bk.del = ""
 	if err := os.Remove(b.Path); err != nil {
 		a.say(toastErr, locales.CommonDidntWork(err.Error()))
 		return

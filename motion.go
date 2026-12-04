@@ -2,8 +2,6 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // Motion, and what can be turned off of it (#397, #399). The app follows the system's Reduce Motion (MyGo's
@@ -31,52 +29,6 @@ func (a *app) motionFrame(c *ui.Context) {
 	fx.noShaders = a.settings.NoShaders
 	if fx.still {
 		c.DisableAnimations()
-	}
-}
-
-// settingsMotion is the appearance's section of motion: reduce motion, and the shader effects. With reduced motion the
-// shaders do not run whatever is set, so their switch is not shown (#405).
-func (a *app) settingsMotion(c *ui.Context) {
-	still := a.settings.ReduceMotion
-	effects := !a.settings.NoShaders
-	rows := []func(){func() {
-		settingRow(c, locales.SettingsReduceMotion(), locales.SettingsReduceMotionHelp(), func() {
-			ryugo.Switch(c.Key("set-motion-still"), &still, ryugo.SwitchOptions{}).Label(locales.SettingsReduceMotion())
-		})
-	}}
-	if !fx.still {
-		rows = append(rows, func() {
-			settingRow(c, locales.SettingsShaderEffects(), locales.SettingsShaderEffectsHelp(), func() {
-				ryugo.Switch(c.Key("set-motion-shaders"), &effects, ryugo.SwitchOptions{}).Label(locales.SettingsShaderEffects())
-			})
-		})
-	}
-	settingGroup(c, "set-motion", rows...)
-	if still != a.settings.ReduceMotion {
-		a.settings.ReduceMotion = still
-		a.saveSettings()
-	}
-	if effects == a.settings.NoShaders {
-		a.settings.NoShaders = !effects
-		a.saveSettings()
-	}
-}
-
-// settingsWaves is the switch of the waves a pressed button sends; with reduced motion they are not sent whatever is
-// set, and the switch is not shown (#405).
-func (a *app) settingsWaves(c *ui.Context) {
-	if fx.still {
-		return
-	}
-	waves := !a.settings.NoWaves
-	settingGroup(c, "set-waves", func() {
-		settingRow(c, locales.CommonPressWaves(), locales.SettingsAPressedButtonSends(), func() {
-			ryugo.Switch(c.Key("set-waves-sw"), &waves, ryugo.SwitchOptions{}).Label(locales.CommonPressWaves())
-		})
-	})
-	if waves != !a.settings.NoWaves {
-		a.settings.NoWaves = !waves
-		a.saveSettings()
 	}
 }
 

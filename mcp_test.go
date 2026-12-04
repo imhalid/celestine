@@ -184,16 +184,11 @@ func TestMCPHTTP(t *testing.T) {
 	}
 }
 
-// TestSettingsDialog turns the server on from the settings and off again.
+// TestSettingsDialog turns the server on from its band of the settings and off again.
 func TestSettingsDialog(t *testing.T) {
 	a, tt := newTestApp(t, "")
 	a.settings.Port = 0 // not a port in use: any free one
-	a.openSettings()
-	tt.Frame()
-	tt.Advance(500 * time.Millisecond)
-	a.pane().settingsTab = tabAdvanced
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
+	showBand(a, tt, "mcp")
 	if err := tt.Click("MCP sunucusunu aç"); err != nil {
 		t.Fatal(err, tt.Texts())
 	}
@@ -495,12 +490,10 @@ func TestMCPSettingsSwitchReflectsExternalServer(t *testing.T) {
 		t.Fatalf("external --mcp did not start server: %s", a.mcpErr)
 	}
 
-	a.openSettings()
-	a.pane().settingsTab = tabAdvanced
-	tt.Frame()
+	showBand(a, tt, "mcp")
 	sw, ok := tt.AccessByRole(ui.RoleSwitch, locales.SettingsTurnMcpServer())
 	if !ok {
-		t.Fatalf("MCP switch not found in Settings MCP tab")
+		t.Fatalf("MCP switch not found in the settings' MCP band")
 	}
 	if !sw.Checked {
 		t.Fatalf("Settings MCP switch is unchecked while external server is running")

@@ -42,10 +42,6 @@ func (a *app) scrolledSideways(c *ui.Context, key string, st *ui.ScrollState, el
 	return a.scrolledOn(nil, key, st, el, children)
 }
 
-func (a *app) scrolledSidewaysPane(c *ui.Context, pn *paneState, key string, st *ui.ScrollState, el ui.Element, children func()) ui.Element {
-	return a.scrolledOn(pn, key, st, el, children)
-}
-
 func (a *app) scrolledOn(pn *paneState, key string, st *ui.ScrollState, el ui.Element, children func()) ui.Element {
 	el.TrackScroll(a.scrollOf(pn, key, st)).Scrollbars(false)
 	el.Children(children)

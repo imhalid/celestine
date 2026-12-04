@@ -67,9 +67,7 @@ func TestAppThemeWellAlphaAndSurface(t *testing.T) {
 	prefix := os.Getenv("THEME_SHOT_PREFIX")
 	a, tt := newTestApp(t, "# Midnight Theme Check\n\nSome content in the editor.\n")
 	tt.SetSize(1180, 760)
-	a.setAppTheme(1) // midnight
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabAppearance
+	a.settings.AppTheme = 1 // midnight
 	tt.Advance(500 * time.Millisecond)
 
 	save := func(name string) {
@@ -89,10 +87,9 @@ func TestAppThemeWellAlphaAndSurface(t *testing.T) {
 
 	for _, dark := range []bool{false, true} {
 		tt.SetDark(dark)
-		a.pane().settingsTab = tabAppearance // Appearance / theme picker + well groups
 		tt.Advance(400 * time.Millisecond)
 		label := map[bool]string{false: "light", true: "dark"}[dark]
-		save("settings-" + label)
+		save("page-" + label)
 	}
 
 	// Verify Well and WellBorder preserve token alpha and th.Surface stays separate from Well when p.side is empty (#452).
@@ -145,9 +142,9 @@ func TestAppThemeWellAlphaAndSurface(t *testing.T) {
 	}
 }
 
-// TestDefaultThemeTileKeepsItsColors: the Default theme's tile shows Ryugo's own colors whichever theme is chosen,
-// not the window's, which the chosen theme paints (#484).
-func TestDefaultThemeTileKeepsItsColors(t *testing.T) {
+// TestRyugoOwnKeepsItsColors: Ryugo's own colors, which the cross's rows of the vault draw their kinds in, stay
+// Ryugo's whichever theme is chosen, not the window's, which the chosen theme paints (#484).
+func TestRyugoOwnKeepsItsColors(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	tt.Frame()
 	own := a.ryugoOwn
@@ -155,10 +152,10 @@ func TestDefaultThemeTileKeepsItsColors(t *testing.T) {
 		if i == 0 {
 			continue
 		}
-		a.setAppTheme(i)
+		a.settings.AppTheme = i
 		tt.Frame()
 		if a.ryugoOwn != own {
-			t.Fatalf("theme %s changed the Default tile's colors: %v, was %v", appThemes[i].name, a.ryugoOwn.Bg, own.Bg)
+			t.Fatalf("theme %s changed Ryugo's own colors: %v, was %v", appThemes[i].name, a.ryugoOwn.Bg, own.Bg)
 		}
 	}
 	if win := ryugoColorsNow(a, tt); win.Bg == own.Bg {

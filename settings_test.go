@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/imhalid/celestine/locales"
 )
 
-// TestLibraryShowInFolder: Settings ▸ Library's Show in folder shows the library's file in its folder (#485).
+// TestLibraryShowInFolder: the library's folder, a row of the settings' Library on the cross, shows the library's
+// file in its folder (#485).
 func TestLibraryShowInFolder(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "k.db")
 	st, err := OpenStore(file)
@@ -39,12 +39,10 @@ func TestLibraryShowInFolder(t *testing.T) {
 	a.shellOpen = func(path string, reveal bool) { opened <- call{path, reveal} }
 	tt := ui.NewTester(a.view, 1100, 900)
 	tt.Advance(50 * time.Millisecond)
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabLibrary
+	a.openSettingsAt(tabLibrary)
+	tt.Frame()
 	tt.Advance(900 * time.Millisecond)
-	if err := tt.Click(locales.PropsShowFolder()); err != nil {
-		t.Fatalf("no Show in folder: %v", tt.Texts())
-	}
+	crossAct(t, a, tt, msg("libraryFolder"))
 	select {
 	case got := <-opened:
 		if got.path != file || !got.reveal {

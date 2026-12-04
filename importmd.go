@@ -14,9 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // Importing a folder of Markdown - an Obsidian vault, a notes folder: its
@@ -334,17 +332,4 @@ func (a *app) pickImportFolder() {
 			return nil
 		})
 	}()
-}
-
-// settingsImport is the settings' row to import a folder.
-func (a *app) settingsImport(c *ui.Context) {
-	note := a.importNote
-	if note == "" {
-		note = "anObsidianVaultOrAFolder"
-	}
-	settingRow(c, locales.BackupImportMarkdownFolder(), note, func() {
-		if xmbButton(c.Key("import-md"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
-			a.pickImportFolder()
-		}
-	})
 }

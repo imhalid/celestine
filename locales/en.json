@@ -122,8 +122,6 @@
   "app_yourLibraryWasNot": "Your library wasn't touched. The log stays on this computer and is never sent anywhere.",
   "asAFolderOfPlainMd": "As a folder of plain .md files, saved next to the library file.",
   "attachAFile": "Attach a file",
-  "back3": "back",
-  "backup_aCompressedCopyLibrary": "A compressed copy of the library is made the first time you open the app each day, week or month, as chosen; the last 7 daily, 4 weekly and 6 monthly copies are kept. One is also made before an import, a restore, or an update.",
   "backup_backedUp": "Backed up: {name}",
   "@backup_backedUp": {
     "placeholders": {
@@ -145,7 +143,6 @@
   "backup_everyDay": "Every day",
   "backup_everyWeek": "Every week",
   "backup_everyMonth": "Every month",
-  "backup_deleteSure": "Sure? Delete",
   "backup_deleted": "The backup of {date} is deleted.",
   "backup_backups": "Backups",
   "backup_chooseFolder": "Choose a folder…",
@@ -496,7 +493,6 @@
   "common_change": "Change",
   "common_choices": "Options",
   "common_chooseFile": "Choose a file",
-  "common_colorTheme": "Color theme",
   "common_commands": "Commands",
   "common_copied": "Copied",
   "common_copy": "Copy",
@@ -516,7 +512,6 @@
   "common_cut": "Cut",
   "common_daily": "daily",
   "common_dailyBackup": "Automatic backup",
-  "common_dark": "Dark",
   "common_delete": "Delete",
   "common_deleteProperty": "Delete the property",
   "common_didntWork": "Didn't work: {error}",
@@ -544,7 +539,6 @@
   "common_language": "Language",
   "common_library": "Library",
   "common_ligatures": "Ligatures",
-  "common_light": "Light",
   "common_lightMode": "Plain caret",
   "common_lineLength": "Line length",
   "common_lineSpacing": "Line spacing",
@@ -600,7 +594,6 @@
   "common_pages": "pages",
   "common_paragraphSpacing": "Paragraph spacing",
   "common_paste": "Paste",
-  "common_pressWaves": "Ripple on press",
   "common_previousMonth": "Previous month",
   "common_profile": "Profile",
   "common_query": "Query",
@@ -608,7 +601,6 @@
   "common_removeCover": "Remove cover",
   "common_rename": "Rename",
   "common_resetAllDefaults": "Reset all to defaults",
-  "common_restart": "Restart",
   "common_restore": "Restore",
   "common_s": " s",
   "common_save": "Save",
@@ -637,7 +629,6 @@
   "common_task": "Task",
   "common_tasks": "Tasks",
   "common_thePropertysName": "Property name",
-  "common_theme": "Theme",
   "common_thisPage": "This page",
   "common_title": "Title",
   "common_today": "Today",
@@ -709,7 +700,6 @@
   "duplicateTheBlock": "Duplicate the block",
   "editor": "Editor",
   "editorTypeface": "Editor typeface",
-  "editor_aPlainLineDrawn": "The caret is a plain line with no effects, whichever caret you've chosen.",
   "editor_couldNotSave": "couldn't save: {error}",
   "@editor_couldNotSave": {
     "placeholders": {
@@ -726,8 +716,6 @@
       }
     }
   },
-  "editor_howManySpacesTab": "Number of spaces Tab inserts; 0 inserts a real tab.",
-  "editor_itSavedThisLong": "Saves this long after your last keystroke.",
   "editor_notSaved": "not saved",
   "editor_saved": "saved",
   "editor_savedAt": "saved {time}",
@@ -739,18 +727,6 @@
     }
   },
   "editor_saving": "saving…",
-  "editor_savingByHandUnsaved": "Manual saving: the status bar shows “not saved” on unsaved pages.",
-  "editor_spacesN": "{count, plural, one {# space} other {# spaces}}",
-  "@editor_spacesN": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "editor_tab": "tab",
-  "editor_theRoomBetweenTwo": "Space between paragraphs, as a multiple of the font size.",
-  "editor_whenOffPageSaved": "When off, save with ⌘S. What you type is still saved when you switch pages or quit, so nothing is lost.",
   "email": "Email",
   "ember": "Ember",
   "encryptionIsOnWriteTheRecovery": "Encryption is on. Write down the recovery key somewhere.",
@@ -832,7 +808,6 @@
   "@journal_dayExtras": {
     "description": "A setting: under a page of the journal, the tasks due that day and the pages of the same day in earlier years."
   },
-  "journal_dayExtrasHelp": "A day of the journal shows the tasks due that day, today’s overdue ones too, and its pages of the same day in earlier years.",
   "journal_dayTasks": "{count, plural, one {# task for this day} other {# tasks for this day}}",
   "@journal_dayTasks": {
     "description": "The heading of the tasks due on a day, under its page of the journal.",
@@ -861,12 +836,10 @@
   "journal_dayCannotBeTrashed": "A day of the journal can't be moved to the trash: its words can be deleted, not the day.",
   "journal_pastDayLocked": "Past days of the journal are locked: this one stays as it was written.",
   "journal_lockedBadge": "A past day: locked",
-  "letterCount": "Character count",
   "letterCountInTheStatusBar": "Character count in the status bar",
   "letterSpacing": "Letter spacing",
   "libraryFolder": "Library folder",
   "line": "Line",
-  "lineAndColumn": "Line and column",
   "lineAndColumnInTheStatus": "Line and column in the status bar",
   "link": "Link",
   "links_keptShared": "Links to “{title}” were kept: another page has that title too",
@@ -993,7 +966,6 @@
   "newPaneThisScreen": "Open this screen in a new pane",
   "next": "next",
   "nextDay": "Next day",
-  "nothingIsDrawnAtTheBottom": "Hides everything at the bottom for a focused view. You can still reach the theme and typeface buttons from ⌘P.",
   "notify_allow": "Notify me",
   "notify_ask": "While you were away: {what}. Get a notification next time?",
   "@notify_ask": {
@@ -1007,7 +979,6 @@
   "notify_name": "Notifications",
   "notify_onBody": "Celestine will tell you here when sync needs you or a new version is out.",
   "notify_onTitle": "Notifications are on",
-  "notify_sub": "While Celestine is behind other apps, a notification says when sync stops or finds a conflict, and when a new version is out.",
   "notify_syncConflicts": "Sync found a conflict",
   "notify_syncStopped": "Sync needs you",
   "notify_unsupported": "This system can't show Celestine's notifications",
@@ -1311,9 +1282,7 @@
   "restoreFromABackup": "Restore from a backup",
   "ring": "Ring",
   "row": "row",
-  "saveStatus": "Save status",
   "saveStatusInTheStatusBar": "Save status in the status bar",
-  "savedSaving": "Saved, saving…",
   "searchTheLibrary": "Search the library",
   "searchThePagesTitlesAndText": "Search page titles and text. You can also use \"exact phrase\", OR, -word, title:, in:, #tag, @todo, @done, created:, modified: and property:value filters.",
   "search_first80": "The first 80 pages",
@@ -1345,15 +1314,9 @@
   "settings2": "Settings…",
   "settingsFile": "Settings file",
   "settings_linkIcons": "Site icons",
-  "settings_linkIconsHelp": "A web link has its site's icon before it in the text.",
   "settings_reduceMotion": "Reduce motion",
-  "settings_reduceMotionHelp": "Animations go straight to their end, and the caret, the welcome and the notices don't move. On by itself when the system asks for less motion.",
   "settings_shaderEffects": "Shader effects",
-  "settings_shaderEffectsHelp": "The light and glass effects drawn on the graphics card. Turn them off on a slow computer: everything still works, only plainer.",
   "settings_linkPreviews": "Link previews",
-  "settings_linkPreviewsHelp": "A web link shows its site's icon in the text, and its page's picture and title when the pointer rests on it. Each site is asked for them once.",
-  "settings_aPressedButtonSends": "Buttons ripple out from where you press them. Off when Reduce motion is on in your system settings.",
-  "settings_allCornersAreWorked": "All corners follow one value: 0 is square, 100 is the original design, 200 is twice as round.",
   "settings_alreadyDefault": "{setting} is already at its default ({value})",
   "@settings_alreadyDefault": {
     "placeholders": {
@@ -1407,16 +1370,13 @@
     }
   },
   "settings_doesntSee": "Hidden",
-  "settings_everyCaretStretchesWay": "Every caret stretches as it moves and springs into place. Slime is already jelly.",
   "settings_exportAsMarkdown": "Export as Markdown",
   "settings_key": "Key",
   "settings_makeNewKey": "Make a new key",
   "settings_markdownAsZip": "Markdown in a zip",
   "settings_off": "off",
   "settings_on": "on",
-  "settings_oneIdeaOnePage": "One idea, one page. As you type, lines take shape on their own: heading, list, task. This is how the line spacing and text size will look.",
   "settings_onlyFromThisComputer": "Connections only from this computer, with this key.",
-  "settings_preview": "Preview",
   "settings_readSettingsFile": "Import a settings file",
   "settings_readsOnly": "Read only",
   "settings_readsWrites": "Read and write",
@@ -1448,12 +1408,8 @@
       }
     }
   },
-  "settings_showsFirstRunsWelcome": "Shows the first-run welcome again from the beginning, in the look you choose.",
-  "settings_slimeStretchesAsYou": "Slime stretches as you type; Line is a plain bar; Back-man bites the letters you erase; Speed demon throws sparks as it moves. With the jelly effect the others stretch too. ⌘⇧M switches between them.",
-  "settings_theLanguageInterfaceMenus": "The interface language. Menus change the next time you open the app.",
   "settings_theOthersNewOnes": "Other and new collections",
   "settings_theSameAsSingle": "The same, as a single .zip file, for moving to another computer or archiving.",
-  "settings_theWidthTextColumn": "The width of the text column.",
   "settings_turnMcpServer": "Turn the MCP server on",
   "settings_turnOff": "turn off",
   "settings_turnOn": "turn on",
@@ -1495,29 +1451,10 @@
       }
     }
   },
-  "settings_updateWaits": "Version {version} is ready",
-  "@settings_updateWaits": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "settings_versionLine": "Celestine {version}",
-  "@settings_versionLine": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "settings_wallpaperFrame": "Wallpaper behind the frame",
-  "settings_wallpaperFrameHelp": "The desktop's wallpaper, blurred, as the window's ground, where the window stands on its display. With Liquid Glass on a Mac it always is.",
   "settings_welcomeScreen": "Welcome screen",
   "settings_whatAgentsMayDo": "What agents can do with each collection. Hidden collections don't appear to agents at all.",
   "settings_whenAgentsClaudeCode": "When on, agents (Claude Code or another MCP client) can connect to this library to create, read, edit and move collections and pages. Their changes show up in the window right away.",
-  "settings_windowClassic": "Classic",
-  "settings_writeZip": "Export zip",
   "shortcutHints": "Shortcut hints",
   "shortcutsAndHelp": "Shortcuts and help",
   "showParagraphEnds": "Show paragraph marks",
@@ -1591,7 +1528,6 @@
   "slash_thisMenu": "this menu",
   "smallerText": "Smaller text",
   "somethingWentWrong": "Something went wrong",
-  "spacesAndLineEndsAreNot": "Spaces and line ends are not counted.",
   "speedDemon": "Speed demon",
   "starredTask": "Starred task",
   "spell_title": "Spell check (Turkish)",
@@ -1607,7 +1543,6 @@
   "spell_downloaded": "The spell checker's model is downloaded.",
   "spell_deleted": "The spell checker's model is deleted.",
   "spell_credits": "tinyfix-tr. Word counts from Turkish Wikipedia and OpenSubtitles (CC BY-SA 4.0); morphology from Zemberek-NLP (Apache 2.0).",
-  "statusBar": "Status bar",
   "strikeTheSelectionThrough": "Strike through the selection",
   "strikethrough": "strikethrough",
   "switchPane": "Next pane",
@@ -1832,16 +1767,8 @@
   "tasks_billable": "Billable",
   "tasks_blocked": "Waiting",
   "tasks_burst": "Effect when done",
-  "tasks_burstHelp": "A small burst in the task's colors as it is ticked.",
   "tasks_canceled": "Canceled",
   "tasks_counts": "Subtask counts",
-  "tasks_countsHelp": "Under a task with subtasks, how many are done.",
-  "tasks_look": "Task boxes",
-  "tasks_lookMinimal": "Minimal Crisp",
-  "tasks_lookNeon": "Neon Glass",
-  "tasks_lookVivid": "Vivid Solid",
-  "tasks_motion": "Ambient motion",
-  "tasks_motionHelp": "The boxes of tasks with a status move a little: a ring turns, a star twinkles. Never with reduced motion.",
   "tasks_statusPicker": "Task status",
   "tasks_pickStatus": "Status",
   "tasks_pickCustom": "Custom status",
@@ -1865,8 +1792,6 @@
   },
   "tasks_tagStatuses": "Tag statuses",
   "tasks_tagStatusesHelp": "A task with one of these tags gets its drawing; the tag stays a plain tag. ⌥-click a box to pick, 1–7, 0 for none.",
-  "tasks_tint": "Row tint",
-  "tasks_tintHelp": "A soft tint of the status's color along a task's line.",
   "tasks_toggleNotMade": "The task couldn't be ticked: its page changed meanwhile. Try again.",
   "tasks_closeAll": "Complete all",
   "tasks_closeAllBody": "{count, plural, one{{count} open task of {page} is ticked off.} other{{count} open tasks of {page} are ticked off.}}",
@@ -1933,7 +1858,6 @@
   "thatEmailAddressIsntValid2": "That email address isn't valid.",
   "theAccountIsReady": "Your account is ready.",
   "theAccountWasDeleted": "Your account was deleted.",
-  "theCaretsParagraphAndItsPlace": "The caret's paragraph and its position in it.",
   "theEmailOrTheAccessCode": "The email or the access code is wrong, or the code has expired.",
   "theEncryptionKeyIsNotOn": "The encryption key isn't on this computer. Sign out and sign in again.",
   "theFilesAndWhereTheyAre": "Your files and where they're kept",
@@ -1941,7 +1865,6 @@
   "theJournalHasNoDays": "The journal has no days",
   "theJournalHasNoEarlierDay": "The journal has no earlier day",
   "theJournalHasNoLaterDay": "The journal has no later day",
-  "theKeysThatCanBeUsed": "Shows the keys you can use right now at the bottom.",
   "theLastSessionEndedUnexpectedly": "The last session ended unexpectedly",
   "theLogWasCopiedToThe": "Crash log copied to the clipboard",
   "theNewPasswordNeedsAtLeast": "The new password must be at least 8 characters.",
@@ -2021,7 +1944,6 @@
   "tryAnotherWordOrTakeThe": "Try another word, or remove the filters.",
   "turnOnEncryption": "Turn on encryption",
   "typeAPassword": "Enter a passphrase.",
-  "typeface": "Typeface",
   "typefacePreset": "Typeface preset",
   "underline": "underline",
   "underlineTheSelection": "Underline the selection",
@@ -2029,7 +1951,6 @@
   "updateAutomatically": "Update automatically",
   "updateCheckInterval": "Update check interval",
   "update_auto": "Download and install automatically",
-  "update_autoHelp": "A new version is downloaded without asking, its signature is checked, and it's installed; you're then asked to restart.",
   "update_cannotCheck": "This build was made by hand, without an update address: new versions are on the releases page.",
   "update_localBuild": "Version {version}, a local build: it does not check for updates. New versions are on the releases page.",
   "@update_localBuild": {
@@ -2040,7 +1961,6 @@
     }
   },
   "update_releases": "Releases",
-  "update_check": "Check for updates",
   "update_checkFailed": "Couldn't check for updates: {error}",
   "@update_checkFailed": {
     "placeholders": {
@@ -2049,7 +1969,6 @@
       }
     }
   },
-  "update_checkHelp": "Only this version's number is sent, nothing from your library. When it's off, the app never goes online to check.",
   "update_checkNow": "Check now",
   "update_downloading": "Downloading…",
   "update_errChecksum": "the checksum doesn't match: the file is damaged or was changed",
@@ -2133,7 +2052,6 @@
   },
   "update_noNotes": "No release notes for this version.",
   "update_quiet": "Quiet mode",
-  "update_quietHelp": "New versions don't open a dialog; they only show here.",
   "update_releasedYouHave": "Released {date}. You have version {current}.",
   "@update_releasedYouHave": {
     "description": "Under the update dialog's title: when the new version came out, and the version in use.",
@@ -2156,16 +2074,6 @@
   "update_safety": "Your library won't be touched. It's backed up first, and if the new version doesn't start, the previous one comes back.",
   "update_showNew": "See the new version",
   "update_skip": "Skip this version",
-  "update_skipped": "Skipped version: {version}",
-  "@update_skipped": {
-    "placeholders": {
-      "version": {
-        "type": "String",
-        "example": "0.0.7"
-      }
-    }
-  },
-  "update_skippedHelp": "You won't be offered this version again; you'll hear when a newer one is out.",
   "update_status": "Version {version}",
   "@update_status": {
     "placeholders": {
@@ -2211,8 +2119,6 @@
       }
     }
   },
-  "update_statusTitle": "Status",
-  "update_unskip": "Offer it again",
   "update_upToDate": "You have the latest version, {version}.",
   "@update_upToDate": {
     "placeholders": {
@@ -2252,7 +2158,6 @@
       }
     }
   },
-  "updates": "Updates",
   "view": "View: ",
   "view_actualSize": "Actual size",
   "view_zoom": "Zoom",
@@ -2392,10 +2297,6 @@
       }
     }
   },
-  "settings_experimental": "Experimental",
-  "settings_glass": "Liquid Glass",
-  "settings_glassHelp": "Translucent macOS glass background tinted to the active theme.",
-  "settings_needsRestart": "Needs a restart",
   "settings_general": "General",
   "settings_generalBlurb": "Language, notifications and the status bar",
   "settings_appearanceBlurb": "Theme, typefaces and the look of the window",

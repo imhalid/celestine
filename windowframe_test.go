@@ -3,6 +3,7 @@ package main
 import (
 	"image"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +17,7 @@ func rectsOverlap(a, b ui.Rect) bool {
 }
 
 // With no tabs, the pane card rises to frameW on macOS while keeping initial page
-// content and the Settings nav list clear of traffic lights and top-left buttons, and a second pane opened
+// content and a screen's clear of traffic lights and top-left buttons, and a second pane opened
 // keeps the cards at the top.
 func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 	a, tt := newTestApp(t, "Birinci paragraf\n")
@@ -50,15 +51,15 @@ func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 		t.Fatalf("top-left chrome %+v overlaps page title %+v", topLeft, titleR)
 	}
 
-	a.pane().show(screenSettings)
+	a.openSearch("Birinci")
 	tt.Frame() // set from outside a frame: a window at rest draws none of its own
 	tt.Advance(200 * time.Millisecond)
-	navApp, ok := tt.Find(locales.CommonAppearance())
+	hit, ok := tt.Find("Birinci paragraf")
 	if !ok {
-		t.Fatal("Settings Appearance nav item not found")
+		t.Fatalf("the search's result not found: %v", tt.Texts())
 	}
-	if rectsOverlap(topLeft, navApp) {
-		t.Fatalf("top-left chrome %+v overlaps Settings nav item %+v", topLeft, navApp)
+	if rectsOverlap(topLeft, hit) {
+		t.Fatalf("top-left chrome %+v overlaps the search's result %+v", topLeft, hit)
 	}
 	a.pane().show(screenPage)
 	tt.Advance(200 * time.Millisecond)
@@ -77,8 +78,8 @@ func regionDiffPixels(a, b *image.RGBA, r image.Rectangle) int {
 	return diff
 }
 
-// Scrolled pages and Settings must never render text behind macOS traffic lights or top-left buttons (#450),
-// and Settings keeps a non-scrolling DragWindow strip at the top while scrolled.
+// Scrolled pages and screens must never render text behind macOS traffic lights or top-left buttons (#450),
+// and a screen keeps a non-scrolling DragWindow strip at the top while scrolled.
 func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	var b strings.Builder
 	for i := 1; i <= 60; i++ {
@@ -125,23 +126,34 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	}
 	checkNoTextOverlap("scrolled page")
 
-	// Settings also clears topLeft, keeps a non-scrolling top DragWindow strip, and stays clean when scrolled.
-	a.pane().show(screenSettings)
+	// a screen, a collection's of many pages, also clears topLeft, keeps a non-scrolling top DragWindow strip, and
+	// stays clean when scrolled
+	coll := a.lib.Collections[0]
+	for i := range 40 {
+		if _, err := coll.NewPage(nil, "Sayfa "+strconv.Itoa(i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.openCollection(coll)
+	tt.Frame() // set from outside a frame: a window at rest draws none of its own
 	tt.Advance(300 * time.Millisecond)
 	if !ownWindowControls && (a.pane().headDragR.Y != frameW+cardEdge(a) || a.pane().headDragR.H != frameTopH-frameW || a.pane().headDragR.W < 300) {
-		t.Fatalf("Settings top DragWindow strip = %+v, want Y=%v H=%d W>300", a.pane().headDragR, frameW+cardEdge(a), frameTopH-frameW)
+		t.Fatalf("the collection's top DragWindow strip = %+v, want Y=%v H=%d W>300", a.pane().headDragR, frameW+cardEdge(a), frameTopH-frameW)
 	}
 	beforeSet := tt.Image()
 	tt.Wheel(420, 300, 0, 400)
 	tt.Advance(300 * time.Millisecond)
 	if !ownWindowControls && (a.pane().headDragR.Y != frameW+cardEdge(a) || a.pane().headDragR.H != frameTopH-frameW) {
-		t.Fatalf("Settings top DragWindow strip moved while scrolling: %+v", a.pane().headDragR)
+		t.Fatalf("the collection's top DragWindow strip moved while scrolling: %+v", a.pane().headDragR)
 	}
 	afterSet := tt.Image()
-	if diff := regionDiffPixels(beforeSet, afterSet, trafficZone); diff != 0 {
-		t.Fatalf("scrolled Settings painted %d pixels inside traffic-light zone %v", diff, trafficZone)
+	if s := a.scrolls["main/coll-scroll:"+coll.Dir]; s == nil || s.Y < 100 {
+		t.Fatalf("the collection did not scroll: %+v", s)
 	}
-	checkNoTextOverlap("scrolled Settings")
+	if diff := regionDiffPixels(beforeSet, afterSet, trafficZone); diff != 0 {
+		t.Fatalf("the scrolled collection painted %d pixels inside traffic-light zone %v", diff, trafficZone)
+	}
+	checkNoTextOverlap("scrolled collection")
 }
 
 // cardEdge is the line around a screen's card, which what is in it starts under: none on the wave, which has no
@@ -233,7 +245,7 @@ func TestDefaultThemeGroundIsFlat(t *testing.T) {
 	if top, low := img.At(850, 80), img.At(850, 900); top != low {
 		t.Errorf("the default theme's editor card is not flat: %v at the top, %v below", top, low)
 	}
-	a.setAppTheme(1)
+	a.settings.AppTheme = 1
 	tt.Frame()
 	if g := a.wframe.ground; a.wframe.key.flat || g.top == g.bottom {
 		t.Errorf("another theme's ground lost its gradient: %+v", g)

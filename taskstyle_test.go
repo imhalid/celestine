@@ -163,25 +163,13 @@ func TestTaskFacesDrawn(t *testing.T) {
 	}
 }
 
-// Settings ▸ Editor has the task boxes: the presets as tiles, the switches, and the tag statuses' names; a name
-// typed there is the slot's (#597).
+// The tag statuses' names are a band of the settings' Editor on the cross; a name typed there is the slot's (#597).
 func TestTaskSettings(t *testing.T) {
 	a, tt := newTestApp(t, "- [/] x\n")
-	tt.SetSize(1400, 5600) // the whole Editor section, its carets' tiles first
-	a.pane().show(screenSettings)
-	a.pane().settingsTab = tabEditor
-	tt.Advance(600 * time.Millisecond)
-	if err := tt.Click(msg("tasks_lookVivid")); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if a.settings.TaskLook != taskLookVivid {
-		t.Fatalf("look %q", a.settings.TaskLook)
-	}
-	for _, id := range []string{"tasks_motion", "tasks_burst", "tasks_tint", "tasks_counts", "tasks_tagStatuses"} {
-		if _, ok := tt.Find(msg(id)); !ok {
-			t.Fatalf("no %q", msg(id))
-		}
+	tt.SetSize(1400, 1000)
+	showBand(a, tt, "taskTags")
+	if _, ok := tt.Find(msg("tasks_tagStatuses")); !ok {
+		t.Fatalf("no %q", msg("tasks_tagStatuses"))
 	}
 	if err := tt.Click(locales.TasksTagSlot(1)); err != nil {
 		t.Fatal(err)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/locales"
 )
 
 func welcomeApp(t *testing.T) *app {
@@ -60,21 +61,17 @@ func TestWelcome(t *testing.T) {
 	}
 }
 
-// The settings start the welcome again: the button is in General, it closes the settings, and the welcome is up from its start.
+// The settings start the welcome again: the row is in General on the cross, and the welcome is up from its start.
 func TestWelcomeAgainFromSettings(t *testing.T) {
 	a := welcomeApp(t)
 	a.wel.on, a.settings.WelcomeDone = false, true
-	tt := ui.NewTester(a.view, 900, 6000) // tall: the button is low on the page
-	a.openSettings()
-	a.pane().settingsTab = tabGeneral
+	tt := ui.NewTester(a.view, 1200, 800)
+	a.openSettingsAt(tabGeneral)
+	crossChooseKey(t, a, tt, a.crossSettingRows(tabGeneral), "welcome-again")
+	crossAct(t, a, tt, locales.SettingsWelcomeScreen())
 	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
-	if err := tt.Click("Yeniden başlat"); err != nil {
-		t.Fatalf("no button: %v %v", err, tt.Texts())
-	}
-	tt.Frame()
-	if !a.wel.on || (a.pane().screen == screenSettings) || a.settings.WelcomeDone || !a.wel.goAt.IsZero() {
-		t.Fatalf("the welcome did not start again: on %v, settings %v, done %v", a.wel.on, (a.pane().screen == screenSettings), a.settings.WelcomeDone)
+	if !a.wel.on || a.settings.WelcomeDone || !a.wel.goAt.IsZero() {
+		t.Fatalf("the welcome did not start again: on %v, done %v", a.wel.on, a.settings.WelcomeDone)
 	}
 	tt.Advance(500 * time.Millisecond)
 	if !a.wel.chosen {

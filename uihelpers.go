@@ -9,7 +9,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // Shared UI and text helpers used across screens.
@@ -19,20 +18,6 @@ func tick(on bool) string {
 		return "✓"
 	}
 	return ""
-}
-
-func choiceBar(c *ui.Context, key, label string, ids, names []string, cur *string) {
-	sel := 0
-	for i, id := range ids {
-		if id == *cur {
-			sel = i
-		}
-	}
-	was := sel
-	ryugo.Segmented(c.Key(key), &sel, names, ryugo.SegmentedOptions{Label: label})
-	if sel != was {
-		*cur = ids[sel]
-	}
 }
 
 func deleteRange(doc *richtext.Document, s, e int) {
@@ -107,7 +92,6 @@ func (a *app) openSettingsAt(tab int) {
 		return
 	}
 	pn := a.pane()
-	pn.settingsTab = tab
 	a.crossShow(pn, "settings")
 	if pn.crossRows == nil {
 		pn.crossRows = map[string]int{}

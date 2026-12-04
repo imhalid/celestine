@@ -63,23 +63,29 @@ func TestLangDefault(t *testing.T) {
 func TestEnglishUI(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	withLang(t, "en")
-	a.openSettings()
+	tt.SetSize(1200, 800)
+	a.toggleSettings()
 	tt.Frame()
-	tt.Advance(100 * time.Millisecond)
+	tt.Advance(400 * time.Millisecond)
+	for _, want := range []string{"General", "Appearance", "Editor", "Library", "Sync", "Advanced"} {
+		if !tt.HasText(want) {
+			t.Errorf("the settings' column: no %q: %v", want, tt.Texts())
+		}
+	}
 	for tab, wants := range map[int][]string{
-		tabGeneral:    {"General", "Appearance", "Editor", "Library", "Sync", "Advanced", "Language", "Status bar"},
-		tabAppearance: {"Theme", "Typeface"},
-		tabAdvanced:   {"MCP", "Updates"},
+		tabGeneral:    {"Language", "Notifications"},
+		tabAppearance: {"Page width", "Editor typeface"},
+		tabAdvanced:   {"MCP server"},
 	} {
 		if runtime.GOOS == "js" && tab == tabAdvanced {
 			continue
 		}
-		a.pane().settingsTab = tab
-		tt.SetSize(1000, 6000)
+		a.openSettingsAt(tab)
 		tt.Frame()
+		tt.Advance(400 * time.Millisecond)
 		for _, want := range wants {
 			if !tt.HasText(want) {
-				t.Errorf("tab %d: no %q: %v", tab, want, tt.Texts())
+				t.Errorf("section %d: no %q: %v", tab, want, tt.Texts())
 			}
 		}
 	}

@@ -9,7 +9,8 @@ import (
 	"time"
 )
 
-// No screen shows a message's id where its words should be: the main window, every tab of the settings, the tasks,
+// No screen shows a message's id where its words should be: the main window, every section of the settings on the
+// cross and each of their bands, the tasks,
 // the collection's settings and view, the statistics, the trash, the shortcuts and the palette's modes.
 func TestNoIDShown(t *testing.T) {
 	var en map[string]any
@@ -38,12 +39,18 @@ func TestNoIDShown(t *testing.T) {
 	frame := func() { tt.Frame(); tt.Advance(400 * time.Millisecond); tt.Frame() }
 	frame()
 	look("main", tt.Texts())
-	a.openSettings()
 	for tab := range settingsSections {
-		a.pane().settingsTab = tab
+		a.sband.open = false
+		a.openSettingsAt(tab)
 		frame()
 		look("settings", tt.Texts())
 	}
+	for _, key := range settingBands {
+		showBand(a, tt, key)
+		frame()
+		look("band "+key, tt.Texts())
+	}
+	a.sband.open = false
 	a.pane().show(screenPage)
 	a.openTasks()
 	frame()

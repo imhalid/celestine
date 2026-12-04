@@ -12,7 +12,6 @@ type screenKind int
 const (
 	screenPage screenKind = iota
 	screenCollection
-	screenSettings
 	screenSearch
 	screenTag
 	screenHome    // the cross (cross.go)
@@ -35,7 +34,6 @@ type paneState struct {
 	calendarState   // the journal's calendar (calendarview.go)
 	tasksState      // the tasks of a journal's day (tasks.go)
 	searchState     // screenSearch (search.go)
-	settingsState   // screenSettings (settings.go)
 	tagState        // screenTag (tags.go)
 	crossState      // screenHome (cross.go)
 }
@@ -73,8 +71,6 @@ func (a *app) paneTitle() string { return a.paneTitleOf(a.pane()) }
 
 func (a *app) paneTitleOf(pn *paneState) string {
 	switch pn.screen {
-	case screenSettings:
-		return locales.CommonSettings()
 	case screenAccount:
 		return locales.AccountAccount()
 	case screenSearch:
@@ -157,8 +153,6 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				}
 				pn.focused = false
 				switch pn.screen {
-				case screenSettings:
-					a.settingsScreen(c, pn)
 				case screenAccount:
 					a.accountScreen(c, pn)
 				case screenTag:
