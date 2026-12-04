@@ -7,14 +7,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The chosen row's light, the little things that make the cross feel as the PS3's did (#698): a soft haze behind
-// it that breathes, a sheen that passes over its words as it is chosen, and a star that glints at its picture's
-// corner as it is chosen and now and then after. They move only with the shader effects on and no reduced motion;
-// without, the haze stands still and nothing glints.
+// The chosen row's light, the little things that make the cross feel as the PS3's did (#698): its words and its
+// picture bloom, a glow close about their edges (crossRow); a sheen passes over its words as it is chosen, and a star
+// glints at its picture's corner as it is chosen and now and then after. These move only with the shader effects on
+// and no reduced motion.
 
 const (
-	// rowBreath is how long the haze takes to brighten and dim again.
-	rowBreath = 4400 * time.Millisecond
 	// rowSheen is how long the sheen takes to cross the row's words.
 	rowSheen = 750 * time.Millisecond
 	// rowGlint is how long a glint of the star lasts, and rowGlintEvery how often it comes again.
@@ -25,36 +23,6 @@ const (
 // rowLightMoves reports whether the chosen row's light moves: with the shader effects on, no reduced motion, and
 // not in the tests, whose CPU renderer is too slow to paint at each frame.
 func rowLightMoves() bool { return crossShaders && !fx.noShaders && !fx.still }
-
-// paintRowHaze paints the haze behind the chosen row in r, its picture iconW wide at its left, since it was chosen.
-func paintRowHaze(p *ui.Painter, r ui.Rect, iconW float32, since time.Duration) {
-	breath := float32(0.5)
-	if rowLightMoves() {
-		breath = float32(0.5 - 0.5*math.Cos(2*math.Pi*float64(since)/float64(rowBreath)))
-		p.AnimationFrameRate(30)
-	}
-	arrive := float32(min(1, float64(since)/float64(300*time.Millisecond))) // it comes up as the row grows
-	// behind the words: a wide soft ellipse, a radial gradient stretched across
-	words := ui.Rect{X: r.X + iconW, Y: r.Y, W: max(r.W-iconW, iconW), H: r.H}
-	cx, cy := words.X+words.W*0.4, words.Y+words.H/2
-	rad := words.H * 0.75
-	a := arrive * (0.1 + 0.08*breath)
-	p.Transform(ui.Scaling(max(1, words.W*0.62/rad), 1), cx, cy, func() {
-		p.FillRadialGradient(ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad}, ui.RadialGradient{Radius: rad,
-			Stops: []ui.GradientStop{{Color: ui.RGBA(255, 255, 255, a), At: 0}, {Color: ui.RGBA(255, 255, 255, a*0.4), At: 0.5},
-				{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, rad)
-	})
-	// behind the picture: a rounder glow, bright as the row is chosen, then breathing with the haze
-	ix := r.X + iconW/2
-	ir := r.H * 0.55
-	burst := float32(0)
-	if rowLightMoves() {
-		burst = float32(math.Max(0, 1-float64(since)/float64(600*time.Millisecond)))
-	}
-	g := arrive * (0.08 + 0.05*breath + 0.22*burst)
-	p.FillRadialGradient(ui.Rect{X: ix - ir, Y: cy - ir, W: 2 * ir, H: 2 * ir}, ui.RadialGradient{Radius: ir,
-		Stops: []ui.GradientStop{{Color: ui.RGBA(255, 255, 255, g), At: 0}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, ir)
-}
 
 // paintRowSheen paints over the chosen row in r what passes over it: the sheen across its words as it is chosen,
 // and the star's glints at its picture's corner, its picture glyph DIPs big in the middle of iconW.
@@ -101,8 +69,10 @@ func paintRowSheen(p *ui.Painter, r ui.Rect, iconW, glyph float32, since time.Du
 	}
 	if busy {
 		p.AnimationFrameRate(60)
+	} else { // a frame when the next glint is due
+		next := rowGlintEvery - (since-120*time.Millisecond)%rowGlintEvery
+		p.After(next)
 	}
-	// otherwise the haze's frames bring the next glint
 }
 
 // paintGlint paints a star of light at (x, y), its rays size DIPs long, turned by turn degrees: four rays, thin and

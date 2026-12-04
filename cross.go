@@ -76,6 +76,12 @@ var (
 	crossShadow = ui.RGBA(0, 0, 0, 0.45)
 )
 
+// crossBloom is the shadow of a row's words as it is chosen, k from 0 to 1: the dark one under the words at rest, a
+// white glow of alpha at whole, the PS3's bloom.
+func crossBloom(k, alpha float32) ui.Color {
+	return ui.RGBA(uint8(255*k), uint8(255*k), uint8(255*k), 0.45*(1-k)+alpha*k) // 0.45: crossShadow's
+}
+
 // atHome reports whether pn shows the cross: the home screen, or a page or a collection screen with nothing left in
 // it (what was open went to the trash).
 func (a *app) atHome(pn *paneState) bool {
@@ -501,22 +507,26 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		litAt = cs.crossLitAt
 	}
 	el.Children(func() {
-		if on { // its light, behind it and over it (crossfx.go)
-			ui.Box(c.Key("row-haze")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
-				Draw(func(p *ui.Painter, r ui.Rect) { paintRowHaze(p, r, cross.IconBox*z, p.Now().Sub(litAt)) })
-		}
 		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
-		icon.Children(func() { a.crossGlyph(c, it, 44*z) })
+		icon.Children(func() {
+			if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
+				ui.Box(c.Key("row-bloom")).Absolute().Left((cross.IconBox - 44) * z / 2).Top((cross.Row - 44) * z / 2).Blur(3.5 * z).Opacity(0.75 * k).
+					PassThrough().Children(func() { a.crossGlyph(c, it, 44*z) })
+			}
+			a.crossGlyph(c, it, 44*z)
+		})
 		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {
 				a.renameField(c)
 				return
 			}
-			ui.Text(c, it.label).FontSize((20.8+4.8*k)*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+			// the chosen one's words bloom: a white glow close about their letters, in place of the shadow under them
+			ui.Text(c, it.label).FontSize((20.8+4.8*k)*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).
+				TextShadow(0, 1-k, 6-1.5*k, crossBloom(k, 0.7))
 			if on && it.sub != "" {
-				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.75)).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, 6-2*k, crossBloom(k, 0.4))
 			}
 		})
 		if on {

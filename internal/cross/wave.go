@@ -106,8 +106,8 @@ func Glide(shown, target [15]float32, dt time.Duration) [15]float32 {
 // colorGlide is the time constant of Glide.
 const colorGlide = 650 * time.Millisecond
 
-// Specks is how many specks of light drift with the wave.
-const Specks = 190
+// Specks is how many specks of light drift with the wave: a few, faint, close to it, as the PS3's were.
+const Specks = 70
 
 // Speck is a speck of light at a moment: where it is, from -1 to 1 across and up the window (y up, as the shader's),
 // how large, in pixels at a window 640 high, and how bright, from 0 to 1.
@@ -126,10 +126,10 @@ func SpeckAt(i int, t float64) Speck {
 	px, py, pz, pw := hash(i*4+1), hash(i*4+2), hash(i*4+3), hash(i*4+4)
 	x := frac(px+t*(0.004+0.01*pz))*2.2 - 1.1
 	s := py*2 - 1
-	y := VeilMiddle(x, t) + s*math.Abs(s)*0.62 + 0.03*math.Sin(t*(0.2+pw*0.3)+pz*40)
+	y := VeilMiddle(x, t) + s*math.Abs(s)*0.4 + 0.03*math.Sin(t*(0.2+pw*0.3)+pz*40)
 	spin := math.Sin(t*(0.5+1.6*pw) + pz*60)
-	light := (0.22 + 0.9*math.Pow(max(0, spin), 6)) * (0.35 + 0.65*pw)
-	return Speck{X: float32(x), Y: float32(y), Size: float32(1.6 + 3.4*pz*pz*pz), Light: float32(light)}
+	light := (0.12 + 0.5*math.Pow(max(0, spin), 6)) * (0.35 + 0.65*pw)
+	return Speck{X: float32(x), Y: float32(y), Size: float32(1.6 + 2.6*pz*pz*pz), Light: float32(light)}
 }
 
 // VeilMiddle is where the veil's middle is at x (from -1 to 1 across) and t seconds, up from the window's middle: the
