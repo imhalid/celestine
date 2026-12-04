@@ -600,18 +600,10 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 			coin.Children(func() {
 				if turning { // the coin turning over, squeezed from its sides: one turn and a half, from the face it rested on
 					done, w := coinSide(!flip.done, flip.angle)
-					if k > 0.01 {
-						ui.Box(c.Key("coin-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.6 * k).PassThrough().
-							Children(func() { coinFace(c, done, 44*z, w) })
-					}
 					coinFace(c, done, 44*z, w)
 					return
 				}
-				if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
-					ui.Box(c.Key("row-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.75 * k).
-						PassThrough().Children(func() { a.crossGlyph(c, it, 44*z) })
-				}
-				a.crossGlyph(c, it, 44*z)
+				a.crossGlyph(c, it, 44*z) // no glow about it: the glass's own light is enough
 			})
 			if turning && flip.burst > 0 { // as it lands, a star
 				ui.Box(c.Key("row-coin-star")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
@@ -676,9 +668,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 // wrench's disk at its corner on a row of the settings, or a coloring's square of the wave.
 func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if it.wave > 0 {
-		g := cross.Ground(it.wave-1, a.clock())
-		ui.Box(c).Width(size).Height(size).Radius(rad(8)).Border(1.5, ui.RGBA(255, 255, 255, 0.7)).Shadow(0, 3, 12, 0, crossShadow).
-			Draw(func(p *ui.Painter, r ui.Rect) { paintWaveFlat(p, r, g, 1) })
+		ui.Image(c, waveTileBitmap(cross.Ground(it.wave-1, a.clock()))).Width(size).Height(size).Shrink(0)
 		return
 	}
 	if it.coin > 0 { // a task's coin, at rest: its face

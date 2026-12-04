@@ -7,8 +7,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The chosen row's light, the little things that make the cross feel as the PS3's did (#698): its words and its
-// picture bloom, a glow close about their edges (crossRow); a sheen passes over its words as it is chosen, and a star
+// The chosen row's light, the little things that make the cross feel as the PS3's did (#698): its words bloom, a glow
+// close about their letters, its picture of glass none (crossRow); a sheen passes over its words as it is chosen, and a star
 // glints at its picture's corner as it is chosen and now and then after. These move only with the shader effects on
 // and no reduced motion.
 

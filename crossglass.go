@@ -178,3 +178,82 @@ func glassMix(a, b uint8, k float32) uint8 {
 // iconSettingMark is the disk of glass at the corner of a setting's picture, a wrench cut out of it, as the PS3 marked
 // each of its settings.
 var iconSettingMark = solidIcon(cutOut(`<circle cx="12" cy="12" r="11"/>`, `<path d="M6.4 17.6 12.4 11.6" stroke-width="3.6"/><circle cx="15" cy="9" r="4.9" fill="#000" stroke="none"/><path d="M15 9 19.4 4.6" stroke="#fff" stroke-width="3.4" stroke-linecap="butt"/>`))
+
+// A coloring of the wave is shown as a tile of glass with the wave under it: the coloring's ground, its corners'
+// colors and the light in its middle, as the wave's shader mixes them, the veil's folds across it as lines of light,
+// and over them the glass, a sheen on its upper half and a thin edge of light, brightest along its top.
+
+// waveTilePx is the size, in pixels, a coloring's tile is made at.
+const waveTilePx = 144
+
+var waveTiles = map[[15]uint8]*ui.Bitmap{}
+
+// waveTileBitmap is the tile of ground g (cross.Ground), made the first time it is asked for. The ground of a
+// coloring moves with the hour, slowly: the tiles are kept by its colors to the 255th, and let go of when there are
+// many, the day having gone on.
+func waveTileBitmap(g [15]float32) *ui.Bitmap {
+	var k [15]uint8
+	for i, v := range g {
+		k[i] = uint8(min(max(v, 0), 1)*255 + 0.5)
+	}
+	glassMu.Lock()
+	defer glassMu.Unlock()
+	if b, ok := waveTiles[k]; ok {
+		return b
+	}
+	if len(waveTiles) >= 64 {
+		clear(waveTiles)
+	}
+	b := ui.NewBitmap(waveTileImage(g, waveTilePx))
+	waveTiles[k] = b
+	return b
+}
+
+// waveTileImage paints the tile of ground g, n pixels square.
+func waveTileImage(g [15]float32, n int) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, n, n))
+	ground := func(i int) [3]float32 { return [3]float32{g[i*3], g[i*3+1], g[i*3+2]} }
+	mix := func(a, b [3]float32, k float32) [3]float32 {
+		return [3]float32{a[0] + (b[0]-a[0])*k, a[1] + (b[1]-a[1])*k, a[2] + (b[2]-a[2])*k}
+	}
+	radius := float32(n) * 0.22
+	half := float32(n) / 2
+	for y := 0; y < n; y++ {
+		v := (float32(y) + 0.5) / float32(n) // 0 at the top
+		for x := 0; x < n; x++ {
+			u := (float32(x) + 0.5) / float32(n)
+			// how far the pixel is out of the rounded square, in pixels: below 0 within it
+			qx := max(abs32(float32(x)+0.5-half)-(half-radius), 0)
+			qy := max(abs32(float32(y)+0.5-half)-(half-radius), 0)
+			qi := min(max(abs32(float32(x)+0.5-half), abs32(float32(y)+0.5-half))-(half-radius), 0)
+			d := float32(math.Hypot(float64(qx), float64(qy))) + qi - radius
+			cover := min(max(0.5-d, 0), 1)
+			if cover <= 0 {
+				continue
+			}
+			// the ground: its top corners' colors along the top, its bottom's along the bottom, its middle's light
+			k := mix(mix(ground(2), ground(3), u), mix(ground(0), ground(1), u), 1-v)
+			du, dv := u-0.5, v-0.5
+			k = mix(k, ground(4), float32(math.Exp(float64(-(du*du+dv*dv)*7))))
+			// the veil's folds: two lines of light across it, each in a soft band of its own
+			light := float32(0)
+			for _, f := range [2][3]float32{{0.58, 0.11, 0.6}, {0.66, 0.08, 2.3}} {
+				mid := f[0] + f[1]*float32(math.Sin(float64(u*5.2+f[2])))
+				w := (v - mid) / 0.022
+				b := (v - mid) / 0.11
+				light += 0.55*float32(math.Exp(float64(-w*w))) + 0.12*float32(math.Exp(float64(-b*b)))
+			}
+			// the glass: a sheen over its upper half, and its edge lit, the most along its top
+			sheen := 0.14 * max(1-v/0.5, 0)
+			e := (d + 1.2) / 1.1
+			edge := float32(math.Exp(float64(-e*e))) * (0.18 + 0.6*(1-v)*(1-v))
+			white := min(light+sheen+edge, 1)
+			for c := 0; c < 3; c++ {
+				ch := k[c]*0.92*(1-white) + white
+				out.Pix[4*(y*n+x)+c] = uint8(min(ch, 1)*255*cover + 0.5)
+			}
+			out.Pix[4*(y*n+x)+3] = uint8(255*cover + 0.5)
+		}
+	}
+	return out
+}
