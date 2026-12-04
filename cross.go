@@ -71,7 +71,7 @@ type crossItem struct {
 	rename  any                // the page or the collection the row renames in place
 	setting bool               // a setting's row, which opens its values on the panel (crosssettings.go)
 	late    bool               // a task past its day: a red mark at the row's left
-	coin    int                // a task's coin for its picture (paintCoin): 1 open, 2 done; 0 for none
+	coin    int                // a task's coin for its picture (coinFace): 1 open, 2 done; 0 for none
 }
 
 var (
@@ -570,7 +570,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
 		flip, turning := a.coinStep(c, it.key)
-		if turning { // its mark turning over as a coin, in 3D (crossCoin)
+		if turning { // its mark turning over as a coin (coinFace)
 			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * flip.stay)
 		}
 		icon.Children(func() {
@@ -579,17 +579,13 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 				coin.Translate(0, -flip.rise*30*z).Scale(flip.pop, flip.pop)
 			}
 			coin.Children(func() {
-				if turning { // the coin turning over: from where its face rests, one turn and a half
-					turn := coinRestTurn + flip.angle
-					if !flip.done {
-						turn += 180
-					}
-					paint := func(p *ui.Painter, r ui.Rect) { paintTurningCoin(p, r, turn, coinRestTilt*(1-flip.rise), r.W*coinFill) }
+				if turning { // the coin turning over, squeezed from its sides: one turn and a half, from the face it rested on
+					done, w := coinSide(!flip.done, flip.angle)
 					if k > 0.01 {
-						ui.Box(c.Key("coin-bloom")).Absolute().Left(0).Top(0).Width(44 * z).Height(44 * z).Blur(3.5 * z).Opacity(0.6 * k).
-							PassThrough().Draw(paint)
+						ui.Box(c.Key("coin-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.6 * k).PassThrough().
+							Children(func() { coinFace(c, done, 44*z, w) })
 					}
-					ui.Box(c.Key("coin")).Width(44 * z).Height(44 * z).Draw(paint)
+					coinFace(c, done, 44*z, w)
 					return
 				}
 				if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
@@ -663,8 +659,8 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 			Draw(func(p *ui.Painter, r ui.Rect) { paintWaveFlat(p, r, g, 1) })
 		return
 	}
-	if it.coin > 0 { // a task's coin, at rest: turned a little, its edge showing
-		ui.Box(c).Width(size).Height(size).Draw(func(p *ui.Painter, r ui.Rect) { paintRestCoin(p, r, it.coin == 2, r.W*coinFill) })
+	if it.coin > 0 { // a task's coin, at rest: its face
+		coinFace(c, it.coin == 2, size, 1)
 		return
 	}
 	ink := crossInk

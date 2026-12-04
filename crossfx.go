@@ -5,8 +5,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-
-	"github.com/imhalid/celestine/internal/cross"
 )
 
 // The chosen row's light, the little things that make the cross feel as the PS3's did (#698): its words and its
@@ -184,8 +182,9 @@ func (a *app) crossBoot(c *ui.Context) crossBootStep {
 // lateRed is the red of what is past its day.
 var lateRed = ui.Hex("#FB7185")
 
-// A task's mark on the cross is a coin, a model made in forma (internal/cross/coin.forma), its front the open task
-// and its back the done one (#698). Ticked from the cross, a task does not go at once: its coin jumps and turns over,
+// A task's mark on the cross is a coin of two flat faces, its front the open task and its back the done one (#698):
+// a model of it made in forma (internal/cross/coin.forma) looked worse than a flat picture, as the cross's other
+// pictures are flat. Ticked from the cross, a task does not go at once: its coin jumps and turns over,
 // lands on its other face with a star, and then the row fades and the task is ticked.
 
 const (
@@ -234,78 +233,41 @@ func (a *app) coinStep(c *ui.Context, key string) (coinFrame, bool) {
 	return f, true
 }
 
-const (
-	// coinRestTurn and coinRestTilt are how a task's coin rests on the cross, in degrees: turned a little to the left
-	// and its top a little away, so that its edge shows; coinFill is how much of its picture's box its canvas fills.
-	coinRestTurn = -22
-	coinRestTilt = 14
-	coinFill     = 1
-)
+// coinTick is the tick on a done task's coin: bold, so that it reads on the small tile.
+var coinTick = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 12.6 10.3 16.6 17.8 7.8"/></svg>`))
 
-// coinArt are the task's coins rendered (cross.Mesh.Render): those at rest, by their face and their size in pixels,
-// made once each, and the one turning, rendered again each frame into two canvases in turn, as the bitmap shows the
-// last until the next.
-var coinArt struct {
-	rest map[[2]int]*ui.Bitmap
-	turn [2]*cross.Canvas
-	bmp  *ui.Bitmap
-	n    int
-	last [3]float32 // the turn, the tilt and the pixels of what bmp shows, rendered once for the coin and its bloom
-}
+// coinSize is how much of its picture's box a task's coin fills, as wide as the cross's other pictures look.
+const coinSize = 0.74
 
-// coinPixels is how many pixels the coin is rendered across to be shown size DIPs wide: twice the screen's, so that
-// its edges are smooth once it is shown smaller.
-func coinPixels(p *ui.Painter, size float32) int { return max(16, int(size*p.Scale()*2+0.5)) }
-
-// paintRestCoin paints the coin at rest in the middle of r, size wide, its done face when done.
-func paintRestCoin(p *ui.Painter, r ui.Rect, done bool, size float32) {
-	n := coinPixels(p, size)
-	key := [2]int{map[bool]int{true: 1}[done], n}
-	b := coinArt.rest[key]
-	if b == nil {
-		turn := float32(coinRestTurn)
+// coinFace is a task's coin seen flat, a tile of two colors size DIPs wide in a box size wide: open, frosted white
+// holding a well of navy; done, emerald with a white tick. flip is how wide it shows as it turns over (1 facing,
+// 0 edge on), a picture squeezed from its sides, as a coin turning shows.
+func coinFace(c *ui.Context, done bool, size, flip float32) {
+	n := size * coinSize
+	ui.Box(c).Width(size).Height(size).Center().Children(func() {
+		tile := ui.Box(c).Width(n).Height(n).Radius(n*0.27).Center().Scale(max(flip, 0.02), 1)
 		if done {
-			turn += 180
+			tile.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGB(84, 226, 170), At: 0}, {Color: ui.RGB(16, 156, 108), At: 1}}}).
+				Border(1, ui.RGBA(255, 255, 255, 0.4)).Children(func() {
+				ui.Icon(c, coinTick).Width(n * 0.66).Height(n * 0.66).TextColor(crossInk)
+			})
+			return
 		}
-		cv := cross.NewCanvas(n)
-		cross.Coin().Render(cv, turn, coinRestTilt)
-		b = ui.NewBitmap(cv.Img)
-		if coinArt.rest == nil {
-			coinArt.rest = map[[2]int]*ui.Bitmap{}
-		}
-		coinArt.rest[key] = b
-	}
-	p.Image(b, ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}, ui.FillBox)
+		tile.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGB(252, 253, 255), At: 0}, {Color: ui.RGB(204, 212, 230), At: 1}}}).Children(func() {
+			ui.Box(c).Width(n * 0.56).Height(n * 0.56).Radius(n * 0.16).LinearGradient(ui.LinearGradient{Angle: 180,
+				Stops: []ui.GradientStop{{Color: ui.RGB(48, 62, 116), At: 0}, {Color: ui.RGB(20, 28, 64), At: 1}}})
+		})
+	})
 }
 
-// paintTurningCoin paints the coin turning in the middle of r, size wide, turned and tilted (cross.Mesh.Frame).
-func paintTurningCoin(p *ui.Painter, r ui.Rect, turn, tilt, size float32) {
-	n := coinPixels(p, size)
-	if now := [3]float32{turn, tilt, float32(n)}; coinArt.bmp == nil || now != coinArt.last {
-		coinArt.last = now
-		coinArt.n ^= 1
-		cv := coinArt.turn[coinArt.n]
-		if cv == nil || cv.Img.Rect.Dx() != n {
-			cv = cross.NewCanvas(n)
-			coinArt.turn[coinArt.n] = cv
-		}
-		cross.Coin().Render(cv, turn, tilt)
-		if w := bitmapWidth(coinArt.bmp); w == n {
-			coinArt.bmp.Update(cv.Img)
-		} else {
-			coinArt.bmp = ui.NewBitmap(cv.Img)
-		}
-	}
-	p.Image(coinArt.bmp, ui.Rect{X: r.X + (r.W-size)/2, Y: r.Y + (r.H-size)/2, W: size, H: size}, ui.FillBox)
-}
-
-// bitmapWidth is b's width in pixels, 0 for none.
-func bitmapWidth(b *ui.Bitmap) int {
-	if b == nil {
-		return 0
-	}
-	w, _ := b.Size()
-	return w
+// coinSide is which face a coin turning over shows, and how wide: from the face it rested on (done, the done one), as
+// far as angle degrees.
+func coinSide(fromDone bool, angle float32) (done bool, flip float32) {
+	rad := float64(angle) * math.Pi / 180
+	cos := math.Cos(rad)
+	return fromDone != (cos < 0), float32(math.Abs(cos))
 }
 
 // tickFlush ticks the task whose mark has turned, its row faded; now ticks it whatever its turn.

@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/ryu-go"
 
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -22,11 +23,21 @@ func (a *app) openAccount() {
 	a.visitIn(pn)
 }
 
-// accountScreen is the account's screen: the account at the left, what is set at the right, scrolling alone.
+// accountScreen is the account's screen: the account at the left, what is set at the right, scrolling alone, its
+// controls gone through with ↓ and ↑.
 func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 	who := a.settings.AccountUser
 	if who == "" {
 		who = locales.CrossSignedOut()
+	}
+	// ↓ and ↑ go among what is set, as the PS3 went down its settings (xmbNav)
+	xmbNavBegin()
+	defer xmbNavEnd()
+	switch {
+	case c.Shortcut(0, ui.KeyDown):
+		a.navSound(xmbNavMove(1))
+	case c.Shortcut(0, ui.KeyUp):
+		a.navSound(xmbNavMove(-1))
 	}
 	ui.Row(c).Fill().MaxWidth(980).Gap(48).Padding(24, 8, 0, 8).AlignItems(ui.Stretch).Children(func() {
 		ui.Column(c).Width(220).Shrink(0).AlignSelf(ui.Start).Gap(10).AlignItems(ui.Center).Padding(24, 0, 0, 0).Children(func() {
@@ -54,4 +65,13 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 			})
 		})
 	})
+}
+
+// navSound is the cross's sound of a move, or of its end when the keys went nowhere.
+func (a *app) navSound(moved bool) {
+	if moved {
+		a.sound(cross.CueMove)
+	} else {
+		a.sound(cross.CueLimit)
+	}
 }

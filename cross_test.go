@@ -418,6 +418,55 @@ func TestAccountScreen(t *testing.T) {
 	}
 }
 
+// TestAccountArrows: on the account's screen ↓ and ↑ go among its controls, as the PS3 went down its settings, ↓
+// from none to the first, staying at the ends, and out of a box one types into too.
+func TestAccountArrows(t *testing.T) {
+	a, tt := crossApp(t)
+	a.openAccount()
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	if xmbNav.count < 3 || xmbNav.at != -1 {
+		t.Fatalf("the screen's stops: %d, focused %d", xmbNav.count, xmbNav.at)
+	}
+	press(tt, ui.KeyDown)
+	if xmbNav.at != 0 {
+		t.Fatalf("↓ from none went to %d", xmbNav.at)
+	}
+	press(tt, ui.KeyDown)
+	press(tt, ui.KeyDown)
+	if xmbNav.at != 2 {
+		t.Fatalf("↓ twice more went to %d", xmbNav.at)
+	}
+	press(tt, ui.KeyUp)
+	if xmbNav.at != 1 {
+		t.Fatalf("↑ went to %d", xmbNav.at)
+	}
+	press(tt, ui.KeyUp)
+	press(tt, ui.KeyUp)
+	if xmbNav.at != 0 {
+		t.Fatalf("↑ past the first went to %d", xmbNav.at)
+	}
+	// down to a box one types into, and on out of it
+	a.settings.SyncMode = "dir"
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	for i := 0; i < xmbNav.count && !tt.Focused(msg("folder")); i++ {
+		press(tt, ui.KeyDown)
+	}
+	if !tt.Focused(msg("folder")) {
+		t.Fatalf("↓ never came to the folder's box: at %d of %d", xmbNav.at, xmbNav.count)
+	}
+	in := xmbNav.at
+	press(tt, ui.KeyDown)
+	if xmbNav.at != in+1 {
+		t.Fatalf("↓ in the box stayed at %d (of %d)", xmbNav.at, xmbNav.count)
+	}
+	press(tt, ui.KeyUp)
+	if xmbNav.at != in || !tt.Focused(msg("folder")) {
+		t.Fatalf("↑ did not come back to the box: %d", xmbNav.at)
+	}
+}
+
 // TestCrossBackups: the library's backups are a folder of the cross, the last first, each with its options: delete
 // asks first, and deletes its file once asked.
 func TestCrossBackups(t *testing.T) {

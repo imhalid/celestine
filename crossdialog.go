@@ -235,6 +235,9 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	}
 	off := o.Disabled || o.Loading
 	e.Disabled(off)
+	if !off {
+		xmbStop(e)
+	}
 	idx, lit := -1, !off && (e.Hovered() || e.FocusVisible()) // out of a band: lit under the pointer or the keys
 	if band.in {
 		idx = band.n
@@ -323,6 +326,7 @@ func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool 
 			if b.Clicked() {
 				*sel = i
 			}
+			xmbStop(b)
 		}
 	})
 	return *sel != was
