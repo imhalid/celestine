@@ -462,10 +462,10 @@ func (a *app) crossView(c *ui.Context) {
 	}
 
 	box.Children(func() {
-		// the column, under the bar
-		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).
-			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.09}, {Color: ui.RGB(0, 0, 0), At: 0.84}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+		// the column, under the bar, its rows fading out toward the top and the bottom of the cross (colFade): each row
+		// by its own opacity, not a mask over the column, which the GPU could not draw and the CPU drew again at every
+		// frame of a move
+		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0)
 		if cs.crossBackAt.IsZero() { // come back from a screen, it comes with the bar (crossBack)
 			col.Transition(crossColumnIn)
 		}
@@ -476,7 +476,7 @@ func (a *app) crossView(c *ui.Context) {
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
 			for i := from; i < to; i++ {
-				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, z, func() {
+				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, h, z, func() {
 					if i == row {
 						open(items[i])
 					} else {
@@ -521,13 +521,22 @@ func (a *app) crossView(c *ui.Context) {
 				case folder != nil:
 					light = 0.15
 				}
-				el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(el.AnimateTo("light", light, crossGlide))
-				el.Children(func() {
-					ui.Icon(c, k.glyph).Width(50 * z).Height(50 * z).TextColor(crossInk)
-					name := ui.Text(c, k.label).FontSize(16*tz).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
-					name.Opacity(name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide))
-				})
-				if el.Clicked() {
+				lit := el.AnimateTo("light", light, crossGlide)
+				el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(lit)
+				el.Children(func() { ui.Icon(c, k.glyph).Width(50 * z).Height(50 * z).TextColor(crossInk) })
+				// its name, under its picture, at the size the chosen one's has: beside the picture, not in it, as only
+				// moved and never scaled, for a glyph's shadow is blurred for the scale it is drawn at, and drawn at a new
+				// one in every frame of a move it was every letter blurred again on the CPU. Only the chosen one's shows.
+				name := ui.Column(c.Key("cross-name:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
+					AlignItems(ui.Center).Cursor(ui.CursorPointer)
+				shown := name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide)
+				name.Translate(off*cross.Step*z, (50*z+6)*scale).Opacity(shown * lit)
+				if shown > 0.01 {
+					name.Children(func() {
+						ui.Text(c, k.label).FontSize(16*1.12*tz).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
+					})
+				}
+				if el.Clicked() || name.Clicked() {
 					switch {
 					case !on:
 						setCat(i)
@@ -544,7 +553,7 @@ func (a *app) crossView(c *ui.Context) {
 
 // crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one, its sizes times z (cross.Zoom);
 // click is its click, more its right click.
-func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z float32, click, more func()) {
+func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h, z float32, click, more func()) {
 	tz := cross.TextZoom(z)
 	left := ox - cross.ItemLead*z
 	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop*z).Height(cross.Row * z).MaxWidth(max(0, w-left-24)).
@@ -552,7 +561,8 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 	at := el.AnimateTo("slot", slot, crossRowGlide)
 	el.Translate(0, at*cross.Row*z)
 	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide) // 0 a row at rest, 1 the chosen
-	el.Opacity((0.6 + 0.4*k) * cross.Crossing(at))
+	fade := colFade(oy+(cross.ItemTop+(at+0.5)*cross.Row)*z, h)
+	el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * fade)
 	var litAt time.Time
 	if on {
 		cs := &a.pane().crossState
@@ -571,7 +581,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		icon.Scale(s, s)
 		flip, turning := a.coinStep(c, it.key)
 		if turning { // its mark turning over as a coin (coinFace)
-			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * flip.stay)
+			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * fade * flip.stay)
 		}
 		icon.Children(func() {
 			coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
@@ -607,10 +617,12 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 				return
 			}
 			// the chosen one's words bloom: a white glow close about their letters, in place of the shadow under them
-			ui.Text(c, it.label).FontSize((20.8+4.8*k)*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).
-				TextShadow(0, 1-k, 6-1.5*k, crossBloom(k, 0.7))
+			// (its size and its glow's blur in steps: a glyph blurred is kept by both, and one new at every frame of a move
+			// was every letter blurred again on the CPU)
+			ui.Text(c, it.label).FontSize(stepped((20.8+4.8*k)*tz, 0.5)).LineHeight(1.35).TextColor(crossInk).MaxLines(1).
+				TextShadow(0, 1-k, stepped(6-1.5*k, 0.5), crossBloom(k, 0.7))
 			if on && it.sub != "" {
-				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, 6-2*k, crossBloom(k, 0.4))
+				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, stepped(6-2*k, 0.5), crossBloom(k, 0.4))
 			}
 			if on && it.toggle != 0 { // On | Off, the one it is lit
 				ui.Row(c.Key("row-switch")).Gap(10 * tz).AlignItems(ui.Center).Children(func() {
@@ -728,6 +740,19 @@ func (a *app) crossTop(c *ui.Context) {
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
 	})
+}
+
+// stepped is v to the nearest step: a size or a blur that glides, in the few values the glyphs' cache keeps.
+func stepped(v, step float32) float32 { return float32(math.Round(float64(v/step))) * step }
+
+// colFade is how much of a row at y, in a cross h high, shows: the column fades in over the top tenth of the cross
+// and out over the bottom sixth, as a mask over it did (#698).
+func colFade(y, h float32) float32 {
+	if h <= 0 {
+		return 1
+	}
+	u := y / h
+	return max(0, min(1, u/0.09, (1-u)/0.16))
 }
 
 // clockLineH is the height of the line of the day and the time.
