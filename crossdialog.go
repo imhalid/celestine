@@ -95,6 +95,9 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 			}
 		}
 	}
+	if o.Title != "" { // the dialog told of by its title
+		panel.Label(o.Title)
+	}
 	bandGlass(panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)))
 	words := clamp01f((p - 0.45) / 0.55) // the words come once the band is open
 	inner := ui.Element{}

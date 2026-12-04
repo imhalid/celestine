@@ -34,9 +34,6 @@ func TestAccessNames(t *testing.T) {
 			t.Errorf("%s: %d elements: the view is not there", view, len(all))
 		}
 		for _, x := range all {
-			if x.Role == ui.RoleDialog && a.sband.open { // the band is told of with no name yet (crossdialog.go)
-				continue
-			}
 			bare := x.Focusable && (x.Role == ui.RoleGroup || x.Role == ui.RoleNone || x.Role == ui.RoleAuto)
 			if (named[x.Role] || bare) && x.Name == "" {
 				t.Errorf("%s: an element of role %d at %v has no name (value %q)", view, x.Role, x.Bounds, x.Value)
