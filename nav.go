@@ -45,6 +45,8 @@ func (a *app) hereOf(pn *paneState) place {
 		return place{kind: "settings"}
 	case screenTrash:
 		return place{kind: "trash"}
+	case screenFiles:
+		return place{kind: "files"}
 	case screenSearch:
 		return place{"search", pn.searchQ}
 	case screenTasks:
@@ -103,6 +105,10 @@ func (a *app) goToIn(pn *paneState, p place) bool {
 	defer func() { a.going = false }()
 	if p.kind == "trash" {
 		a.openTrashIn(pn)
+		return true
+	}
+	if p.kind == "files" {
+		a.openFilesIn(pn)
 		return true
 	}
 	if p.kind == "settings" {

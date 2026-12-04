@@ -768,7 +768,8 @@ func (a *app) blockItems() []menuItem {
 // modal reports whether a dialog is open over the window: what is under it is
 // not pointed at (no grip, no bar) while it is.
 func (a *app) modal() bool {
-	return a.cs.open || a.prop.open || a.pal.open || a.tagRen.open || a.crashOpen || a.lightbox != nil || a.wel.on || a.asking.open || a.updOpen
+	return a.cs.open || a.prop.open || a.pal.open || a.tagRen.open || a.crashOpen || a.lightbox != nil || a.wel.on || a.asking.open || a.updOpen ||
+		a.vault.card.open || a.vault.ed.open || a.vault.ged.open || a.vault.move.open
 }
 
 // blockMenu is the menu of a block, MyGo's drawn in the window (popmenu.go), under its grip (the span at): its kinds

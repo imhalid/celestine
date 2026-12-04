@@ -174,6 +174,9 @@ const TrashNote = library.TrashNote
 
 var UniqueDir = library.UniqueDir
 
+type VaultEntry = library.VaultEntry
+type VaultGroup = library.VaultGroup
+
 type Version = library.Version
 type View = library.View
 

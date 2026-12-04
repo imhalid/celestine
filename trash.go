@@ -57,6 +57,7 @@ func (a *app) restore(item *TrashItem) {
 		return
 	}
 	a.loadTrash()
+	a.loadVault()
 	if a.pane().screen == screenTrash {
 		a.say(toastOK, locales.TrashRestored(item.Title))
 		return
@@ -93,6 +94,7 @@ func (a *app) trashRow(c *ui.Context) {
 	}
 	ui.Box(c.Key("nav-divider")).Height(1).Background(t.Border.Alpha(0.6)).Margin(0, 12, 0, 12)
 	ui.Row(c.Key("foot-row")).FillWidth().Padding(6, 8, 10, 8).Gap(4).AlignItems(ui.Center).Children(func() {
+		a.filesRow(c)
 		a.tasksRow(c)
 		n := len(a.trashItems)
 		dot := ui.Color{}

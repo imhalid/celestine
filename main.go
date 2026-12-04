@@ -48,6 +48,7 @@ type app struct {
 	imageCache
 	overlayState
 	trashState
+	vault vaultState
 	navState
 	journalState
 	fieldState
@@ -320,6 +321,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.collSettingsView(c)
 	a.propDialog(c)
 	a.tagRenameView(c)
+	a.vaultDialogs(c)
 	a.crashView(c)
 	a.frameMeterView(c)
 	a.askView(c)

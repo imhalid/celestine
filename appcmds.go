@@ -62,7 +62,8 @@ func appCommands() []appCmd {
 				a.fail(err)
 			}
 		}},
-		{title: "common_trash", menu: "file", sep: true, glyph: iconTrash, run: (*app).openTrash},
+		{title: "files_title", menu: "file", sep: true, glyph: iconFolder, run: (*app).openFiles},
+		{title: "common_trash", menu: "file", glyph: iconTrash, run: (*app).openTrash},
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
 
 		{title: "toggleTheSidebar", accel: "cmd+\\", menu: "view", glyph: iconSidebar, run: (*app).toggleSidebar},

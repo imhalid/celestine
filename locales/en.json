@@ -2603,5 +2603,176 @@
   },
   "account_thisComputerName": "This computer's name",
   "panes_filesBeside": "Open beside: Files",
-  "files_title": "Files"
+  "files_title": "Files",
+  "files_allFiles": "All files",
+  "files_keysAndSecrets": "Keys & secrets",
+  "files_noGroup": "Ungrouped",
+  "files_groupsTitle": "Folders",
+  "files_newGroup": "New folder",
+  "files_editGroup": "Edit folder",
+  "files_deleteGroup": "Delete folder",
+  "files_deleteGroupConfirm": "Delete \"{name}\"? Its files will stay in Ungrouped.",
+  "@files_deleteGroupConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_groupLabel": "Folder",
+  "files_groupPlaceholder": "e.g. SSH keys, Android signing, Servers",
+  "files_groupNotePlaceholder": "What files belong in this folder",
+  "files_groupNeedsName": "Give the folder a name",
+  "files_groupExists": "A folder named \"{name}\" already exists",
+  "@files_groupExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_upload": "Upload",
+  "files_uploadFiles": "Upload files",
+  "files_searchPlaceholder": "Search files, notes, tags…",
+  "files_viewGrid": "Grid view",
+  "files_viewList": "List view",
+  "files_empty": "Your encrypted file vault is empty",
+  "files_emptyHint": "Drop SSH keys, JKS keystores, certificates, or configs here. Everything is end-to-end encrypted before syncing to Cloudflare.",
+  "files_emptyGroup": "No files in this folder yet",
+  "files_emptyGroupHint": "Drag files here from your computer or another folder, or click Upload.",
+  "files_noMatch": "No files match \"{query}\"",
+  "@files_noMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "files_dropHere": "Drop files to add to {where}",
+  "@files_dropHere": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "files_dropEncrypted": "End-to-end encrypted before syncing to Cloudflare",
+  "files_colName": "Name",
+  "files_colNote": "Note",
+  "files_colTags": "Tags",
+  "files_colType": "Type",
+  "files_colSize": "Size",
+  "files_colModified": "Modified",
+  "files_addedLabel": "Added",
+  "files_sha256Label": "SHA-256",
+  "files_showInfo": "Inspect",
+  "files_downloadShort": "Save",
+  "files_editShort": "Edit",
+  "files_moveTo": "Move to folder…",
+  "files_copyContent": "Copy text",
+  "files_copyHash": "Copy SHA-256",
+  "files_copied": "Copied to clipboard",
+  "files_savedTo": "Saved {name}",
+  "@files_savedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_savedPrivate": "Saved {name} (private 0600 permissions)",
+  "@files_savedPrivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_savedCount": "{count, plural, one {Saved # file} other {Saved # files}}",
+  "@files_savedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_addedCount": "{count, plural, one {Added # file} other {Added # files}}",
+  "@files_addedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_trashedCount": "{count, plural, one {Moved # file to trash} other {Moved # files to trash}}",
+  "@files_trashedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_movedCount": "{count, plural, one {Moved # file} other {Moved # files}}",
+  "@files_movedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "files_countSummary": "{count, plural, one {# file} other {# files}} · {size}",
+  "@files_countSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "files_badName": "\"{name}\" is not a valid filename",
+  "@files_badName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "files_namePlaceholder": "e.g. id_ed25519 or release.jks",
+  "files_notePlaceholder": "Where this key or file is used, server, hint…",
+  "files_tagsPlaceholder": "Add tag…",
+  "files_editTitle": "Edit file",
+  "files_moveTitle": "Move to folder",
+  "files_preview": "Preview",
+  "files_noPreview": "Binary file — save to disk to use it",
+  "files_secretHidden": "Contents hidden to protect private keys and secrets",
+  "files_show": "Reveal",
+  "files_hide": "Hide",
+  "files_previewCut": "Showing the first {size} of this file",
+  "@files_previewCut": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "files_kindAll": "All",
+  "files_kindKey": "Key",
+  "files_kindScript": "Script",
+  "files_kindConfig": "Config",
+  "files_kindImage": "Image",
+  "files_kindDoc": "Document",
+  "files_kindData": "Data",
+  "files_kindArchive": "Archive",
+  "files_kindOther": "File",
+  "files_syncCloud": "Cloudflare E2E Sync",
+  "files_syncSyncing": "Syncing to Cloudflare…",
+  "files_syncOffline": "Sync offline",
+  "files_syncLocal": "Local only — turn on sync",
+  "files_syncCloudTip": "Encrypted on this device before syncing to Cloudflare R2. Click to sync now.",
+  "files_syncLocalTip": "Files stay on this computer until sync is enabled. Click to open Sync settings.",
+  "files_chooseSaveFolder": "Choose folder to save files",
+  "files_chooseSaveFile": "Save file",
+  "files_sortLabel": "Sort"
 }

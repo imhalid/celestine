@@ -14,6 +14,7 @@ const (
 	screenCollection
 	screenSettings
 	screenTrash
+	screenFiles
 	screenTasks
 	screenSearch
 	screenTag
@@ -34,6 +35,7 @@ type paneState struct {
 	collectionState // screenCollection (views.go)
 	calendarState   // the journal's calendar (calendarview.go)
 	tasksState      // screenTasks (tasks.go)
+	filesState      // screenFiles (vault.go)
 	searchState     // screenSearch (search.go)
 	settingsState   // screenSettings (settings.go)
 	tagState        // screenTag (tags.go)
@@ -76,6 +78,8 @@ func (a *app) paneTitleOf(pn *paneState) string {
 		return locales.CommonSettings()
 	case screenTrash:
 		return locales.CommonTrash()
+	case screenFiles:
+		return locales.FilesTitle()
 	case screenTasks:
 		return locales.CommonTasks()
 	case screenSearch:
@@ -123,7 +127,7 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	el.Children(func() {
 		col := ui.Column(c.Key("pane:main")).Grow(1).MinWidth(0).Focusable().FocusRing(false).Role(ui.RoleRegion).Label(a.paneTitleOf(pn))
 		col.Children(func() {
-			fullBleed := (pn.screen == screenPage && pn.page != nil) || (pn.screen == screenCollection && pn.coll != nil)
+			fullBleed := (pn.screen == screenPage && pn.page != nil) || (pn.screen == screenCollection && pn.coll != nil) || pn.screen == screenFiles
 			padX := pageMargin()
 			if fullBleed {
 				padX = 0
@@ -157,6 +161,8 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 					a.settingsScreen(c, pn)
 				case screenTrash:
 					a.trashView(c, pn)
+				case screenFiles:
+					a.filesView(c, pn)
 				case screenTag:
 					a.tagView(c, pn)
 				case screenTasks:
