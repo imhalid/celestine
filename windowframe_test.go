@@ -30,18 +30,14 @@ func TestNoTabsCardClearTopLeftButtons(t *testing.T) {
 	if !ownWindowControls && (a.panesR.Y != frameW || a.pane().scrollR.Y != frameTopH+cardEdge(a)) {
 		t.Fatalf("single-pane card = (%v, %v), want (%d, %v)", a.panesR.Y, a.pane().scrollR.Y, frameW, frameTopH+cardEdge(a))
 	}
-	sbBtn, ok := tt.Find(locales.CrossHome())
+	crumb, ok := tt.Find(locales.CrossHome()) // where the screen is, which goes back to the cross (#698)
 	if !ok {
-		t.Fatal("home button in top-left chrome not found")
+		t.Fatal("the window's top does not say where the screen is")
 	}
-	if !ownWindowControls && sbBtn.X != 84+barLead { // room after the window's buttons, as macOS's own apps leave
-		t.Fatalf("the first of the top-left buttons is at %v, want %v: barLead after the window's buttons", sbBtn.X, 84+barLead)
+	if !ownWindowControls && crumb.X < 84+barLead { // room after the window's buttons, as macOS's own apps leave
+		t.Fatalf("what the top says starts at %v, before %v: barLead after the window's buttons", crumb.X, 84+barLead)
 	}
-	setBtn, ok := tt.Find(locales.CommonSettings())
-	if !ok {
-		t.Fatal("settings button in top-left chrome not found")
-	}
-	topLeft := ui.Rect{X: 0, Y: 0, W: max(84, setBtn.X+setBtn.W), H: frameTopH}
+	topLeft := ui.Rect{X: 0, Y: 0, W: 84 + barLead, H: frameTopH}
 	if len(a.pane().boxes) == 0 {
 		t.Fatal("missing editor paragraph box")
 	}
@@ -94,19 +90,12 @@ func TestScrolledContentClearsTopLeftButtons(t *testing.T) {
 	tt.SetTitleBar(ui.TitleBar{Left: 84, Height: frameTopH})
 	tt.SetSize(680, 620)
 	tt.Advance(1200 * time.Millisecond)
-	setBtn, ok := tt.Find(locales.CommonSettings())
-	if !ok {
-		t.Fatal("settings button in top-left chrome not found")
-	}
-	topLeft := ui.Rect{X: 0, Y: 0, W: max(84, setBtn.X+setBtn.W), H: frameTopH}
-	trafficZone := image.Rect(int(frameW+4), int(frameW+2), int(setBtn.X-2), int(frameTopH-2))
+	topLeft := ui.Rect{X: 0, Y: 0, W: 84 + barLead, H: frameTopH}
+	trafficZone := image.Rect(int(frameW+4), int(frameW+2), int(84+barLead-2), int(frameTopH-2))
 
 	chrome := map[string]bool{
-		locales.SidebarTopBar():  true,
-		locales.CrossHome():      true,
-		msg("back2"):             true,
-		msg("forward2"):          true,
-		locales.CommonSettings(): true,
+		locales.SidebarTopBar(): true,
+		locales.CrossHome():     true,
 	}
 	checkNoTextOverlap := func(phase string) {
 		t.Helper()
@@ -312,9 +301,9 @@ func TestTopLeftChromeSharesTheBarsMiddle(t *testing.T) {
 	tt.SetTitleBar(ui.TitleBar{Left: 84, Height: frameTopH})
 	tt.SetSize(900, 600)
 	tt.Advance(1200 * time.Millisecond)
-	btn, ok := tt.Find(locales.CrossHome())
+	btn, ok := tt.Find(locales.CrossHome()) // where the screen is (#698)
 	if !ok {
-		t.Fatal("home button not found")
+		t.Fatal("the window's top does not say where the screen is")
 	}
 	if mid := btn.Y + btn.H/2; math.Abs(float64(mid-chromeMid)) > 0.5 {
 		t.Fatalf("button middle %v, want %v", mid, chromeMid)

@@ -11,8 +11,7 @@ import (
 // title bar and never less than headerH, with a thin line under it. Nothing scrolls under it and
 // nothing moves it: one pane or many, a page or the settings, it is the same row in the same place.
 // It moves the window; it says what the pane in use shows, and holds the panel's button and the
-// window's controls, in the row, not over it. At its left end, after the window's own buttons, are
-// the buttons home, back, forward and the settings (shellButtons).
+// window's controls, in the row, not over it. Over the wave it says where the screen is and the time (crossTop).
 
 const headerH = 38
 
@@ -44,8 +43,8 @@ func (a *app) header(c *ui.Context) {
 				return
 			}
 			ui.Box(c).Width(a.titleBar(c).Left + barLead) // after the window's own buttons
-			ui.Row(c.Key("header-shell-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() { a.shellButtons(c) })
-			if a.onWave() { // the PS3's top: where the screen is, and the time (#698)
+			// the PS3's top: where the screen is, and the time (#698)
+			if a.onWave() {
 				ui.Box(c.Key("header-cross")).Grow(1).MinWidth(0).Height(h).Children(func() { a.crossTop(c) })
 			} else if title := a.headerTitle(); title != "" {
 				ui.Text(c, title).FontSize(12).FontWeight(560).TextColor(t.TextMuted).MaxLines(1).Grow(1).MinWidth(0)

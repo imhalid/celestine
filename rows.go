@@ -156,33 +156,9 @@ func (a *app) iconButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	return b.Clicked()
 }
 
-// barBtn is the height of a button in the top bar, and barBtnW its width; barGlyph is its icon's size, as large
-// as the toolbar icons of macOS's own apps beside the window's buttons. barLead is the room left after those
-// buttons before the first of ours, as those apps leave it: closer, the two rows read as one.
-const (
-	barBtn   = 28
-	barBtnW  = 30
-	barGlyph = 19
-	barLead  = 10 // #458
-)
-
-// barIcon is an icon button of the top bar: small, as the bar is.
-func (a *app) barIcon(c *ui.Context, glyph *ui.SVG, label string) bool {
-	label = msg(label) // its tip, in the window's language
-	t := c.Theme()
-	b := ui.Box(c).Width(barBtnW).Height(barBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).
-		Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
-	ryugo.Tooltip(c, b, label)
-	ink := t.TextMuted
-	if b.Hovered() {
-		b.Background(t.SurfaceHover)
-		ink = t.Text
-	} else {
-		b.Background(t.SurfaceHover.Alpha(0))
-	}
-	b.Children(func() { ui.Icon(c, glyph).Width(barGlyph).Height(barGlyph).TextColor(ink) })
-	return b.Clicked()
-}
+// barLead is the room left after macOS's window buttons before what the window's top says, as its own apps leave it:
+// closer, the two read as one (#458).
+const barLead = 10
 
 // later has fn done once the view is built: what changes the lists the view is made from is not done while it is
 // being made from them.

@@ -74,7 +74,7 @@ type chromeState struct {
 	winRadius     float64  // the window's corners' radius as the system draws them, read each frame (cardR)
 	winBehind     bool     // the window is not the one in front: the glass is matte (glassLive)
 	barLeft       float32  // where macOS's window buttons end, as the frame's top edge last read it (frameTop)
-	topLeftR      ui.Rect  // where the window's top-left buttons are, home, back, forward and the settings (frameTop): a pane's bar starts after them
+	topLeftR      ui.Rect  // where the window's top-left corner is, after macOS's window buttons (frameTop): a pane's bar starts after it
 	panesR        ui.Rect  // where the panes were, last frame
 	statusH       float32  // the status bar's height, as it was laid out
 	edge          edgeDrag // the side panel being dragged wider or narrower

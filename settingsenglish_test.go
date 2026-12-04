@@ -57,7 +57,7 @@ func TestLibrarySettingsInEnglish(t *testing.T) {
 			t.Errorf("no %q in the Library tab", want)
 		}
 	}
-	for _, tip := range []string{"Home", "Back (⌘[)", "Forward (⌘])", "Settings"} {
+	for _, tip := range []string{"Settings"} {
 		if !slices.Contains(texts, tip) {
 			t.Errorf("no tip %q", tip)
 		}

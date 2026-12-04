@@ -19,8 +19,8 @@ import (
 // windows.
 //
 // Its sides are thin. Its bottom edge holds the status bar. Its top edge is thin however many panes show: each pane's
-// card has a bar of its own (panebar.go, #468). macOS's window buttons stay in the card's corner, beside the
-// shell's buttons (cross.go).
+// card has a bar of its own (panebar.go, #468). macOS's window buttons stay in the card's corner, beside what
+// the window's top says over the wave (crossTop, cross.go).
 
 // frameW is the frame's width around the card, and frameR the card's corner at the design's measure (radius.go):
 // with the window's corners frameR+frameW, as a titled macOS window without a toolbar draws its own (#600).
@@ -57,7 +57,7 @@ const (
 	frameTabH = 30
 )
 
-// chromeMid is the line macOS's window buttons, the shell's buttons at the top left and the pane bar's title are
+// chromeMid is the line macOS's window buttons, what the window's top says beside them and the pane bar's title are
 // centered on: the middle of the strip at the top of the card, under the frame's thin top edge (#604).
 const chromeMid = frameW + (frameTopH-frameW)/2
 
@@ -313,8 +313,9 @@ func (a *app) noTabHeaderHeight() float32 {
 	return 0
 }
 
-// frameTop is the frame's top edge, which moves the window: after macOS's window buttons the shell's buttons
-// (home, back, forward, the settings: shellButtons); at the right end, on Linux and Windows, the window's own controls. The side
+// frameTop is the frame's top edge, which moves the window: after macOS's window buttons, over the wave, where the
+// screen is and the time (crossTop); at the right end, on Linux and Windows, the window's own controls. Home, back,
+// forward and the settings have no buttons there: the cross, Escape and ⌘\, ⌘[ and ⌘] are those (#698). The side
 // panel is opened from the page's menu ("Page info").
 func (a *app) frameTop(c *ui.Context) {
 	a.barLeft = a.titleBar(c).Left
@@ -335,18 +336,17 @@ func (a *app) frameTop(c *ui.Context) {
 		if !ownWindowControls { // under the frame's top edge, on chromeMid with the window's buttons and the bars' titles
 			btns.Padding(frameW, 0, 0, left).DragWindow()
 		}
-		btns.Children(func() {
-			ui.Row(c.Key("frame-shell-buttons")).Shrink(0).AlignItems(ui.Center).Children(func() {
-				a.shellButtons(c)
-			})
-		})
 		// the room between, where the panes' tabs were: each pane has a bar of its own now (panebar.go)
 		space := ui.Box(c.Key("frame-space")).Grow(1).MinWidth(0).Height(frameTopH)
 		if !ownWindowControls {
 			space.PassThrough()
 		}
-		if a.onWave() {
-			space.Padding(0, 14, 0, 6).Children(func() { a.crossTop(c) })
+		if a.onWave() { // level with the window's buttons, under the frame's top edge, as the bars' titles are
+			top := float32(0)
+			if !ownWindowControls {
+				top = frameW
+			}
+			space.Padding(top, 14, 0, 6).Children(func() { a.crossTop(c) })
 		}
 		a.windowControls(c)
 	})

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"math"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
@@ -558,37 +560,12 @@ func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	ui.Icon(c, glyph).Width(size).Height(size).TextColor(ink)
 }
 
-// shellButtons are the buttons at the window's top left: home, back, forward, and the settings. In the window's frame
-// they sit in its top edge (windowframe.go); without it, at the header's left end (topbar.go).
-func (a *app) shellButtons(c *ui.Context) {
-	ui.Box(c.Key("home")).Opacity(map[bool]float32{true: 0.35, false: 1}[a.atHome(a.pane())]).Children(func() {
-		if a.barIcon(c, iconHome, locales.CrossHome()) {
-			a.comeHome()
-		}
-	})
-	// back and forward, faint when there is nowhere to go
-	for _, d := range []struct {
-		dir   int
-		glyph *ui.SVG
-		label string
-	}{{-1, iconBack, "back2"}, {1, iconChevron, "forward2"}} {
-		ui.Box(c.Key(d.label)).Opacity(map[bool]float32{true: 1, false: 0.35}[a.canStep(d.dir)]).Children(func() {
-			if a.barIcon(c, d.glyph, d.label) {
-				a.step(d.dir)
-			}
-		})
-	}
-	if a.barIcon(c, iconSettings, locales.CommonSettings()) {
-		a.openSettings()
-	}
-}
-
-// iconHome is the cross's own button: a cross of rows.
+// iconHome is the cross's glyph, its command's and the phone's button: a cross of rows.
 var iconHome = icon(`<path d="M4 9h16M9 4v16M13 13h6M13 17h4"/>`)
 
 // crossTop is the top of the window over the wave, as the PS3's was: where a screen opened from the cross is, the
-// category's glyph and name and the screen's, on the left, and the day and the time on the right. It fills the room
-// the window's top keeps between its buttons (#698).
+// category's glyph and name and the screen's, on the left, which a click takes back to the cross, and the day and the
+// time on the right. It fills the room the window's top keeps beside the window's own buttons (#698).
 func (a *app) crossTop(c *ui.Context) {
 	pn := a.pane()
 	now := a.clock()
@@ -602,21 +579,62 @@ func (a *app) crossTop(c *ui.Context) {
 	}
 	ui.Row(c.Key("cross-top")).Fill().MinWidth(0).AlignItems(ui.Center).Gap(8).Children(func() {
 		if !a.atHome(pn) {
+			// where the screen is, the category it was opened from first, if it was: a click on it comes back to the
+			// cross, as Escape and ⌘\ do
+			var glyph *ui.SVG
+			words := a.paneTitleOf(pn)
 			for _, k := range a.crossCategories(c) {
-				if k.id != pn.crossCat {
-					continue
+				if k.id == pn.crossCat {
+					glyph = k.glyph
+					if words != k.label {
+						words = k.label + "  ›  " + words
+					}
 				}
-				ui.Icon(c, k.glyph).Width(15).Height(15).TextColor(crossInk).Shrink(0)
-				words := k.label
-				if t := a.paneTitleOf(pn); t != k.label {
-					words += "  ›  " + t
+			}
+			crumb := ui.Row(c.Key("cross-crumb")).MinWidth(0).Shrink(1).AlignItems(ui.Center).Gap(8).
+				Role(ui.RoleButton).Label(locales.CrossHome()).Cursor(ui.CursorPointer)
+			crumb.Children(func() {
+				if glyph != nil {
+					ui.Icon(c, glyph).Width(15).Height(15).TextColor(crossInk).Shrink(0)
 				}
 				ui.Text(c, words).FontSize(13).FontWeight(560).TextColor(crossInk).TextShadow(0, 1, 6, crossShadow).
 					MaxLines(1).MinWidth(0)
+			})
+			if crumb.Clicked() {
+				a.comeHome()
 			}
 		}
 		ui.Box(c).Grow(1)
-		ui.Text(c, dateTime(now, false)).FontSize(13).FontWeight(560).TextColor(crossInk).
-			TextShadow(0, 1, 6, crossShadow).NoWrap().Shrink(0).Key("cross-clock")
+		// the day and the time as the PS3 showed them: in a pane of glass with a thin edge of light, its clock's
+		// hands at the time
+		ui.Row(c.Key("cross-clock")).Shrink(0).Height(28).MinWidth(176).Padding(0, 10, 0, 16).Gap(10).AlignItems(ui.Center).
+			Justify(ui.End).Radius(5).
+			Background(ui.RGBA(255, 255, 255, 0.07)).Border(1, ui.RGBA(255, 255, 255, 0.32)).
+			Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.06)).Label(dateTime(now, false)).Children(func() {
+			ui.Text(c, crossDate(now)).FontSize(14.5).FontWeight(500).TextColor(crossInk).TextShadow(0, 0, 5, ui.RGBA(255, 255, 255, 0.35)).
+				NoWrap()
+			ui.Box(c).Width(16).Height(16).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) { paintClockFace(p, r, now) })
+		})
 	})
+}
+
+// crossDate is t's day and time as the PS3 wrote them at the top right, short and with no comma between: "12/4 10:21
+// AM", "4.12 10:21".
+func crossDate(t time.Time) string {
+	return strings.Replace(i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Mdjm"}), ", ", " ", 1)
+}
+
+// paintClockFace paints a clock's face in r at t: a ring, filled, with its hands cut out of it, as the PS3's.
+func paintClockFace(p *ui.Painter, r ui.Rect, t time.Time) {
+	d := min(r.W, r.H)
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, crossInk, d/2)
+	ink := ui.RGB(20, 30, 60) // the hands, the wave's blue seen through
+	h, m := float64(t.Hour()%12)+float64(t.Minute())/60, float64(t.Minute())
+	hand := func(turns float64, length, width float32) {
+		a := 2 * math.Pi * turns
+		p.Line(cx, cy, cx+length*float32(math.Sin(a)), cy-length*float32(math.Cos(a)), width, ink)
+	}
+	hand(h/12, d*0.24, 1.6)
+	hand(m/60, d*0.36, 1.3)
 }

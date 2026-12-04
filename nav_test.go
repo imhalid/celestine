@@ -29,9 +29,7 @@ func TestBackForward(t *testing.T) {
 	if a.pane().coll != one {
 		t.Fatalf("back to the collection: %v", a.here())
 	}
-	if err := tt.Click("İleri (⌘])"); err != nil {
-		t.Fatal(err)
-	}
+	tt.Key(ui.Cmd, ui.KeyBracketRight)
 	tt.Frame()
 	if a.pane().page != ps["B"] || a.pane().coll != nil {
 		t.Fatalf("forward: %v", a.here())

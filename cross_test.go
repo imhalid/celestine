@@ -321,3 +321,25 @@ func TestCrossSettingPanel(t *testing.T) {
 		t.Fatalf("Escape did not leave the wave as it was: %d, folders %v", a.settings.Wave, cs.crossFolders)
 	}
 }
+
+// TestCrossCrumb: the window's top says where a page opened from the cross is, and a click on it comes back to the
+// cross; the day and the time are at its right.
+func TestCrossCrumb(t *testing.T) {
+	a, tt := crossApp(t)
+	press(tt, ui.KeyRight) // the collections
+	press(tt, ui.KeyEnter)
+	for range 2 {
+		press(tt, ui.KeyDown)
+	}
+	press(tt, ui.KeyEnter) // the page
+	if a.atHome(a.pane()) || !tt.HasText(locales.CrossCollections()+"  ›  Sayfa") || !tt.HasText(crossDate(a.clock())) {
+		t.Fatalf("the top does not say where the page is: %v", tt.Texts())
+	}
+	if err := tt.Click(locales.CrossHome()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if !a.atHome(a.pane()) {
+		t.Fatal("a click on where the page is did not come back to the cross")
+	}
+}
