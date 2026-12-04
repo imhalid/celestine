@@ -13,7 +13,6 @@ const (
 	screenPage screenKind = iota
 	screenCollection
 	screenSettings
-	screenTrash
 	screenFiles
 	screenTasks
 	screenSearch
@@ -78,8 +77,6 @@ func (a *app) paneTitleOf(pn *paneState) string {
 	switch pn.screen {
 	case screenSettings:
 		return locales.CommonSettings()
-	case screenTrash:
-		return locales.CommonTrash()
 	case screenFiles:
 		return locales.FilesTitle()
 	case screenTasks:
@@ -166,8 +163,6 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				switch pn.screen {
 				case screenSettings:
 					a.settingsScreen(c, pn)
-				case screenTrash:
-					a.trashView(c, pn)
 				case screenFiles:
 					a.filesView(c, pn)
 				case screenTag:

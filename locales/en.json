@@ -2003,27 +2003,11 @@
       }
     }
   },
-  "trash_deleteForGoodLabel": "Delete {title} for good",
-  "@trash_deleteForGoodLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "trash_deletedIn": "{days, plural, one {deleted in # day} other {deleted in # days}}",
   "@trash_deletedIn": {
     "placeholders": {
       "days": {
         "type": "int"
-      }
-    }
-  },
-  "trash_inTrashLabel": "In the trash: {title}",
-  "@trash_inTrashLabel": {
-    "placeholders": {
-      "title": {
-        "type": "String"
       }
     }
   },
@@ -2062,7 +2046,6 @@
       }
     }
   },
-  "trash_thrownAwayPagesCollections": "Deleted pages and collections stay here for 30 days, then they're deleted for good. Restore one to put it back where it was.",
   "tryAnotherWordOrTakeThe": "Try another word, or remove the filters.",
   "turnOnEncryption": "Turn on encryption",
   "typeAPassword": "Enter a passphrase.",

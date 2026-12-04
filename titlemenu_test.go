@@ -84,11 +84,12 @@ func TestTitleMenuIsThePageMenu(t *testing.T) {
 	tt.CloseMenu()
 	tt.Frame()
 	crossTo(t, a, tt, "collections", "Test")
-	if err := tt.RightClick("Sayfa"); err != nil || tt.Menu() == nil {
-		t.Fatalf("no menu on the row: %v", err)
+	if err := tt.RightClick("Sayfa"); err != nil || crossOptions(a) == nil {
+		t.Fatalf("no options on the row: %v", err)
 	}
-	row := tt.Menu()
-	if !slices.Equal(title, row) {
+	// the row's options on the cross's panel (#698), which has no lines between them
+	row := crossOptions(a)
+	if !slices.Equal(slices.DeleteFunc(slices.Clone(title), func(s string) bool { return s == "-" }), row) {
 		t.Fatalf("the title's menu %v, the row's %v", title, row)
 	}
 	if slices.Contains(title, msg("common_paste")) || !slices.Contains(title, msg("common_rename")) {

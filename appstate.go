@@ -235,10 +235,9 @@ type overlayState struct {
 
 // trashState is the trash (trash.go) as its screen shows it, and what was just thrown away. Under a.mu.
 type trashState struct {
-	trashItems  []*TrashItem       // what is in it, read when it opens and changes
-	trashPages  map[string][]*Page // the pages each collection in it holds, by its folder in the trash (trash.go)
-	trashUnfold map[string]bool    // the collections in it whose pages are shown
-	trashed     *TrashItem         // just thrown away: a toast offers it back
+	trashItems []*TrashItem       // what is in it, read when it opens and changes
+	trashPages map[string][]*Page // the pages each collection in it holds, by its folder in the trash (trash.go)
+	trashed    *TrashItem         // just thrown away: a toast offers it back
 }
 
 // navState is where the app went, and where it is in that (nav.go). Under a.mu.

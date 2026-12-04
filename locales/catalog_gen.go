@@ -10057,18 +10057,6 @@ func (msgs Messages) TrashDeleteForGoodConfirm(page string) string {
 	return Catalog.Format(msgs.locale, "trash_deleteForGoodConfirm", map[string]any{"page": page})
 }
 
-// TrashDeleteForGoodLabel says "Delete {title} for good"
-// in the language the app shows.
-func TrashDeleteForGoodLabel(title string) string {
-	return In(i18n.Locale()).TrashDeleteForGoodLabel(title)
-}
-
-// TrashDeleteForGoodLabel says "Delete {title} for good"
-// in the language of msgs.
-func (msgs Messages) TrashDeleteForGoodLabel(title string) string {
-	return Catalog.Format(msgs.locale, "trash_deleteForGoodLabel", map[string]any{"title": title})
-}
-
 // TrashDeletedIn says "{days, plural, one {deleted in # day} other {deleted in # days}}"
 // in the language the app shows.
 func TrashDeletedIn(days int) string { return In(i18n.Locale()).TrashDeletedIn(days) }
@@ -10077,16 +10065,6 @@ func TrashDeletedIn(days int) string { return In(i18n.Locale()).TrashDeletedIn(d
 // in the language of msgs.
 func (msgs Messages) TrashDeletedIn(days int) string {
 	return Catalog.Format(msgs.locale, "trash_deletedIn", map[string]any{"days": days})
-}
-
-// TrashInTrashLabel says "In the trash: {title}"
-// in the language the app shows.
-func TrashInTrashLabel(title string) string { return In(i18n.Locale()).TrashInTrashLabel(title) }
-
-// TrashInTrashLabel says "In the trash: {title}"
-// in the language of msgs.
-func (msgs Messages) TrashInTrashLabel(title string) string {
-	return Catalog.Format(msgs.locale, "trash_inTrashLabel", map[string]any{"title": title})
 }
 
 // TrashMoved says "Moved “{page}” to the trash"
@@ -10129,18 +10107,6 @@ func TrashThrownAway(from string, when string) string {
 // in the language of msgs.
 func (msgs Messages) TrashThrownAway(from string, when string) string {
 	return Catalog.Format(msgs.locale, "trash_thrownAway", map[string]any{"from": from, "when": when})
-}
-
-// TrashThrownAwayPagesCollections says "Deleted pages and collections stay here for 30 days, then they're deleted for good. Restore one to put it back where …"
-// in the language the app shows.
-func TrashThrownAwayPagesCollections() string {
-	return In(i18n.Locale()).TrashThrownAwayPagesCollections()
-}
-
-// TrashThrownAwayPagesCollections says "Deleted pages and collections stay here for 30 days, then they're deleted for good. Restore one to put it back where …"
-// in the language of msgs.
-func (msgs Messages) TrashThrownAwayPagesCollections() string {
-	return Catalog.Format(msgs.locale, "trash_thrownAwayPagesCollections", nil)
 }
 
 // TryAnotherWordOrTakeThe says "Try another word, or remove the filters."

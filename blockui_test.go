@@ -93,9 +93,9 @@ func TestContextMenus(t *testing.T) {
 	if err := tt.RightClick("Sayfa"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Advance(100 * time.Millisecond)
-	if tt.Menu() == nil {
-		t.Fatal("no menu for the page")
+	tt.Advance(300 * time.Millisecond)
+	if crossOptions(a) == nil { // the cross's row: its options on the panel, as the PS3's (#698)
+		t.Fatal("no options for the page")
 	}
 	for _, want := range []string{"Aç", "Yeniden adlandır", "Çöpe taşı"} {
 		if !tt.HasText(want) {
@@ -104,8 +104,8 @@ func TestContextMenus(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(100 * time.Millisecond)
-	if a.ctx.open {
-		t.Fatal("Esc did not close it")
+	if a.pane().crossPick != nil {
+		t.Fatal("Esc did not close them")
 	}
 }
 

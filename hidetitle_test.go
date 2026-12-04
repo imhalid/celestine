@@ -498,9 +498,9 @@ func TestPinAndSortCollections(t *testing.T) {
 		if err := tt.RightClick("Gama"); err != nil {
 			t.Fatal(err)
 		}
-		tt.Advance(100 * time.Millisecond)
-		if err := tt.ChooseMenuItem(msg(item)); err != nil {
-			t.Fatal(err, tt.Menu())
+		tt.Advance(300 * time.Millisecond)
+		if err := tt.Click(msg(item)); err != nil {
+			t.Fatal(err, crossOptions(a))
 		}
 		tt.Advance(300 * time.Millisecond)
 	}

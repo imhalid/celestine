@@ -72,9 +72,9 @@ func TestMakesSubPage(t *testing.T) {
 	if err := tt.RightClick("Sayfa"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Advance(100 * time.Millisecond)
-	if err := tt.ChooseMenuItem(msg("addASubPage")); err != nil {
-		t.Fatal(err, tt.Menu())
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click(msg("addASubPage")); err != nil {
+		t.Fatal(err, crossOptions(a))
 	}
 	tt.Advance(50 * time.Millisecond)
 	if len(parent.Children) != 1 || a.pane().page != parent.Children[0] || a.pane().page.Title != "Adsız" {

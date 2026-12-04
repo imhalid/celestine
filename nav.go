@@ -46,8 +46,6 @@ func (a *app) hereOf(pn *paneState) place {
 	switch pn.screen {
 	case screenSettings:
 		return place{kind: "settings"}
-	case screenTrash:
-		return place{kind: "trash"}
 	case screenFiles:
 		return place{kind: "files"}
 	case screenSearch:

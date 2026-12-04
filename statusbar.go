@@ -49,7 +49,7 @@ func (a *app) hints() []hint {
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
 	case a.pane().screen == screenSettings:
 		return []hint{{"Esc", "back3"}}
-	case a.pane().screen == screenTrash, a.pane().screen == screenFiles, a.pane().screen == screenTasks, a.pane().screen == screenSearch, a.pane().screen == screenTag:
+	case a.pane().screen == screenFiles, a.pane().screen == screenTasks, a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection:
 		return []hint{{"⌘N", "newPage3"}, {"⌘\\", "cross_home"}, {"Esc", "cross_home"}}

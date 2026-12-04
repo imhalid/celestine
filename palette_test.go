@@ -56,7 +56,7 @@ func TestPaletteGoes(t *testing.T) {
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.pane().screen != screenTrash {
+	if a.pane().screen != screenHome || a.pane().crossCat != "trash" {
 		t.Fatal("the command did not run")
 	}
 	a.openPalette()
@@ -332,7 +332,7 @@ func TestPaletteOverDialog(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if a.pane().screen != screenTrash {
+	if a.pane().screen != screenHome || a.pane().crossCat != "trash" {
 		t.Fatalf("the palette's line did not run over the dialog: open %v cs %v lines %v", a.pal.open, a.cs.open, len(a.palLines()))
 	}
 }

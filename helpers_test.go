@@ -72,3 +72,16 @@ func offWave(t *testing.T, a *app) {
 		t.Fatal("still on the wave: the window has no frame")
 	}
 }
+
+// crossOptions are the words of the options open on the cross's panel at the right, nil with none (#698).
+func crossOptions(a *app) []string {
+	pk := a.pane().crossPick
+	if pk == nil {
+		return nil
+	}
+	var out []string
+	for _, o := range pk.opts {
+		out = append(out, o.label)
+	}
+	return out
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -33,13 +34,26 @@ var settingRows = [...][]string{
 	tabAdvanced: {"common_mcpServer", "checkForUpdates", "updateAutomatically", "quietUpdateMode", "updateCheckInterval"},
 }
 
-// crossPicker is a setting's list of values open on the panel: where it is in the list, and what was chosen when it
-// opened, put back if it is left.
+// crossPicker is a list open on the panel at the right: a setting's values, or a row's options as the PS3's △ opened
+// them (menu). It knows where it is in the list, what was chosen when it opened (put back if it is left; -1 for
+// options), the column it was opened from (closed when another is shown), and the lists it went into from options
+// that open more, outermost first, which Escape goes back out of.
 type crossPicker struct {
-	def  settingDef
-	at   int
-	was  int
+	key   string // the panel's: "setting:" and a setting's name, "menu:" and a row's key
+	title string
+	def   settingDef // a setting's; none for options
+	menu  bool
+	col   string
+	at    int
+	was   int
+	opts  []crossOption
+	outer []crossLevel
+}
+
+// crossLevel is a list of options the panel went into another from, and where it was in it.
+type crossLevel struct {
 	opts []crossOption
+	at   int
 }
 
 // crossOption is a value of a setting on the panel: its words, whether it is the one chosen, and what keeping it
@@ -49,6 +63,8 @@ type crossOption struct {
 	current bool
 	keep    func()
 	show    func()
+	danger  bool                 // an option that deletes: its words reddish
+	into    func() []crossOption // an option that opens more options in its place
 }
 
 // settingOptions are def's values, in their order: on and off, a number's steps from its least to its most, a
@@ -127,7 +143,34 @@ func (a *app) openPicker(def settingDef) {
 			at = i
 		}
 	}
-	a.pane().crossPick = &crossPicker{def: def, at: at, was: at, opts: opts}
+	a.pane().crossPick = &crossPicker{key: "setting:" + def.name, title: msg(def.name), def: def, at: at, was: at, opts: opts}
+}
+
+// menuOptions are a menu's lines as the panel's options: those that do something or open more, in their order.
+func menuOptions(items []menuItem) []crossOption {
+	var out []crossOption
+	for _, it := range items {
+		if it.back || it.run == nil && it.items == nil {
+			continue
+		}
+		o := crossOption{label: msg(it.title), keep: it.run, danger: it.danger}
+		if sub := it.items; sub != nil {
+			o.into = func() []crossOption { return menuOptions(sub()) }
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+// openMenu opens the options of the row key on the panel, items its menu's lines, title its words.
+func (a *app) openMenu(key, title string, items []menuItem) {
+	opts := menuOptions(items)
+	if len(opts) == 0 {
+		a.sound(cross.CueLimit)
+		return
+	}
+	a.sound(cross.CueMenu)
+	a.pane().crossPick = &crossPicker{key: "menu:" + key, title: title, menu: true, was: -1, opts: opts}
 }
 
 // pickerMove goes to the value at i on the panel, showing it when it shows without being kept.
@@ -151,6 +194,31 @@ func (a *app) pickerClose(keep bool) {
 	if pk == nil {
 		return
 	}
+	if pk.menu {
+		switch {
+		case keep && pk.opts[pk.at].into != nil: // into the options it opens
+			a.sound(cross.CueOpen)
+			pk.outer = append(pk.outer, crossLevel{pk.opts, pk.at})
+			pk.opts, pk.at = pk.opts[pk.at].into(), 0
+			if len(pk.opts) == 0 {
+				pk.opts, pk.at, pk.outer = pk.outer[len(pk.outer)-1].opts, pk.outer[len(pk.outer)-1].at, pk.outer[:len(pk.outer)-1]
+			}
+		case keep:
+			pn.crossPick = nil
+			a.sound(cross.CueConfirm)
+			if run := pk.opts[pk.at].keep; run != nil {
+				run()
+			}
+		case len(pk.outer) > 0: // back out to the options it came from
+			a.sound(cross.CueBack)
+			l := pk.outer[len(pk.outer)-1]
+			pk.opts, pk.at, pk.outer = l.opts, l.at, pk.outer[:len(pk.outer)-1]
+		default:
+			pn.crossPick = nil
+			a.sound(cross.CueClose)
+		}
+		return
+	}
 	pn.crossPick = nil
 	if keep {
 		switch {
@@ -170,7 +238,7 @@ func (a *app) pickerClose(keep bool) {
 	}
 }
 
-// crossPanel is the opened setting's panel at the window's right, w by h, its sizes times z: a darker glass over the
+// crossPanel is the panel at the window's right, a setting's values or a row's options, w by h, its sizes times z: a darker glass over the
 // wave from the top to the bottom, its values in a column whose chosen one stands level with the cross's chosen row,
 // as the PS3's did.
 func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
@@ -200,10 +268,10 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 	pw := min(max(0.34*w, 250), 460)
 	rowH := 48 * z
 	mid := oy + cross.ItemTop*z + cross.Row*z/2 // level with the chosen row's middle
-	panel := ui.Box(c.Key("cross-panel:" + pk.def.name)).Absolute().Right(0).Top(0).Bottom(0).Width(pw).ZIndex(2).
+	panel := ui.Box(c.Key("cross-panel:" + pk.key)).Absolute().Right(0).Top(0).Bottom(0).Width(pw).ZIndex(2).
 		LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 			{Color: ui.RGBA(0, 0, 0, 0.35), At: 0}, {Color: ui.RGBA(0, 0, 0, 0.62), At: 0.35}, {Color: ui.RGBA(0, 0, 0, 0.7), At: 1}}}).
-		Transition(crossPanelIn).Clip().Label(msg(pk.def.name)).Role(ui.RoleRegion)
+		Transition(crossPanelIn).Clip().Label(pk.title).Role(ui.RoleRegion)
 	panel.Children(func() {
 		// its edge: a line of light down its left side, as the PS3's panel had
 		ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(1).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
@@ -221,24 +289,28 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 			for i := from; i < to; i++ {
 				o := pk.opts[i]
 				on := i == pk.at
-				el := ui.Row(c.Key("cross-opt:"+o.label)).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
+				ink := crossInk
+				if o.danger {
+					ink = ui.RGB(255, 178, 168)
+				}
+				el := ui.Row(c.Key(fmt.Sprintf("cross-opt:%d:%d:%s", len(pk.outer), i, o.label))).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
 					Padding(0, 20*z, 0, 28*z).Gap(10).AlignItems(ui.Center).Role(ui.RoleButton).Label(o.label).Cursor(ui.CursorPointer)
 				el.Translate(0, el.AnimateTo("slot", float32(i-pk.at), crossRowGlide)*rowH)
 				k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide)
 				el.Opacity(0.5 + 0.5*k)
 				el.Children(func() {
-					ui.Text(c, o.label).FontSize((17+3*k)*tz).FontWeight(map[bool]int{true: 560, false: 400}[on]).TextColor(crossInk).MaxLines(1).Grow(1).MinWidth(0).
+					ui.Text(c, o.label).FontSize((17+3*k)*tz).FontWeight(map[bool]int{true: 560, false: 400}[on]).TextColor(ink).MaxLines(1).Grow(1).MinWidth(0).
 						TextShadow(0, 1, 6, crossShadow)
+					if o.into != nil { // an option that opens more
+						ui.Icon(c, iconChevron).Width(14).Height(14).TextColor(ink).Shrink(0)
+					}
 					if i == pk.was { // the value it had: the PS3 marked it with a dot
 						ui.Box(c).Width(7).Height(7).Radius(4).Background(crossInk).Shrink(0).Shadow(0, 0, 8, 0, ui.RGBA(255, 255, 255, 0.6))
 					}
 				})
-				if el.Clicked() {
-					if on {
-						a.pickerClose(true)
-					} else {
-						a.pickerMove(pk, i)
-					}
+				if el.Clicked() { // a click keeps the one it is on, as Return would there
+					pk.at = i
+					a.pickerClose(true)
 				}
 			}
 		})

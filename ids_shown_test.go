@@ -60,7 +60,7 @@ func TestNoIDShown(t *testing.T) {
 	a.pane().coll = a.pane().page.Coll
 	frame()
 	look("collection", tt.Texts())
-	a.pane().show(screenTrash)
+	a.openTrash()
 	frame()
 	look("trash", tt.Texts())
 	a.pane().show(screenPage)

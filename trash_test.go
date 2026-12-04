@@ -105,21 +105,25 @@ func TestTrashUndoAndView(t *testing.T) {
 	tt.RightClick("Çocuk")
 	tt.Click("Çöpe taşı")
 	tt.Advance(100 * time.Millisecond)
-	crossTo(t, a, tt, "trash", "Çöp")
-	if a.pane().screen != screenTrash || !tt.HasText("Çocuk") {
-		t.Fatalf("trash view: %v", tt.Texts())
+	crossTo(t, a, tt, "trash")
+	if !tt.HasText("Çocuk") {
+		t.Fatalf("not in the trash's column: %v", tt.Texts())
 	}
-	if err := tt.Click("Geri yükle"); err != nil {
+	if err := tt.RightClick("Çocuk"); err != nil { // its options, on the panel
 		t.Fatal(err)
 	}
-	tt.Advance(100 * time.Millisecond)
-	if len(page.Children) != 1 || len(a.trashItems) != 0 || !tt.HasText("Çöp boş") {
-		t.Fatalf("restored from the view: %d, %v", len(page.Children), tt.Texts())
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("Geri yükle"); err != nil {
+		t.Fatal(err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if len(page.Children) != 1 || len(a.trashItems) != 0 || !tt.HasText("Çöp boş") || !a.atHome(a.pane()) {
+		t.Fatalf("restored from the cross: %d, %v", len(page.Children), tt.Texts())
 	}
 }
 
-// TestTrashShowsCollectionPages: a collection in the trash says how many pages went with it, and unfolds them by
-// that line; each comes back alone by its button (#481).
+// TestTrashShowsCollectionPages: a collection in the trash offers each of its pages back alone among its options,
+// and one comes back so, the collection staying in the trash without it (#481).
 func TestTrashShowsCollectionPages(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	if _, err := a.lib.TrashCollection(coll); err != nil {
@@ -130,20 +134,19 @@ func TestTrashShowsCollectionPages(t *testing.T) {
 	a.openTrash()
 	tt.Frame()
 	tt.Advance(500 * time.Millisecond)
-	n := locales.CommonPageCount(4)
-	if !tt.HasText(n) || tt.HasText("Yüzyıllık Yalnızlık") {
-		t.Fatalf("no folded count of the pages: %v", tt.Texts())
+	if len(a.trashItems) != 1 {
+		t.Fatalf("%d in the trash", len(a.trashItems))
 	}
-	if err := tt.Click(n); err != nil {
-		t.Fatal(err)
+	if err := tt.RightClick(a.trashItems[0].Title); err != nil {
+		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(400 * time.Millisecond)
 	for _, title := range []string{"Dune", "Notlar: Dune", "Anna Karenina", "Yüzyıllık Yalnızlık"} {
-		if !tt.HasText(title) {
-			t.Fatalf("%s not shown under the collection: %v", title, tt.Texts())
+		if !tt.HasText(locales.TrashRestoreAlone(title)) {
+			t.Fatalf("%s not offered alone: %v", title, tt.Texts())
 		}
 	}
-	// one of them back alone, to the collection there is; the collection stays in the trash without it
+	// one of them back alone, to the collection there is
 	other, _ := a.lib.NewCollection("Gelen")
 	if err := tt.Click(locales.TrashRestoreAlone("Anna Karenina")); err != nil {
 		t.Fatal(err, tt.Texts())

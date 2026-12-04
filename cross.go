@@ -23,7 +23,8 @@ import (
 // or ⌘[ come back to the cross as it was. The concept is iBox's PS3 theme's (internal/cross).
 //
 // Keys: ← → the category (← out of a folder), ↑ ↓ the row, Page Up and Page Down eight rows, Home and End the ends,
-// Return opens, Space or the menu key the item's menu, Escape out of a folder or back to the first row.
+// Return opens (a row that opens nothing, its options), Space, the menu key or a right click the row's options on the
+// panel at the right, as the PS3's △ did, Escape out of a folder or back to the first row.
 
 // crossState is the cross's state (screenHome): the category chosen, the folders open in it, outermost first, and the
 // row chosen in each column, kept while the app runs.
@@ -123,9 +124,7 @@ func (a *app) crossCategories(c *ui.Context) []crossCategory {
 		{"files", locales.FilesTitle(), iconFolder, func() []crossItem {
 			return []crossItem{{key: "files", label: locales.FilesTitle(), glyph: iconVaultLok, open: a.openFiles}}
 		}},
-		{"trash", locales.CommonTrash(), iconTrash, func() []crossItem {
-			return []crossItem{{key: "trash", label: locales.CommonTrash(), glyph: iconTrash, open: a.openTrash}}
-		}},
+		{"trash", locales.CommonTrash(), iconTrash, a.crossTrash},
 	}
 }
 
@@ -328,10 +327,24 @@ func (a *app) crossView(c *ui.Context) {
 		}
 		a.sound(cross.CueTab)
 		cs.crossCat, cs.crossFolders = cats[to].id, nil
+		if cats[to].id == "trash" { // read again, what was thrown away since in it
+			a.trashItems = nil
+		}
 	}
 	leave := func() {
 		a.sound(cross.CueBack)
 		cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1]
+	}
+	// options shows the row's options on the panel, which belongs to this column
+	options := func(it crossItem) {
+		if it.menu == nil {
+			a.sound(cross.CueLimit)
+			return
+		}
+		a.openMenu(it.key, it.label, it.menu())
+		if pn.crossPick != nil {
+			pn.crossPick.col = key
+		}
 	}
 	open := func(it crossItem) {
 		switch {
@@ -341,6 +354,11 @@ func (a *app) crossView(c *ui.Context) {
 		case it.setting:
 			a.sound(cross.CueOpen)
 			it.open()
+			if pn.crossPick != nil {
+				pn.crossPick.col = key
+			}
+		case it.open == nil && it.menu != nil: // a row that only has options: Return shows them
+			options(it)
 		case it.open != nil:
 			a.sound(cross.CueEnter)
 			it.open()
@@ -366,7 +384,7 @@ func (a *app) crossView(c *ui.Context) {
 	}
 
 	pk := pn.crossPick
-	if pk != nil && (cat.id != "settings" || folder == nil) { // the panel is the settings' own
+	if pk != nil && pk.col != key { // the panel is its column's own
 		pn.crossPick, pk = nil, nil
 	}
 	// the keys, while nothing else has them: the panel's first
@@ -407,9 +425,8 @@ func (a *app) crossView(c *ui.Context) {
 				setRow(0)
 			}
 		case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
-			if row < len(items) && items[row].menu != nil {
-				a.sound(cross.CueMenu)
-				a.showContext(cs.crossR.X+ox+cross.IconBox*z, cs.crossR.Y+oy+cross.ItemTop*z+cross.Row*z, items[row].menu())
+			if row < len(items) {
+				options(items[row])
 			}
 		}
 	}
@@ -429,6 +446,9 @@ func (a *app) crossView(c *ui.Context) {
 					} else {
 						setRow(i)
 					}
+				}, func() { // a right click: the row's options, the row chosen first, the panel level with it
+					cs.crossRows[key] = i
+					options(items[i])
 				})
 			}
 		})
@@ -487,8 +507,8 @@ func (a *app) crossView(c *ui.Context) {
 }
 
 // crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one, its sizes times z (cross.Zoom);
-// click is its click.
-func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z float32, click func()) {
+// click is its click, more its right click.
+func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z float32, click, more func()) {
 	tz := cross.TextZoom(z)
 	left := ox - cross.ItemLead*z
 	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop*z).Height(cross.Row * z).MaxWidth(max(0, w-left-24)).
@@ -497,9 +517,6 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 	el.Translate(0, at*cross.Row*z)
 	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide) // 0 a row at rest, 1 the chosen
 	el.Opacity((0.6 + 0.4*k) * cross.Crossing(at))
-	if it.menu != nil {
-		a.contextOn(el, it.menu)
-	}
 	var litAt time.Time
 	if on {
 		cs := &a.pane().crossState
@@ -538,6 +555,9 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 	})
 	if el.Clicked() {
 		click()
+	}
+	if it.menu != nil && el.RightClicked() {
+		more()
 	}
 }
 

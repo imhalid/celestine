@@ -140,8 +140,8 @@ func TestCrossRename(t *testing.T) {
 	press(tt, ui.KeyDown)
 	press(tt, ui.KeyDown) // the page's row
 	press(tt, ui.KeySpace)
-	if err := tt.ChooseMenuItem(msg("common_rename")); err != nil {
-		t.Fatal(err, tt.Menu())
+	if err := tt.Click(msg("common_rename")); err != nil {
+		t.Fatal(err, crossOptions(a))
 	}
 	tt.Advance(300 * time.Millisecond)
 	if a.renaming != page {
@@ -212,8 +212,8 @@ func TestCrossTrashPage(t *testing.T) {
 	press(tt, ui.KeyDown)
 	press(tt, ui.KeyDown)
 	press(tt, ui.KeySpace)
-	if err := tt.ChooseMenuItem(msg("moveToTrash")); err != nil {
-		t.Fatal(err, tt.Menu())
+	if err := tt.Click(msg("moveToTrash")); err != nil {
+		t.Fatal(err, crossOptions(a))
 	}
 	tt.Advance(300 * time.Millisecond)
 	if _, ok := tt.Find("Sayfa"); len(c.Pages) != 0 || ok {
