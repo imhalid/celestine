@@ -2662,7 +2662,6 @@
   "cross_categories": "The cross of the categories",
   "cross_background": "Background",
   "cross_monthsColor": "The month's color",
-  "cross_moreSettings": "More settings",
   "cross_sounds": "Sounds",
   "cross_midnight": "Midnight",
   "cross_chosen": "Chosen",
@@ -2699,6 +2698,20 @@
   "cross_tickOff": "Tick it off",
   "cross_tickOn": "Open it again",
   "cross_goToTask": "Go to it in its page",
+  "cross_spellModel": "Spelling model",
+  "cross_connectAgent": "Connect an agent",
+  "cross_welcomeAgain": "Shows the first-run welcome again",
+  "cross_signedOut": "Not signed in",
+  "cross_backupCount": "{count, plural, one {# backup} other {# backups}}",
+  "cross_deleteBackup": "Delete the backup of {date}?",
+  "@cross_backupCount": {
+    "description": "How many backups the folder of the backups holds, under its row on the home screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@cross_taskCount": {
     "description": "How many tasks a folder of the tasks has, under its row on the home screen.",
     "placeholders": {

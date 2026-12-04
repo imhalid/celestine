@@ -75,7 +75,9 @@ func (a *app) wantWelcome() bool {
 // welcomeAgain is the command, and the button of the settings: the welcome, once more. On macOS it is the first run's: the app's
 // window goes, and the colors come onto the desktop; elsewhere it sits in the window, on a ground.
 func (a *app) welcomeAgain() {
-	a.closeSettings()
+	if a.pane().screen == screenSettings {
+		a.closeSettings()
+	}
 	a.wel = welcomeState{on: true, win: a.wel.win}
 	a.settings.WelcomeDone = false
 	if runtime.GOOS == "darwin" && a.wel.win != nil {

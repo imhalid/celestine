@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -282,7 +283,7 @@ func TestCrossSettingPanel(t *testing.T) {
 	}
 	press(tt, ui.KeyEnter) // the editor's folder
 	rows := a.crossSettingRows(tabEditor)
-	if len(cs.crossFolders) != 1 || !tt.HasText(msg("common_fontSize")) || rows[len(rows)-1].label != locales.CrossMoreSettings() {
+	if len(cs.crossFolders) != 1 || !tt.HasText(msg("common_fontSize")) || !strings.HasPrefix(rows[len(rows)-1].key, "band:") {
 		t.Fatalf("the editor's settings are not its folder: %v", cs.crossFolders)
 	}
 	for i, it := range a.crossSettingRows(tabEditor) {
@@ -341,5 +342,52 @@ func TestCrossCrumb(t *testing.T) {
 	tt.Advance(300 * time.Millisecond)
 	if !a.atHome(a.pane()) {
 		t.Fatal("a click on where the page is did not come back to the cross")
+	}
+}
+
+// TestCrossSettingBands: what a setting's row cannot hold is on the cross, no "More settings" left: the sync's section
+// opens with the account's band over it, whose keys are its own, the cross's Space, Backspace and ← doing nothing
+// under it; Escape closes it to the section's folder. The welcome and the library's rows are there too.
+func TestCrossSettingBands(t *testing.T) {
+	a, tt := crossApp(t)
+	pn := a.pane()
+	for tab := range settingsSections {
+		for _, it := range a.crossSettingRows(tab) {
+			if it.label == locales.CommonSettings() || it.key == "settings-screen:"+settingsSections[tab].name {
+				t.Fatalf("section %d still has its screen", tab)
+			}
+		}
+	}
+	a.openSettingsAt(tabSync)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	folder := "settings:" + settingsSections[tabSync].name
+	if !a.sband.open || a.sband.key != "account" || len(pn.crossFolders) != 1 || pn.crossFolders[0] != folder {
+		t.Fatalf("the sync's section did not open with the account's band: %+v %v", a.sband, pn.crossFolders)
+	}
+	if !tt.HasText(locales.AccountAccount()) {
+		t.Fatal("the band is not drawn")
+	}
+	for _, k := range []ui.Key{ui.KeySpace, ui.KeyBackspace, ui.KeyLeft} {
+		press(tt, k)
+	}
+	if !a.sband.open || pn.crossCat != "settings" || len(pn.crossFolders) != 1 || pn.crossPick != nil {
+		t.Fatalf("the cross took the band's keys: band %v, %s %v", a.sband.open, pn.crossCat, pn.crossFolders)
+	}
+	press(tt, ui.KeyEscape)
+	if a.sband.open || len(pn.crossFolders) != 1 || pn.crossFolders[0] != folder {
+		t.Fatalf("Escape did not close the band to the folder: %v %v", a.sband.open, pn.crossFolders)
+	}
+	has := func(tab int, key string) bool {
+		for _, it := range a.crossSettingRows(tab) {
+			if it.key == key {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(tabGeneral, "welcome-again") || !has(tabAppearance, "band:typefaces") || !has(tabEditor, "band:taskTags") ||
+		!has(tabLibrary, "library-folder") || !has(tabAdvanced, "update-check") {
+		t.Fatal("a section's rows are missing")
 	}
 }

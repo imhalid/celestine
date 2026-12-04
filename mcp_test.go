@@ -246,8 +246,8 @@ func TestMCPInStatusBar(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.pane().screen != screenSettings {
-		t.Fatal("the settings did not open")
+	if pn := a.pane(); pn.screen != screenHome || pn.crossCat != "settings" || len(pn.crossFolders) != 1 || pn.crossFolders[0] != "settings:"+settingsSections[tabAdvanced].name {
+		t.Fatal("the advanced settings did not open on the cross")
 	}
 }
 
@@ -542,12 +542,12 @@ func TestMCPRunnableCommandsReviewed(t *testing.T) {
 	for _, id := range []string{
 		"addASubPage", "appTypeface", "biggerText", "caret", "changeTheCaret",
 		"codeTypeface", "collectionSettings", "cross_background", "cross_goHome",
-		"common_back", "common_backUpNow", "common_colorTheme", "common_cornerRoundness", "tasks_look", "tasks_motion", "tasks_burst", "tasks_tint", "tasks_counts", "settings_wallpaperFrame",
+		"common_back", "common_backUpNow", "common_cornerRoundness", "tasks_burst", "tasks_counts", "settings_wallpaperFrame",
 		"common_corners", "common_fontSize",
 		"common_fontWeight", "common_goDate", "common_jellyEffect", "common_language", "common_ligatures",
 		"common_lineSpacing", "common_pageWidth", "common_paragraphSpacing",
 		"common_save", "common_settings", "common_sidePanel", "common_syncNow", "common_tabWidth",
-		"common_tasks", "common_theme", "common_trash", "common_undo2", "duplicateTheBlock", "findInPage2",
+		"common_tasks", "common_trash", "common_undo2", "duplicateTheBlock", "findInPage2",
 		"forward", "moveTheBlockDown", "moveTheBlockUp", "moveThePageDownInIts", "moveThePageUpInIts",
 		"moveToTrash", "newCollection", "nextDay",
 		"previousDay", "randomDay", "redo",

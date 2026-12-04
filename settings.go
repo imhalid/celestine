@@ -94,13 +94,9 @@ func (a *app) openSettingsIn(pn *paneState) {
 	a.visitIn(pn)
 }
 
-// toggleSettings opens the settings, or, shown, goes back to where they were opened from.
+// toggleSettings shows the settings on the cross (#698).
 func (a *app) toggleSettings() {
-	if a.pane().screen == screenSettings {
-		a.closeSettings()
-		return
-	}
-	a.openSettings()
+	a.crossShow(a.pane(), "settings")
 }
 
 // closeSettings goes back to the place before the settings, or, with none, to the cross.

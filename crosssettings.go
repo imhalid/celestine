@@ -12,7 +12,7 @@ import (
 // The settings on the cross, as the PS3's were: each section of the settings a folder of the cross, each setting a
 // row of it with its value under it, and a setting opened a list of its values on a panel at the window's right, the
 // one it has chosen, which ↑ ↓ go along, Return keeps and Escape or ← leaves as it was (#698). What a row cannot say,
-// as the typefaces, the account or the server, is on the section's screen, its last row.
+// as the account or a typeface searched for, is on a band over the cross (crossbands.go).
 
 // settingRows are the settings of each section of the settings, by their names (settingDef.name), in the order of
 // the section's folder on the cross. A setting in none is only in the palette; TestCrossSettingsPlaced holds the list
@@ -111,7 +111,8 @@ func (a *app) settingValue(def settingDef) string {
 	return ""
 }
 
-// crossSettingRows are the rows of section tab's folder: its settings, then its screen, for what a row cannot say.
+// crossSettingRows are the rows of section tab's folder: its settings, then what a setting's row cannot hold
+// (crossSettingMore).
 func (a *app) crossSettingRows(tab int) []crossItem {
 	s := settingsSections[tab]
 	defs := map[string]settingDef{}
@@ -135,8 +136,7 @@ func (a *app) crossSettingRows(tab int) []crossItem {
 		}
 		out = append(out, it)
 	}
-	return append(out, crossItem{key: "settings-screen:" + s.name, label: locales.CrossMoreSettings(), sub: msg(s.blurb),
-		glyph: iconMore, open: func() { a.openSettingsAt(tab) }})
+	return append(out, a.crossSettingMore(tab)...)
 }
 
 // openPicker opens def's values on the panel, at the one it has.

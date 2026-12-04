@@ -99,9 +99,20 @@ func historyOf(p *Page) (Historian, bool) {
 	return h, ok
 }
 
+// openSettingsAt shows section tab of the settings on the cross, its folder open, and the account's band for the
+// sync's.
 func (a *app) openSettingsAt(tab int) {
-	a.pane().settingsTab = tab
-	a.openSettings()
+	pn := a.pane()
+	pn.settingsTab = tab
+	a.crossShow(pn, "settings")
+	if pn.crossRows == nil {
+		pn.crossRows = map[string]int{}
+	}
+	pn.crossRows["settings"] = tab
+	pn.crossFolders = []string{"settings:" + settingsSections[tab].name}
+	if tab == tabSync {
+		a.openBand("account")
+	}
 }
 
 func (a *app) commandByTitle(title string) *palItem {

@@ -24,8 +24,8 @@ func TestPaletteOpensSettings(t *testing.T) {
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Advance(400 * time.Millisecond)
-	if a.pane().screen != screenSettings {
-		t.Fatal("the settings did not open")
+	if a.pane().screen != screenHome || a.pane().crossCat != "settings" {
+		t.Fatal("the settings did not open on the cross")
 	}
 }
 

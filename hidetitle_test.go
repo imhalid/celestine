@@ -589,14 +589,10 @@ func TestSettingsScreen(t *testing.T) {
 	if (a.pane().screen == screenSettings) || a.pane().page != page {
 		t.Fatalf("Esc did not go back: settings %v, page %v", (a.pane().screen == screenSettings), a.pane().page != nil)
 	}
-	// ⌘, opens, and shuts
+	// ⌘, shows the settings on the cross (#698)
 	a.toggleSettings()
-	if a.pane().screen != screenSettings {
-		t.Fatal("toggle did not open")
-	}
-	a.toggleSettings()
-	if (a.pane().screen == screenSettings) || a.pane().page != page {
-		t.Fatal("toggle did not go back to the page")
+	if a.pane().screen != screenHome || a.pane().crossCat != "settings" {
+		t.Fatal("toggle did not show the settings on the cross")
 	}
 	// another view takes it away
 	a.openSettings()

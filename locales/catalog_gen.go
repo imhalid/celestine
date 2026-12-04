@@ -12201,16 +12201,6 @@ func (msgs Messages) CrossMonthsColor() string {
 	return Catalog.Format(msgs.locale, "cross_monthsColor", nil)
 }
 
-// CrossMoreSettings says "More settings"
-// in the language the app shows.
-func CrossMoreSettings() string { return In(i18n.Locale()).CrossMoreSettings() }
-
-// CrossMoreSettings says "More settings"
-// in the language of msgs.
-func (msgs Messages) CrossMoreSettings() string {
-	return Catalog.Format(msgs.locale, "cross_moreSettings", nil)
-}
-
 // CrossSounds says "Sounds"
 // in the language the app shows.
 func CrossSounds() string { return In(i18n.Locale()).CrossSounds() }
@@ -12501,4 +12491,70 @@ func CrossGoToTask() string { return In(i18n.Locale()).CrossGoToTask() }
 // in the language of msgs.
 func (msgs Messages) CrossGoToTask() string {
 	return Catalog.Format(msgs.locale, "cross_goToTask", nil)
+}
+
+// CrossSpellModel says "Spelling model"
+// in the language the app shows.
+func CrossSpellModel() string { return In(i18n.Locale()).CrossSpellModel() }
+
+// CrossSpellModel says "Spelling model"
+// in the language of msgs.
+func (msgs Messages) CrossSpellModel() string {
+	return Catalog.Format(msgs.locale, "cross_spellModel", nil)
+}
+
+// CrossConnectAgent says "Connect an agent"
+// in the language the app shows.
+func CrossConnectAgent() string { return In(i18n.Locale()).CrossConnectAgent() }
+
+// CrossConnectAgent says "Connect an agent"
+// in the language of msgs.
+func (msgs Messages) CrossConnectAgent() string {
+	return Catalog.Format(msgs.locale, "cross_connectAgent", nil)
+}
+
+// CrossWelcomeAgain says "Shows the first-run welcome again"
+// in the language the app shows.
+func CrossWelcomeAgain() string { return In(i18n.Locale()).CrossWelcomeAgain() }
+
+// CrossWelcomeAgain says "Shows the first-run welcome again"
+// in the language of msgs.
+func (msgs Messages) CrossWelcomeAgain() string {
+	return Catalog.Format(msgs.locale, "cross_welcomeAgain", nil)
+}
+
+// CrossSignedOut says "Not signed in"
+// in the language the app shows.
+func CrossSignedOut() string { return In(i18n.Locale()).CrossSignedOut() }
+
+// CrossSignedOut says "Not signed in"
+// in the language of msgs.
+func (msgs Messages) CrossSignedOut() string {
+	return Catalog.Format(msgs.locale, "cross_signedOut", nil)
+}
+
+// CrossBackupCount says "{count, plural, one {# backup} other {# backups}}"
+// in the language the app shows.
+//
+// How many backups the folder of the backups holds, under its row on the
+// home screen.
+func CrossBackupCount(count int) string { return In(i18n.Locale()).CrossBackupCount(count) }
+
+// CrossBackupCount says "{count, plural, one {# backup} other {# backups}}"
+// in the language of msgs.
+//
+// How many backups the folder of the backups holds, under its row on the
+// home screen.
+func (msgs Messages) CrossBackupCount(count int) string {
+	return Catalog.Format(msgs.locale, "cross_backupCount", map[string]any{"count": count})
+}
+
+// CrossDeleteBackup says "Delete the backup of {date}?"
+// in the language the app shows.
+func CrossDeleteBackup(date string) string { return In(i18n.Locale()).CrossDeleteBackup(date) }
+
+// CrossDeleteBackup says "Delete the backup of {date}?"
+// in the language of msgs.
+func (msgs Messages) CrossDeleteBackup(date string) string {
+	return Catalog.Format(msgs.locale, "cross_deleteBackup", map[string]any{"date": date})
 }

@@ -363,6 +363,13 @@ func (a *app) settingsTasks(c *ui.Context) {
 		toggle("set-task-tint", "tasks_tint", "tasks_tintHelp", &a.settings.TaskNoTint, true),
 		toggle("set-task-counts", "tasks_counts", "tasks_countsHelp", &a.settings.TaskNoCounts, true),
 	)
+	a.settingsTaskTags(c)
+}
+
+// settingsTaskTags is the custom statuses of the task boxes, each with the name of the tag that marks it: on the
+// cross, a band of its own (crossbands.go).
+func (a *app) settingsTaskTags(c *ui.Context) {
+	cl := ryugo.From(c).Colors
 	settingGroup(c, "set-task-tags", func() {
 		ui.Column(c).Gap(10).Children(func() {
 			ui.Column(c).Gap(3).Children(func() {

@@ -1221,7 +1221,6 @@
   "cross_categories": "Kategorilerin çarpısı",
   "cross_background": "Arka plan",
   "cross_monthsColor": "Ayın rengi",
-  "cross_moreSettings": "Diğer ayarlar",
   "cross_sounds": "Sesler",
   "cross_midnight": "Gece mavisi",
   "cross_chosen": "Seçili",
@@ -1249,5 +1248,11 @@
   "cross_byKind": "Türüne göre",
   "cross_tickOff": "Tamamla",
   "cross_tickOn": "Yeniden aç",
-  "cross_goToTask": "Sayfasında göster"
+  "cross_goToTask": "Sayfasında göster",
+  "cross_spellModel": "Yazım modeli",
+  "cross_connectAgent": "Bir ajan bağla",
+  "cross_welcomeAgain": "İlk açılışın karşılamasını yeniden gösterir",
+  "cross_signedOut": "Giriş yapılmadı",
+  "cross_backupCount": "{count, plural, one {# yedek} other {# yedek}}",
+  "cross_deleteBackup": "{date} yedeği silinsin mi?"
 }
