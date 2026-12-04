@@ -10,31 +10,35 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-func TestVaultScreenDragDropViewsAndInspector(t *testing.T) {
+func TestVaultColumnDropAndInspector(t *testing.T) {
 	a, tt := newTestApp(t, "hello\n")
 	withLang(t, "en")
 	tt.SetSize(1200, 820)
 	tt.Frame()
 
-	// Open Files from the sidebar footer button.
+	// the files are a column of the cross (#698)
 	a.openFiles()
 	tt.Frame()
-	if a.pane().screen != screenFiles {
-		t.Fatalf("screen = %v, want screenFiles", a.pane().screen)
+	tt.Advance(300 * time.Millisecond)
+	if !a.atHome(a.pane()) || a.pane().crossCat != "files" {
+		t.Fatalf("screen = %v, %q: not the files' column", a.pane().screen, a.pane().crossCat)
 	}
 	if !tt.HasText(locales.FilesEmpty()) {
 		t.Fatalf("expected empty vault state, texts: %v", tt.Texts())
 	}
 
-	// Create a folder and ensure it becomes active.
+	// a folder, opened on the cross
 	if err := a.lib.SaveVaultGroup("", VaultGroup{Name: "Android Keys", Note: "Release signing keystores"}); err != nil {
 		t.Fatal(err)
 	}
 	a.loadVault()
-	a.pane().filesScope = "Android Keys"
 	tt.Frame()
+	crossOpen(t, a, tt, "Android Keys")
+	if filesGroupHere(a.pane()) != "Android Keys" {
+		t.Fatalf("not in the folder: %v", a.pane().crossFolders)
+	}
 
-	// Drop an SSH private key, a public key, a binary JKS keystore, and a Markdown file while on screenFiles.
+	// Drop an SSH private key, a public key, a binary JKS keystore, and a Markdown file.
 	tmp := t.TempDir()
 	sshPriv := filepath.Join(tmp, "id_ed25519")
 	sshPub := filepath.Join(tmp, "id_ed25519.pub")
@@ -45,7 +49,7 @@ func TestVaultScreenDragDropViewsAndInspector(t *testing.T) {
 	os.WriteFile(jksFile, []byte{0xFE, 0xED, 0xFE, 0xED, 0x00, 0x00, 0x00, 0x02, 0x11, 0x22, 0x33}, 0o600)
 	os.WriteFile(mdFile, []byte("# Server runbook\n"), 0o644)
 
-	// Window-level drop on screenFiles routes even .md files to the File Manager (not as notes).
+	// a drop on the window on the files' column goes into the folder open there, even a .md (not as a note)
 	a.dropFile(mdFile, false)
 	a.dropToVault([]string{sshPriv, sshPub, jksFile}, "Android Keys")
 
@@ -61,24 +65,21 @@ func TestVaultScreenDragDropViewsAndInspector(t *testing.T) {
 		time.Sleep(15 * time.Millisecond)
 	}
 	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
 	if len(a.vault.entries) != 4 {
 		t.Fatalf("vault entries = %d, want 4", len(a.vault.entries))
 	}
+	for _, e := range a.vault.entries {
+		if e.Group != "Android Keys" {
+			t.Fatalf("%s is in %q, not the folder open", e.Name, e.Group)
+		}
+	}
 	if !tt.HasText("release.jks") || !tt.HasText("id_ed25519") || !tt.HasText("README.md") {
-		t.Fatalf("grid view missing dropped files: %v", tt.Texts())
+		t.Fatalf("the folder's rows miss dropped files: %v", tt.Texts())
 	}
 
-	// Switch to List (Table) view and verify it renders cleanly.
-	a.pane().filesView = 1
-	tt.Frame()
-	if !tt.HasText("release.jks") || !tt.HasText("JKS") {
-		t.Fatalf("table view missing entries: %v", tt.Texts())
-	}
-
-	// Switch to Keys & secrets smart filter: README.md should be filtered out.
-	a.pane().filesScope = vaultKeys
-	tt.Frame()
-	tt.Advance(400 * time.Millisecond)
+	// the keys and secrets: README.md is not among them
+	crossTo(t, a, tt, "files", locales.FilesKeysAndSecrets())
 	if tt.HasText("README.md") {
 		t.Fatalf("Keys & secrets view should not show README.md: %v", tt.Texts())
 	}
@@ -148,11 +149,10 @@ func TestVaultScreenDragDropViewsAndInspector(t *testing.T) {
 		}
 	}
 
-	// Verify Cloudflare E2E Sync pill updates when server sync is configured.
+	// the row of the sync says whether the files are synced
 	a.settings.SyncMode = ""
-	tt.Frame()
-	if !tt.HasText(locales.FilesSyncLocal()) {
-		t.Fatalf("expected local-only sync pill when sync is off")
+	if it := a.filesSyncRow(); it.label != locales.FilesSyncLocal() {
+		t.Fatalf("expected local-only sync row when sync is off: %q", it.label)
 	}
 	a.settings.SyncMode = "server"
 	a.sy.tried = a.clock()
@@ -160,9 +160,8 @@ func TestVaultScreenDragDropViewsAndInspector(t *testing.T) {
 	a.sy.err = ""
 	a.sy.busy = false
 	a.sy.offline = false
-	tt.Frame()
-	if !tt.HasText(locales.FilesSyncCloud()) {
-		t.Fatalf("expected Cloudflare E2E Sync pill when server sync is on, got: %v", tt.Texts())
+	if it := a.filesSyncRow(); it.label != locales.FilesSyncCloud() {
+		t.Fatalf("expected Cloudflare E2E Sync row when server sync is on: %q", it.label)
 	}
 
 	// Trash and restore a vault entry.

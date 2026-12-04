@@ -29,8 +29,8 @@ func (a *app) dropCollection() *Collection {
 // dropFile takes a file dropped on the window; overText is that it was dropped
 // on the text of the open page.
 func (a *app) dropFile(f string, overText bool) {
-	if a.pane().screen == screenFiles {
-		a.dropToVault([]string{f}, vaultScopeGroup(a.pane()))
+	if pn := a.pane(); pn.screen == screenHome && pn.crossCat == "files" { // on the files' column, into the folder open
+		a.dropToVault([]string{f}, filesGroupHere(pn))
 		return
 	}
 	switch strings.ToLower(filepath.Ext(f)) {

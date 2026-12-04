@@ -92,7 +92,6 @@ var (
 	iconDownload = icon(`<path d="M12 4.5v10M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>`)
 	iconUpload   = icon(`<path d="M12 15V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 19.5h14"/>`)
 	iconGridView = icon(`<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>`)
-	iconListView = icon(`<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="5" cy="6.5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17.5" r="1"/>`)
 	iconShield   = icon(`<path d="M12 3.5 5 6.5v5.2c0 4.3 3 7.5 7 8.8 4-1.3 7-4.5 7-8.8V6.5L12 3.5Z"/><path d="m9.2 12 2 2 3.8-4"/>`)
 	iconVaultLok = icon(`<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`)
 )

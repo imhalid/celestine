@@ -11527,16 +11527,6 @@ func (msgs Messages) FilesNoGroup() string {
 	return Catalog.Format(msgs.locale, "files_noGroup", nil)
 }
 
-// FilesGroupsTitle says "Folders"
-// in the language the app shows.
-func FilesGroupsTitle() string { return In(i18n.Locale()).FilesGroupsTitle() }
-
-// FilesGroupsTitle says "Folders"
-// in the language of msgs.
-func (msgs Messages) FilesGroupsTitle() string {
-	return Catalog.Format(msgs.locale, "files_groupsTitle", nil)
-}
-
 // FilesNewGroup says "New folder"
 // in the language the app shows.
 func FilesNewGroup() string { return In(i18n.Locale()).FilesNewGroup() }
@@ -11629,16 +11619,6 @@ func (msgs Messages) FilesGroupExists(name string) string {
 	return Catalog.Format(msgs.locale, "files_groupExists", map[string]any{"name": name})
 }
 
-// FilesUpload says "Upload"
-// in the language the app shows.
-func FilesUpload() string { return In(i18n.Locale()).FilesUpload() }
-
-// FilesUpload says "Upload"
-// in the language of msgs.
-func (msgs Messages) FilesUpload() string {
-	return Catalog.Format(msgs.locale, "files_upload", nil)
-}
-
 // FilesUploadFiles says "Upload files"
 // in the language the app shows.
 func FilesUploadFiles() string { return In(i18n.Locale()).FilesUploadFiles() }
@@ -11647,36 +11627,6 @@ func FilesUploadFiles() string { return In(i18n.Locale()).FilesUploadFiles() }
 // in the language of msgs.
 func (msgs Messages) FilesUploadFiles() string {
 	return Catalog.Format(msgs.locale, "files_uploadFiles", nil)
-}
-
-// FilesSearchPlaceholder says "Search files, notes, tags…"
-// in the language the app shows.
-func FilesSearchPlaceholder() string { return In(i18n.Locale()).FilesSearchPlaceholder() }
-
-// FilesSearchPlaceholder says "Search files, notes, tags…"
-// in the language of msgs.
-func (msgs Messages) FilesSearchPlaceholder() string {
-	return Catalog.Format(msgs.locale, "files_searchPlaceholder", nil)
-}
-
-// FilesViewGrid says "Grid view"
-// in the language the app shows.
-func FilesViewGrid() string { return In(i18n.Locale()).FilesViewGrid() }
-
-// FilesViewGrid says "Grid view"
-// in the language of msgs.
-func (msgs Messages) FilesViewGrid() string {
-	return Catalog.Format(msgs.locale, "files_viewGrid", nil)
-}
-
-// FilesViewList says "List view"
-// in the language the app shows.
-func FilesViewList() string { return In(i18n.Locale()).FilesViewList() }
-
-// FilesViewList says "List view"
-// in the language of msgs.
-func (msgs Messages) FilesViewList() string {
-	return Catalog.Format(msgs.locale, "files_viewList", nil)
 }
 
 // FilesEmpty says "Your encrypted file vault is empty"
@@ -11707,36 +11657,6 @@ func FilesEmptyGroup() string { return In(i18n.Locale()).FilesEmptyGroup() }
 // in the language of msgs.
 func (msgs Messages) FilesEmptyGroup() string {
 	return Catalog.Format(msgs.locale, "files_emptyGroup", nil)
-}
-
-// FilesEmptyGroupHint says "Drag files here from your computer or another folder, or click Upload."
-// in the language the app shows.
-func FilesEmptyGroupHint() string { return In(i18n.Locale()).FilesEmptyGroupHint() }
-
-// FilesEmptyGroupHint says "Drag files here from your computer or another folder, or click Upload."
-// in the language of msgs.
-func (msgs Messages) FilesEmptyGroupHint() string {
-	return Catalog.Format(msgs.locale, "files_emptyGroupHint", nil)
-}
-
-// FilesNoMatch says "No files match \"{query}\""
-// in the language the app shows.
-func FilesNoMatch(query string) string { return In(i18n.Locale()).FilesNoMatch(query) }
-
-// FilesNoMatch says "No files match \"{query}\""
-// in the language of msgs.
-func (msgs Messages) FilesNoMatch(query string) string {
-	return Catalog.Format(msgs.locale, "files_noMatch", map[string]any{"query": query})
-}
-
-// FilesDropHere says "Drop files to add to {where}"
-// in the language the app shows.
-func FilesDropHere(where string) string { return In(i18n.Locale()).FilesDropHere(where) }
-
-// FilesDropHere says "Drop files to add to {where}"
-// in the language of msgs.
-func (msgs Messages) FilesDropHere(where string) string {
-	return Catalog.Format(msgs.locale, "files_dropHere", map[string]any{"where": where})
 }
 
 // FilesDropEncrypted says "End-to-end encrypted before syncing to Cloudflare"
@@ -11777,36 +11697,6 @@ func FilesColTags() string { return In(i18n.Locale()).FilesColTags() }
 // in the language of msgs.
 func (msgs Messages) FilesColTags() string {
 	return Catalog.Format(msgs.locale, "files_colTags", nil)
-}
-
-// FilesColType says "Type"
-// in the language the app shows.
-func FilesColType() string { return In(i18n.Locale()).FilesColType() }
-
-// FilesColType says "Type"
-// in the language of msgs.
-func (msgs Messages) FilesColType() string {
-	return Catalog.Format(msgs.locale, "files_colType", nil)
-}
-
-// FilesColSize says "Size"
-// in the language the app shows.
-func FilesColSize() string { return In(i18n.Locale()).FilesColSize() }
-
-// FilesColSize says "Size"
-// in the language of msgs.
-func (msgs Messages) FilesColSize() string {
-	return Catalog.Format(msgs.locale, "files_colSize", nil)
-}
-
-// FilesColModified says "Modified"
-// in the language the app shows.
-func FilesColModified() string { return In(i18n.Locale()).FilesColModified() }
-
-// FilesColModified says "Modified"
-// in the language of msgs.
-func (msgs Messages) FilesColModified() string {
-	return Catalog.Format(msgs.locale, "files_colModified", nil)
 }
 
 // FilesAddedLabel says "Added"
@@ -12091,16 +11981,6 @@ func (msgs Messages) FilesPreviewCut(size string) string {
 	return Catalog.Format(msgs.locale, "files_previewCut", map[string]any{"size": size})
 }
 
-// FilesKindAll says "All"
-// in the language the app shows.
-func FilesKindAll() string { return In(i18n.Locale()).FilesKindAll() }
-
-// FilesKindAll says "All"
-// in the language of msgs.
-func (msgs Messages) FilesKindAll() string {
-	return Catalog.Format(msgs.locale, "files_kindAll", nil)
-}
-
 // FilesKindKey says "Key"
 // in the language the app shows.
 func FilesKindKey() string { return In(i18n.Locale()).FilesKindKey() }
@@ -12259,16 +12139,6 @@ func FilesChooseSaveFile() string { return In(i18n.Locale()).FilesChooseSaveFile
 // in the language of msgs.
 func (msgs Messages) FilesChooseSaveFile() string {
 	return Catalog.Format(msgs.locale, "files_chooseSaveFile", nil)
-}
-
-// FilesSortLabel says "Sort"
-// in the language the app shows.
-func FilesSortLabel() string { return In(i18n.Locale()).FilesSortLabel() }
-
-// FilesSortLabel says "Sort"
-// in the language of msgs.
-func (msgs Messages) FilesSortLabel() string {
-	return Catalog.Format(msgs.locale, "files_sortLabel", nil)
 }
 
 // CrossProfile says "Profile"

@@ -2515,7 +2515,6 @@
   "files_allFiles": "All files",
   "files_keysAndSecrets": "Keys & secrets",
   "files_noGroup": "Ungrouped",
-  "files_groupsTitle": "Folders",
   "files_newGroup": "New folder",
   "files_editGroup": "Edit folder",
   "files_deleteGroup": "Delete folder",
@@ -2539,38 +2538,14 @@
       }
     }
   },
-  "files_upload": "Upload",
   "files_uploadFiles": "Upload files",
-  "files_searchPlaceholder": "Search files, notes, tags…",
-  "files_viewGrid": "Grid view",
-  "files_viewList": "List view",
   "files_empty": "Your encrypted file vault is empty",
   "files_emptyHint": "Drop SSH keys, JKS keystores, certificates, or configs here. Everything is end-to-end encrypted before syncing to Cloudflare.",
   "files_emptyGroup": "No files in this folder yet",
-  "files_emptyGroupHint": "Drag files here from your computer or another folder, or click Upload.",
-  "files_noMatch": "No files match \"{query}\"",
-  "@files_noMatch": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
-  "files_dropHere": "Drop files to add to {where}",
-  "@files_dropHere": {
-    "placeholders": {
-      "where": {
-        "type": "String"
-      }
-    }
-  },
   "files_dropEncrypted": "End-to-end encrypted before syncing to Cloudflare",
   "files_colName": "Name",
   "files_colNote": "Note",
   "files_colTags": "Tags",
-  "files_colType": "Type",
-  "files_colSize": "Size",
-  "files_colModified": "Modified",
   "files_addedLabel": "Added",
   "files_sha256Label": "SHA-256",
   "files_showInfo": "Inspect",
@@ -2665,7 +2640,6 @@
       }
     }
   },
-  "files_kindAll": "All",
   "files_kindKey": "Key",
   "files_kindScript": "Script",
   "files_kindConfig": "Config",
@@ -2682,7 +2656,6 @@
   "files_syncLocalTip": "Files stay on this computer until sync is enabled. Click to open Sync settings.",
   "files_chooseSaveFolder": "Choose folder to save files",
   "files_chooseSaveFile": "Save file",
-  "files_sortLabel": "Sort",
   "cross_profile": "Profile",
   "cross_collections": "Collections",
   "cross_tags": "Tags",

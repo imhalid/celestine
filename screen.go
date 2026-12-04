@@ -13,7 +13,6 @@ const (
 	screenPage screenKind = iota
 	screenCollection
 	screenSettings
-	screenFiles
 	screenSearch
 	screenTag
 	screenHome // the cross (cross.go)
@@ -34,7 +33,6 @@ type paneState struct {
 	collectionState // screenCollection (views.go)
 	calendarState   // the journal's calendar (calendarview.go)
 	tasksState      // the tasks of a journal's day (tasks.go)
-	filesState      // screenFiles (vault.go)
 	searchState     // screenSearch (search.go)
 	settingsState   // screenSettings (settings.go)
 	tagState        // screenTag (tags.go)
@@ -76,8 +74,6 @@ func (a *app) paneTitleOf(pn *paneState) string {
 	switch pn.screen {
 	case screenSettings:
 		return locales.CommonSettings()
-	case screenFiles:
-		return locales.FilesTitle()
 	case screenSearch:
 		return locales.CommonSearch()
 	case screenTag:
@@ -128,7 +124,7 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	el.Children(func() {
 		col := ui.Column(c.Key("pane:main")).Grow(1).MinWidth(0).Focusable().FocusRing(false).Role(ui.RoleRegion).Label(a.paneTitleOf(pn))
 		col.Children(func() {
-			fullBleed := (pn.screen == screenPage && pn.page != nil) || (pn.screen == screenCollection && pn.coll != nil) || pn.screen == screenFiles
+			fullBleed := (pn.screen == screenPage && pn.page != nil) || (pn.screen == screenCollection && pn.coll != nil)
 			padX := pageMargin()
 			if fullBleed {
 				padX = 0
@@ -160,8 +156,6 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 				switch pn.screen {
 				case screenSettings:
 					a.settingsScreen(c, pn)
-				case screenFiles:
-					a.filesView(c, pn)
 				case screenTag:
 					a.tagView(c, pn)
 				case screenSearch:

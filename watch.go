@@ -397,7 +397,7 @@ func (a *app) reloadLibrary() {
 	a.renaming = nil
 	a.prop.open = false
 	a.loadTrash()
-	if a.vault.loaded || a.pane().screen == screenFiles {
+	if a.vault.loaded {
 		a.loadVault()
 	}
 	if pn.page == nil && activePageDir != "" && !a.noPage() { // the open page is gone: its collection, or the first

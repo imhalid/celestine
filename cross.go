@@ -138,9 +138,7 @@ func (a *app) crossCategories(c *ui.Context) []crossCategory {
 		{"collections", locales.CrossCollections(), iconStack, func() []crossItem { return a.crossCollections(ryugo.From(c)) }, nil},
 		{"tasks", locales.CommonTasks(), iconTask, a.crossTasks, a.freshTasks},
 		{"tags", locales.CrossTags(), iconTag, a.crossTags, nil},
-		{"files", locales.FilesTitle(), iconFolder, func() []crossItem {
-			return []crossItem{{key: "files", label: locales.FilesTitle(), glyph: iconVaultLok, open: a.openFiles}}
-		}, nil},
+		{"files", locales.FilesTitle(), iconFolder, a.crossFiles, a.loadVault},
 		{"trash", locales.CommonTrash(), iconTrash, a.crossTrash, func() { a.trashItems = nil }},
 	}
 }

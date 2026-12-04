@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -239,4 +242,124 @@ func (a *app) taskOptions(k taskItem) []menuItem {
 		}})
 	}
 	return out
+}
+
+// crossFiles is the files' column: putting files in and making a folder, then all the files, the keys and secrets,
+// each folder, those in none and the files by type, each a folder of a file's rows, how many and how big under it. A
+// file's row shows its card with Return; its options show it, save it, edit it, move it or throw it away. A folder's
+// options edit it or delete it. The vault is read as the category is chosen.
+func (a *app) crossFiles() []crossItem {
+	if !a.vault.loaded {
+		a.loadVault()
+	}
+	all := slices.Clone(a.vault.entries)
+	slices.SortFunc(all, func(x, y VaultEntry) int {
+		if c := strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)); c != 0 {
+			return c
+		}
+		return strings.Compare(x.ID, y.ID)
+	})
+	pick := func(keep func(VaultEntry) bool) []VaultEntry {
+		var out []VaultEntry
+		for _, v := range all {
+			if keep(v) {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	folder := func(key, label string, glyph *ui.SVG, list []VaultEntry, group string, grouped bool) crossItem {
+		var size int64
+		for _, v := range list {
+			size += v.Size
+		}
+		return crossItem{key: "files:" + key, label: label, sub: locales.FilesCountSummary(len(list), bytesText(size)), glyph: glyph,
+			kids: func() []crossItem { return a.crossFileRows(list, group, grouped) }}
+	}
+	out := []crossItem{
+		{key: "files:upload", label: locales.FilesUploadFiles(), sub: locales.FilesDropEncrypted(), glyph: iconUpload, act: func() { a.pickVaultFiles("") }},
+		{key: "files:new-group", label: locales.FilesNewGroup(), glyph: iconPlus, act: func() { a.editVaultGroup(VaultGroup{}) }},
+	}
+	out = append(out, a.filesSyncRow())
+	if len(all) == 0 {
+		out = append(out, crossItem{key: "files:empty", label: locales.FilesEmpty(), sub: locales.FilesEmptyHint(), glyph: iconVaultLok})
+	} else {
+		out = append(out, folder("all", locales.FilesAllFiles(), iconVaultLok, all, "", true))
+	}
+	if keys := pick(vaultIsKeyEntry); len(keys) > 0 {
+		out = append(out, folder("keys", locales.FilesKeysAndSecrets(), iconKeyFile, keys, "", true))
+	}
+	for _, g := range a.vault.groups {
+		f := folder("group:"+g.Name, g.Name, iconFolder, pick(func(v VaultEntry) bool { return v.Group == g.Name }), g.Name, false)
+		if g.Note != "" {
+			f.sub = g.Note + "  ·  " + f.sub
+		}
+		f.menu = func() []menuItem { return a.vaultGroupMenu(g.Name) }
+		out = append(out, f)
+	}
+	if none := pick(func(v VaultEntry) bool { return v.Group == "" }); len(none) > 0 && len(a.vault.groups) > 0 {
+		out = append(out, folder("none", locales.FilesNoGroup(), iconFolder, none, "", false))
+	}
+	// by type, each that has some
+	for k := kindOther; k <= kindArchive; k++ {
+		if list := pick(func(v VaultEntry) bool { return vaultKindOf(v.Name) == k }); len(list) > 0 {
+			glyph, col := k.look(a.ryugoOwn)
+			f := folder(fmt.Sprintf("kind:%d", k), k.name(), glyph, list, "", true)
+			f.tint = &col
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// crossFileRows are the rows of the files of list, a file's type and size under it, its folder too when grouped (the
+// list is of more than one); in a folder, group, the first row puts files in it.
+func (a *app) crossFileRows(list []VaultEntry, group string, grouped bool) []crossItem {
+	var out []crossItem
+	if group != "" {
+		out = append(out, crossItem{key: "files:upload:" + group, label: locales.FilesUploadFiles(), sub: group, glyph: iconUpload,
+			act: func() { a.pickVaultFiles(group) }})
+	}
+	if len(list) == 0 {
+		return append(out, crossItem{key: "files:none-here", label: locales.FilesEmptyGroup(), glyph: iconFolder})
+	}
+	for _, v := range list {
+		glyph, col := vaultKindOf(v.Name).look(a.ryugoOwn)
+		sub := vaultType(v.Name) + "  ·  " + bytesText(v.Size)
+		if grouped && v.Group != "" {
+			sub += "  ·  " + v.Group
+		}
+		out = append(out, crossItem{key: "file:" + v.ID, label: v.Name, sub: sub, glyph: glyph, tint: &col,
+			act: func() { a.openVaultCard(v) }, menu: func() []menuItem { return a.vaultMenu(v) }})
+	}
+	return out
+}
+
+// filesGroupHere is the folder of the files the cross is in, where what is dropped on the window goes: "" for none.
+func filesGroupHere(pn *paneState) string {
+	if pn.screen != screenHome || pn.crossCat != "files" {
+		return ""
+	}
+	for i := len(pn.crossFolders) - 1; i >= 0; i-- {
+		if g, ok := strings.CutPrefix(pn.crossFolders[i], "files:group:"); ok {
+			return g
+		}
+	}
+	return ""
+}
+
+// filesSyncRow says whether the files are encrypted and synced to Cloudflare: Return syncs now, or opens the sync's
+// settings when it is off or cannot reach the server.
+func (a *app) filesSyncRow() crossItem {
+	it := crossItem{key: "files:sync", label: locales.FilesSyncCloud(), sub: locales.FilesSyncCloudTip(), glyph: iconShield, act: a.syncNow}
+	toSettings := func() { a.openSettingsAt(tabSync) }
+	switch {
+	case a.settings.SyncMode == "":
+		it.label, it.sub, it.act = locales.FilesSyncLocal(), locales.FilesSyncLocalTip(), toSettings
+	case a.sy.busy:
+		it.label, it.act = locales.FilesSyncSyncing(), func() {}
+	case a.sy.err != "" || a.sy.offline:
+		it.label, it.act = locales.FilesSyncOffline(), toSettings
+	}
+	return it
 }
