@@ -54,8 +54,15 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.scrolledPane(c, pn, "account-scroll", nil, ui.Scroll(c.Key("account-scroll")).Grow(1).MinHeight(0), func() {
 				body := func() {
+					settingCtlW = accountCtlW // the controls in one column, their buttons as wide as it (settingRowIn)
+					defer func() { settingCtlW = 0 }()
 					ui.Column(c.Key("account-body")).FillWidth().MaxWidth(620).Gap(18).Padding(0, 4, 48, 0).
-						TextColor(crossInk).Children(func() { a.settingsSync(c) })
+						TextColor(crossInk).Children(func() {
+						// the settings' name over them, quiet and light, as the PS3 named a column of settings
+						ui.Text(c, locales.Sync4()).FontSize(15).FontWeight(500).TextColor(palFaint).LetterSpacing(0.3).
+							Padding(6, 0, 0, 0).Role(ui.RoleHeading).Level(2)
+						a.settingsSync(c)
+					})
 				}
 				if ryugo.From(c).Dark {
 					body()
@@ -66,6 +73,10 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 		})
 	})
 }
+
+// accountCtlW is the width of the column of the account's controls: each row's at the same place, its buttons
+// filling it, so that they stand one under another as the PS3's did rather than ragged at the rows' ends.
+const accountCtlW = 320
 
 // navSound is the cross's sound of a move, or of its end when the keys went nowhere.
 func (a *app) navSound(moved bool) {

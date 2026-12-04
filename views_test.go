@@ -948,3 +948,93 @@ func TestChoiceChipsByKeys(t *testing.T) {
 		t.Fatalf("typed after the chips: %q", a.prop.options)
 	}
 }
+
+// TestPageHeadByKeys checks the page's head by the arrows: ↑ on the text's first line goes to the buttons under the
+// title, ↑ again to a property's value and the title, ↓ back down and into the text; ⇧↵ on a value opens its menu
+// (#698).
+func TestPageHeadByKeys(t *testing.T) {
+	a, tt := newTestApp(t, "gövde")
+	pg := a.pane().page
+	if _, err := pg.AddProperty("Yazar", PropText, nil); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Advance(time.Second)
+	pn := a.pane()
+	pn.doc.SetSelection(0, 0)
+	pn.refocus = true
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyUp) // to the last of the head's buttons, "Add a cover"
+	tt.Frame()
+	if !tt.Focused(locales.PropsAddCoverImage()) {
+		t.Fatalf("↑ on the first line did not go to the head's buttons (%d stops)", pn.head.n)
+	}
+	tt.Key(0, ui.KeyLeft) // "Add a property", beside it
+	tt.Frame()
+	if !tt.Focused(locales.CommonAddProperty()) {
+		t.Fatal("← did not go to the button beside")
+	}
+	tt.Key(0, ui.KeyUp) // the property's value
+	tt.Frame()
+	if !tt.Focused(locales.PropsValueLabel("Yazar")) {
+		t.Fatal("↑ did not reach the property")
+	}
+	tt.Type("Tolstoy")
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Frame()
+	if pg.Props[pg.Prop("yazar").ID] != "Tolstoy" {
+		t.Fatalf("the value typed: %v, head %+v, global %+v", pg.Props, pn.head, xmbNav)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	tt.Key(ui.Shift, ui.KeyEnter)
+	tt.Advance(300 * time.Millisecond)
+	if !a.ctx.open {
+		t.Fatal("⇧↵ on the value did not open its menu")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(300 * time.Millisecond)
+	tt.Key(0, ui.KeyUp) // the title
+	tt.Frame()
+	if !pn.titleFocused {
+		t.Fatal("↑ from the property did not go to the title")
+	}
+}
+
+// TestBlockMoveByKeys checks a block moved by the keys as by its grip: ⌘⇧↑ lifts it aimed a paragraph up, ↑ aims it
+// further, Escape puts it back and does not leave the page, and Return lets it go where it is aimed (#698).
+func TestBlockMoveByKeys(t *testing.T) {
+	a, tt := newTestApp(t, "one\n\ntwo\n\nthree\n")
+	tt.Frame()
+	tt.Advance(time.Second)
+	pn := a.pane()
+	at := pn.doc.Text().Len() - 2
+	pn.doc.SetSelection(at, at)
+	pn.refocus = true
+	tt.Frame()
+	tt.Frame()
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyUp)
+	tt.Frame()
+	if !pn.grip.keyed || pn.doc.Text().String() != "one\ntwo\nthree" {
+		t.Fatalf("⌘⇧↑ did not lift the block, or moved it at once: %v %q", pn.grip.keyed, pn.doc.Text().String())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(300 * time.Millisecond)
+	if pn.grip.keyed || pn.doc.Text().String() != "one\ntwo\nthree" || a.atHome(pn) {
+		t.Fatalf("Escape: lifted %v, %q, home %v", pn.grip.keyed, pn.doc.Text().String(), a.atHome(pn))
+	}
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyUp)
+	tt.Frame()
+	tt.Key(0, ui.KeyUp)
+	tt.Advance(300 * time.Millisecond)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := pn.doc.Text().String(); got != "three\none\ntwo" || pn.grip.keyed {
+		t.Fatalf("let go two places up: %q", got)
+	}
+	if _, c := pn.doc.Selection(); c != 3 {
+		t.Fatalf("the caret is not where it was in the block: %d", c)
+	}
+}

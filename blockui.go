@@ -49,6 +49,13 @@ type gripState struct {
 	textH     float32          // how tall its text is, without the space under it
 	firstH    float32          // its first line's height, for the preview's grip
 	text      ui.Color         // the text's color, for the block's preview
+	keyPara   int              // the start of the block the keys lift
+	keyed     bool             // the block is lifted by the keys, not the pointer (blockkeys.go)
+	keyLift   int              // the keys asked the block at keyPara to be lifted, aimed up (-1) or down, in the next frame
+	keySlot   int              // where the keys aim it, among keySlots; at keyHome it stays where it is
+	keyHome   int              // its own place among keySlots
+	keyOff    int              // the caret's place in the block as it was lifted
+	keySlots  []blockSlot      // where the block can go, top to bottom, with its own place among them
 }
 
 // blockKinds are what a block can be turned into, in the menus.
@@ -109,7 +116,7 @@ func (a *app) cancelGripDrag(pn *paneState) {
 		g.menu, g.menuWas = false, false
 	}
 	if g.dragging || g.pressed {
-		g.dragging, g.pressed, g.hover, g.para, g.rooms = false, false, false, -1, nil
+		g.dragging, g.pressed, g.hover, g.para, g.rooms, g.keyed = false, false, false, -1, nil, false
 	}
 }
 
@@ -214,6 +221,9 @@ func (a *app) gripView(c *ui.Context) {
 		a.cancelGripDrag(pn)
 		return
 	}
+	if g.keyLift != 0 && !g.dragging && pn.doc != nil { // lifted by the keys: here, where the block is laid out (blockkeys.go)
+		a.liftBlock(c, pn)
+	}
 	if phone || pn.doc == nil || a.noPage() || a.pageLocked(pn.page) || g.para < 0 || g.para > pn.doc.Text().Len() { // a past day has no grip to move nor change its blocks (#622)
 		g.hover = false
 		return
@@ -256,7 +266,7 @@ func (a *app) gripView(c *ui.Context) {
 			a.openRooms(grip)
 			if g.to >= 0 { // where it would go, it shows there; elsewhere it follows the pointer
 				a.blockPreview(c)
-			} else {
+			} else if !g.keyed { // lifted by the keys at its own place, it is only lit there
 				a.blockGhost(c)
 			}
 		}
@@ -287,6 +297,9 @@ func (a *app) turnBlock(at int, kind string) {
 func (a *app) dragGrip(c *ui.Context, grip ui.Element) {
 	pn := a.pane()
 	g := &pn.grip
+	if g.keyed { // lifted by the keys: they move it and let it go (blockkeys.go)
+		return
+	}
 	dx, dy, pressed := grip.Dragged()
 	switch {
 	case pressed && !g.dragging:
@@ -461,11 +474,11 @@ func (a *app) blockHeight(s, e int) float32 {
 	return h
 }
 
-// dropBlock moves the block dragged where it was let go (#457), and keeps the page as it was at that moment: the room was
+// dropBlock moves the block dragged where it was let go (#457), and returns where it starts now, and keeps the page as it was at that moment: the room was
 // the block's height, so the block takes it with nothing moving; the hole it left where it was is kept open, as
 // room above the paragraph that came after it, and springs shut (settleRooms); room the block does not fill (a
 // block shorter than the smallest room) shuts the same way. The block lands in the accent and comes to its colors.
-func (a *app) dropBlock() {
+func (a *app) dropBlock() int {
 	pn := a.pane()
 	g := &pn.grip
 	t := pn.doc.Text()
@@ -480,9 +493,9 @@ func (a *app) dropBlock() {
 	if g.toIdx < 0 {
 		room = 0 // at the end of the text the preview is below it, no room was opened
 	}
-	moveBlockTo(pn.doc, g.from[0], g.from[1], g.to)
+	at := moveBlockTo(pn.doc, g.from[0], g.from[1], g.to)
 	if pn.doc.Text().ParagraphCount() != n { // the move did not keep the paragraphs: nothing to carry over
-		return
+		return at
 	}
 	g.settle, g.settleNew = map[int]float32{}, map[int]bool{}
 	after, before := -1, -1 // the paragraphs that came after the block, and that it was put before, by their new index
@@ -510,6 +523,7 @@ func (a *app) dropBlock() {
 		g.settleNew[before] = true
 	}
 	g.landAt = a.frameNow
+	return at
 }
 
 // landTime is how long a block dropped takes to come from the accent to its colors.

@@ -149,12 +149,12 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 	// ↓ and ↑ go through the body's controls and on to the buttons, as on a screen (xmbNav), with the band's own
 	// stops, kept apart from those of the screen under it
 	outer := xmbNav
-	xmbNav = band.nav
+	xmbNav = &band.nav
 	xmbNavBegin(panel, false, a.navSound)
 	defer func() {
 		band.focusIn = panel.FocusWithin()
 		xmbNavEnd(c)
-		band.nav, xmbNav = xmbNav, outer
+		xmbNav = outer
 	}()
 	panel.Children(func() {
 		ui.Column(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(func() {

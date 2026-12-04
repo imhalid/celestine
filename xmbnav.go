@@ -9,7 +9,11 @@ import "github.com/egoist/mygo/ui"
 // menu or a calendar opened over the screen keeps its own. MyGo has no call to move the focus as Tab does, so the
 // stops are counted here and the one the arrows go to takes the focus as it is built. A screen starts it for its
 // active pane alone, as two panes would count over each other.
-var xmbNav xmbNavState
+var xmbNav = &xmbScreenNav
+
+// xmbScreenNav is the screen's stops; a dialog, a popover and the page's head point xmbNav at their own while they
+// are built, and a box one types into keeps the one it was built in for its keys (xmbNavKeyIn).
+var xmbScreenNav xmbNavState
 
 // xmbNavState is where xmbNav is: a screen's, or a dialog's of its own (bandKeys), kept apart from the screen's under it.
 type xmbNavState struct {
@@ -72,14 +76,17 @@ func xmbNavTo(c *ui.Context, i int) {
 
 // xmbNavMove takes the focus from stop from by stops on, back for a negative by; at the first it stays. It reports
 // whether the focus moves, with the cross's sound.
-func xmbNavMove(from, by int) bool {
+func xmbNavMove(from, by int) bool { return xmbNav.move(from, by) }
+
+// move takes the focus from stop from by stops on among st's, as xmbNavMove does.
+func (st *xmbNavState) move(from, by int) bool {
 	to := from + by
 	moved := to >= 0
 	if moved {
-		xmbNav.want, xmbNav.wants = to, true
+		st.want, st.wants = to, true
 	}
-	if xmbNav.sound != nil {
-		xmbNav.sound(moved)
+	if st.sound != nil {
+		st.sound(moved)
 	}
 	return moved
 }
@@ -124,11 +131,15 @@ func xmbStopKeys(e ui.Element) int {
 
 // xmbNavKey takes ↑ and ↓ in a box one types into that is stop i, to the stop before or after it; it reports
 // whether it took the key (an OnTextKey's answer).
-func xmbNavKey(i int, k ui.TextKey) bool {
+func xmbNavKey(i int, k ui.TextKey) bool { return xmbNavKeyIn(xmbNav, i, k) }
+
+// xmbNavKeyIn is xmbNavKey among the stops of st: those the box was built among, as its keys come between frames,
+// when xmbNav may be another's.
+func xmbNavKeyIn(st *xmbNavState, i int, k ui.TextKey) bool {
 	if i < 0 || k.Mods != 0 || k.Key != ui.KeyUp && k.Key != ui.KeyDown {
 		return false
 	}
-	return xmbNavMove(i, map[bool]int{true: -1, false: 1}[k.Key == ui.KeyUp])
+	return st.move(i, map[bool]int{true: -1, false: 1}[k.Key == ui.KeyUp])
 }
 
 // xmbNavOff builds what is in it with xmbNav off: the cells of a row, whose controls are not stops of their own.

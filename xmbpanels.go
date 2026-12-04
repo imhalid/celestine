@@ -139,10 +139,26 @@ var xmbRise = ui.ElementTransition{Duration: 160 * time.Millisecond,
 // xmbPopover shows a panel of glass under anchor while *open is true, as Ryugo's Popover does: a press outside it
 // or Escape closes it, Escape giving the focus back to anchor. Build anchor before it, in the same frame.
 func xmbPopover(c *ui.Context, anchor ui.Element, open *bool, body func()) ui.Element {
+	// its controls are the arrows' stops of its own (xmbNav), apart from those of the screen or the head it is over;
+	// the first takes the focus as it opens
+	nav := ui.Local(anchor, "pop-nav", func() xmbNavState { return xmbNavState{at: -1} })
+	was := ui.Local(anchor, "pop-was", func() bool { return false })
+	if *open && !*was {
+		*nav = xmbNavState{at: -1, want: 0, wants: true}
+	}
+	*was = *open
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
 		xmbEscape(panel, anchor, open)
+		outer := xmbNav
+		xmbNav = nav
+		xmbNav.on, xmbNav.n, xmbNav.at, xmbNav.sound = true, 0, -1, nil
 		xmbPanel(panel.Margin(6, 0, 0, 0)).MinWidth(200).MaxWidth(360).Padding(12).Gap(8).FontSize(13.5).
 			TransformOrigin(0, 0).Transition(xmbRise).Children(body)
+		if xmbNav.wants && xmbNav.want >= xmbNav.n {
+			xmbNav.wants = false
+		}
+		xmbNav.on = false
+		xmbNav = outer
 	})
 }
 

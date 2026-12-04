@@ -150,9 +150,17 @@ func settingRowIn(c *ui.Context, cl ryugo.Colors, title, help string, narrow boo
 				settingHelp(c, help)
 			}
 		})
+		if settingCtlW > 0 { // a column of controls (the account's): each at its place, a small one at its end
+			ui.Row(c).Width(settingCtlW).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(control)
+			return
+		}
 		control()
 	})
 }
+
+// settingCtlW is the width of the column the controls of the settings built now stand in, or 0 for each its own
+// width (the account's screen sets it).
+var settingCtlW float32
 
 // choiceTile is a choice that has a look: a picture over its name, raised as a
 // button is; it lifts as the pointer comes, and the chosen one is ringed in

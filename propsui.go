@@ -67,11 +67,37 @@ func (a *app) addProp(p *Page) {
 	}
 }
 
+// propStop makes tr, a property's value under the page's title, one of the head's stops (headNav), taking ↑ and ↓
+// when arrows; ⇧↵ on it opens the property's menu: to change it, clear its value or delete it, as a right click does.
+func (a *app) propStop(c *ui.Context, tr ui.Element, p *Page, pr *Property, arrows bool) {
+	if arrows {
+		xmbStop(c, tr)
+	} else {
+		xmbStopKeys(tr)
+	}
+	if tr.Focused() && tr.Shortcut(ui.Shift, ui.KeyEnter) {
+		b := tr.LayoutBounds()
+		a.showContext(b.X, b.Y+b.H, a.propRowMenu(p, pr))
+	}
+}
+
 // quietButton is a small button of an icon and a few words, under a page's title or as a line of a popover: faint
 // until the pointer or the keys are on it, then the PS3's bar of light, its words white and blooming.
 func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	b := ui.ButtonBase(c).Row().Height(28).Gap(7).Padding(0, 10, 0, 8).Radius(rad(4)).AlignItems(ui.Center).
 		Label(label).Cursor(ui.CursorPointer).FocusRing(false)
+	// a stop of the arrows where there are (the page's head): ↑ and ↓ go on, ← and → to the button beside it
+	if i := xmbStop(c, b); i >= 0 {
+		switch {
+		case b.Shortcut(0, ui.KeyRight):
+			xmbNavMove(i, 1)
+			c.Invalidate()
+		case b.Shortcut(0, ui.KeyLeft):
+			if xmbNavMove(i, -1) {
+				c.Invalidate()
+			}
+		}
+	}
 	lit := b.Hovered() || xmbShowsFocus(b)
 	color := crossInk.Alpha(0.72)
 	if lit {
@@ -165,6 +191,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
+	a.propStop(c, tr, p, pr, true)
 	open := ui.Local(tr, "open", func() bool { return false })
 	if tr.Clicked() {
 		*open = !*open
@@ -235,6 +262,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 			*month = *cur
 		}
 	}
+	a.propStop(c, tr, p, pr, !*open) // open, the arrows are the calendar's
 	if tr.Clicked() {
 		if *open = !*open; *open {
 			if *month = d; d.IsZero() {
@@ -257,12 +285,14 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		ui.Text(c, shortDate(d)).FontSize(propFs).TextColor(t.Text).NoWrap().FontFeatures("tnum")
 	})
 	xmbPopover(kc, tr, open, func() {
-		a.miniCalendar(c, month, d, *cur, pick)
-		if !d.IsZero() && a.quietButton(c.Key("prop-date-clear"), iconClose, locales.PropsRemoveDate()) {
-			a.setValue(p, pr.ID, "")
-			*open = false
-			tr.Focus()
-		}
+		xmbNavOff(func() { // its own keys, not stops of the page's head
+			a.miniCalendar(c, month, d, *cur, pick)
+			if !d.IsZero() && a.quietButton(c.Key("prop-date-clear"), iconClose, locales.PropsRemoveDate()) {
+				a.setValue(p, pr.ID, "")
+				*open = false
+				tr.Focus()
+			}
+		})
 	})
 }
 
@@ -355,6 +385,22 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 			TextColor(t.Text).FontSize(propFs).FocusRing(false).Label(locales.PropsValueLabel(pr.Name))
 		a.fieldMenu(in, buf, fieldOpts{oneLine: true, changed: func() { a.commitValue(p, pr.ID, key, *buf) }, more: func() []menuItem { return a.propRowMenu(p, pr) }})
 	})
+	if i, st := xmbStopKeys(in), xmbNav; i >= 0 { // a stop of the page's head: ↑ and ↓ go on, ⇧↵ opens the property's menu
+		menu := ui.Local(in, "menu", func() bool { return false }) // asked between frames, opened in the next
+		if *menu {
+			*menu = false
+			b := in.LayoutBounds()
+			a.showContext(b.X, b.Y+b.H, a.propRowMenu(p, pr))
+		}
+		in.OnTextKey(func(k ui.TextKey) bool {
+			if k.Key == ui.KeyEnter && k.Mods == ui.Shift {
+				*menu = true
+				c.Invalidate()
+				return true
+			}
+			return xmbNavKeyIn(st, i, k)
+		})
+	}
 	if pr.Type == PropNumber { // a number takes what a number is made of, and nothing else as it is typed (#487)
 		*buf = numberOnly(*buf)
 	}

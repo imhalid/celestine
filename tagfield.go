@@ -129,9 +129,9 @@ func (a *app) tagsField(c *ui.Context, key string, tags *[]string, placeholder, 
 			in.Focus()
 		}
 		*stop = xmbInputStop(in)
-		at := *stop
+		at, st := *stop, xmbNav
 		in.OnTextKey(func(k ui.TextKey) bool { // ↑ and ↓ to the controls around it; ← or ⌫ in the empty field: the last tag
-			if xmbNavKey(at, k) {
+			if xmbNavKeyIn(st, at, k) {
 				return true
 			}
 			if k.Mods != 0 || k.Text() != "" || *draft != "" || len(*tags) == 0 {

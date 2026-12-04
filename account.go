@@ -474,8 +474,8 @@ func (a *app) accountSection(c *ui.Context) {
 			help = humanBytes(a.ac.me.Bytes) + " / " + humanBytes(a.ac.me.Quota)
 		}
 		settingRow(c, locales.AccountAccountOf(s.AccountUser), help, func() {
-			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if xmbButton(c.Key("acct-out"), locales.AccountSignOut(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconSignOut, Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft}).Clicked() {
+			ui.Row(c).Gap(8).Wrap().FillWidth().Children(func() {
+				if xmbButton(c.Key("acct-out"), locales.AccountSignOut(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconSignOut, Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Block: settingCtlW > 0}).Clicked() {
 					a.acctSignOut()
 				}
 			})

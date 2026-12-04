@@ -20,6 +20,7 @@ type editorState struct {
 	page  *Page              // open page
 	doc   *richtext.Document // its text
 	raw   rawState           // its tables and callouts, drawn as what they say or shown as Markdown (rawview.go)
+	head  xmbNavState        // the arrows' stops of its head: the title, the properties' values, its buttons (headNav)
 	title string             // title field text
 	fresh bool               // page just created: title takes focus
 	blank bool               // page just created: title starts empty
@@ -426,6 +427,7 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 		a.titleRoom(c, pn, ttl, false)
 		pn.titleFocused = false
 		a.coverGap(c, p)
+		defer a.headNav(pn)()
 		a.propsSection(c, pn, p)
 		return
 	}
@@ -494,12 +496,50 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 		pn.titleSeen = false
 	}
 	a.coverGap(c, p)
-	// ↓ or ↵ in the title goes into the text
+	// the title is the head's first stop: ↓ goes on to the properties and the buttons under it, and ↵ into the text
+	defer a.headNav(pn)()
+	stop := xmbStopKeys(title)
 	if title.Focused() && (enter || title.Shortcut(0, ui.KeyDown) && a.titleLastLine(pn, size, titleCaretOf(title))) {
-		pn.doc.SetSelection(0, 0)
-		pn.refocus = true
+		if enter || !xmbNavMove(stop, 1) {
+			pn.doc.SetSelection(0, 0)
+			pn.refocus = true
+		}
 	}
 	a.propsSection(c, pn, p)
+}
+
+// headNav starts the arrows' stops of the page's head (xmbNav), its own, kept apart from the screen's, and returns
+// what ends them: ↓ past the last goes into the text, where ↑ on its first line comes back to the last (headUp).
+func (a *app) headNav(pn *paneState) func() {
+	outer := xmbNav
+	xmbNav = &pn.head
+	xmbNav.on, xmbNav.n, xmbNav.at, xmbNav.sound = true, 0, -1, nil
+	return func() {
+		if xmbNav.wants && xmbNav.want >= xmbNav.n { // past the last: the text, from its start
+			xmbNav.wants = false
+			if pn.doc != nil {
+				pn.doc.SetSelection(0, 0)
+				pn.refocus = true
+			}
+		}
+		xmbNav.on = false
+		xmbNav = outer
+	}
+}
+
+// headUp takes the focus from the first line of the page's text up to the last stop of its head: the buttons under
+// the title, the properties, the title. It reports whether it did.
+func (a *app) headUp(pn *paneState) bool {
+	anchor, caret := pn.doc.Selection()
+	if pn.head.n == 0 || anchor != caret || pn.caretPara != 0 || pn.caretRel > pn.caretWin.H*0.6 {
+		return false
+	}
+	pn.head.want, pn.head.wants = pn.head.n-1, true
+	xmbKeyed = true
+	if a.invalidate != nil {
+		a.invalidate()
+	}
+	return true
 }
 
 // editorH is editorHeight, asking for another frame while it grows.

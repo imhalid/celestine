@@ -917,6 +917,36 @@ func (msgs Messages) BlocksABlockNewerVersion() string {
 	return Catalog.Format(msgs.locale, "blocks_aBlockNewerVersion", nil)
 }
 
+// BlocksHintCancel says "cancel"
+// in the language the app shows.
+func BlocksHintCancel() string { return In(i18n.Locale()).BlocksHintCancel() }
+
+// BlocksHintCancel says "cancel"
+// in the language of msgs.
+func (msgs Messages) BlocksHintCancel() string {
+	return Catalog.Format(msgs.locale, "blocks_hintCancel", nil)
+}
+
+// BlocksHintDrop says "drop"
+// in the language the app shows.
+func BlocksHintDrop() string { return In(i18n.Locale()).BlocksHintDrop() }
+
+// BlocksHintDrop says "drop"
+// in the language of msgs.
+func (msgs Messages) BlocksHintDrop() string {
+	return Catalog.Format(msgs.locale, "blocks_hintDrop", nil)
+}
+
+// BlocksHintMove says "move"
+// in the language the app shows.
+func BlocksHintMove() string { return In(i18n.Locale()).BlocksHintMove() }
+
+// BlocksHintMove says "move"
+// in the language of msgs.
+func (msgs Messages) BlocksHintMove() string {
+	return Catalog.Format(msgs.locale, "blocks_hintMove", nil)
+}
+
 // BlocksBlockHandle says "Block handle"
 // in the language the app shows.
 func BlocksBlockHandle() string { return In(i18n.Locale()).BlocksBlockHandle() }

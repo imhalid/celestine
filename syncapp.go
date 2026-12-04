@@ -836,7 +836,7 @@ func (a *app) settingsSync(c *ui.Context) {
 	modeRow := func() {
 		settingRow(c, locales.CommonWhere(), locales.SyncAFolderIcloudDropbox(), func() {
 			// each a button of its own color and mark, the one in use filled
-			ui.Row(c).Gap(6).Wrap().Children(func() {
+			ui.Row(c).FillWidth().Gap(6).Children(func() {
 				for _, m := range []struct {
 					id, name string
 					glyph    *ui.SVG
@@ -846,7 +846,9 @@ func (a *app) settingsSync(c *ui.Context) {
 					if mode == m.id {
 						v = ryugo.Solid
 					}
-					if xmbButton(c.Key("set-sync-mode:"+m.id), msg(m.name), ryugo.ButtonOptions{Size: ryugo.Sm, Color: m.tone, Variant: v, Icon: m.glyph}).Clicked() {
+					b := xmbButton(c.Key("set-sync-mode:"+m.id), msg(m.name), ryugo.ButtonOptions{Size: ryugo.Sm, Color: m.tone, Variant: v, Icon: m.glyph})
+					b.Grow(1).Basis(0).MinWidth(0).Padding(0, 8) // three of one width across the column
+					if b.Clicked() {
 						mode = m.id
 					}
 				}
@@ -986,7 +988,7 @@ func (a *app) settingsSync(c *ui.Context) {
 		}
 		settingGroup(c, "set-sync-colls-head", func() {
 			settingRow(c, locales.SyncWhichCollectionsSync(), locales.SyncCollectionsSynced(len(rows2), len(rows2)-off), func() {
-				if xmbButton(c.Key("sync-colls-show"), map[bool]string{true: locales.CommonHide(), false: locales.SyncChoose()}[a.sy.showColls], ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconStack}).Clicked() {
+				if xmbButton(c.Key("sync-colls-show"), map[bool]string{true: locales.CommonHide(), false: locales.SyncChoose()}[a.sy.showColls], ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconStack, Block: settingCtlW > 0}).Clicked() {
 					a.sy.showColls = !a.sy.showColls
 				}
 			})
@@ -1005,11 +1007,11 @@ func (a *app) settingsSync(c *ui.Context) {
 	}
 	settingGroup(c, "set-sync-state", func() {
 		settingRow(c, locales.SyncStateIs(msg(status)), a.sy.result, func() {
-			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if xmbButton(c.Key("sync-now"), locales.CommonSyncNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
+			ui.Row(c).Gap(8).Wrap().FillWidth().Children(func() {
+				if xmbButton(c.Key("sync-now"), locales.CommonSyncNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync, Block: settingCtlW > 0}).Clicked() {
 					a.syncNow()
 				}
-				if a.sy.noFolder && s.SyncMode == "dir" && xmbButton(c.Key("sync-make-dir"), locales.SyncCreateFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft, Icon: iconSyncFolder}).Clicked() {
+				if a.sy.noFolder && s.SyncMode == "dir" && xmbButton(c.Key("sync-make-dir"), locales.SyncCreateFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft, Icon: iconSyncFolder, Block: settingCtlW > 0}).Clicked() {
 					a.makeSyncDir()
 				}
 			})
@@ -1028,7 +1030,7 @@ func (a *app) settingsSync(c *ui.Context) {
 				locales.SyncTheRemoteMayHave(), func() {
 					ui.Row(c).Gap(8).Children(func() {
 						// the way the guard is for: the remote lost them, and these are the copies to keep (#147)
-						if xmbButton(c.Key("sync-resend"), locales.SyncSendMineUpAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
+						if xmbButton(c.Key("sync-resend"), locales.SyncSendMineUpAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync, Block: settingCtlW > 0}).Clicked() {
 							a.sy.resend = true
 							a.syncNow()
 						}

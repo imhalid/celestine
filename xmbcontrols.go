@@ -78,7 +78,8 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 		i := xmbStop(c, field)
 		*ui.Local(field, "xmb-stop", func() int { return -1 }) = i
 		if i >= 0 { // ↑ and ↓ go on to the control before or after it
-			field.OnTextKey(func(k ui.TextKey) bool { return xmbNavKey(i, k) })
+			st := xmbNav
+			field.OnTextKey(func(k ui.TextKey) bool { return xmbNavKeyIn(st, i, k) })
 		}
 		if o.Suffix != "" {
 			ui.Text(c, o.Suffix).FontSize(13.5).TextColor(faint).NoWrap()

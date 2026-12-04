@@ -326,7 +326,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	// over it (a day of the calendar, the palette, the editor's menus, a name being changed) took the key for itself;
 	// a page's too from its text, which has no use for the key, unless the editor's menu is open, which it closes
 	// (editorKey); the cross takes its own keys (cross.go)
-	if !home && (pn.screen == screenPage && !a.slash.open || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && c.Shortcut(0, ui.KeyEscape) {
+	if !home && (pn.screen == screenPage && !a.slash.open || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && !a.keyDragging() && c.Shortcut(0, ui.KeyEscape) {
 		if a.panelShown() { // the page's side panel first, beside it: a second press goes back
 			a.closePanel()
 		} else {
@@ -380,6 +380,9 @@ func (a *app) status(c *ui.Context) {
 		ui.Box(c.Key("status-line")).FillWidth().Height(1).Background(ryugo.From(c).Colors.Hairline) // the page ends here
 	}
 	bar := ui.Row(c.Key("status-bar")).Padding(3, 16, 3, 10).Justify(ui.End).AlignItems(ui.Center).Gap(12)
+	if a.onWave() { // the PS3's prompts stood clear of the screen's edge: room under them and at the sides (#698)
+		bar.Padding(6, 26, 16, 26)
+	}
 	a.statusH = bar.LayoutBounds().H // last frame's: what the notes at the window's bottom keep clear of (updhello.go)
 	bar.Children(func() {
 		a.statusHints(c)

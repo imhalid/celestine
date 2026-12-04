@@ -75,6 +75,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
+	a.propStop(c, tr, p, pr, true)
 	open := ui.Local(tr, "open", func() bool { return false })
 	query := ui.Local(tr, "query", func() string { return "" })
 	if tr.Clicked() {
@@ -146,6 +147,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
+	a.propStop(c, tr, p, pr, true)
 	open := ui.Local(tr, "open", func() bool { return false })
 	if tr.Clicked() {
 		if name == "" { // nothing to show: straight to choosing one
