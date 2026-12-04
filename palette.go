@@ -2,20 +2,18 @@ package main
 
 import (
 	"cmp"
-	"runtime"
 	"slices"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
-	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/backup"
 	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/internal/textnorm"
 	"github.com/imhalid/celestine/locales"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
 // The palette, a field over the window: ⌘K searches the documents - go to a
@@ -593,28 +591,11 @@ func (a *app) paletteView(c *ui.Context) {
 		a.pal.have = false // and the lines: the commands' state, the backups, the recent pages may have changed
 		return
 	}
-	t := ryugo.From(c)
-	cl := t.Colors
+	// a band of dark glass across the window, as the PS3's search was, its words white and the chosen line lit as
+	// the cross's chosen row is (#698)
 	ui.DialogBase(c.Key("palette"), &a.pal.open, func(backdrop, panel ui.Element) {
-		panel.Width(480).MaxWidthPercent(100).Radius(rad(ryugo.RadiusPop))
-		line := cl.Hairline
-		if a.settings.Glass && runtime.GOOS == "darwin" && c.Vibrancy() {
-			// as the side panel's glass (#486): the page behind is barely dimmed, as a dark scrim under the glass
-			// made it a gray blur that the list did not read on; the card's tint is thick enough for the text, its
-			// edge lit from the top, and the line under the field a faint one of the text's color
-			backdrop.Justify(ui.Start).Padding(70, 16, 16, 16).Background(cl.Scrim.Alpha(0.1))
-			fill := float32(0.66)
-			if t.Dark {
-				fill = 0.74
-			}
-			panel.Material(glass.Glass{Clarity: 0.4})
-			a.frameCard(c, panel, cl.Card.Alpha(fill), rad(ryugo.RadiusPop), 2)
-			line = c.Theme().Text.Alpha(0.08)
-		} else {
-			backdrop.Justify(ui.Start).Padding(70, 16, 16, 16).Background(cl.Scrim.Alpha(0.35))
-			panel.Background(cl.Card).Border(1, cl.Hairline)
-			t.Shadows.ShadowPop.Apply(panel)
-		}
+		backdrop.Justify(ui.Start).Padding(84, 0, 16, 0).Background(ui.RGBA(0, 0, 6, 0.5))
+		bandGlass(panel.FillWidth()).Transition(palIn).AlignItems(ui.Center).Padding(8, 16, 10, 16)
 		panel.Clip().Label(a.palLabel())
 		items := a.palLines()
 		if a.pal.query != a.pal.was {
@@ -623,103 +604,112 @@ func (a *app) paletteView(c *ui.Context) {
 		a.pal.sel = max(0, min(a.pal.sel, len(items)-1))
 		a.palPreview(items)
 		panel.Children(func() {
-			ui.Row(c).Padding(9, 12).Gap(8).AlignItems(ui.Center).Children(func() {
-				// the mode is the sign at the left, not a letter in the field: ">" the commands, "@" the pages,
-				// "#" the tags, ":" a line, "/" a word in the page, "!" the last commands, "?" help
-				mode := palModeOf(a.pal.query)
-				sign := string(mode)
-				a.pal.text = a.pal.query
-				if mode != '@' {
-					a.pal.text = a.pal.query[1:]
-				}
-				ui.Text(c, sign).FontSize(15).FontWeight(700).TextColor(cl.Accent).Width(15).TextAlign(ui.Center)
-				in := ui.TextInputBase(c.Key("palette-in"), &a.pal.text).Label(locales.PaletteInputLabel()).
-					Placeholder(palPlaceholder(mode)).PlaceholderColor(cl.Muted).
-					FontSize(14).Grow(1).FocusRing(false).AutoFocus()
-				a.fieldMenu(in, &a.pal.text, fieldOpts{oneLine: true, changed: func() {
-					a.pal.query = a.pal.text
+			ui.Column(c).Width(560).MaxWidthPercent(100).TextColor(crossInk).Children(func() {
+				ui.Row(c).Padding(9, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+					// the mode is the sign at the left, not a letter in the field: ">" the commands, "@" the pages,
+					// "#" the tags, ":" a line, "/" a word in the page, "!" the last commands, "?" help
+					mode := palModeOf(a.pal.query)
+					sign := string(mode)
+					a.pal.text = a.pal.query
 					if mode != '@' {
-						a.pal.query = string(mode) + a.pal.text
+						a.pal.text = a.pal.query[1:]
 					}
-				}})
-				if in.Changed() {
-					// a sign written first sets the mode, and is not left in the field
-					m := mode
-					if t := a.pal.text; t != "" && strings.IndexByte(">@#:/!?", t[0]) >= 0 {
-						m, a.pal.text = t[0], t[1:]
+					ui.Text(c, sign).FontSize(16).FontWeight(700).TextColor(crossInk).TextShadow(0, 0, 6, crossBloom(1, 0.6)).Width(16).TextAlign(ui.Center)
+					in := ui.TextInputBase(c.Key("palette-in"), &a.pal.text).Label(locales.PaletteInputLabel()).
+						Placeholder(palPlaceholder(mode)).PlaceholderColor(palFaint).TextColor(crossInk).
+						FontSize(16).Grow(1).FocusRing(false).AutoFocus()
+					a.fieldMenu(in, &a.pal.text, fieldOpts{oneLine: true, changed: func() {
+						a.pal.query = a.pal.text
+						if mode != '@' {
+							a.pal.query = string(mode) + a.pal.text
+						}
+					}})
+					if in.Changed() {
+						// a sign written first sets the mode, and is not left in the field
+						m := mode
+						if t := a.pal.text; t != "" && strings.IndexByte(">@#:/!?", t[0]) >= 0 {
+							m, a.pal.text = t[0], t[1:]
+						}
+						a.pal.query = a.pal.text
+						if m != '@' {
+							a.pal.query = string(m) + a.pal.text
+						}
 					}
-					a.pal.query = a.pal.text
-					if m != '@' {
-						a.pal.query = string(m) + a.pal.text
-					}
-				}
-				// the field takes the arrows and ⌫ before any shortcut around it: what they do in the list is
-				// asked of it as they come, and done as the palette is built next (#603)
-				drill := a.pal.text == "" && len(items) > 0 && items[a.pal.sel].drill
-				canBack, inGroup := a.palCanBack(), a.pal.cat != "" && a.pal.text == ""
-				in.OnTextKey(func(k ui.TextKey) bool {
+					// the field takes the arrows and ⌫ before any shortcut around it: what they do in the list is
+					// asked of it as they come, and done as the palette is built next (#603)
+					drill := a.pal.text == "" && len(items) > 0 && items[a.pal.sel].drill
+					canBack, inGroup := a.palCanBack(), a.pal.cat != "" && a.pal.text == ""
+					in.OnTextKey(func(k ui.TextKey) bool {
+						switch {
+						case k.Mods != 0:
+							return false
+						case k.Key == ui.KeyLeft && canBack, k.Key == ui.KeyBackspace && inGroup:
+							a.pal.move = -1 // out of the group or the family, not a caret move
+						case k.Key == ui.KeyRight && drill:
+							a.pal.move = 1 // into the group or the family chosen
+						default:
+							return false
+						}
+						return true
+					})
+					move := a.pal.move
+					a.pal.move = 0
 					switch {
-					case k.Mods != 0:
-						return false
-					case k.Key == ui.KeyLeft && canBack, k.Key == ui.KeyBackspace && inGroup:
-						a.pal.move = -1 // out of the group or the family, not a caret move
-					case k.Key == ui.KeyRight && drill:
-						a.pal.move = 1 // into the group or the family chosen
-					default:
-						return false
+					case move < 0:
+						a.palBack()
+					case move > 0 && len(items) > 0:
+						a.runItem(items[a.pal.sel])
+					case in.Shortcut(0, ui.KeyDown):
+						a.pal.sel, a.pal.reveal = min(a.pal.sel+1, len(items)-1), true
+					case in.Shortcut(0, ui.KeyUp):
+						a.pal.sel, a.pal.reveal = max(a.pal.sel-1, 0), true
+					case in.Submitted() && len(items) > 0:
+						a.runItem(items[a.pal.sel])
 					}
-					return true
 				})
-				move := a.pal.move
-				a.pal.move = 0
-				switch {
-				case move < 0:
-					a.palBack()
-				case move > 0 && len(items) > 0:
-					a.runItem(items[a.pal.sel])
-				case in.Shortcut(0, ui.KeyDown):
-					a.pal.sel, a.pal.reveal = min(a.pal.sel+1, len(items)-1), true
-				case in.Shortcut(0, ui.KeyUp):
-					a.pal.sel, a.pal.reveal = max(a.pal.sel-1, 0), true
-				case in.Submitted() && len(items) > 0:
-					a.runItem(items[a.pal.sel])
-				}
-			})
-			ui.Box(c).Height(1).Background(line)
-			a.scrolled(c, "palette-list", nil, ui.Scroll(c).MaxHeight(palListMax), func() {
-				// more room under the last row than over the first: its highlight clear of the card's round corners
-				// (#602); at the right, while the list scrolls, room for the scrollbar, which the chosen row's
-				// highlight ran under (#616)
-				right := float32(6)
-				if palListH(items, a.palQuery() == "") > palListMax {
-					right = 14
-				}
-				ui.Column(c).Padding(6, right, 10, 6).Gap(1).Children(func() {
-					if len(items) == 0 {
-						ui.Text(c, locales.PaletteNothingMatches()).FontSize(12).TextColor(cl.Muted).Padding(9, 8)
-						return
+				ui.Box(c).FillWidth().Height(1).LinearGradient(lightLine(0.5))
+				a.scrolled(c, "palette-list", nil, ui.Scroll(c).MaxHeight(palListMax), func() {
+					// more room under the last row than over the first: its highlight clear of the card's round corners
+					// (#602); at the right, while the list scrolls, room for the scrollbar, which the chosen row's
+					// highlight ran under (#616)
+					right := float32(6)
+					if palListH(items, a.palQuery() == "") > palListMax {
+						right = 14
 					}
-					head := ""
-					for i, it := range items {
-						h := it.group
-						if h == "" && a.palQuery() == "" {
-							h = "recentlyOpened"
-							if a.palCmds() {
-								h = "common_commands"
+					ui.Column(c).Padding(6, right, 10, 6).Gap(1).Children(func() {
+						if len(items) == 0 {
+							ui.Text(c, locales.PaletteNothingMatches()).FontSize(13).TextColor(palFaint).Padding(9, 8)
+							return
+						}
+						head := ""
+						for i, it := range items {
+							h := it.group
+							if h == "" && a.palQuery() == "" {
+								h = "recentlyOpened"
+								if a.palCmds() {
+									h = "common_commands"
+								}
 							}
+							headed := false
+							if h != "" && h != head {
+								head, headed = h, true
+								ui.Text(c.Key("head:"+h), msg(h)).FontSize(11).FontWeight(600).TextColor(palFaint).Padding(8, 10, 3, 10)
+							}
+							a.paletteRow(c, i, it, headed, i == len(items)-1)
 						}
-						headed := false
-						if h != "" && h != head {
-							head, headed = h, true
-							ui.Text(c.Key("head:"+h), msg(h)).FontSize(10.5).FontWeight(650).TextColor(cl.Muted).Padding(6, 8, 3, 8)
-						}
-						a.paletteRow(c, i, it, headed, i == len(items)-1)
-					}
+					})
 				})
 			})
 		})
 	})
 }
+
+var (
+	// palIn is the palette's band coming in: from a little over its place, faded.
+	palIn = ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: ui.EaseOut, Enter: &ui.Motion{Y: -12, Opacity: 0}}
+	// palFaint is the palette's faint words: a line's hint, a group's head, what is typed in an empty field.
+	palFaint = ui.RGBA(255, 255, 255, 0.5)
+)
 
 // palListMax is how tall the palette's list may be before it scrolls.
 const palListMax = 300
@@ -789,17 +779,16 @@ func palPlaceholder(mode byte) string {
 // paletteRow is line i of the palette's list, it; headed when its group's heading is over it, and last when it is the
 // list's last.
 func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
-	t := ryugo.From(c)
-	cl := t.Colors
 	height := float32(28)
 	if len(it.snip) > 0 {
 		height = 44
 	}
-	row := ui.Row(c.Key(i)).Height(height).Padding(0, 8).Gap(8).Radius(rad(ryugo.RadiusControl - 4)).AlignItems(ui.Center).
+	height += 4
+	row := ui.Row(c.Key(i)).Height(height).Padding(0, 10).Gap(10).Radius(rad(6)).AlignItems(ui.Center).
 		Label(it.title).Role(ui.RoleButton)
-	text, muted := cl.Text, cl.Muted
+	text, muted := ui.RGBA(255, 255, 255, 0.84), palFaint
 	if it.off != "" { // not to be run now: dim
-		text, muted = cl.Muted, cl.Muted.Alpha(0.7)
+		text, muted = palFaint, ui.RGBA(255, 255, 255, 0.32)
 	}
 	// one row lit: the pointer's, once it MOVES - a pointer left resting over the list lit whatever row
 	// the filter put under it, and Enter then ran that one, not the first
@@ -815,8 +804,11 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 	reveal := false
 	if i == a.pal.sel {
 		reveal, a.pal.reveal = a.pal.reveal, false
-		row.LinearGradient(chosenFill(t))
-		text, muted = cl.OnAccent, cl.OnAccent.Alpha(0.75)
+		// lit as the cross's chosen row: a box of glass with a thin edge of light, its words blooming
+		row.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.2), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
+			Border(1, ui.RGBA(255, 255, 255, 0.5)).Shadow(0, 0, 12, 0, ui.RGBA(255, 255, 255, 0.18))
+		text, muted = crossInk, ui.RGBA(255, 255, 255, 0.72)
 	}
 	row.Children(func() {
 		// shown with room around it: what is scrolled into view is a box a point wide, centered on the row and taller
@@ -845,7 +837,7 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 					if sg.hit {
 						sp.Weight, sp.Color = 700, text
 						if i != a.pal.sel {
-							sp.Background, sp.Radius = cl.Accent.Alpha(0.2), 3
+							sp.Background, sp.Radius = ui.RGBA(255, 255, 255, 0.16), 3
 						}
 					}
 					spans = append(spans, sp)
@@ -853,7 +845,10 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 				ui.RichText(c, spans...).MaxLines(1)
 			})
 		} else {
-			ui.Text(c, it.title).FontSize(12.5).TextColor(text).MaxLines(1).TruncateMiddle().Shrink(1)
+			tx := ui.Text(c, it.title).FontSize(13.5).TextColor(text).MaxLines(1).TruncateMiddle().Shrink(1)
+			if i == a.pal.sel {
+				tx.FontWeight(560).TextShadow(0, 0, 5, crossBloom(1, 0.5))
+			}
 		}
 		if len(it.snip) == 0 && it.sub != "" && it.kind != palCommand {
 			ui.Text(c, it.sub).FontSize(11.5).TextColor(muted).MaxLines(1).Shrink(1)

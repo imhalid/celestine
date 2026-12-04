@@ -74,16 +74,7 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.DialogOptions, body func(), p float32) {
 	q := clamp01f(p)
 	bandHotWas, bandHot = bandHot, false
-	panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)).
-		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(4, 6, 14, 0.92), At: 0}, {Color: ui.RGBA(12, 16, 30, 0.86), At: 0.5}, {Color: ui.RGBA(4, 6, 14, 0.92), At: 1}}}).
-		DrawOver(func(pt *ui.Painter, r ui.Rect) {
-			line := ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-				{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.55), At: 0.3},
-				{Color: ui.RGBA(255, 255, 255, 0.55), At: 0.7}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}
-			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, line, 0)
-			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, line, 0)
-		})
+	bandGlass(panel.FillWidth().MaxHeight(760).Scale(1, 0.04+0.96*q).Opacity(min(1, 2*q)))
 	words := clamp01f((p - 0.45) / 0.55) // the words come once the band is open
 	inner := ui.Element{}
 	build := func() {
@@ -143,6 +134,24 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 			}
 		}
 	})
+}
+
+// bandGlass makes el a band of dark glass across the window, a line of light along its top and its bottom that
+// fades out to the window's sides: a dialog's, the palette's.
+func bandGlass(el ui.Element) ui.Element {
+	return el.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(4, 6, 14, 0.92), At: 0}, {Color: ui.RGBA(12, 16, 30, 0.86), At: 0.5}, {Color: ui.RGBA(4, 6, 14, 0.92), At: 1}}}).
+		DrawOver(func(pt *ui.Painter, r ui.Rect) {
+			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 1}, lightLine(0.55), 0)
+			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.55), 0)
+		})
+}
+
+// lightLine is a line of light, alpha at its brightest, fading out to its ends.
+func lightLine(alpha float32) ui.LinearGradient {
+	return ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, alpha), At: 0.3},
+		{Color: ui.RGBA(255, 255, 255, alpha), At: 0.7}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}
 }
 
 // bandHot is whether a button of the band is under the pointer, in this frame so far; bandHotWas, in the last. A

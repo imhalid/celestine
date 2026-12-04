@@ -146,7 +146,7 @@ func TestToggleCommand(t *testing.T) {
 // Other words find a command: in the other language, too.
 func TestCommandAliases(t *testing.T) {
 	a, _ := newTestApp(t, "x\n")
-	for q, want := range map[string]string{"theme": "Tema: Koyu", "autosave": "Otomatik kayıt", "font size": "Yazı boyutu", "ligature": "Ligatürler"} {
+	for q, want := range map[string]string{"wave": "Arka plan", "autosave": "Otomatik kayıt", "font size": "Yazı boyutu", "ligature": "Ligatürler"} {
 		found := false
 		for _, it := range a.paletteItems(">" + q) {
 			if strings.HasPrefix(it.title, want) {
