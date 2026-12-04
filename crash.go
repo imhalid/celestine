@@ -223,7 +223,7 @@ func (a *app) crashFallback(c *ui.Context) {
 		if a.crashPath != "" {
 			a.textMenu(ui.Text(c, locales.AppLogAt(a.crashPath)).FontSize(12).Font(monoStack).TextColor(cl.Muted).MaxWidth(560).Wrap().Selectable(), func() string { return locales.AppLogAt(a.crashPath) }, nil)
 		}
-		if ryugo.Button(c.Key("crash-retry"), locales.Continue2(), ryugo.ButtonOptions{}).Clicked() {
+		if xmbButton(c.Key("crash-retry"), locales.Continue2(), ryugo.ButtonOptions{}).Clicked() {
 			a.crashOpen = false
 			c.Invalidate()
 		}

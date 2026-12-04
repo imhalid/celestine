@@ -201,13 +201,13 @@ func (a *app) settingsBackup(c *ui.Context) {
 		func() {
 			settingRow(c, locales.BackupBackupFolder(), dir, func() {
 				// the folder, to open or to copy where it is (#497)
-				if ryugo.Button(c.Key("backup-open"), locales.CommonOpen(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
+				if xmbButton(c.Key("backup-open"), locales.CommonOpen(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}).Clicked() {
 					os.MkdirAll(dir, 0o700)
 					a.shellOpenSoon(dir, false)
 				}
 				ryugo.CopyButton(c.Key("backup-copy"), dir, ryugo.CopyOptions{Label: locales.CommonCopyLabel(locales.BackupBackupFolder())})
 				rest := a.bk.handAt.Add(backupRest).Sub(now)
-				b := ryugo.Button(c.Key("backup-now"), locales.CommonBackUpNow(), ryugo.ButtonOptions{Size: ryugo.Sm})
+				b := xmbButton(c.Key("backup-now"), locales.CommonBackUpNow(), ryugo.ButtonOptions{Size: ryugo.Sm})
 				if rest > 0 || a.backupBusy.Load() { // resting after one: it comes back by itself
 					b.Disabled(true)
 					c.After(max(rest, 100*time.Millisecond))
@@ -243,7 +243,7 @@ func (a *app) settingsBackup(c *ui.Context) {
 			}
 			settingRow(c, dateTime(b.At, true), what+" · "+fmt.Sprintf("%.1f MB", float64(b.Size)/1e6), func() {
 				ui.Row(c).Gap(6).Children(func() {
-					if ryugo.Button(c.Key("restore:"+b.Path), locales.CommonRestore(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("restore:"+b.Path), locales.CommonRestore(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						a.restoreFrom(b)
 					}
 					asked := a.bk.del == b.Path
@@ -252,7 +252,7 @@ func (a *app) settingsBackup(c *ui.Context) {
 						label, opts.Color, opts.Variant = locales.BackupDeleteSure(), cl.Up, ryugo.Solid
 						c.After(a.bk.delAt.Add(backupConfirm).Sub(now))
 					}
-					if ryugo.Button(c.Key("delete:"+b.Path), label, opts).Clicked() {
+					if xmbButton(c.Key("delete:"+b.Path), label, opts).Clicked() {
 						if asked {
 							a.deleteBackup(b)
 						} else {

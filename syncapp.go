@@ -846,7 +846,7 @@ func (a *app) settingsSync(c *ui.Context) {
 					if mode == m.id {
 						v = ryugo.Solid
 					}
-					if ryugo.Button(c.Key("set-sync-mode:"+m.id), msg(m.name), ryugo.ButtonOptions{Size: ryugo.Sm, Color: m.tone, Variant: v, Icon: m.glyph}).Clicked() {
+					if xmbButton(c.Key("set-sync-mode:"+m.id), msg(m.name), ryugo.ButtonOptions{Size: ryugo.Sm, Color: m.tone, Variant: v, Icon: m.glyph}).Clicked() {
 						mode = m.id
 					}
 				}
@@ -887,7 +887,7 @@ func (a *app) settingsSync(c *ui.Context) {
 					ui.Box(c).Grow(1).MinWidth(0).Children(func() {
 						a.fieldMenu(ryugo.Input(c.Key("sync-dir"), &dir, ryugo.InputOptions{Label: msg("folder"), Size: ryugo.Sm}), &dir, fieldOpts{oneLine: true})
 					})
-					if ryugo.Button(c.Key("sync-dir-pick"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconLibrary}).Clicked() {
+					if xmbButton(c.Key("sync-dir-pick"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconLibrary}).Clicked() {
 						a.pickSyncDir(dir)
 					}
 				})
@@ -923,7 +923,7 @@ func (a *app) settingsSync(c *ui.Context) {
 						if a.sy.passBusy {
 							label = locales.CommonTrying()
 						}
-						if ryugo.Button(c.Key("sync-setpass"), label, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+						if xmbButton(c.Key("sync-setpass"), label, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 							a.setSyncPassphrase(a.sy.pass)
 						}
 					})
@@ -986,7 +986,7 @@ func (a *app) settingsSync(c *ui.Context) {
 		}
 		settingGroup(c, "set-sync-colls-head", func() {
 			settingRow(c, locales.SyncWhichCollectionsSync(), locales.SyncCollectionsSynced(len(rows2), len(rows2)-off), func() {
-				if ryugo.Button(c.Key("sync-colls-show"), map[bool]string{true: locales.CommonHide(), false: locales.SyncChoose()}[a.sy.showColls], ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconStack}).Clicked() {
+				if xmbButton(c.Key("sync-colls-show"), map[bool]string{true: locales.CommonHide(), false: locales.SyncChoose()}[a.sy.showColls], ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconStack}).Clicked() {
 					a.sy.showColls = !a.sy.showColls
 				}
 			})
@@ -1006,10 +1006,10 @@ func (a *app) settingsSync(c *ui.Context) {
 	settingGroup(c, "set-sync-state", func() {
 		settingRow(c, locales.SyncStateIs(msg(status)), a.sy.result, func() {
 			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if ryugo.Button(c.Key("sync-now"), locales.CommonSyncNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
+				if xmbButton(c.Key("sync-now"), locales.CommonSyncNow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
 					a.syncNow()
 				}
-				if a.sy.noFolder && s.SyncMode == "dir" && ryugo.Button(c.Key("sync-make-dir"), locales.SyncCreateFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft, Icon: iconSyncFolder}).Clicked() {
+				if a.sy.noFolder && s.SyncMode == "dir" && xmbButton(c.Key("sync-make-dir"), locales.SyncCreateFolder(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft, Icon: iconSyncFolder}).Clicked() {
 					a.makeSyncDir()
 				}
 			})
@@ -1028,11 +1028,11 @@ func (a *app) settingsSync(c *ui.Context) {
 				locales.SyncTheRemoteMayHave(), func() {
 					ui.Row(c).Gap(8).Children(func() {
 						// the way the guard is for: the remote lost them, and these are the copies to keep (#147)
-						if ryugo.Button(c.Key("sync-resend"), locales.SyncSendMineUpAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
+						if xmbButton(c.Key("sync-resend"), locales.SyncSendMineUpAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid, Icon: iconSync}).Clicked() {
 							a.sy.resend = true
 							a.syncNow()
 						}
-						if ryugo.Button(c.Key("sync-allow"), locales.SyncApplyDeletions(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Warn, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
+						if xmbButton(c.Key("sync-allow"), locales.SyncApplyDeletions(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Warn, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
 							a.sy.allow = true
 							a.syncNow()
 						}
@@ -1049,7 +1049,7 @@ func (a *app) settingsSync(c *ui.Context) {
 			settingRow(c, title, locales.SyncTrustRemoteHint(), func() {
 				// the way out of a refusal that was no attack (#148): the index, when it is what stopped the pass, and
 				// the files then, each at its own word, so that trusting a file does not take an older index too
-				if ryugo.Button(c.Key("sync-trust"), locales.SyncTrustRemoteAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Warn, Variant: ryugo.Soft, Icon: iconSync}).Clicked() {
+				if xmbButton(c.Key("sync-trust"), locales.SyncTrustRemoteAgain(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Warn, Variant: ryugo.Soft, Icon: iconSync}).Clicked() {
 					if a.sy.rolledBack {
 						a.sy.trustIndex = true
 					} else {
@@ -1074,7 +1074,7 @@ func (a *app) settingsSync(c *ui.Context) {
 			ui.Text(c, locales.SyncConflictsFilesThatChanged()).FontSize(13).FontWeight(620).TextColor(cl.Warn)
 			ui.Spacer(c)
 			if len(files) > 1 {
-				if ryugo.Button(c.Key("cf-drop-all"), fmt.Sprintf("%s (%d)", locales.CommonDelete(), len(files)), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
+				if xmbButton(c.Key("cf-drop-all"), fmt.Sprintf("%s (%d)", locales.CommonDelete(), len(files)), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
 					if err := a.dropAllConflicts(files); err != nil {
 						a.say(toastErr, locales.CommonDidntWork(err.Error()))
 					}
@@ -1087,12 +1087,12 @@ func (a *app) settingsSync(c *ui.Context) {
 			rows3 = append(rows3, func() {
 				settingRow(c, mainOfConflict(f), f, func() {
 					ui.Row(c).Gap(6).Children(func() {
-						if ryugo.Button(c.Key("cf-use:"+f), locales.SyncUseThis(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Soft, Icon: iconCheck}).Clicked() {
+						if xmbButton(c.Key("cf-use:"+f), locales.SyncUseThis(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Soft, Icon: iconCheck}).Clicked() {
 							if err := a.resolveConflict(f, true); err != nil {
 								a.say(toastErr, locales.CommonDidntWork(err.Error()))
 							}
 						}
-						if ryugo.Button(c.Key("cf-drop:"+f), locales.CommonDelete(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
+						if xmbButton(c.Key("cf-drop:"+f), locales.CommonDelete(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
 							if err := a.resolveConflict(f, false); err != nil {
 								a.say(toastErr, locales.CommonDidntWork(err.Error()))
 							}

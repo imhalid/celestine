@@ -343,7 +343,7 @@ func (a *app) settingsImport(c *ui.Context) {
 		note = "anObsidianVaultOrAFolder"
 	}
 	settingRow(c, locales.BackupImportMarkdownFolder(), note, func() {
-		if ryugo.Button(c.Key("import-md"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("import-md"), locales.BackupChooseFolder(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 			a.pickImportFolder()
 		}
 	})

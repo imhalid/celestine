@@ -253,7 +253,7 @@ func (a *app) vaultPreviewView(c *ui.Context, p *vaultPreview) {
 					ui.Icon(c, iconVaultLok).Width(20).Height(20).TextColor(cl.C3)
 				})
 				ui.Text(c, locales.FilesSecretHidden()).FontSize(12.5).TextColor(t.TextMuted).Wrap().TextAlign(ui.Center)
-				if ryugo.Button(c.Key("prev-show"), locales.FilesShow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.C3, Variant: ryugo.Soft}).Clicked() {
+				if xmbButton(c.Key("prev-show"), locales.FilesShow(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.C3, Variant: ryugo.Soft}).Clicked() {
 					cd.reveal = true
 				}
 			})
@@ -262,7 +262,7 @@ func (a *app) vaultPreviewView(c *ui.Context, p *vaultPreview) {
 				if p.secret {
 					ui.Row(c).Children(func() {
 						ui.Spacer(c)
-						if ryugo.Button(c.Key("prev-hide"), locales.FilesHide(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.C3, Variant: ryugo.Soft}).Clicked() {
+						if xmbButton(c.Key("prev-hide"), locales.FilesHide(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.C3, Variant: ryugo.Soft}).Clicked() {
 							cd.reveal = false
 						}
 					})

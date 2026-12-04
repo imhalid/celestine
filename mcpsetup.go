@@ -223,7 +223,7 @@ func (a *app) mcpSetupRow(c *ui.Context) func() {
 		settingRow(c, locales.McpAddAgentApp(), locales.McpWritesAppIntoApps(), func() {
 			ui.Row(c).Gap(6).Children(func() {
 				for _, ag := range agentApps {
-					if ryugo.Button(c.Key("mcp-add:"+ag.name), ag.name, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("mcp-add:"+ag.name), ag.name, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						go func() { // away from the frame: Claude Code's command may take its time (#183)
 							defer a.guard()
 							msg, err := a.addToAgentApp(ag)

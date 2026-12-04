@@ -129,15 +129,15 @@ func (a *app) settingsUpdate(c *ui.Context) {
 			settingRow(c, locales.UpdateStatusTitle(), status, func() {
 				ui.Row(c).Gap(8).Children(func() {
 					if local {
-						if ryugo.Button(c.Key("upd-releases"), locales.UpdateReleases(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+						if xmbButton(c.Key("upd-releases"), locales.UpdateReleases(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 							a.shellOpenSoon(updater.ReleasesPage, false)
 						}
 						return
 					}
-					if ryugo.Button(c.Key("upd-check"), locales.UpdateCheckNow(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+					if xmbButton(c.Key("upd-check"), locales.UpdateCheckNow(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 						a.checkUpdate(true)
 					}
-					if a.updRel != nil && ryugo.Button(c.Key("upd-show"), locales.UpdateShowNew(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
+					if a.updRel != nil && xmbButton(c.Key("upd-show"), locales.UpdateShowNew(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
 						a.updNotes, a.updOpen = false, true
 					}
 				})
@@ -168,7 +168,7 @@ func (a *app) settingsUpdate(c *ui.Context) {
 	if a.settings.UpdateSkip != "" {
 		settingGroup(c, "set-upd-skip", func() {
 			settingRow(c, locales.UpdateSkipped(shownVersion(a.settings.UpdateSkip)), locales.UpdateSkippedHelp(), func() {
-				if ryugo.Button(c.Key("upd-unskip"), locales.UpdateUnskip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+				if xmbButton(c.Key("upd-unskip"), locales.UpdateUnskip(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 					a.settings.UpdateSkip = ""
 					a.saveSettings()
 				}

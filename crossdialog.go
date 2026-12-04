@@ -128,6 +128,8 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 			}
 		})
 	}
+	band.in = true // the buttons built now are the band's, its keys theirs
+	defer func() { band.in = false }()
 	panel.Children(func() {
 		ui.Column(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(func() {
 			// the body's controls in the dark, whatever the window's appearance
@@ -185,6 +187,7 @@ type bandKeys struct {
 	n, was, at, press int
 	focus             bool   // the chosen one is to have the keys' focus, as it was chosen by them or by default
 	seq               uint64 // the frame the band was last built in
+	in                bool   // the band is being built: a button built now is one of its
 }
 
 var band bandKeys
@@ -228,19 +231,22 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	}
 	off := o.Disabled || o.Loading
 	e.Disabled(off)
-	idx := band.n
-	band.n++
-	if !off && e.Hovered() {
-		band.at = idx // the pointer chooses it, as the keys do
+	idx, lit := -1, !off && (e.Hovered() || e.FocusVisible()) // out of a band: lit under the pointer or the keys
+	if band.in {
+		idx = band.n
+		band.n++
+		if !off && e.Hovered() {
+			band.at = idx // the pointer chooses it, as the keys do
+		}
+		if band.at < 0 && !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) {
+			band.at, band.focus = idx, true // the dialog's own answer, chosen as it opens
+		}
+		if band.focus && band.at == idx && !c.FocusTakesText() {
+			e.Focus()
+			band.focus = false
+		}
+		lit = !off && band.at == idx
 	}
-	if band.at < 0 && !off && o.Variant == ryugo.Solid && o.Color != (ui.Color{}) {
-		band.at, band.focus = idx, true // the dialog's own answer, chosen as it opens
-	}
-	if band.focus && band.at == idx && !c.FocusTakesText() {
-		e.Focus()
-		band.focus = false
-	}
-	lit := !off && band.at == idx
 	danger := o.Danger || o.Color != (ui.Color{}) && o.Color == ryugo.From(c).Colors.Up
 	ink := crossInk
 	switch {
@@ -263,7 +269,7 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	if off {
 		e.Opacity(0.4)
 	}
-	pressed := !off && band.press == idx
+	pressed := !off && idx >= 0 && band.press == idx
 	if e.Pressed() || pressed {
 		e.Scale(0.97, 0.97)
 	}

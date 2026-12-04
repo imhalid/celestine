@@ -13,7 +13,7 @@ func (a *app) emptyState(c *ui.Context, icon *ui.SVG, title, desc, action string
 	o := ryugo.EmptyStateOptions{Icon: icon, Title: title, Description: desc}
 	if run != nil {
 		o.Action = func() {
-			if ryugo.Button(c.Key("empty-action"), action, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+			if xmbButton(c.Key("empty-action"), action, ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 				run()
 			}
 		}

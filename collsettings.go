@@ -300,7 +300,7 @@ func (a *app) csPropEditor(c *ui.Context, p *Property) {
 				a.tagField(c, "cs-prop-opts", &p.Options, "common_typeChoice")
 			})
 		}
-		if ryugo.Button(c.Key("cs-prop-del"), locales.CommonDeleteProperty(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("cs-prop-del"), locales.CommonDeleteProperty(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
 			id := p.ID
 			cs.draft.Properties = slices.DeleteFunc(cs.draft.Properties, func(q Property) bool { return q.ID == id })
 			cs.draft.Normalize()
@@ -317,7 +317,7 @@ func (a *app) csAddProperty(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	if !cs.adding { // a button at the foot; the form opens when it is pressed
 		ui.Row(c).Children(func() {
-			if ryugo.Button(c.Key("cs-add-open"), locales.CommonAddProperty(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus}).Clicked() {
+			if xmbButton(c.Key("cs-add-open"), locales.CommonAddProperty(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus}).Clicked() {
 				cs.adding = true
 			}
 		})
@@ -358,10 +358,10 @@ func (a *app) csAddProperty(c *ui.Context) {
 			a.tagField(c, "cs-new-opts", &cs.newTags, locales.CollectionChoicesPlaceholder())
 		}
 		ui.Row(c).Gap(8).Children(func() { // as wide as their labels
-			if ryugo.Button(c.Key("cs-new-add"), locales.CommonAdd(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus, Disabled: strings.TrimSpace(cs.newName) == ""}).Clicked() {
+			if xmbButton(c.Key("cs-new-add"), locales.CommonAdd(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus, Disabled: strings.TrimSpace(cs.newName) == ""}).Clicked() {
 				a.addDraftProp()
 			}
-			if ryugo.Button(c.Key("cs-new-cancel"), locales.CommonCancel(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+			if xmbButton(c.Key("cs-new-cancel"), locales.CommonCancel(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 				cs.adding, cs.newName, cs.newTags = false, "", nil
 			}
 		})

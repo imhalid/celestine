@@ -563,7 +563,7 @@ func (a *app) dateEditView(c *ui.Context) {
 			Radius(rad(ryugo.RadiusControl)).Background(cl.Card).Border(1, cl.Hairline).Label(locales.BlocksDateLabel())
 		t.Shadows.ShadowPop.Apply(panel)
 		panel.Children(func() {
-			if ryugo.Button(c.Key("date-day"), locales.BlocksOpenDaysPage(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPage}).Clicked() {
+			if xmbButton(c.Key("date-day"), locales.BlocksOpenDaysPage(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPage}).Clicked() {
 				d.open = false
 				a.openDay(d.cal)
 				return

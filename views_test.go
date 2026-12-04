@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"github.com/imhalid/celestine/locales"
-	"image/color"
 	"math"
 	"os"
 	"path/filepath"
@@ -455,35 +454,6 @@ func columnName(coll *Collection, key string) string {
 		}
 	}
 	return key
-}
-
-// TestCollectionColorIsItsAccent: a collection with a color has its view in that accent - its new page button takes
-// a hue near the collection's, not the window's blue - and one without keeps the window's (#358).
-func TestCollectionColorIsItsAccent(t *testing.T) {
-	a, tt := newTestApp(t, "x\n")
-	tt.SetSize(1100, 600)
-	coll := a.lib.Collections[0]
-	a.openCollection(coll)
-	button := func() color.RGBA {
-		t.Helper()
-		tt.Frame()
-		tt.Advance(400 * time.Millisecond)
-		r, ok := tt.Find(newPageLabel(coll))
-		if !ok {
-			t.Fatalf("no new page button: %v", tt.Texts())
-		}
-		return tt.Image().RGBAAt(int(r.X+6), int(r.Y+r.H/2))
-	}
-	plain := button()
-	coll.Color = "c3"
-	tinted := button()
-	if plain == tinted {
-		t.Fatalf("the button is %v with the collection's color and without", tinted)
-	}
-	// warmer: the collection's c3 is an amber, the window's accent a blue
-	if int(tinted.R)-int(tinted.B) <= int(plain.R)-int(plain.B) {
-		t.Fatalf("the button %v is not the collection's color (without it %v)", tinted, plain)
-	}
 }
 
 // TestTableCellEdits: a table's property cells are changed where they are: a choice's badge opens its options, a

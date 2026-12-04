@@ -237,10 +237,10 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 				if in.Submitted() {
 					a.replaceMatch(pn, false)
 				}
-				if ryugo.Button(c.Key("replace-one"), locales.CommonChange(), ryugo.ButtonOptions{Size: ryugo.Sm, Disabled: len(f.matches) == 0}).Clicked() {
+				if xmbButton(c.Key("replace-one"), locales.CommonChange(), ryugo.ButtonOptions{Size: ryugo.Sm, Disabled: len(f.matches) == 0}).Clicked() {
 					a.replaceMatch(pn, false)
 				}
-				if ryugo.Button(c.Key("replace-all"), locales.QueryReplaceAll(), ryugo.ButtonOptions{Size: ryugo.Sm, Disabled: len(f.matches) == 0}).Clicked() {
+				if xmbButton(c.Key("replace-all"), locales.QueryReplaceAll(), ryugo.ButtonOptions{Size: ryugo.Sm, Disabled: len(f.matches) == 0}).Clicked() {
 					a.replaceMatch(pn, true)
 				}
 			})

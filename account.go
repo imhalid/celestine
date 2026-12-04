@@ -202,7 +202,7 @@ func (a *app) acctForm(c *ui.Context) {
 		a.ac.mode = "invite"
 	}
 	btn := func(key, label string, opts ryugo.ButtonOptions) bool {
-		return ryugo.Button(c.Key(key), label, opts).Clicked()
+		return xmbButton(c.Key(key), label, opts).Clicked()
 	}
 	entered := false // Enter in any of the fields is the form's button
 	field := func(key, label string, v *string, opts ...func(*ryugo.InputOptions)) {
@@ -305,7 +305,7 @@ func (a *app) acctRecoveryStep(c *ui.Context) {
 		ui.Text(c, a.sy.recovery).FontSize(15).FontWeight(600).TextColor(cl.Text).Selectable().Wrap()
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			a.secretCopyButton(c, "copy-recovery-step", a.sy.recovery, locales.CommonCopyRecoveryKey())
-			if ryugo.Button(c.Key("acct-kept"), locales.AccountIKeptContinue(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
+			if xmbButton(c.Key("acct-kept"), locales.AccountIKeptContinue(), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}).Clicked() {
 				a.ac.mode = "login"
 			}
 		})
@@ -358,7 +358,7 @@ func (a *app) acctManage(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	s := &a.settings
 	btn := func(key, label string, opts ryugo.ButtonOptions) bool {
-		return ryugo.Button(c.Key(key), label, opts).Clicked()
+		return xmbButton(c.Key(key), label, opts).Clicked()
 	}
 	errLine := func() {
 		if a.ac.err != "" {
@@ -478,7 +478,7 @@ func (a *app) accountSection(c *ui.Context) {
 		}
 		settingRow(c, locales.AccountAccountOf(s.AccountUser), help, func() {
 			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if ryugo.Button(c.Key("acct-out"), locales.AccountSignOut(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconSignOut, Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft}).Clicked() {
+				if xmbButton(c.Key("acct-out"), locales.AccountSignOut(), ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconSignOut, Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft}).Clicked() {
 					a.acctSignOut()
 				}
 			})

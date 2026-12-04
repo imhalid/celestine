@@ -217,7 +217,7 @@ func (a *app) settingsSpell(c *ui.Context) {
 						ui.Text(c, state).FontSize(ryugo.FsSm).TextColor(map[bool]ui.Color{true: cl.Up, false: cl.Muted}[s.status == spellFailed]).Wrap()
 					})
 					btn := func(key, label string, v ryugo.Variant) bool {
-						return ryugo.Button(c.Key(key), label, ryugo.ButtonOptions{Size: ryugo.Sm, Variant: v}).Clicked()
+						return xmbButton(c.Key(key), label, ryugo.ButtonOptions{Size: ryugo.Sm, Variant: v}).Clicked()
 					}
 					switch s.status {
 					case spellDownloading:

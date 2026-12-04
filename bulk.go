@@ -80,7 +80,7 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 			msg = locales.BulkClickRows()
 		}
 		ui.Text(c, msg).FontSize(13).FontWeight(650).TextColor(cl.Text).Padding(0, 6)
-		if ryugo.Button(c.Key("bulk-all"), locales.CommonSelectAll(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("bulk-all"), locales.CommonSelectAll(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 			for _, p := range pages {
 				if pn.bulk.sel == nil {
 					pn.bulk.sel = map[*Page]bool{}
@@ -96,27 +96,27 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 				in.Focus()
 				pn.bulk.focus = false
 			}
-			if in.Submitted() || ryugo.Button(c.Key("bulk-tag-ok"), locales.CommonAdd(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
+			if in.Submitted() || xmbButton(c.Key("bulk-tag-ok"), locales.CommonAdd(), ryugo.ButtonOptions{Color: cl.Accent, Variant: ryugo.Solid, Size: ryugo.Sm}).Clicked() {
 				a.bulkAddTag(chosen, pn.bulk.tag)
 				pn.bulk.tagging, pn.bulk.tag = false, ""
 			}
-		} else if ryugo.Button(c.Key("bulk-tagb"), locales.BulkAddTag(), ryugo.ButtonOptions{Icon: iconTag, Size: ryugo.Sm, Disabled: off}).Clicked() {
+		} else if xmbButton(c.Key("bulk-tagb"), locales.BulkAddTag(), ryugo.ButtonOptions{Icon: iconTag, Size: ryugo.Sm, Disabled: off}).Clicked() {
 			pn.bulk.tagging, pn.bulk.focus = true, true
 		}
-		if ryugo.Button(c.Key("bulk-move"), locales.BlocksMove(), ryugo.ButtonOptions{Icon: iconMoveDown, Size: ryugo.Sm, Disabled: off}).Clicked() {
+		if xmbButton(c.Key("bulk-move"), locales.BlocksMove(), ryugo.ButtonOptions{Icon: iconMoveDown, Size: ryugo.Sm, Disabled: off}).Clicked() {
 			ww, _ := c.Size()
 			a.showContext(ww-420, 230, a.bulkMoveMenu(pn, chosen))
 		}
 		if choices := a.bulkChoices(coll, chosen); len(choices) > 0 {
-			if ryugo.Button(c.Key("bulk-prop"), locales.BlocksSetProperty(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm, Disabled: off}).Clicked() {
+			if xmbButton(c.Key("bulk-prop"), locales.BlocksSetProperty(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm, Disabled: off}).Clicked() {
 				ww, _ := c.Size()
 				a.showContext(ww-360, 230, choices)
 			}
 		}
-		if ryugo.Button(c.Key("bulk-trash"), locales.BlocksThrowAway(), ryugo.ButtonOptions{Icon: iconTrash, Color: cl.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Disabled: off}).Clicked() {
+		if xmbButton(c.Key("bulk-trash"), locales.BlocksThrowAway(), ryugo.ButtonOptions{Icon: iconTrash, Color: cl.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Disabled: off}).Clicked() {
 			a.bulkTrash(pn, chosen)
 		}
-		if ryugo.Button(c.Key("bulk-done"), locales.BulkDone(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+		if xmbButton(c.Key("bulk-done"), locales.BulkDone(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 			a.bulkClear(pn)
 		}
 	})

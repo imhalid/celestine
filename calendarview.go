@@ -174,7 +174,7 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, coll *Collection, pages
 			if a.iconButton(c, iconBack, locales.CommonPreviousMonth()) {
 				pn.calMonth, pn.calOpen, pn.calNext = month.AddDate(0, -1, 0), false, time.Time{}
 			}
-			if ryugo.Button(c.Key("cal-today"), locales.CommonToday(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
+			if xmbButton(c.Key("cal-today"), locales.CommonToday(), ryugo.ButtonOptions{Size: ryugo.Sm}).Clicked() {
 				pn.calMonth, pn.calOpen, pn.calNext = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local), false, time.Time{}
 			}
 			if a.iconButton(c, iconChevron, locales.CommonNextMonth()) {
@@ -382,7 +382,7 @@ func (a *app) calendarCard(c *ui.Context, pn *paneState, d time.Time, list []cal
 					})
 				})
 				if canMakeJournalToday(d, now, list, daysShown) {
-					if ryugo.Button(c.Key("day-make"), locales.TodaysPage(),
+					if xmbButton(c.Key("day-make"), locales.TodaysPage(),
 						ryugo.ButtonOptions{Size: ryugo.Sm, Icon: iconPlus, Color: cl.Accent, Variant: ryugo.Soft}).Clicked() {
 						pn.calOpen = false
 						a.openToday()

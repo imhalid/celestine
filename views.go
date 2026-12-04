@@ -76,7 +76,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 						a.bannerView(c, coll)
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							ui.Icon(c, collGlyph(coll)).Width(20).Height(20).TextColor(collTint(c, coll))
-							if ryugo.Button(c.Key("coll-settings-btn"), locales.CollectionSettings(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm}).Clicked() {
+							if xmbButton(c.Key("coll-settings-btn"), locales.CollectionSettings(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm}).Clicked() {
 								a.openCollSettings(coll, 0)
 							}
 						})
@@ -107,26 +107,26 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 							a.fieldMenu(ryugo.Input(c.Key("search:"+coll.Dir), &pn.search, ryugo.InputOptions{Label: locales.ViewsSearch(), Placeholder: locales.ViewsSearchPlaceholder(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.search, fieldOpts{oneLine: true}).Width(220).MinWidth(140).Shrink(1)
 							ui.Spacer(c)
 							if coll.Journal {
-								if ryugo.Button(c.Key("random-day"), locales.RandomDay(), ryugo.ButtonOptions{Icon: iconDice, Size: ryugo.Sm}).Clicked() {
+								if xmbButton(c.Key("random-day"), locales.RandomDay(), ryugo.ButtonOptions{Icon: iconDice, Size: ryugo.Sm}).Clicked() {
 									a.openRandomDay()
 								}
-								if ryugo.Button(c.Key("new-page"), locales.TodaysPage(), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
+								if xmbButton(c.Key("new-page"), locales.TodaysPage(), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
 									a.openToday()
 								}
 								return
 							}
-							if b := ryugo.Button(c.Key("columns"), locales.CollectionColumns(), ryugo.ButtonOptions{Icon: iconTable, Size: ryugo.Sm}); b.Clicked() {
+							if b := xmbButton(c.Key("columns"), locales.CollectionColumns(), ryugo.ButtonOptions{Icon: iconTable, Size: ryugo.Sm}); b.Clicked() {
 								r := b.LayoutBounds()
 								a.showContext(r.X, r.Y+r.H+4, a.columnsMenu(coll, v))
 							}
-							if ryugo.Button(c.Key("bulk-on"), map[bool]string{true: locales.ViewsDoneSelecting(), false: locales.ViewsSelect()}[pn.bulk.on], ryugo.ButtonOptions{Icon: iconTask, Size: ryugo.Sm}).Clicked() {
+							if xmbButton(c.Key("bulk-on"), map[bool]string{true: locales.ViewsDoneSelecting(), false: locales.ViewsSelect()}[pn.bulk.on], ryugo.ButtonOptions{Icon: iconTask, Size: ryugo.Sm}).Clicked() {
 								if pn.bulk.on {
 									a.bulkClear(pn)
 								} else {
 									pn.bulk.on = true
 								}
 							}
-							if ryugo.Button(c.Key("new-page"), newPageLabel(coll), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
+							if xmbButton(c.Key("new-page"), newPageLabel(coll), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
 								a.newPage(coll, nil)
 							}
 						})
