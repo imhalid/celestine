@@ -2,6 +2,8 @@ package main
 
 import (
 	"strings"
+
+	"github.com/imhalid/celestine/locales"
 	"testing"
 	"time"
 )
@@ -15,6 +17,10 @@ func TestBulk(t *testing.T) {
 	tt.SetSize(1200, 800)
 	tt.Frame()
 	tt.Advance(time.Second)
+	if err := tt.Click(locales.CollectionOptions("Kitaplar")); err != nil { // the head's options: Seç among them
+		t.Fatal(err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
 	if err := tt.Click("Seç"); err != nil {
 		t.Fatal(err, tt.Texts())
 	}
@@ -32,7 +38,7 @@ func TestBulk(t *testing.T) {
 	if a.pane().coll != coll || len(a.pane().bulk.sel) != 2 || !tt.HasText("2 seçili") {
 		t.Fatalf("chosen %d, coll open %v", len(a.pane().bulk.sel), a.pane().coll == coll)
 	}
-	pages := a.bulkPages(a.pane(), a.filtered(a.pane(), coll))
+	pages := a.bulkPages(a.pane(), coll.All())
 	// a tag
 	a.bulkAddTag(pages, "#okunacak")
 	for _, p := range pages {

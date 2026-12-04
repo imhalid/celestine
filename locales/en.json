@@ -333,6 +333,14 @@
   "calendar_quietDay": "Nothing on this day",
   "calendar_hintDay": "day",
   "calendar_hintMonth": "month",
+  "collection_options": "{name}: options",
+  "@collection_options": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "calendar_dayLabel": "Day: {date}",
   "@calendar_dayLabel": {
     "placeholders": {
@@ -2166,21 +2174,10 @@
   "view_zoomIn": "Zoom in",
   "view_zoomOut": "Zoom out",
   "views_clear": "Clear",
-  "views_clearSearch": "Clear the search",
-  "views_collectionName": "Collection name",
   "views_doneSelecting": "Done selecting",
   "views_emptyHelp": "Write the first page in the line below.",
   "views_emptyTitle": "This collection is empty",
   "views_nextPage": "Next page",
-  "views_noMatchHelp": "“{query}” doesn't match any page in this collection.",
-  "@views_noMatchHelp": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
-  "views_noMatchTitle": "No matching pages",
   "views_openLabel": "Open {title}",
   "@views_openLabel": {
     "placeholders": {
@@ -2192,8 +2189,6 @@
   "views_pages": "Pages",
   "views_parent": "Parent page",
   "views_previousPage": "Previous page",
-  "views_search": "Search",
-  "views_searchPlaceholder": "Search this collection…",
   "views_select": "Select",
   "views_selectAll": "Select all",
   "views_typeBoard": "Board",
@@ -2201,7 +2196,6 @@
   "views_typeGallery": "Gallery",
   "views_typeList": "List",
   "views_typeTable": "Table",
-  "views_untitledCollection": "Untitled collection",
   "welcome_start": "Start",
   "whatsNewInThisVersion": "What's new in this version",
   "window_maximize": "Maximize",

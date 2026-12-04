@@ -48,12 +48,6 @@ func TestFieldsOpenTheAppMenu(t *testing.T) {
 	if items := open("Özellik: Yazar"); !has(items, "props_editPropertyMenu") || has(items, "common_deleteProperty") {
 		t.Fatalf("name's menu: %v", items)
 	}
-	tt.CloseMenu()
-	a.openCollection(coll)
-	tt.Advance(300 * time.Millisecond)
-	if items := open("Ara"); !has(items, "common_paste") {
-		t.Fatalf("search's menu: %v", items)
-	}
 }
 
 // A right click in the page's text opens the app's menu: its text's lines and the block's; Kopyala

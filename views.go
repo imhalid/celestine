@@ -14,9 +14,9 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The collection screen: regular collections always render a Table view,
-// and the single Journal renders the unified Calendar showing all items
-// added across the entire library, with no toolbar over it (calendarview.go).
+// The collection screen, as the PS3 showed a folder (#698): regular collections render their head (collectionHead) over
+// a Table view of rows, and the single Journal renders the unified Calendar showing all items added across the entire
+// library (calendarview.go). Neither has a toolbar: what a collection offers is in its head's options.
 
 const viewMax = 920
 
@@ -26,19 +26,18 @@ func (a *app) openCollection(c *Collection) { a.openCollectionIn(a.pane(), c) }
 func (a *app) openCollectionIn(pn *paneState, c *Collection) {
 	a.flush()
 	pn.show(screenCollection)
-	pn.coll, pn.collName, pn.search = c, collDisplayName(c), ""
+	pn.coll, pn.collName = c, collDisplayName(c)
 	a.bulkClear(pn)
 	pn.calMonth = time.Time{} // this month, until the calendar navigates elsewhere
 	c.Open = true
 	a.visitIn(pn)
 }
 
-// collectionState is the collection screen's state (screenCollection): the collection shown, its name and search
-// fields, and the pages chosen at once (#694).
+// collectionState is the collection screen's state (screenCollection): the collection shown, its name as shown, and
+// the pages chosen at once (#694).
 type collectionState struct {
 	coll     *Collection // open collection
-	collName string      // its name field text
-	search   string      // its search field text
+	collName string      // its name, in the window's language for the journal's own
 	bulk     bulkState
 }
 
@@ -58,10 +57,9 @@ func (a *app) collScope(c *ui.Context, coll *Collection, build func()) {
 	})
 }
 
-// collectionViewIn renders the collection header, toolbar, and either the
-// unified Journal Calendar or the collection's Table view.
+// collectionViewIn renders the collection's head and its table, or the
+// unified Journal Calendar.
 func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
-	t := c.Theme()
 	coll := pn.coll
 	v := coll.View()
 	root := ui.Column(c.Key("coll-screen:" + coll.Dir))
@@ -83,56 +81,9 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 						if coll.Journal && isDefaultJournalName(coll.Name) && isDefaultJournalName(pn.collName) {
 							pn.collName = collDisplayName(coll)
 						}
-						if coll.Journal { // the calendar has its own words over it, and no buttons: the keys go through it (#698)
-							return
+						if !coll.Journal { // the calendar has its own words over it, and no head (calendarview.go)
+							a.collectionHead(c, pn, coll, v)
 						}
-						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-							ui.Icon(c, collGlyph(coll)).Width(20).Height(20).TextColor(collTint(c, coll))
-							if xmbButton(c.Key("coll-settings-btn"), locales.CollectionSettings(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm}).Clicked() {
-								a.openCollSettings(coll, 0)
-							}
-						})
-						c.Key("coll-name:" + coll.Dir)
-						name := ui.TextInputBase(c, &pn.collName).Label(locales.ViewsCollectionName()).FontSize(32).FontWeight(720).Padding(2, 0, 6, 0)
-						a.fieldMenu(name, &pn.collName, fieldOpts{oneLine: true, more: func() []menuItem { return a.collectionMenu(coll) }, changed: func() {
-							if err := coll.Rename(cmp.Or(strings.TrimSpace(pn.collName), locales.ViewsUntitledCollection())); err != nil {
-								a.fail(err)
-							}
-						}})
-						if i := xmbStop(c, name); i >= 0 {
-							name.OnTextKey(func(k ui.TextKey) bool { return xmbNavKey(i, k) })
-						}
-						if name.Changed() {
-							n := strings.TrimSpace(pn.collName)
-							if n == "" {
-								n = locales.ViewsUntitledCollection()
-							}
-							if err := coll.Rename(n); err != nil {
-								a.fail(err)
-							}
-						}
-						if coll.Description != "" {
-							ui.Text(c, coll.Description).FontSize(14).TextColor(t.TextMuted).Margin(-4, 0, 4, 0)
-						}
-						// Toolbar: search, table controls, and new page.
-						ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-							a.fieldMenu(xmbInput(c.Key("search:"+coll.Dir), &pn.search, ryugo.InputOptions{Label: locales.ViewsSearch(), Placeholder: locales.ViewsSearchPlaceholder(), PrefixIcon: iconSearch, Clearable: true, Size: ryugo.Sm}), &pn.search, fieldOpts{oneLine: true}).Width(220).MinWidth(140).Shrink(1)
-							ui.Spacer(c)
-							if b := xmbButton(c.Key("columns"), locales.CollectionColumns(), ryugo.ButtonOptions{Icon: iconTable, Size: ryugo.Sm}); b.Clicked() {
-								r := b.LayoutBounds()
-								a.showContext(r.X, r.Y+r.H+4, a.columnsMenu(coll, v))
-							}
-							if xmbButton(c.Key("bulk-on"), map[bool]string{true: locales.ViewsDoneSelecting(), false: locales.ViewsSelect()}[pn.bulk.on], ryugo.ButtonOptions{Icon: iconTask, Size: ryugo.Sm}).Clicked() {
-								if pn.bulk.on {
-									a.bulkClear(pn)
-								} else {
-									pn.bulk.on = true
-								}
-							}
-							if xmbButton(c.Key("new-page"), newPageLabel(coll), ryugo.ButtonOptions{Icon: iconPlus, Color: ryugo.From(c).Colors.Accent, Variant: ryugo.Soft, Size: ryugo.Sm}).Clicked() {
-								a.newPage(coll, nil)
-							}
-						})
 					})
 				})
 				ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 32).Children(func() {
@@ -150,12 +101,9 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 						a.bulkBar(c, pn, coll, pages)
 						c.Key("body:" + coll.Dir + ":table")
 						ui.Column(c).Gap(2).Padding(4, 0, 40, 0).Transition(viewSwap).Children(func() {
-							switch {
-							case len(pages) == 0 && pn.search != "":
-								a.emptyState(c, iconSearch, locales.ViewsNoMatchTitle(), locales.ViewsNoMatchHelp(pn.search), locales.ViewsClearSearch(), func() { pn.search = "" })
-							case len(pages) == 0:
+							if len(pages) == 0 {
 								a.emptyState(c, collGlyph(coll), locales.ViewsEmptyTitle(), locales.ViewsEmptyHelp(), "", nil)
-							default:
+							} else {
 								a.tableView(c, pn, coll, v, pages)
 							}
 						})
@@ -180,7 +128,7 @@ var rowEnter = ui.ElementTransition{
 // viewKey caches filtered/sorted pages for a collection table.
 type viewKey struct {
 	coll          *Collection
-	view, search  string
+	view          string
 	pages, writes uint64
 	built         time.Time
 	text          uint64
@@ -199,14 +147,14 @@ func (a *app) libKeyNow() libKey {
 // viewPages returns the collection's filtered and sorted pages for its table.
 func (a *app) viewPages(pn *paneState, coll *Collection, v *View) []*Page {
 	vb, _ := json.Marshal(v)
-	k := viewKey{coll: coll, view: string(vb), search: pn.search, pages: PagesGen.Load(), writes: a.libWrites() + SavesGen.Load(), built: a.links.built}
+	k := viewKey{coll: coll, view: string(vb), pages: PagesGen.Load(), writes: a.libWrites() + SavesGen.Load(), built: a.links.built}
 	if pn.doc != nil {
 		k.text = pn.doc.Version()
 	}
 	if a.viewCache.have && a.viewCache.key == k {
 		return slices.Clone(a.viewCache.pages)
 	}
-	pages := a.filtered(pn, coll)
+	pages := coll.All()
 	if len(v.Filters) > 0 {
 		pages = slices.DeleteFunc(pages, func(p *Page) bool { return !v.Match(coll, p) })
 	}
@@ -221,22 +169,6 @@ func (a *app) allLibraryPages() []*Page {
 	var out []*Page
 	for _, c := range a.lib.Collections {
 		out = append(out, c.All()...)
-	}
-	return out
-}
-
-// filtered returns coll's pages matching pn.search.
-func (a *app) filtered(pn *paneState, coll *Collection) []*Page {
-	all := coll.All()
-	q := strings.ToLower(strings.TrimSpace(pn.search))
-	if q == "" {
-		return all
-	}
-	var out []*Page
-	for _, p := range all {
-		if strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.Excerpt()), q) {
-			out = append(out, p)
-		}
 	}
 	return out
 }
@@ -466,6 +398,68 @@ func toggleKey(keys []string, key string, on bool, all []string) []string {
 	}
 	if len(out) == 0 {
 		return []string{"none"}
+	}
+	return out
+}
+
+// collectionHead is the head of a collection's screen, as the PS3 headed a folder: its picture of glass, its name
+// large and thin, blooming, and under it how many pages it holds and its description. It is one of the arrows' stops,
+// over the rows, and it holds the collection's options, as the cross's △ did: Return, Space, the menu key, a click or
+// a right click shows them (collScreenMenu); its name is changed in place.
+func (a *app) collectionHead(c *ui.Context, pn *paneState, coll *Collection, v *View) {
+	name := cmp.Or(pn.collName, collDisplayName(coll))
+	head := ui.Row(c.Key("coll-head:"+coll.Dir)).FillWidth().Padding(10, 14).Gap(16).AlignItems(ui.Center).Radius(rad(12)).
+		Focusable().FocusRing(false).Role(ui.RoleButton).Label(locales.CollectionOptions(name)).Cursor(ui.CursorPointer)
+	xmbStop(c, head)
+	lit := head.Hovered() || xmbShowsFocus(head)
+	if lit {
+		xmbLit(head).Radius(rad(12))
+	}
+	menu := func() []menuItem { return a.collScreenMenu(pn, coll, v) }
+	a.contextOn(head, menu)
+	if head.Clicked() || head.Focused() && (head.Shortcut(0, ui.KeyEnter) || head.Shortcut(0, ui.KeySpace) || head.Shortcut(0, ui.KeyContextMenu)) {
+		r := head.LayoutBounds()
+		a.showContext(r.X+r.W-260, r.Y+r.H+4, menu())
+	}
+	head.Children(func() {
+		glassIcon(c, collGlyph(coll), collTint(c, coll), 52)
+		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+			if a.renaming == coll {
+				a.renameField(c)
+			} else {
+				xmbBloom(ui.Text(c, name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1))
+			}
+			ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
+				ink := crossInk.Alpha(0.6)
+				ui.Text(c, locales.CrossPageCount(len(coll.All()))).FontSize(13).TextColor(ink).NoWrap()
+				if coll.Description != "" {
+					ui.Text(c, "·").FontSize(13).TextColor(ink)
+					ui.Text(c, coll.Description).FontSize(13).TextColor(ink).MaxLines(2).Shrink(1)
+				}
+			})
+		})
+		ui.Icon(c, iconMore).Width(20).Height(20).Shrink(0).TextColor(crossInk.Alpha(map[bool]float32{true: 0.95, false: 0.4}[lit]))
+	})
+}
+
+// collScreenMenu is what a collection's head offers: a new page, choosing pages at once, the columns shown, and the
+// collection's own options as the cross has them, but opening it, which it is.
+func (a *app) collScreenMenu(pn *paneState, coll *Collection, v *View) []menuItem {
+	out := []menuItem{
+		{title: newPageLabel(coll), glyph: iconPlus, hint: "⌘N", run: func() { a.newPage(coll, nil) }},
+		{title: map[bool]string{true: locales.ViewsDoneSelecting(), false: locales.ViewsSelect()}[pn.bulk.on], glyph: iconTask, run: func() {
+			if pn.bulk.on {
+				a.bulkClear(pn)
+			} else {
+				pn.bulk.on = true
+			}
+		}},
+		a.into(locales.CollectionColumns(), iconTable, func() []menuItem { return a.columnsMenu(coll, v) }),
+	}
+	for _, it := range a.collectionMenu(coll) {
+		if it.title != "common_open" && it.title != newPageLabel(coll) {
+			out = append(out, it)
+		}
 	}
 	return out
 }

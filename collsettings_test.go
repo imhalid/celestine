@@ -12,7 +12,11 @@ import (
 // cancels (as it was), changes again and saves (kept, on disk).
 func TestCollSettings(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
-	if err := tt.Click("Koleksiyon ayarları"); err != nil {
+	if err := tt.Click(locales.CollectionOptions("Kitaplar")); err != nil { // the head's options
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click(msg("settings2")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(600 * time.Millisecond)
@@ -48,7 +52,7 @@ func TestCollSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if coll.Prop("durum") == nil || !tt.HasText("Okuduklarım") || !tt.HasText("Yeni kitap") {
+	if coll.Prop("durum") == nil || !tt.HasText("Okuduklarım") || newPageLabel(coll) != "Yeni kitap" {
 		t.Fatalf("saved: %+v %v", coll.Properties, tt.Texts())
 	}
 	data, _ := os.ReadFile(coll.Dir + "/" + CollectionFile)

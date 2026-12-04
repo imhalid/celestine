@@ -77,18 +77,6 @@ func TestCollectionTableDefault(t *testing.T) {
 	}
 }
 
-func TestSearch(t *testing.T) {
-	a, _, coll := viewsLibrary(t)
-	a.pane().search = "baharat" // in the text, not the title
-	if got := titles(a.filtered(a.pane(), coll)); !equal(got, []string{"Notlar: Dune"}) {
-		t.Fatalf("search: %v", got)
-	}
-	a.pane().search = "KARENINA"
-	if got := titles(a.filtered(a.pane(), coll)); !equal(got, []string{"Anna Karenina"}) {
-		t.Fatalf("search ignores case: %v", got)
-	}
-}
-
 func TestTableViewSortsAndRemembers(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	tt.Frame()
@@ -102,7 +90,7 @@ func TestTableViewSortsAndRemembers(t *testing.T) {
 	if v := coll.View(); v.Sort != "created" || v.Desc {
 		t.Fatalf("first click: %+v", v)
 	}
-	pages := a.filtered(a.pane(), coll)
+	pages := coll.All()
 	sortPages(pages, coll.View())
 	if got := titles(pages); !equal(got, []string{"Yüzyıllık Yalnızlık", "Dune", "Notlar: Dune", "Anna Karenina"}) {
 		t.Fatalf("by created, oldest first: %v", got)
@@ -129,6 +117,10 @@ func TestTableViewSortsAndRemembers(t *testing.T) {
 
 func TestNewPageFromCollection(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
+	if err := tt.Click(locales.CollectionOptions("Kitaplar")); err != nil { // in the head's options
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
 	if err := tt.Click("Yeni sayfa"); err != nil {
 		t.Fatal(err)
 	}
@@ -275,19 +267,6 @@ func TestEmptyStates(t *testing.T) {
 	tt.Advance(400 * time.Millisecond)
 	if !tt.HasText("Bu koleksiyon boş") {
 		t.Fatalf("an empty collection: %v", tt.Texts())
-	}
-	a.pane().search = "yokböyle"
-	tt.Frame()
-	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("Eşleşen sayfa yok") || !tt.HasText("Aramayı temizle") {
-		t.Fatalf("a search with no hits: %v", tt.Texts())
-	}
-	if err := tt.Click("Aramayı temizle"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(300 * time.Millisecond)
-	if a.pane().search != "" || !tt.HasText("Bu koleksiyon boş") {
-		t.Fatalf("search not cleared: %q", a.pane().search)
 	}
 	a.pane().show(screenSearch)
 	a.pane().searchQ = ""
@@ -602,7 +581,7 @@ func TestTableCellEditCommitsOnOpen(t *testing.T) {
 }
 
 // TestCollectionKeys: a collection is gone through without a mouse (#698): its first row has the focus as it comes,
-// ↓ and ↑ go along the rows and on to the toolbar, → goes into a row's values, a choice's menu takes the arrows while
+// ↓ and ↑ go along the rows and on to its head, → goes into a row's values, a choice's menu takes the arrows while
 // it is open and gives the focus back as an option is chosen, a date's calendar goes along its days with the arrows,
 // ← comes back to the row, and ↵ on the row opens its page.
 func TestCollectionKeys(t *testing.T) {
@@ -633,9 +612,9 @@ func TestCollectionKeys(t *testing.T) {
 	focused("Dune", "↓")
 	key(ui.KeyUp)
 	key(ui.KeyUp)
-	focused(newPageLabel(coll), "↑ past the first row")
+	focused(locales.CollectionOptions("Kitaplar"), "↑ past the first row")
 	key(ui.KeyDown)
-	focused("Anna Karenina", "↓ from the toolbar")
+	focused("Anna Karenina", "↓ from the head")
 
 	key(ui.KeyRight)
 	focused(locales.PropsValueLabel("Durum"), "→ into the row")
@@ -674,27 +653,28 @@ func TestCollectionKeys(t *testing.T) {
 	}
 }
 
-// TestCollectionToolbarKeys: the arrows go along the collection's buttons too, and the one they come to shows it,
-// though a click came before (#698): ↑ from the first row to the last button, ← and → along the buttons, ↵ pressing
-// one.
-func TestCollectionToolbarKeys(t *testing.T) {
+// TestCollectionHead: a collection's screen has no toolbar but its head, as the PS3 headed a folder (#698): ↑ from
+// the first row goes to it, though a click came before, and ↵ on it shows the collection's options, among them
+// choosing pages, the columns and a new page.
+func TestCollectionHead(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	coll.Open = false
 	tt.SetSize(1600, 900)
 	a.openCollection(coll)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	r, _ := tt.Find("Kitaplar")
-	tt.ClickAt(r.X+r.W+200, r.Y) // a press of the pointer somewhere quiet first
+	for _, gone := range []string{locales.ViewsSelect(), newPageLabel(coll), locales.CollectionColumns(), locales.CollectionSettings()} {
+		if _, ok := tt.Find(gone); ok {
+			t.Fatalf("%q is still on the screen", gone)
+		}
+	}
+	r, _ := tt.Find("Anna Karenina")
+	tt.ClickAt(r.X+r.W+600, r.Y+300) // a press of the pointer somewhere quiet first
 	tt.Advance(300 * time.Millisecond)
 	key := func(k ui.Key) {
 		t.Helper()
 		tt.Key(0, k)
 		tt.Advance(300 * time.Millisecond)
-	}
-	key(ui.KeyDown)
-	if xmbNav.at < 0 {
-		t.Fatal("↓ with no stop focused went nowhere")
 	}
 	for range 10 {
 		if tt.Focused("Anna Karenina") {
@@ -703,20 +683,36 @@ func TestCollectionToolbarKeys(t *testing.T) {
 		key(ui.KeyDown)
 	}
 	key(ui.KeyUp)
-	if !tt.Focused(newPageLabel(coll)) || !xmbKeyed {
-		t.Fatalf("↑ from the first row: new page focused %v, shown %v", tt.Focused(newPageLabel(coll)), xmbKeyed)
+	head := locales.CollectionOptions("Kitaplar")
+	if !tt.Focused(head) || !xmbKeyed {
+		t.Fatalf("↑ from the first row: head focused %v, shown %v", tt.Focused(head), xmbKeyed)
 	}
-	key(ui.KeyLeft)
-	if !tt.Focused(locales.ViewsSelect()) {
-		t.Fatal("← did not go to the button before")
-	}
-	key(ui.KeyRight)
-	if !tt.Focused(newPageLabel(coll)) {
-		t.Fatal("→ did not go to the button after")
-	}
-	key(ui.KeyLeft)
 	key(ui.KeyEnter)
+	for _, want := range []string{newPageLabel(coll), locales.ViewsSelect(), locales.CollectionColumns()} {
+		if !tt.HasText(want) {
+			t.Fatalf("the options have no %q: %v", want, tt.Texts())
+		}
+	}
+	if err := tt.Click(locales.ViewsSelect()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
 	if !a.pane().bulk.on {
-		t.Fatal("↵ did not press the button")
+		t.Fatal("Seç did not choose pages")
+	}
+	// its name is changed in place, from the options
+	if err := tt.Click(head); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("Yeniden adlandır"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	tt.Type(" ve Romanlar")
+	tt.Key(0, ui.KeyEnter)
+	tt.Advance(300 * time.Millisecond)
+	if coll.Name != "Kitaplar ve Romanlar" || a.renaming != nil {
+		t.Fatalf("not renamed in the head: %q", coll.Name)
 	}
 }

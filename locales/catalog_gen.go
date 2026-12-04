@@ -1449,6 +1449,16 @@ func (msgs Messages) CalendarHintMonth() string {
 	return Catalog.Format(msgs.locale, "calendar_hintMonth", nil)
 }
 
+// CollectionOptions says "{name}: options"
+// in the language the app shows.
+func CollectionOptions(name string) string { return In(i18n.Locale()).CollectionOptions(name) }
+
+// CollectionOptions says "{name}: options"
+// in the language of msgs.
+func (msgs Messages) CollectionOptions(name string) string {
+	return Catalog.Format(msgs.locale, "collection_options", map[string]any{"name": name})
+}
+
 // CalendarDayLabel says "Day: {date}"
 // in the language the app shows.
 func CalendarDayLabel(date string) string { return In(i18n.Locale()).CalendarDayLabel(date) }
@@ -10035,26 +10045,6 @@ func (msgs Messages) ViewsClear() string {
 	return Catalog.Format(msgs.locale, "views_clear", nil)
 }
 
-// ViewsClearSearch says "Clear the search"
-// in the language the app shows.
-func ViewsClearSearch() string { return In(i18n.Locale()).ViewsClearSearch() }
-
-// ViewsClearSearch says "Clear the search"
-// in the language of msgs.
-func (msgs Messages) ViewsClearSearch() string {
-	return Catalog.Format(msgs.locale, "views_clearSearch", nil)
-}
-
-// ViewsCollectionName says "Collection name"
-// in the language the app shows.
-func ViewsCollectionName() string { return In(i18n.Locale()).ViewsCollectionName() }
-
-// ViewsCollectionName says "Collection name"
-// in the language of msgs.
-func (msgs Messages) ViewsCollectionName() string {
-	return Catalog.Format(msgs.locale, "views_collectionName", nil)
-}
-
 // ViewsDoneSelecting says "Done selecting"
 // in the language the app shows.
 func ViewsDoneSelecting() string { return In(i18n.Locale()).ViewsDoneSelecting() }
@@ -10095,26 +10085,6 @@ func (msgs Messages) ViewsNextPage() string {
 	return Catalog.Format(msgs.locale, "views_nextPage", nil)
 }
 
-// ViewsNoMatchHelp says "“{query}” doesn't match any page in this collection."
-// in the language the app shows.
-func ViewsNoMatchHelp(query string) string { return In(i18n.Locale()).ViewsNoMatchHelp(query) }
-
-// ViewsNoMatchHelp says "“{query}” doesn't match any page in this collection."
-// in the language of msgs.
-func (msgs Messages) ViewsNoMatchHelp(query string) string {
-	return Catalog.Format(msgs.locale, "views_noMatchHelp", map[string]any{"query": query})
-}
-
-// ViewsNoMatchTitle says "No matching pages"
-// in the language the app shows.
-func ViewsNoMatchTitle() string { return In(i18n.Locale()).ViewsNoMatchTitle() }
-
-// ViewsNoMatchTitle says "No matching pages"
-// in the language of msgs.
-func (msgs Messages) ViewsNoMatchTitle() string {
-	return Catalog.Format(msgs.locale, "views_noMatchTitle", nil)
-}
-
 // ViewsOpenLabel says "Open {title}"
 // in the language the app shows.
 func ViewsOpenLabel(title string) string { return In(i18n.Locale()).ViewsOpenLabel(title) }
@@ -10153,26 +10123,6 @@ func ViewsPreviousPage() string { return In(i18n.Locale()).ViewsPreviousPage() }
 // in the language of msgs.
 func (msgs Messages) ViewsPreviousPage() string {
 	return Catalog.Format(msgs.locale, "views_previousPage", nil)
-}
-
-// ViewsSearch says "Search"
-// in the language the app shows.
-func ViewsSearch() string { return In(i18n.Locale()).ViewsSearch() }
-
-// ViewsSearch says "Search"
-// in the language of msgs.
-func (msgs Messages) ViewsSearch() string {
-	return Catalog.Format(msgs.locale, "views_search", nil)
-}
-
-// ViewsSearchPlaceholder says "Search this collection…"
-// in the language the app shows.
-func ViewsSearchPlaceholder() string { return In(i18n.Locale()).ViewsSearchPlaceholder() }
-
-// ViewsSearchPlaceholder says "Search this collection…"
-// in the language of msgs.
-func (msgs Messages) ViewsSearchPlaceholder() string {
-	return Catalog.Format(msgs.locale, "views_searchPlaceholder", nil)
 }
 
 // ViewsSelect says "Select"
@@ -10243,16 +10193,6 @@ func ViewsTypeTable() string { return In(i18n.Locale()).ViewsTypeTable() }
 // in the language of msgs.
 func (msgs Messages) ViewsTypeTable() string {
 	return Catalog.Format(msgs.locale, "views_typeTable", nil)
-}
-
-// ViewsUntitledCollection says "Untitled collection"
-// in the language the app shows.
-func ViewsUntitledCollection() string { return In(i18n.Locale()).ViewsUntitledCollection() }
-
-// ViewsUntitledCollection says "Untitled collection"
-// in the language of msgs.
-func (msgs Messages) ViewsUntitledCollection() string {
-	return Catalog.Format(msgs.locale, "views_untitledCollection", nil)
 }
 
 // WelcomeStart says "Start"
