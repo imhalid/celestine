@@ -742,7 +742,7 @@ func (a *app) crossTop(c *ui.Context) {
 		// the day and the time as the PS3 showed them: in a pane of glass with a thin edge of light, its clock's
 		// hands at the time; a notice opens it downward, drawn over the window, and while it is open the pane here
 		// keeps only its room (clockPane)
-		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(176)
+		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(140)
 		if !a.noticeInClock(c.Now()) {
 			xmbClockLook(clock).Children(func() { clockLine(c, now) })
 		}
@@ -763,43 +763,68 @@ func colFade(y, h float32) float32 {
 	return max(0, min(1, u/0.09, (1-u)/0.16))
 }
 
-// clockLineH is the height of the line of the day and the time.
-const clockLineH = 28
+// clockLineH is the height of the line of the day and the time, and clockRadius its pane's corners.
+const (
+	clockLineH  = 30
+	clockRadius = 10
+)
 
-// xmbClockLook is the look of the pane of the day and the time: dark glass, square, edged with a line of light all
-// round, as the PS3's was.
+// xmbClockLook is the look of the pane of the day and the time: glass, as the cross's pictures are (crossglass.go),
+// lighter at its top and darker at its bottom, a thin edge of light along its top and a fainter one all round, and a
+// soft shadow under it, no glow.
 func xmbClockLook(e ui.Element) ui.Element {
-	return e.Radius(2).Background(ui.RGBA(6, 8, 20, 0.34)).Border(1, ui.RGBA(255, 255, 255, 0.6)).
-		Shadow(0, 0, 12, 0, ui.RGBA(255, 255, 255, 0.07))
+	return e.Radius(clockRadius).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.17), At: 0}, {Color: ui.RGBA(150, 170, 220, 0.08), At: 0.45},
+			{Color: ui.RGBA(4, 8, 24, 0.26), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.2)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.5)).
+		Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.32))
 }
 
-// clockLine is the line of the day and the time in their pane, at its right.
+// clockLine is the line of the day and the time in their pane, at its right: the day quieter, the time in full white,
+// and the clock's face, glass, at the end, as the PS3 had it.
 func clockLine(c *ui.Context, now time.Time) {
-	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 10, 0, 16).Gap(10).AlignItems(ui.Center).
+	day, at := crossDay(now)
+	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 8, 0, 14).Gap(7).AlignItems(ui.Center).
 		Justify(ui.End).Label(dateTime(now, false)).Children(func() {
-		ui.Text(c, crossDate(now)).FontSize(14.5).FontWeight(500).TextColor(crossInk).TextShadow(0, 0, 5, ui.RGBA(255, 255, 255, 0.35)).
-			NoWrap()
-		ui.Box(c).Width(16).Height(16).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) { paintClockFace(p, r, now) })
+		if day != "" {
+			ui.Text(c, day).FontSize(13).FontWeight(500).TextColor(crossInk.Alpha(0.7)).FontFeatures("tnum").NoWrap().
+				TextShadow(0, 1, 3, crossShadow)
+		}
+		ui.Text(c, at).FontSize(15.5).FontWeight(620).TextColor(crossInk).FontFeatures("tnum").NoWrap().
+			TextShadow(0, 1, 3, crossShadow)
+		ui.Box(c).Width(20).Height(20).Shrink(0).Margin(0, 0, 0, 3).Children(func() {
+			glassIcon(c, iconClockDisk, crossInk, 20)
+			ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
+				Draw(func(p *ui.Painter, r ui.Rect) { paintClockHands(p, r, now) })
+		})
 	})
 }
 
-// crossDate is t's day and time as the PS3 wrote them at the top right, short and with no comma between: "12/4 10:21
-// AM", "4.12 10:21".
-func crossDate(t time.Time) string {
-	return strings.Replace(i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Mdjm"}), ", ", " ", 1)
+// crossDay is t's day and its time as the PS3 wrote them at the top right, short: "12/4" and "10:21 AM", "4.12" and
+// "10:21".
+func crossDay(t time.Time) (day, at string) {
+	return i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Md"}), i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "jm"})
 }
 
-// paintClockFace paints a clock's face in r at t: a ring, filled, with its hands cut out of it, as the PS3's.
-func paintClockFace(p *ui.Painter, r ui.Rect, t time.Time) {
+// iconClockDisk is the clock's face: a disk, which glassIcon makes glass.
+var iconClockDisk = solidIcon(`<circle cx="12" cy="12" r="11"/>`)
+
+// paintClockHands paints a clock's hands at t over its face in r: the wave's blue, as if seen through its glass,
+// with round ends, and a dot where they turn.
+func paintClockHands(p *ui.Painter, r ui.Rect, t time.Time) {
 	d := min(r.W, r.H)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, crossInk, d/2)
-	ink := ui.RGB(20, 30, 60) // the hands, the wave's blue seen through
+	ink := ui.RGBA(14, 22, 50, 0.9)
 	h, m := float64(t.Hour()%12)+float64(t.Minute())/60, float64(t.Minute())
 	hand := func(turns float64, length, width float32) {
 		a := 2 * math.Pi * turns
-		p.Line(cx, cy, cx+length*float32(math.Sin(a)), cy-length*float32(math.Cos(a)), width, ink)
+		ex, ey := cx+length*float32(math.Sin(a)), cy-length*float32(math.Cos(a))
+		p.Line(cx, cy, ex, ey, width, ink)
+		p.Fill(ui.Rect{X: ex - width/2, Y: ey - width/2, W: width, H: width}, ink, width/2)
 	}
-	hand(h/12, d*0.24, 1.6)
-	hand(m/60, d*0.36, 1.3)
+	hand(h/12, d*0.22, 1.9)
+	hand(m/60, d*0.33, 1.5)
+	p.Fill(ui.Rect{X: cx - 1.4, Y: cy - 1.4, W: 2.8, H: 2.8}, ink, 1.4)
 }

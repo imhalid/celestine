@@ -419,7 +419,7 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 		bw := b.H * 1.2
 		x := b.X - bw + float32(e)*(b.W+2*bw)
 		f := float32(math.Sin(math.Pi * sheen))
-		p.Clip(b, 2, func() {
+		p.Clip(b, clockRadius, func() {
 			p.Transform(ui.Skewing(-18, 0), x+bw/2, b.Y+b.H/2, func() {
 				p.FillGradient(ui.Rect{X: x, Y: b.Y, W: bw, H: b.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 					{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.14*f), At: 0.5},

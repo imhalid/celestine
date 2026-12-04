@@ -334,7 +334,7 @@ func TestCrossCrumb(t *testing.T) {
 		press(tt, ui.KeyDown)
 	}
 	press(tt, ui.KeyEnter) // the page
-	if a.atHome(a.pane()) || !tt.HasText(locales.CrossCollections()+"  ›  Sayfa") || !tt.HasText(crossDate(a.clock())) {
+	if a.atHome(a.pane()) || !tt.HasText(locales.CrossCollections()+"  ›  Sayfa") || !tt.HasText(clockAt(a)) {
 		t.Fatalf("the top does not say where the page is: %v", tt.Texts())
 	}
 	if err := tt.Click(locales.CrossHome()); err != nil {
@@ -563,4 +563,10 @@ func TestCrossLateTasks(t *testing.T) {
 	if v, ok := late["yaz"]; !ok || !v || late["sonra"] {
 		t.Fatalf("the rows' marks: %v", late)
 	}
+}
+
+// clockAt is the time the window's top shows, without its day.
+func clockAt(a *app) string {
+	_, at := crossDay(a.clock())
+	return at
 }

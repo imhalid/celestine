@@ -55,7 +55,7 @@ func TestToastsInClockPane(t *testing.T) {
 	tt.Advance(time.Duration((a.toasts.items[0].stay+toastOut)*float64(time.Second)) + 100*time.Millisecond)
 	tt.Frame()
 	tt.Frame()
-	if !tt.HasText(crossDate(a.clock())) {
+	if _, at := crossDay(a.clock()); !tt.HasText(at) {
 		t.Fatal("the time is gone from its pane the frame the notice ends")
 	}
 	if len(a.toasts.items) != 0 || a.clockBusy {
