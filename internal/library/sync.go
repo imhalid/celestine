@@ -1906,7 +1906,7 @@ func localFiles(fsys FS, root string, skip map[string]bool, st *SyncState) (out 
 			if rel == "" && (skip[name] || name == FormatFile) { // the format is each device's app's to write
 				continue
 			}
-			if strings.EqualFold(name, ".git") || strings.HasSuffix(name, ".tmp~") || IsTempFile(name) || name == SettingsKey {
+			if strings.EqualFold(name, ".git") || strings.HasSuffix(name, ".tmp~") || IsTempFile(name) || IsConflictFile(name) || name == SettingsKey {
 				continue
 			}
 			if localTrash(r) { // the trash's folder that is this device's alone
@@ -1964,6 +1964,12 @@ func PristineOf(fsys FS, root string) (map[string]string, error) {
 func conflictName(name string, at time.Time) string {
 	ext := path.Ext(name)
 	return strings.TrimSuffix(name, ext) + " (çakışma " + at.Format("2006-01-02 15-04-05") + ")" + ext
+}
+
+// IsConflictFile reports whether name is a local conflict copy created by sync ("… (çakışma …)…").
+// Conflict copies stay local so they never spread to other devices.
+func IsConflictFile(name string) bool {
+	return strings.Contains(path.Base(name), " (çakışma ")
 }
 
 // SyncOnce makes one pass: it puts the library under root (in fsys) and the remote in agreement.
@@ -2079,7 +2085,7 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 		names[n] = true
 	}
 	for n := range remote {
-		if !skip[strings.SplitN(n, "/", 2)[0]] && !strings.EqualFold(n, FormatFile) && !localTrash(n) { // the trash's folder that is each device's alone is not the remote's to write or delete
+		if !skip[strings.SplitN(n, "/", 2)[0]] && !strings.EqualFold(n, FormatFile) && !localTrash(n) && !IsConflictFile(n) { // the trash's folder and conflict copies are each device's alone
 			names[n] = true
 		}
 	}
@@ -2269,21 +2275,25 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 				st.Files[n] = fileSync{Local: lh, Remote: rh} // the same bytes on both sides
 				continue
 			}
-			if done, err := mergeBoth(fsys, abs(n), r, st, n, lh, rh); errors.Is(err, errWrittenSince) {
+			if done, didPush, err := mergeBoth(fsys, abs(n), r, st, n, lh, rh); errors.Is(err, errWrittenSince) {
 				continue
 			} else if err != nil {
 				fail(n, err)
 				continue
 			} else if done {
-				res.Merged++
-				pushed = append(pushed, n)
+				if didPush {
+					res.Merged++
+					pushed = append(pushed, n)
+				} else {
+					res.Pulled++
+				}
 				continue
 			}
 			if rh == "" { // they deleted, we changed: ours stays, and goes up again (no conflict copy of our own file)
 				st.Files[n] = fileSync{Local: "", Remote: ""}
 				continue
 			}
-			// theirs stays, ours is kept beside, and goes up as a file of its own on the next pass. Theirs is fetched
+			// theirs stays, ours is kept locally beside it (not pushed to other devices). Theirs is fetched
 			// first: one that is refused (ErrFileRollback) would otherwise leave a new copy of ours at every pass
 			b, err := r.Get(n)
 			if err != nil {
@@ -2355,45 +2365,64 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 // errWrittenSince says the file was written here since the pass looked at it: the next pass takes it.
 var errWrittenSince = errors.New("written since the pass began")
 
-// mergeBoth merges a page file changed on both sides, from its base: the merged page is written here and put on
-// the remote. done is false when it is not to be merged (no base, not a page, the same blocks changed): the
-// conflict copy is made then. The file written here since the pass looked is left for the next pass.
-func mergeBoth(fsys FS, p string, r Remote, st *SyncState, n, lh, rh string) (done bool, err error) {
-	if st.Bases == nil || lh == "" || rh == "" || st.Files[n].Local == "" || !keepsBase(n) {
-		return false, nil
+// mergeBoth merges a page or collection.json file changed on both sides, from its base when available (or
+// field/content-wise for collection metadata, identical pages, and untouched stock Welcome pages). done is false
+// when it cannot be merged cleanly: a local conflict copy is made then. didPush is true when the merged result
+// differs from theirs and was uploaded back to the remote.
+func mergeBoth(fsys FS, p string, r Remote, st *SyncState, n, lh, rh string) (done, didPush bool, err error) {
+	if lh == "" || rh == "" || !keepsBase(n) {
+		return false, false, nil
 	}
-	base := st.Bases.Base(n)
-	if base == nil || HashOf(base) != st.Files[n].Local {
-		return false, nil
+	var base []byte
+	if st.Bases != nil && st.Files[n].Local != "" {
+		if b := st.Bases.Base(n); b != nil && HashOf(b) == st.Files[n].Local {
+			base = b
+		}
 	}
 	mine, err := fsys.ReadFile(p)
 	if err != nil || HashOf(mine) != lh {
-		return false, err
+		return false, false, err
 	}
 	theirs, err := r.Get(n)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	merged, ok := MergePage(base, mine, theirs)
+	var merged []byte
+	var ok bool
+	switch path.Base(n) {
+	case CollectionFile:
+		merged, ok = MergeCollection(base, mine, theirs)
+	case PageFileName:
+		if base != nil {
+			merged, ok = MergePage(base, mine, theirs)
+		} else {
+			merged, ok = MergePageNoBase(n, mine, theirs)
+		}
+	}
 	if !ok {
-		return false, nil
+		return false, false, nil
 	}
 	if !localIs(fsys, p, lh) {
-		return false, errWrittenSince
+		return false, false, errWrittenSince
 	}
 	if err := fsys.WriteFile(p, merged); err != nil {
-		return false, err
+		return false, false, err
+	}
+	if bytes.Equal(merged, theirs) {
+		st.Files[n] = fileSync{Local: HashOf(theirs), Remote: rh}
+		st.setBase(n, theirs)
+		return true, false, nil
 	}
 	// until the merge is on the remote, this is as if theirs had come down and the merge been typed here: the next
 	// pass sends it up
 	st.Files[n] = fileSync{Local: HashOf(theirs), Remote: rh}
 	st.setBase(n, theirs)
 	if err := r.Put(n, merged, rh); err != nil {
-		return false, err
+		return false, false, err
 	}
 	st.Files[n] = fileSync{Local: HashOf(merged)}
 	st.setBase(n, merged)
-	return true, nil
+	return true, true, nil
 }
 
 // localHashOf is the hash of the remote's bytes, for comparing with ours when the remote's own hash is

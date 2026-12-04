@@ -220,10 +220,6 @@ func main() {
 	if restoreNote != "" {
 		a.say(restoreKind, restoreNote)
 	}
-	if _, err := a.journal(); err != nil { // every library has its journal
-		cannotOpen(store, err)
-		return
-	}
 	keychain = systemKeychain()                     // the secrets of the settings, out of the file (keychain.go)
 	if dir, err := os.UserConfigDir(); err == nil { // the settings kept, not a test's
 		a.settingsFile, a.settings = filepath.Join(dir, "celestine", "settings.json"), Settings{}
@@ -240,6 +236,12 @@ func main() {
 			a.say(toastWarn, locales.KeychainNoAnswer())
 		}
 		setLang(a.settings.Lang) // the window speaks the language that was chosen, or the system's
+	}
+	if !a.sy.seedWait { // wait for the first sync before creating a local journal for a signed-in fresh library
+		if _, err := a.journal(); err != nil { // every library has its journal
+			cannotOpen(store, err)
+			return
+		}
 	}
 	if len(lib.Damaged) > 0 { // left out, and left as they are on disk
 		a.say(toastErr, locales.AppDamagedCollections(strings.Join(lib.Damaged, "; ")))

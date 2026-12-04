@@ -101,18 +101,104 @@ func TestSyncSameBlockConflicts(t *testing.T) {
 	}
 }
 
-// A file that is not a page is never merged.
+// An arbitrary file that is neither a page nor collection.json is not merged.
 func TestSyncMergesOnlyPages(t *testing.T) {
 	remote := DirRemote{Root: t.TempDir()}
 	a, b := mergeDevice(t), mergeDevice(t)
-	a.write("Not/collection.json", pageOf("x", "one", "two"))
+	a.write("Not/Bir/note.txt", pageOf("x", "one", "two"))
 	a.sync(remote)
 	b.sync(remote)
-	a.write("Not/collection.json", pageOf("x", "ONE", "two"))
-	b.write("Not/collection.json", pageOf("x", "one", "TWO"))
+	a.write("Not/Bir/note.txt", pageOf("x", "ONE", "two"))
+	b.write("Not/Bir/note.txt", pageOf("x", "one", "TWO"))
 	a.sync(remote)
 	if r := b.sync(remote); r.Merged != 0 || len(r.Conflicts) != 1 {
 		t.Fatalf("%+v", r)
+	}
+}
+
+// Collection metadata merges cleanly both with a common base (combining independent field/property changes)
+// and without a base (first sync / reconnected device), without creating collection conflict copies.
+func TestSyncMergesCollectionJSON(t *testing.T) {
+	remote := DirRemote{Root: t.TempDir()}
+	a, b := mergeDevice(t), mergeDevice(t)
+	a.write("notes/collection.json", `{"name":"Notes","color":"c6","subPages":true,"order":5,"properties":[{"id":"p1","name":"Status","type":"choice","options":["Todo","Done"]}]}`)
+	a.sync(remote)
+
+	// Device B starts with its own default notes/collection.json and no prior sync base.
+	b.write("notes/collection.json", `{"name":"Notes","subPages":true,"properties":[{"id":"p2","name":"Tag","type":"tags"}]}`)
+	r := b.sync(remote)
+	if len(r.Conflicts) != 0 {
+		t.Fatalf("no-base collection sync produced conflicts: %+v", r)
+	}
+	got := b.read("notes/collection.json")
+	if !strings.Contains(got, `"color": "c6"`) || !strings.Contains(got, `"p1"`) || !strings.Contains(got, `"p2"`) {
+		t.Fatalf("no-base collection merge lost data:\n%s", got)
+	}
+	a.sync(remote)
+
+	// Now both share a base: A changes color, B changes order -> both kept cleanly!
+	a.write("notes/collection.json", `{"name":"Notes","color":"c2","subPages":true,"order":5,"properties":[{"id":"p1","name":"Status","type":"choice","options":["Todo","Done"]},{"id":"p2","name":"Tag","type":"tags"}]}`)
+	b.write("notes/collection.json", `{"name":"Notes","color":"c6","subPages":true,"order":1,"properties":[{"id":"p1","name":"Status","type":"choice","options":["Todo","Done"]},{"id":"p2","name":"Tag","type":"tags"}]}`)
+	a.sync(remote)
+	r = b.sync(remote)
+	if len(r.Conflicts) != 0 || r.Merged != 1 {
+		t.Fatalf("3-way collection merge failed: %+v", r)
+	}
+	got = b.read("notes/collection.json")
+	if !strings.Contains(got, `"color": "c2"`) || !strings.Contains(got, `"order": 1`) {
+		t.Fatalf("3-way collection merge did not combine both fields:\n%s", got)
+	}
+}
+
+// Auto-managed page metadata (id, created, updated, order) does not cause whole-page conflicts when the body merges cleanly.
+func TestMergePageAutoMeta(t *testing.T) {
+	base := JoinPage(map[string]string{"title": "Note", "created": "2026-11-01T10:00:00Z", "updated": "2026-11-01T10:00:00Z", "order": "1"}, `[{"r":[{"t":"a"}]},{"r":[{"t":"mid"}]},{"r":[{"t":"b"}]}]`)
+	mine := JoinPage(map[string]string{"title": "Note", "id": "uuid-mine", "created": "2026-11-01T10:00:00Z", "updated": "2026-11-05T12:00:00Z", "order": "2"}, `[{"r":[{"t":"A"}]},{"r":[{"t":"mid"}]},{"r":[{"t":"b"}]}]`)
+	theirs := JoinPage(map[string]string{"title": "Note", "id": "uuid-theirs", "created": "2026-11-01T10:00:00Z", "updated": "2026-11-03T12:00:00Z", "order": "3"}, `[{"r":[{"t":"a"}]},{"r":[{"t":"mid"}]},{"r":[{"t":"B"}]}]`)
+	got, ok := MergePage(base, mine, theirs)
+	if !ok {
+		t.Fatal("MergePage conflicted on auto-managed metadata")
+	}
+	meta, body, err := SplitPageChecked(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta["id"] != "uuid-theirs" || meta["updated"] != "2026-11-05T12:00:00Z" || meta["order"] != "3" {
+		t.Fatalf("merged meta = %v", meta)
+	}
+	if !strings.Contains(body, `"A"`) || !strings.Contains(body, `"B"`) {
+		t.Fatalf("merged body = %s", body)
+	}
+}
+
+// Untouched stock Welcome pages and identical-body pages with different timestamps/IDs resolve without conflict even with no sync base.
+func TestSyncWelcomeAndIdenticalPagesNoConflict(t *testing.T) {
+	remote := DirRemote{Root: t.TempDir()}
+	a, b := mergeDevice(t), mergeDevice(t)
+	a.write("notes/welcome/page.json", string(JoinPage(
+		map[string]string{"title": "Welcome", "id": "id-a", "created": "2026-11-26T23:17:40+03:00"},
+		`[{"r":[{"t":"Here you "},{"t":"don't see Markdown's marks","w":700},{"t":": new copy"}]}]`,
+	)))
+	a.write("notes/same/page.json", string(JoinPage(
+		map[string]string{"title": "Same", "id": "id-a", "created": "2026-11-20T10:00:00Z"},
+		`[{"r":[{"t":"hello world"}]}]`,
+	)))
+	a.sync(remote)
+
+	b.write("notes/welcome/page.json", string(JoinPage(
+		map[string]string{"title": "Welcome", "created": "2026-11-09T04:49:31+03:00"},
+		`[{"r":[{"t":"Here you "},{"t":"don't see Markdown's marks","w":700},{"t":": old copy"}]}]`,
+	)))
+	b.write("notes/same/page.json", string(JoinPage(
+		map[string]string{"title": "Same", "created": "2026-11-09T04:49:31+03:00"},
+		`[{"r":[{"t":"hello world"}]}]`,
+	)))
+	r := b.sync(remote)
+	if len(r.Conflicts) != 0 || len(conflictCopies(t, b)) != 0 {
+		t.Fatalf("unexpected conflicts on stock welcome / identical page: %+v %v", r, conflictCopies(t, b))
+	}
+	if !strings.Contains(b.read("notes/welcome/page.json"), "new copy") {
+		t.Fatalf("welcome did not take account's copy: %s", b.read("notes/welcome/page.json"))
 	}
 }
 

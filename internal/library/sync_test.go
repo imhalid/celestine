@@ -124,8 +124,11 @@ func TestSyncConflictLosesNothing(t *testing.T) {
 	}
 	b.sync(remote)
 	a.sync(remote)
-	if a.read(copyName) != "B'nin yazdığı" {
-		t.Fatal("the conflict copy did not reach the other side")
+	if a.read(copyName) != "<yok>" {
+		t.Fatalf("the conflict copy spread to the other device: %q", a.read(copyName))
+	}
+	if b.read(copyName) != "B'nin yazdığı" {
+		t.Fatalf("B lost its local conflict copy: %q", b.read(copyName))
 	}
 	// they deleted, we changed: ours stays
 	a.write("Not/Iki/page.json", "x")
@@ -1246,19 +1249,19 @@ func TestSyncNewDeviceTakesTheAccountsSeed(t *testing.T) {
 	a.write("notes/collection.json", `{"name":"Notes","id":"a"}`)
 	a.write("notes/welcome/page.json", "welcome, from a")
 	a.write("notes/meeting/page.json", "the meeting")
-	a.write("journal/collection.json", `{"name":"Journal","id":"a"}`)
+	a.write("notes/draft/page.json", "draft from a")
 	a.sync(remote)
 
 	b.write("notes/collection.json", `{"name":"Notes","id":"b"}`)
 	b.write("notes/welcome/page.json", "welcome, from b")
-	b.write("journal/collection.json", `{"name":"Journal","id":"b","edited":true}`)
+	b.write("notes/draft/page.json", "draft edited on b")
 	b.st.Pristine = map[string]string{
 		"notes/collection.json":   HashOf([]byte(`{"name":"Notes","id":"b"}`)),
 		"notes/welcome/page.json": HashOf([]byte("welcome, from b")),
-		"journal/collection.json": HashOf([]byte(`{"name":"Journal","id":"b"}`)), // changed since it was made
+		"notes/draft/page.json":   HashOf([]byte("draft untouched")), // changed since it was made
 	}
 	r := b.sync(remote)
-	if len(r.Conflicts) != 1 || r.Conflicts[0] != "journal/collection.json" {
+	if len(r.Conflicts) != 1 || r.Conflicts[0] != "notes/draft/page.json" {
 		t.Fatalf("conflicts: %v", r.Conflicts)
 	}
 	for name, want := range map[string]string{
@@ -1663,14 +1666,21 @@ func TestSyncEncryptedSameNewPathTwoDevices(t *testing.T) {
 					}
 				}
 			}
-			for _, d := range []*device{a, b} {
-				got := append([]string{d.read(name)}, d.conflictCopies(name)...)
-				if len(got) != 2 || !slices.Contains(got, "A'nın günü") || !slices.Contains(got, "B'nin günü") {
-					t.Fatalf("a device has %q: one text was written over", got)
-				}
-			}
 			if a.read(name) != b.read(name) {
 				t.Fatalf("the devices disagree: %q, %q", a.read(name), b.read(name))
+			}
+			// Neither text is written over: the winner is at name on both devices, and the loser kept its
+			// own copy locally without spreading conflict files to the other device.
+			var all []string
+			var copies int
+			for _, d := range []*device{a, b} {
+				all = append(all, d.read(name))
+				cc := d.conflictCopies(name)
+				copies += len(cc)
+				all = append(all, cc...)
+			}
+			if copies != 1 || !slices.Contains(all, "A'nın günü") || !slices.Contains(all, "B'nin günü") {
+				t.Fatalf("copies=%d all=%q: expected both texts kept with 1 local conflict copy", copies, all)
 			}
 		})
 	}

@@ -17,8 +17,11 @@ type SyncBases interface {
 // maxBase is the largest page file whose base is kept.
 const maxBase = 1 << 20
 
-// keepsBase says whether the file name has its base kept.
-func keepsBase(name string) bool { return path.Base(name) == PageFileName }
+// keepsBase says whether the file name has its base kept (pages and collection metadata).
+func keepsBase(name string) bool {
+	base := path.Base(name)
+	return base == PageFileName || base == CollectionFile
+}
 
 // setBase keeps data as the base of name, when it is a file whose base is kept.
 func (st *SyncState) setBase(name string, data []byte) {

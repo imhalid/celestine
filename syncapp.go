@@ -406,7 +406,6 @@ func (a *app) syncNow() {
 				case res.Held > 0 || (a.sy.err != "" && !hadErr):
 					a.notify(notifySync, locales.NotifySyncStopped(), a.sy.err)
 				}
-				a.seedAfterSync(res)
 				a.purgeTrash()                             // what came down may be a trash that has run out
 				a.lookForConflicts()                       // the badge says "çakışma: n" when it is done
 				if res.Pulled+res.Removed+res.Merged > 0 { // something came: the window takes it, as it takes what an agent writes
@@ -414,6 +413,7 @@ func (a *app) syncNow() {
 					a.reloadLibrary()
 				}
 				a.tidyJournals(res)
+				a.seedAfterSync(res)
 				// told only when something came, or clashed: what was sent is not news, and passes run a moment
 				// after every pause in the typing
 				if res.Pulled+res.Removed+res.Merged+len(res.Conflicts) > 0 {
@@ -560,6 +560,9 @@ func (a *app) seedAfterSync(res SyncResult) {
 		return
 	}
 	a.sy.seedWait = false
+	if _, err := a.journal(); err != nil {
+		a.fail(err)
+	}
 	if res.Remote > 0 || !bareLibrary(a.lib) {
 		return
 	}
@@ -739,6 +742,23 @@ func (a *app) resolveConflict(name string, use bool) error {
 	a.sy.conflicts, a.sy.conflict = left, len(left)
 	a.lookForConflicts()
 	return nil
+}
+
+// dropAllConflicts deletes every local conflict copy at once, keeping the server/current copies.
+func (a *app) dropAllConflicts(files []string) error {
+	st, root := a.syncFS()
+	var firstErr error
+	for _, name := range files {
+		abs := filepath.Join(root, filepath.FromSlash(name))
+		if err := st.Remove(abs); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	a.checkDisk()
+	a.reloadLibrary()
+	a.sy.conflicts, a.sy.conflict = nil, 0
+	a.lookForConflicts()
+	return firstErr
 }
 
 // syncBadge is the state, in the status bar.
@@ -1050,7 +1070,17 @@ func (a *app) settingsSync(c *ui.Context) {
 		})
 	}
 	if files := a.conflictFiles(); len(files) > 0 {
-		ui.Text(c, locales.SyncConflictsFilesThatChanged()).FontSize(13).FontWeight(620).TextColor(cl.Warn)
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.SyncConflictsFilesThatChanged()).FontSize(13).FontWeight(620).TextColor(cl.Warn)
+			ui.Spacer(c)
+			if len(files) > 1 {
+				if ryugo.Button(c.Key("cf-drop-all"), fmt.Sprintf("%s (%d)", locales.CommonDelete(), len(files)), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Up, Variant: ryugo.Soft, Icon: iconTrash}).Clicked() {
+					if err := a.dropAllConflicts(files); err != nil {
+						a.say(toastErr, locales.CommonDidntWork(err.Error()))
+					}
+				}
+			}
+		})
 		var rows3 []func()
 		for _, f := range files {
 			f := f

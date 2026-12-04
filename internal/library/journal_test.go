@@ -108,8 +108,8 @@ func TestTidyJournalsAfterSync(t *testing.T) {
 	}
 }
 
-// TidyJournals never trashes a journal with pages, and between two empty ones keeps the one whose folder comes
-// first, so that two devices holding the same files make the same choice.
+// TidyJournals merges pages from duplicate journals (including attachments) into the kept journal, drops
+// redundant empty day pages, and leaves a single journal behind.
 func TestTidyJournalsKeepsPages(t *testing.T) {
 	lib, err := OpenLibrary(t.TempDir())
 	if err != nil {
@@ -131,15 +131,69 @@ func TestTidyJournalsKeepsPages(t *testing.T) {
 		t.Fatalf("two empty: trashed %v, %v; gunluk %v, journal %v", trashed, err, a.Journal, b.Journal)
 	}
 	c := mkJournal("Days")
-	if _, err := writeDay(c, "2026-11-30"); err != nil {
+	p1, err := writeDay(c, "2026-11-30")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p1.SaveText("from days\n"); err != nil {
 		t.Fatal(err)
 	}
 	d := mkJournal("More days")
-	if _, err := writeDay(d, "2026-11-29"); err != nil {
+	p2, err := writeDay(d, "2026-11-29")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if trashed, err := lib.TidyJournals(); err != nil || len(trashed) != 1 || a.Journal || !c.Journal || !d.Journal {
+	if err := p2.SaveText("from more days\n"); err != nil {
+		t.Fatal(err)
+	}
+	// Attachment beside p2 must travel with it into the kept journal.
+	if err := d.FS.WriteFile(filepath.Join(p2.Dir, "cover.png"), []byte("png")); err != nil {
+		t.Fatal(err)
+	}
+	// Redundant empty day for 2026-11-30 in duplicate journal should be dropped rather than duplicated.
+	if _, err := writeDay(d, "2026-11-30"); err != nil {
+		t.Fatal(err)
+	}
+	trashed, err := lib.TidyJournals()
+	if err != nil || len(trashed) != 2 {
 		t.Fatalf("with pages: trashed %v, %v", trashed, err)
+	}
+	var kept []*Collection
+	for _, col := range lib.Collections {
+		if col.Journal {
+			kept = append(kept, col)
+		}
+	}
+	if len(kept) != 1 {
+		t.Fatalf("expected 1 journal after merge, got %d", len(kept))
+	}
+	if n := len(kept[0].All()); n != 2 {
+		t.Fatalf("expected 2 merged day pages (11-29 and 11-30), got %d", n)
+	}
+	// Reload from disk to verify files and attachment survived cleanly.
+	again, err := OpenLibrary(lib.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var jCount int
+	var j *Collection
+	for _, col := range again.Collections {
+		if col.Journal {
+			jCount++
+			j = col
+		}
+	}
+	if jCount != 1 || len(j.All()) != 2 {
+		t.Fatalf("reloaded journals=%d pages=%d", jCount, len(j.All()))
+	}
+	foundAttach := false
+	for _, p := range j.All() {
+		if b, err := p.FS().ReadFile(filepath.Join(p.Dir, "cover.png")); err == nil && string(b) == "png" {
+			foundAttach = true
+		}
+	}
+	if !foundAttach {
+		t.Fatal("attachment did not move with merged journal page")
 	}
 }
 
