@@ -542,7 +542,7 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 				}
 				if col.prop != nil && col.prop.Type == PropChoice {
 					if val := p.Value(col.prop); val != "" {
-						xmbBadge(c, val, choiceTone(col.prop, val))
+						xmbBadge(c, val, choiceInk(c, val))
 					}
 					return
 				}
@@ -635,18 +635,9 @@ func (a *app) pagesTable(c *ui.Context, pn *paneState, coll *Collection, v *View
 	})
 }
 
-// choiceTone is the ink of an option of a choice property: white, the last of a few green as a task done is, those
-// between amber.
-func choiceTone(pr *Property, v string) ui.Color {
-	i := slices.Index(pr.Options, v)
-	switch n := len(pr.Options); {
-	case n > 5 || i <= 0:
-		return crossInk
-	case i == n-1:
-		return ui.RGB(110, 231, 183)
-	}
-	return ui.RGB(252, 211, 77)
-}
+// choiceInk is the words' color of an option's badge: the option's color, as its column's on the board, a step
+// toward white so that it reads on the dark glass.
+func choiceInk(c *ui.Context, v string) ui.Color { return ryugo.Mix(columnTone(c, v), crossInk, 0.35) }
 
 // columnTone derives a consistent palette color from a choice option name.
 func columnTone(c *ui.Context, name string) ui.Color {

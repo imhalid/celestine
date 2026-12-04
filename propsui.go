@@ -60,8 +60,8 @@ func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
 	})
 }
 
-// quietButton is a line of a popover: an icon and a few words, faint until the pointer or the keys are on it, then
-// the PS3's bar of light, its words white and blooming.
+// quietButton is a small button of an icon and a few words, under a page's title or as a line of a popover: faint
+// until the pointer or the keys are on it, then the PS3's bar of light, its words white and blooming.
 func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	b := ui.ButtonBase(c).Row().Height(28).Gap(7).Padding(0, 10, 0, 8).Radius(rad(4)).AlignItems(ui.Center).
 		Label(label).Cursor(ui.CursorPointer).FocusRing(false)
@@ -153,9 +153,8 @@ func (a *app) propValue(c *ui.Context, p *Page, pr *Property, key string, fill b
 // kinds typed. A page or a file is shown, and its page opened to change it.
 func inTableEdit(typ string) bool { return typ != PropPage && typ != PropFile }
 
-// propChoice is a choice's value, a badge tinted with the option's color, which opens the menu of its options.
+// propChoice is a choice's value, a badge of glass in the option's color, which opens the menu of its options.
 func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
-	t := c.Theme()
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
@@ -167,11 +166,6 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 	hot := tr.Hovered() || tr.FocusVisible() || *open
 	propCell(c, tr, hot, fill)
 	v := p.Value(pr)
-	tone := columnTone(c, v) // the option's color, as its column's on the board
-	tint := tone.Alpha(0.16)
-	if hot { // on the cell's fill: a step stronger
-		tint = tone.Alpha(0.26)
-	}
 	tr.Children(func() {
 		if v == "" {
 			if !fill || hot { // a table's empty cells stay quiet
@@ -179,10 +173,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 			}
 			return
 		}
-		ui.Row(c).Height(20).Padding(0, 9).Radius(ryugo.RadiusPill).AlignItems(ui.Center).Justify(ui.Center).
-			Background(tint).Children(func() {
-			ui.Text(c, v).FontSize(12.5).FontWeight(560).TextColor(t.Text).NoWrap()
-		})
+		xmbBadge(c, v, choiceInk(c, v))
 	})
 	xmbMenu(kc, tr, open, func(m *xmbMenuList) {
 		if m.Item(locales.CommonEmpty(), v == "") && v != "" {

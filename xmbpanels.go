@@ -206,9 +206,10 @@ func xmbTagInput(c *ui.Context, tags *[]string, o ryugo.TagInputOptions) ui.Elem
 	return field
 }
 
-// xmbTableAccent is the accent of the tables' own scope of Ryugo's: near white, so that what Ryugo's Table fills
-// with its accent (a chosen row, the focus) is the PS3's white, and a key no other scope has, so that xmbTable can
-// give that scope's colors the PS3's and change no other's.
+// xmbTableAccent is the accent of the tables' own scope of Ryugo's: near white, which Ryugo takes at its own
+// lightness steps, so that what its Table fills with the accent (a chosen row's box, the focus) is a light gray rather
+// than blue, and a key no other scope has, so that xmbTable can give that scope's colors the PS3's and change no
+// other's.
 var xmbTableAccent = ui.RGB(236, 240, 250)
 
 // xmbTinted are the scopes whose colors xmbTable has made the PS3's, each once.
