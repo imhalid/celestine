@@ -234,6 +234,9 @@ const legacySyncServer = "https://ryudit.halid.dev"
 func (s *Settings) normalize() {
 	s.Theme = ((s.Theme % 3) + 3) % 3
 	s.AppTheme = ((s.AppTheme % len(appThemes)) + len(appThemes)) % len(appThemes)
+	if s.Wave < 0 || s.Wave >= len(waveIDs) { // none of the colorings: the month's
+		s.Wave = 0
+	}
 	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(s.SyncURL), "/"), legacySyncServer) {
 		s.SyncURL = defaultServer
 	}

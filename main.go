@@ -235,17 +235,23 @@ func (a *app) viewFrame(c *ui.Context) {
 	if framed { // the window's frame around the content, a card in it, and the status bar under (windowframe.go)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch).Padding(0, frameW, 0, frameW)
 		switch g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; {
+		case home: // the cross is on its wave, whatever is under the screens
+			a.waveGround(root, true)
 		case a.wallActive() && a.wall.ok: // the wallpaper chosen in place of the wave, whatever is behind the window (#606)
 			root.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWallGround(p, r, g, dark) })
 		case !useGlass:
 			a.waveGround(root, home)
 		}
 	} else {
+		// without the frame a screen fills the window, on the page's color: the wave is the cross's alone
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch)
-		if useGlass {
+		switch {
+		case home:
+			a.waveGround(root, true)
+		case useGlass:
 			root.Background(ui.Transparent)
-		} else {
-			a.waveGround(root, home)
+		default:
+			root.Background(a.pageBg)
 		}
 	}
 	a.welcomeRoot(c, root) // and the app hidden, then opened by a shader

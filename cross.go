@@ -317,6 +317,8 @@ func (a *app) crossView(c *ui.Context) {
 		w, h = a.winW, a.winH
 	}
 	ox, oy := cross.Origin(w, h)
+	z := cross.Zoom(w) // the cross's sizes, smaller in a narrow window
+	tz := cross.TextZoom(z)
 	folderOn := float32(0)
 	if folder != nil {
 		folderOn = 1
@@ -359,7 +361,7 @@ func (a *app) crossView(c *ui.Context) {
 			}
 		case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
 			if row < len(items) && items[row].menu != nil {
-				a.showContext(cs.crossR.X+ox+cross.IconBox, cs.crossR.Y+oy+cross.ItemTop+cross.Row, items[row].menu())
+				a.showContext(cs.crossR.X+ox+cross.IconBox*z, cs.crossR.Y+oy+cross.ItemTop*z+cross.Row*z, items[row].menu())
 			}
 		}
 	}
@@ -373,7 +375,7 @@ func (a *app) crossView(c *ui.Context) {
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
 			for i := from; i < to; i++ {
-				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, func() {
+				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, z, func() {
 					if i == row {
 						open(items[i])
 					} else {
@@ -384,11 +386,11 @@ func (a *app) crossView(c *ui.Context) {
 		})
 		// the folder open, left of the column: an arrow back to the one it is in
 		if folder != nil {
-			back := ui.Row(c.Key("cross-parent")).Absolute().Left(ox - cross.FolderShift*cross.Step - 70).Top(oy + cross.ItemTop).Height(cross.Row).
+			back := ui.Row(c.Key("cross-parent")).Absolute().Left(ox - cross.FolderShift*cross.Step*z - 70*z).Top(oy + cross.ItemTop*z).Height(cross.Row * z).
 				Gap(6).AlignItems(ui.Center).Opacity(0.7).Role(ui.RoleButton).Label(locales.CommonBack()).Cursor(ui.CursorPointer)
 			back.Children(func() {
 				ui.Icon(c, iconBack).Width(19).Height(19).TextColor(crossInk)
-				a.crossGlyph(c, *folder, 40)
+				a.crossGlyph(c, *folder, 40*z)
 			})
 			if back.Clicked() {
 				leave()
@@ -397,11 +399,11 @@ func (a *app) crossView(c *ui.Context) {
 		// the bar of the categories
 		bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
 		shift := bar.AnimateTo("folder", folderOn, crossGlide)
-		bar.Translate(-cross.FolderShift*cross.Step*shift, 0)
+		bar.Translate(-cross.FolderShift*cross.Step*z*shift, 0)
 		bar.Children(func() {
 			for i, k := range cats {
 				on := i == at
-				el := ui.Column(c.Key("cross-cat:" + k.id)).Absolute().Left(-cross.Step / 2).Top(0).Width(cross.Step).
+				el := ui.Column(c.Key("cross-cat:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
 					AlignItems(ui.Center).Gap(6).Role(ui.RoleButton).Label(k.label).Cursor(ui.CursorPointer)
 				off := el.AnimateTo("at", float32(i-at), crossGlide)
 				scale := el.AnimateTo("scale", map[bool]float32{true: 1.12, false: 0.82}[on], crossGlide)
@@ -412,10 +414,10 @@ func (a *app) crossView(c *ui.Context) {
 				case folder != nil:
 					light = 0.15
 				}
-				el.Translate(off*cross.Step, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(el.AnimateTo("light", light, crossGlide))
+				el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(el.AnimateTo("light", light, crossGlide))
 				el.Children(func() {
-					ui.Icon(c, k.glyph).Width(50).Height(50).TextColor(crossInk)
-					name := ui.Text(c, k.label).FontSize(16).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
+					ui.Icon(c, k.glyph).Width(50 * z).Height(50 * z).TextColor(crossInk)
+					name := ui.Text(c, k.label).FontSize(16*tz).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
 					name.Opacity(name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide))
 				})
 				if el.Clicked() {
@@ -433,30 +435,32 @@ func (a *app) crossView(c *ui.Context) {
 	})
 }
 
-// crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one; click is its click.
-func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w float32, click func()) {
-	left := ox - cross.ItemLead
-	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop).Height(cross.Row).MaxWidth(max(0, w-left-24)).
-		AlignItems(ui.Center).Gap(18).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
-	el.Translate(0, el.AnimateTo("slot", slot, crossRowGlide)*cross.Row)
+// crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one, its sizes times z (cross.Zoom);
+// click is its click.
+func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z float32, click func()) {
+	tz := cross.TextZoom(z)
+	left := ox - cross.ItemLead*z
+	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop*z).Height(cross.Row * z).MaxWidth(max(0, w-left-24)).
+		AlignItems(ui.Center).Gap(18 * z).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
+	el.Translate(0, el.AnimateTo("slot", slot, crossRowGlide)*cross.Row*z)
 	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide) // 0 a row at rest, 1 the chosen
 	el.Opacity(0.6 + 0.4*k)
 	if it.menu != nil {
 		a.contextOn(el, it.menu)
 	}
 	el.Children(func() {
-		icon := ui.Box(c).Width(cross.IconBox).Height(cross.Row).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
+		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
-		icon.Children(func() { a.crossGlyph(c, it, 44) })
+		icon.Children(func() { a.crossGlyph(c, it, 44*z) })
 		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {
 				a.renameField(c)
 				return
 			}
-			ui.Text(c, it.label).FontSize(20.8+4.8*k).LineHeight(1.35).TextColor(crossInk).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+			ui.Text(c, it.label).FontSize((20.8+4.8*k)*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
 			if on && it.sub != "" {
-				ui.Text(c, it.sub).FontSize(16).TextColor(crossInk.Alpha(0.75)).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
+				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.75)).MaxLines(1).TextShadow(0, 1, 6, crossShadow)
 			}
 		})
 	})

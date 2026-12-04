@@ -24,10 +24,10 @@ func TestDamagedSettingsKept(t *testing.T) {
 	if len(kept) != 1 || !strings.Contains(a.notice, kept[0]) {
 		t.Fatalf("kept %v, notice %q", kept, a.notice)
 	}
-	os.WriteFile(a.settingsFile, []byte(`{"theme": -1, "appTheme": -7}`), 0o600)
+	os.WriteFile(a.settingsFile, []byte(`{"theme": -1, "appTheme": -7, "wave": 20}`), 0o600)
 	a.loadSettings()
-	if a.settings.Theme < 0 || a.settings.AppTheme < 0 || a.settings.AppTheme >= len(appThemes) {
-		t.Fatalf("out of range: %d %d", a.settings.Theme, a.settings.AppTheme)
+	if a.settings.Theme < 0 || a.settings.AppTheme < 0 || a.settings.AppTheme >= len(appThemes) || a.settings.Wave != 0 {
+		t.Fatalf("out of range: %d %d %d", a.settings.Theme, a.settings.AppTheme, a.settings.Wave)
 	}
 	a.appTheme()
 }

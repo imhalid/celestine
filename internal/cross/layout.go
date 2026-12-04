@@ -24,7 +24,18 @@ const (
 // Origin is the cross's fixed point in a window w by h: the column a little left of a third across, the bar under the
 // first quarter down.
 func Origin(w, h float32) (x, y float32) {
-	return min(max(0.27*w, 240), 544), 0.23 * h
+	return min(max(0.27*w, 240*Zoom(w)), 544), 0.23 * h
+}
+
+// Zoom is how much smaller the cross is drawn in a window w wide, its sizes times it: whole from 900 up, then smaller
+// with the window, to 0.62 at a phone's width, where a row's words would otherwise keep a few letters of room.
+func Zoom(w float32) float32 {
+	return min(1, max(0.62, w/900))
+}
+
+// TextZoom is how much smaller the cross's words are, at Zoom z: half as much smaller as the rest, to stay read.
+func TextZoom(z float32) float32 {
+	return (1 + z) / 2
 }
 
 // Slot is where row i of the column goes when row is chosen, in rows under the bar: the chosen just under it, the

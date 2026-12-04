@@ -109,13 +109,33 @@ func TestSlot(t *testing.T) {
 }
 
 func TestOrigin(t *testing.T) {
-	if x, _ := Origin(400, 300); x != 240 {
-		t.Errorf("a small window's column is at %v, want 240", x)
+	if x, _ := Origin(400, 300); x != 240*Zoom(400) {
+		t.Errorf("a small window's column is at %v, want %v", x, 240*Zoom(400))
 	}
 	if x, _ := Origin(4000, 300); x != 544 {
 		t.Errorf("a wide window's column is at %v, want 544", x)
 	}
 	if _, y := Origin(1000, 1000); y != 230 {
 		t.Errorf("the bar is at %v, want 230", y)
+	}
+}
+
+// TestZoom: the cross is whole in a wide window and smaller in a narrow one, never below a phone's; its column stays
+// right of the window's edge by more than a row's picture.
+func TestZoom(t *testing.T) {
+	if Zoom(1400) != 1 || Zoom(900) != 1 {
+		t.Fatal("the cross is not whole in a wide window")
+	}
+	if z := Zoom(600); z >= 1 || z <= 0.62 {
+		t.Fatalf("at 600 wide the zoom is %v", z)
+	}
+	if Zoom(320) != 0.62 {
+		t.Fatalf("at 320 wide the zoom is %v", Zoom(320))
+	}
+	for _, w := range []float32{320, 375, 600, 900, 1400} {
+		x, _ := Origin(w, 800)
+		if z := Zoom(w); x-ItemLead*z < 0 {
+			t.Fatalf("at %v wide a row starts left of the window: %v", w, x-ItemLead*z)
+		}
 	}
 }
