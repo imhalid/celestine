@@ -653,17 +653,32 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 			if on && it.sub != "" {
 				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, stepped(6-2*k, 0.5), crossBloom(k, 0.4))
 			}
-			if on && it.toggle != 0 { // On | Off, the one it is lit
+			if on && it.toggle != 0 { // On | Off, the one it is lit; flipped, the light passes from one to the other
+				k := float32(1) // how far the light has passed, 0 to 1
+				if cs := &a.pane().crossState; cs.crossChanged == it.key && !fx.still {
+					if since := c.Now().Sub(cs.crossChangedAt); since >= 0 && since < rowSwitch {
+						u := float32(since) / float32(rowSwitch)
+						k = 1 - (1-u)*(1-u)*(1-u)
+						c.AnimationFrame()
+					}
+				}
 				ui.Row(c.Key("row-switch")).Gap(10 * tz).AlignItems(ui.Center).Children(func() {
 					for i, word := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
-						t := ui.Text(c, word).FontSize(16 * tz).MaxLines(1)
+						// both words of one weight, so the one lit does not push the other aside
+						t := ui.Text(c, word).FontSize(16 * tz).FontWeight(560).MaxLines(1)
+						lit := float32(0)
 						switch {
 						case i == 1:
 							t.TextColor(crossInk.Alpha(0.3))
+							continue
 						case i/2+1 == it.toggle:
-							t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
-						default:
-							t.TextColor(crossInk.Alpha(0.38))
+							lit = k
+						default: // the one it was, going out
+							lit = 1 - k
+						}
+						t.TextColor(crossInk.Alpha(0.38 + 0.62*lit))
+						if lit > 0.01 {
+							t.TextShadow(0, 0, 5, crossBloom(1, 0.6*lit))
 						}
 					}
 				})

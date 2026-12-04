@@ -116,29 +116,40 @@ func paintGlint(p *ui.Painter, x, y, size, turn float32) {
 			{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, core)
 }
 
-// rowFlash is how long a row's flash lasts as its setting takes a new value.
-const rowFlash = 650 * time.Millisecond
+// rowFlash is how long a row's flash lasts as its setting takes a new value, and rowSwitch how long the light takes
+// to pass from Off to On, or back, under a switch's row.
+const (
+	rowFlash  = 700 * time.Millisecond
+	rowSwitch = 260 * time.Millisecond
+)
 
-// paintRowFlash paints the flash of a row whose setting just changed, since ago: a ring of light that grows out of
-// its picture and fades, and a wash of light over the row that goes as fast. Not with reduced motion.
+// paintRowFlash paints the flash of a row whose setting just changed, since ago, its picture glyph DIPs big in the
+// middle of iconW: two thin rings of light, crisp, the second fainter and a moment after the first, that grow out of
+// the picture, thinning and fading as they go, as a drop's on still water. Not with reduced motion.
 func paintRowFlash(p *ui.Painter, r ui.Rect, iconW, glyph float32, since time.Duration) {
 	if fx.still || since < 0 || since >= rowFlash {
 		return
 	}
 	p.AnimationFrameRate(60)
-	u := float32(since) / float32(rowFlash)
-	e := 1 - (1-u)*(1-u)*(1-u)
 	cx, cy := r.X+iconW/2, r.Y+r.H/2
-	// the ring, from the picture's size to twice it
-	rad := glyph * (0.5 + 0.9*e)
-	a := 0.55 * (1 - u)
-	p.FillRadialGradient(ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad}, ui.RadialGradient{Radius: rad, Stops: []ui.GradientStop{
-		{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0), At: 0.78},
-		{Color: ui.RGBA(255, 255, 255, a), At: 0.9}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, rad)
-	// the wash over the row, brightest at once
-	w := 0.16 * (1 - u) * (1 - u)
-	p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H*0.12, W: r.W + iconW, H: r.H * 0.76}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-		{Color: ui.RGBA(255, 255, 255, w), At: 0}, {Color: ui.RGBA(255, 255, 255, w*0.6), At: 0.6}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, r.H*0.38)
+	ring := func(delay, last time.Duration, reach, width, light float32) {
+		t := since - delay
+		if t < 0 || t >= last {
+			return
+		}
+		u := float32(t) / float32(last)
+		e := 1 - (1-u)*(1-u)*(1-u) // quick, then slowing
+		rad := glyph * (0.46 + reach*e)
+		fade := (1 - u) * (1 - u)
+		box := ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad}
+		w := width * (1 - 0.6*e)
+		// a soft breadth of light about the ring, then the ring itself, sharp
+		halo := ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}
+		p.Stroke(halo, ui.RGBA(255, 255, 255, 0.14*light*fade), rad+w, 3*w)
+		p.Stroke(box, ui.RGBA(255, 255, 255, light*fade), rad, w)
+	}
+	ring(0, rowFlash-60*time.Millisecond, 0.62, 2.2, 0.85)
+	ring(110*time.Millisecond, rowFlash-110*time.Millisecond, 0.42, 1.5, 0.45)
 }
 
 // crossBootTime is how long the cross takes to come as the app starts, as the PS3's did after its own start: the
