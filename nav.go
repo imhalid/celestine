@@ -112,9 +112,8 @@ func (a *app) goToIn(pn *paneState, p place) bool {
 		a.openFilesIn(pn)
 		return true
 	}
-	if p.kind == "settings" {
-		pn.show(screenPage)
-		a.openSettingsIn(pn)
+	if p.kind == "settings" { // a place of the settings' old screen: the settings on the cross (#698)
+		a.crossShow(pn, "settings")
 		return true
 	}
 	if p.kind == "search" {

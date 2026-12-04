@@ -112,13 +112,13 @@ func TestNotifyDenied(t *testing.T) {
 	t.Fatalf("still %q after the system said no", a.settings.Notify)
 }
 
-// TestNotifyClickOpens: a click on the sync's notification opens its settings.
+// TestNotifyClickOpens: a click on the sync's notification opens its settings, on the cross with the account's band.
 func TestNotifyClickOpens(t *testing.T) {
 	a, _ := newTestApp(t, "x\n")
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.notifyClicked(notifySync)
-	if a.pane().screen != screenSettings || a.pane().settingsTab != tabSync {
-		t.Fatalf("open %v tab %d", (a.pane().screen == screenSettings), a.pane().settingsTab)
+	if pn := a.pane(); pn.screen != screenHome || pn.crossCat != "settings" || !a.sband.open || a.sband.key != "account" {
+		t.Fatalf("the sync's settings are not open on the cross: %v %s %+v", pn.screen, pn.crossCat, a.sband)
 	}
 }
