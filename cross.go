@@ -569,16 +569,19 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, z 
 		s := 0.74 + 0.26*k
 		icon.Scale(s, s)
 		flip, turning := a.coinStep(c, it.key)
-		if turning { // its mark turning as a coin: its face the ticked one past the turn's middle
-			it = flip.face(it)
+		if turning { // its mark turning over as a coin, in 3D (crossCoin)
 			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * flip.stay)
 		}
 		icon.Children(func() {
 			coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
 			if turning {
-				coin.Translate(0, -flip.rise*30*z).Scale(max(0.04, flip.width)*flip.pop, flip.pop)
+				coin.Translate(0, -flip.rise*30*z).Scale(flip.pop, flip.pop)
 			}
 			coin.Children(func() {
+				if turning {
+					a.crossCoin(c, it, flip, k, 44*z, z)
+					return
+				}
 				if k > 0.01 && it.wave == 0 { // the chosen picture's bloom: a blurred copy of it, under it
 					ui.Box(c.Key("row-bloom")).Absolute().Left(0).Top(0).Blur(3.5 * z).Opacity(0.75 * k).
 						PassThrough().Children(func() { a.crossGlyph(c, it, 44*z) })

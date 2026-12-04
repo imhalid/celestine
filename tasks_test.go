@@ -496,8 +496,8 @@ func TestTasksGlide(t *testing.T) {
 	}
 }
 
-// TestTaskCoin: with the cross moving, a task ticked from it is not ticked at once: its mark turns as a coin, its face
-// the ticked one past the turn's middle, and the task is ticked once the turn and its row's fading are over.
+// TestTaskCoin: with the cross moving, a task ticked from it is not ticked at once: its mark turns over as a coin,
+// its other face the ticked one, and the task is ticked once the turn and its row's fading are over.
 func TestTaskCoin(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	tt.SetSize(1100, 800)
@@ -522,9 +522,9 @@ func TestTaskCoin(t *testing.T) {
 	if body, _ := other.Text(); strings.Contains(body, "[x]") {
 		t.Fatal("ticked before its mark turned")
 	}
-	f := coinFrame{turned: true, done: true}
+	f := coinFrame{done: true}
 	if it := f.face(crossItem{glyph: iconTaskOpen}); it.glyph != iconTask || it.tint == nil {
-		t.Fatal("the turned face is not the ticked one")
+		t.Fatal("the coin's other face is not the ticked one")
 	}
 	tt.Advance(coinTime + 100*time.Millisecond)
 	tt.Frame()
