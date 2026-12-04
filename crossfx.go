@@ -256,3 +256,23 @@ func (a *app) tickFlush(now bool) {
 	a.coin = coinFlip{}
 	a.toggleTaskSoon(k)
 }
+
+// crossBackTime is how long the cross takes to come back from a screen.
+const crossBackTime = 280 * time.Millisecond
+
+// crossBack brings the cross back from a screen as one, the bar and the column together: faded in from a little
+// larger, as the PS3's came back from what it had opened, where the page went in a frame and the bar was there at
+// once while the column slid in. Not with reduced motion.
+func (a *app) crossBack(c *ui.Context, box ui.Element, cs *crossState) {
+	if cs.crossBackAt.IsZero() || fx.still {
+		return
+	}
+	t := float32(c.Now().Sub(cs.crossBackAt)) / float32(crossBackTime)
+	if t >= 1 || t < 0 {
+		cs.crossBackAt = time.Time{}
+		return
+	}
+	c.AnimationFrame()
+	e := 1 - (1-t)*(1-t)*(1-t)
+	box.Opacity(e).Scale(1.04-0.04*e, 1.04-0.04*e)
+}

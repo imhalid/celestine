@@ -37,6 +37,7 @@ type crossState struct {
 	crossMinute  int64        // the minute the window's top shows (crossTop)
 	crossTick    time.Time    // when, in the window's time, the next minute's frame is due (crossTop)
 	crossPick    *crossPicker // a setting's values open on the panel at the right, nil with none (crosssettings.go)
+	crossBackAt  time.Time    // when the cross was come back to from a screen, in the window's time: its coming back (crossBack)
 	crossLit     string       // the chosen row's key, and when, in the window's time, it was chosen: its light (crossfx.go)
 	crossLitAt   time.Time
 	crossChosen  string // the chosen row's words, last frame
@@ -115,6 +116,7 @@ func (a *app) goHome() {
 	}
 	a.flush()
 	pn.show(screenHome)
+	pn.crossBackAt = a.frameNow
 	a.visitIn(pn)
 }
 
@@ -392,6 +394,7 @@ func (a *app) crossView(c *ui.Context) {
 
 	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion)
 	boot := a.crossBoot(c)
+	a.crossBack(c, box, cs)
 	// the cross is placed in the room it had last frame: laid out for the first time, or elsewhere, it asks for another
 	if b := box.LayoutBounds(); b != cs.crossR || b.W <= 0 {
 		cs.crossR = b
@@ -459,9 +462,12 @@ func (a *app) crossView(c *ui.Context) {
 
 	box.Children(func() {
 		// the column, under the bar
-		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).Transition(crossColumnIn).
+		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).
 			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.09}, {Color: ui.RGB(0, 0, 0), At: 0.84}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+		if cs.crossBackAt.IsZero() { // come back from a screen, it comes with the bar (crossBack)
+			col.Transition(crossColumnIn)
+		}
 		if boot.col < 1 { // the app starting: the column comes after the bar, from the right
 			col.Opacity(boot.col).Translate(28*(1-boot.col), 0)
 		}
