@@ -111,11 +111,7 @@ func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	case a.onWave(): // no card: the screen is on the wave, dimmed under it, as the PS3's were (#698)
 		el.Clip()
 	case !phone && a.wframe.on:
-		cardBg := a.pageBg
-		if a.glassLive(c) {
-			cardBg = cardBg.Alpha(glassOpacity(c, 0.50))
-		}
-		a.frameCard(c, el, cardBg, a.cardR(), 1)
+		a.frameCard(c, el, a.pageBg, a.cardR(), 1)
 		el.Clip()
 	default:
 		el.Background(a.pageBg)

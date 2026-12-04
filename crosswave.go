@@ -175,7 +175,7 @@ func (a *app) waveGround(el ui.Element, home bool) {
 
 // onWave reports whether the screens are drawn straight on the wave, dark, with no card: always, but for the
 // wallpaper chosen in its place (Settings.WallpaperFrame), whose screens keep their cards and the theme chosen while it
-// is still looked for. The glass is under the wave, unseen: the PS3's ground was its wave (#698).
+// is still looked for: the PS3's ground was its wave (#698).
 func (a *app) onWave() bool {
 	return !a.settings.WallpaperFrame || !a.wallActive()
 }

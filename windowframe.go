@@ -1,11 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
-	"runtime"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -242,48 +240,6 @@ func (a *app) frameCard(c *ui.Context, el ui.Element, fill ui.Color, radius, lif
 				p.FillGradient(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, ui.LinearGradient{From: sheenColor, To: sheenColor.Alpha(0), Angle: 180}, radius)
 			}
 		})
-}
-
-// glassTint formats a CSS rgba() tint from bg for macOS Liquid Glass (NSGlassEffectView.tintColor),
-// keeping the glass translucent while carrying the active theme's hue.
-func glassTint(bg ui.Color, alpha float32) string {
-	return fmt.Sprintf("rgba(%d, %d, %d, %.2f)", bg.R, bg.G, bg.B, alpha)
-}
-
-// glassLive reports whether the window shows the glass: it is on, the system draws it, and the window is the one in
-// front. Behind another window it is matte, as the system's own windows are: the ground and the cards opaque, the
-// desktop not showing through (#491).
-func (a *app) glassLive(c *ui.Context) bool {
-	return a.settings.Glass && c.Vibrancy() && !a.winBehind
-}
-
-// glassOpacity is how opaque a surface over the glass is: dark in the dark theme, and nearly opaque in the light one,
-// where a white half let through turns the desktop behind into a muddy gray (#491).
-func glassOpacity(c *ui.Context, dark float32) float32 {
-	if ryugo.From(c).Dark {
-		return dark
-	}
-	return 0.95
-}
-
-// syncGlassTint tints the main window's glass with the page's background. The tint is made
-// again only when that background changes (another theme, light or dark, a custom colour), not every frame.
-func (a *app) syncGlassTint(c *ui.Context) {
-	if !a.settings.Glass || runtime.GOOS != "darwin" {
-		return
-	}
-	dark := ryugo.From(c).Dark
-	alpha := glassOpacity(c, 0.56)
-	base := a.wallTintBase() // the page's background, and the wallpaper's color when it is the ground (#606)
-	if a.glassHasTint && a.glassBg == base && a.glassDark == dark {
-		return
-	}
-	tint := glassTint(base, alpha)
-	a.glassTintRuns++
-	a.glassTint, a.glassBg, a.glassDark, a.glassHasTint = tint, base, dark, true
-	if a.wel.win != nil {
-		a.wel.win.SetVibrancyTint(tint)
-	}
 }
 
 // noTabHeaderHeight is the room kept at the top of the page's card on macOS: the cards rise to

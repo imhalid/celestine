@@ -54,7 +54,6 @@ func newApp(lib *Library) *app {
 	a.histAt = -1
 	a.meter.hud.Store(debugOnStart)
 	a.loadSettings()
-	a.glassAtLaunch = a.settings.Glass
 	a.propBuf = map[string]*string{}
 	for _, c := range lib.Collections {
 		if len(c.Pages) > 0 {
@@ -335,10 +334,6 @@ func main() {
 			// display's rounded corners (#446, #600)
 			opts.CornerRadius = winCorner(a.cornerPercent())
 		}
-		if a.settings.Glass && runtime.GOOS == "darwin" {
-			opts.Transparent = true
-			opts.Vibrancy = mygo.VibrancyGlass
-		}
 		if a.wel.on && runtime.GOOS == "darwin" { // the first opening: the window waits, hidden, under the stage (welcome.go)
 			opts.Hidden, opts.DisableShadow = true, true
 			a.wel.clear = true
@@ -520,7 +515,6 @@ func (a *app) windowEvent(forward bool) {
 					} else {
 						a.sy.behind = true
 					}
-					a.winBehind = !fwd // the glass matte behind other windows (glassLive)
 					return nil
 				})
 			}

@@ -65,28 +65,21 @@ type syncRuntime struct {
 	keepRunning func(reason string) (release func()) // MyGo's Power.KeepRunning, for a sync pass; nil in tests (netsync.go)
 }
 
-// chromeState is what the window's chrome was drawn with and where, around the pages: the frame and its glass, the
+// chromeState is what the window's chrome was drawn with and where, around the pages: the frame, the
 // panes' places, the status bar, the notices, and what the pointer is over. A frame writes it and
 // the next reads it: under a.mu, as the frame is.
 type chromeState struct {
-	winW, winH    float32  // the window's size, last frame
-	winRect       ui.Rect  // the window, as the caret layer was last made: the torch darkens all of it
-	winRadius     float64  // the window's corners' radius as the system draws them, read each frame (cardR)
-	winBehind     bool     // the window is not the one in front: the glass is matte (glassLive)
-	barLeft       float32  // where macOS's window buttons end, as the frame's top edge last read it (frameTop)
-	topLeftR      ui.Rect  // where the window's top-left corner is, after macOS's window buttons (frameTop): a pane's bar starts after it
-	panesR        ui.Rect  // where the panes were, last frame
-	statusH       float32  // the status bar's height, as it was laid out
-	edge          edgeDrag // the side panel being dragged wider or narrower
-	pageBg        ui.Color // the page's background this frame (bg)
-	glassTint     string   // last CSS rgba() tint applied to macOS Liquid Glass
-	glassBg       ui.Color // the page background glassTint was made from
-	glassDark     bool     // and whether the window was dark
-	glassHasTint  bool     // whether glassBg and glassDark are those of the last tint made
-	glassTintRuns int      // counts glassTint() string builds for verifying per-frame skip
-	// glassAtLaunch is the Glass setting as the window was made with it: turned on since, it shows after a restart
-	glassAtLaunch bool
-	wall          wallState // the desktop's wallpaper as the frame's ground (wallpaper.go)
+	winW, winH float32 // the window's size, last frame
+	winRect    ui.Rect // the window, as the caret layer was last made: the torch darkens all of it
+	winRadius  float64 // the window's corners' radius as the system draws them, read each frame (cardR)
+
+	barLeft  float32   // where macOS's window buttons end, as the frame's top edge last read it (frameTop)
+	topLeftR ui.Rect   // where the window's top-left corner is, after macOS's window buttons (frameTop): a pane's bar starts after it
+	panesR   ui.Rect   // where the panes were, last frame
+	statusH  float32   // the status bar's height, as it was laid out
+	edge     edgeDrag  // the side panel being dragged wider or narrower
+	pageBg   ui.Color  // the page's background this frame (bg)
+	wall     wallState // the desktop's wallpaper as the frame's ground (wallpaper.go)
 
 	toasts     toastState // the toasts up (toast.go)
 	notice     string     // a toast to show

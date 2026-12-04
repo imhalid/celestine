@@ -163,7 +163,7 @@ func TestWindowEventsFloodEndsLast(t *testing.T) {
 	a.mu.Unlock()
 	for i := 0; i < 200; i++ {
 		a.mu.Lock()
-		behind := a.winBehind
+		behind := a.sy.behind
 		a.mu.Unlock()
 		if behind {
 			return

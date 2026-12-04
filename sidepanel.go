@@ -98,15 +98,9 @@ func (a *app) sidePanel(c *ui.Context) {
 	}
 	full := a.panelWidth()
 	// frosted glass over the page: the page behind it blurred, under a tint of the card, lit from the top
-	var mat ui.Material = glass.Blur{Radius: 24}
-	panelAlpha := float32(sidePanelGlass)
-	if a.glassLive(c) {
-		mat = glass.Glass{Clarity: 0.4}
-		panelAlpha = 0.58
-	}
-	card := ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(mat).
+	card := ui.Column(c.Key("side-panel")).Absolute().Top(top).Right(14).Width(full).Material(glass.Blur{Radius: 24}).
 		Clip().Label(locales.CommonSidePanel())
-	a.frameCard(c, card, cl.Card.Alpha(panelAlpha), rad(ryugo.RadiusControl+4), 1.6)
+	a.frameCard(c, card, cl.Card.Alpha(sidePanelGlass), rad(ryugo.RadiusControl+4), 1.6)
 	card.Transition(panelFloat)
 	card.Children(func() {
 		defer a.edgeGrip(c, "panel-grip", false, full, &a.settings.PanelWidth, &a.edge.panel, card) // over the content

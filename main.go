@@ -216,7 +216,6 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.pageBg = a.bg(c)
 	a.sidePal = makeSidePalette(c.Theme(), ryugo.From(c).Colors.Accent) // the rows' colors, once a frame (rows.go)
 	a.syncWallpaper(tok.Dark)                                           // the wallpaper as the frame's ground, read again as it changes (wallpaper.go)
-	a.syncGlassTint(c)
 	// A new look (light or dark, or another color theme) is a new tree: what was there
 	// would take each color over a moment of its own - the sidebar, the inputs, the
 	// boxes of a checkbox, each at its own pace - and the change would show in pieces.
@@ -229,17 +228,13 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.welcomeBackdrop(c, false) // the first opening's circles, under the app
 	framed := a.framed()
 	a.wframe.on = framed
-	useGlass := a.glassLive(c)
-	if useGlass {
-		c.Root().Background(ui.Transparent)
-	}
 	home := a.atHome(pn) // the cross, over the wave, in place of a screen (cross.go)
 	var root ui.Element
 	if framed { // the window's frame around the content, a card in it, and the status bar under (windowframe.go)
 		root = ui.Column(c).Fill().AlignItems(ui.Stretch).Padding(0, frameW, 0, frameW)
 		if g, dark := a.frameGroundCached(c, a.pageBg), tok.Dark; !home && a.wallChosen() { // the wallpaper chosen in place of the wave (#606)
 			root.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWallGround(p, r, g, dark) })
-		} else { // the wave, over the glass too: the PS3's ground (#698)
+		} else { // the wave: the PS3's ground (#698)
 			a.waveGround(root, home)
 		}
 	} else { // without the frame a screen fills the window, on the wave too (screenView)

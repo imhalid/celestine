@@ -220,29 +220,22 @@ func (a *app) welcomeBackdrop(c *ui.Context, onStage bool) {
 	}
 	a.welcomeClock(c) // its first frame starts the clock
 	tok := ryugo.From(c)
-	clear := c.Vibrancy() || onStage
-	if clear {
+	if onStage {
 		c.Root().Background(ui.Transparent) // the desktop is the ground
 	}
 	if !a.wel.chosen { // the window asks first: the ground comes with Devam
 		return
 	}
-	base := tok.Colors.Card // no glass (Linux, Windows): the colors sit on the app's ground
+	base := tok.Colors.Card // in the app's window: the colors sit on the app's ground
 	baseV := []float32{float32(base.R) / 255, float32(base.G) / 255, float32(base.B) / 255, 1}
 	if onStage { // the desktop as it is: only the veil and the colors on it
 		baseV = []float32{0, 0, 0, 0}
-	} else if clear { // a veil only, so that the colors and the words keep their contrast over a bright desktop
-		if tok.Dark {
-			baseV = []float32{0, 0, 0, 0.16}
-		} else {
-			baseV = []float32{0.16, 0.16, 0.16, 0.16}
-		}
 	}
 	dark, inWin := float32(0), float32(0)
 	if tok.Dark {
 		dark = 1
 	}
-	if !clear { // the app's own window, with no desktop under it
+	if !onStage { // the app's own window, with no desktop under it
 		inWin = 1
 	}
 	// while the app opens, the ground keeps to outside the ring that shows it; on the stage the app's window

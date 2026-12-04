@@ -10,15 +10,12 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/imhalid/celestine/internal/wallpaper"
-	ryugo "github.com/imhalid/ryu-go"
 )
 
-// The desktop's wallpaper as the ground of the window's frame (#606). The glass of macOS (VibrancyGlass) mixes in
-// whatever is behind the window, so a bright browser or a dark terminal behind it changed its colors. With Glass on,
-// the frame's ground is instead the wallpaper, blurred, where the window stands on its display: the same colors
-// whatever is behind, in front or not, and the glass's tint is the wallpaper's color held light or dark enough for
-// the text (wallpaper.Clamp). On Linux and Windows the setting Wallpaper behind the frame does the same. A wallpaper
-// that cannot be read (a moving one, a sandbox) leaves the frame's own ground (frameGroundOf).
+// The desktop's wallpaper as the ground of the window's frame (#606): with the setting Wallpaper behind the frame, the
+// frame's ground is the wallpaper, blurred, where the window stands on its display, in place of the wave (#698), its
+// color held light or dark enough for the text (wallpaper.Clamp). A wallpaper that cannot be read (a moving one, a
+// sandbox) leaves the frame's own ground (frameGroundOf).
 
 // wallState is the wallpaper as it was last read.
 type wallState struct {
@@ -40,12 +37,12 @@ var (
 	wallLoad = wallpaper.Load
 )
 
-// wallActive reports whether the frame's ground is the wallpaper: with Glass on macOS, or the setting elsewhere.
+// wallActive reports whether the frame's ground is the wallpaper: the setting on, and a frame to have it.
 func (a *app) wallActive() bool {
 	if !a.wframe.on || phone || runtime.GOOS == "js" {
 		return false
 	}
-	return a.settings.Glass && runtime.GOOS == "darwin" || a.settings.WallpaperFrame
+	return a.settings.WallpaperFrame
 }
 
 // syncWallpaper looks for the wallpaper again when the appearance changed or a while has gone, away from the window,
@@ -73,9 +70,6 @@ func (a *app) syncWallpaper(dark bool) {
 			}
 		}
 		a.do(func() error {
-			if a.wall.ok || ok { // the glass's tint is made again, of the wallpaper's color; none found twice changes nothing
-				a.glassHasTint = false
-			}
 			a.wall = wallState{src: src, dark: dark, img: img, color: col, ok: ok && img != nil, checked: a.wall.checked}
 			return nil
 		})
@@ -136,13 +130,4 @@ func (a *app) paintWallGround(p *ui.Painter, r ui.Rect, g frameGround, dark bool
 	clear := g.tint
 	clear.A = 0
 	p.FillGradient(r, ui.LinearGradient{From: clear, To: g.tint.Alpha(float32(g.tint.A) / 255 * 0.6), Angle: 90, Start: 0.35, End: 1}, 0)
-}
-
-// wallTintBase is what the glass's tint is made of: the page's background, mixed with the wallpaper's color when the
-// ground is the wallpaper, so that the panels over the glass have its colors too.
-func (a *app) wallTintBase() ui.Color {
-	if a.wallActive() && a.wall.ok {
-		return ryugo.Mix(a.pageBg, a.wall.color, 0.35)
-	}
-	return a.pageBg
 }

@@ -41,7 +41,7 @@ type Settings struct {
 	Theme int `json:"theme,omitempty"` // 0 the system's, 1 light, 2 dark
 	// the task boxes (taskstyle.go, #597): their preset, the switches of their extras, the names of the tag statuses
 	TaskLook string `json:"taskLook,omitempty"` // "" Neon Glass, "vivid", "minimal"
-	// WallpaperFrame makes the desktop's wallpaper, blurred, the frame's ground where Glass does not (wallpaper.go)
+	// WallpaperFrame makes the desktop's wallpaper, blurred, the frame's ground in place of the wave (wallpaper.go)
 	WallpaperFrame bool     `json:"wallpaperFrame,omitempty"`
 	TaskStill      bool     `json:"taskStill,omitempty"`    // none of the boxes' small ambient motions
 	TaskNoFX       bool     `json:"taskNoFx,omitempty"`     // no burst as a task is done
@@ -89,7 +89,7 @@ type Settings struct {
 	LetterSpacing  int      `json:"letterSpacing,omitempty"`  // how far apart the letters are: a step of letterSpacings
 	CaretBlink     int      `json:"caretBlink,omitempty"`     // the caret blinks, on and off this many ms each, once still; 0: it does not
 	HideStatus     bool     `json:"hideStatus,omitempty"`     // the status bar is not shown at all
-	Glass          bool     `json:"glass,omitempty"`          // experimental macOS Liquid Glass window/panel background (off by default)
+	Glass          bool     `json:"glass,omitempty"`          // macOS's Liquid Glass, as a settings file may hold it: always off (oneLook, #698)
 	HideHints      bool     `json:"hideHints,omitempty"`      // the keys to use are not written at the left of the status bar
 	Lang           string   `json:"lang,omitempty"`           // "tr", "en"; "" the system's (i18n.go)
 	NoLinkPreviews bool     `json:"noLinkPreviews,omitempty"` // web links have no icon nor card, and no site is asked for them (#495)

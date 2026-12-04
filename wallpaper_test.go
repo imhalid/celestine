@@ -74,9 +74,7 @@ func TestWallpaperGround(t *testing.T) {
 		png.Encode(f, tt.Image())
 		f.Close()
 	}
-	if b := a.wallTintBase(); b == a.pageBg {
-		t.Fatal("the glass's tint does not take the wallpaper's color")
-	}
+
 	a.settings.Theme = 2 // dark: its own wallpaper
 	tt.Frame()
 	wait()
