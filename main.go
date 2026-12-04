@@ -325,10 +325,12 @@ func (a *app) viewFrame(c *ui.Context) {
 	// the palette over the dialogs: ⌘P with one open shows it above them, not behind (#483)
 	a.paletteView(c)
 	a.lightboxView(c)
-	// a screen other than the settings and a page's goes back to the cross with Escape, as the settings go back to
+	// a screen other than the settings goes back to the cross with Escape, as the PS3's ○ did, and the settings to
 	// where they were opened from: asked last, after what is in the screen or over it (a day of the calendar, the
-	// palette) took the key for itself; the cross takes its own keys (cross.go)
-	if !home && pn.screen != screenSettings && pn.screen != screenPage && !a.modal() && !a.ctx.open && !c.FocusTakesText() && c.Shortcut(0, ui.KeyEscape) {
+	// palette, the editor's menus, a name being changed) took the key for itself; a page's too from its text, which
+	// has no use for the key, unless the editor's menu is open, which it closes (editorKey); the cross takes its own
+	// keys (cross.go)
+	if !home && pn.screen != screenSettings && (pn.screen == screenPage && !a.slash.open || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && c.Shortcut(0, ui.KeyEscape) {
 		a.comeHome()
 	}
 	a.runLater()

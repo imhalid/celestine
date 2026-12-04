@@ -122,3 +122,26 @@ func TestBackForwardFollowsMovedPages(t *testing.T) {
 		t.Fatalf("a place without an ID: %v", a.here())
 	}
 }
+
+// TestEscapeLeavesPage: Escape goes back to the cross from a page, from its text too, as the PS3's ○ did; with the
+// editor's menu open it closes only the menu (#698).
+func TestEscapeLeavesPage(t *testing.T) {
+	a, tt := newTestApp(t, "Bir\n")
+	tt.SetSize(900, 600)
+	tt.Frame()
+	typeEach(tt, "/")
+	tt.Advance(200 * time.Millisecond)
+	if !a.slash.open {
+		t.Fatal("the menu did not open")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(200 * time.Millisecond)
+	if a.slash.open || a.pane().screen != screenPage {
+		t.Fatalf("Esc with the menu open: menu %v, screen %v", a.slash.open, a.pane().screen)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Advance(200 * time.Millisecond)
+	if a.pane().screen != screenHome {
+		t.Fatalf("Esc in the text did not go back to the cross: screen %v", a.pane().screen)
+	}
+}

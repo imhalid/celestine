@@ -38,15 +38,25 @@ func paintRowSheen(p *ui.Painter, r ui.Rect, iconW, glyph float32, since time.Du
 		e := 1 - (1-u)*(1-u)*(1-u) // fast, then slowing
 		words := ui.Rect{X: r.X + iconW, Y: r.Y + r.H*0.18, W: max(r.W-iconW, 40), H: r.H * 0.64}
 		bw := words.H * 1.1
-		x := words.X - bw + (words.W+2*bw)*e
-		fade := float32(math.Sin(math.Pi * float64(u))) // in and out at the ends
-		p.Clip(words, 0, func() {
-			p.Transform(ui.Skewing(-18, 0), x+bw/2, words.Y+words.H/2, func() {
-				p.FillGradient(ui.Rect{X: x, Y: words.Y, W: bw, H: words.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-					{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.22*fade), At: 0.5},
-					{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+		x := words.X - 1.5*bw + (words.W+3*bw)*e
+		// it fades in before the words and out past them, not cut at their ends: the farther its middle is from
+		// them, the fainter
+		mid, out := x+bw/2, float32(0)
+		if mid < words.X {
+			out = words.X - mid
+		} else if mid > words.X+words.W {
+			out = mid - words.X - words.W
+		}
+		fade := float32(math.Sin(math.Pi*float64(u))) * max(0, 1-out/bw) // in and out at the ends
+		if fade > 0.005 {
+			p.Clip(ui.Rect{X: words.X - 2*bw, Y: words.Y, W: words.W + 4*bw, H: words.H}, 0, func() {
+				p.Transform(ui.Skewing(-18, 0), x+bw/2, words.Y+words.H/2, func() {
+					p.FillGradient(ui.Rect{X: x, Y: words.Y, W: bw, H: words.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+						{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.22*fade), At: 0.5},
+						{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+				})
 			})
-		})
+		}
 	}
 	// the star: a glint as the row is chosen, then one now and then, a smaller one after it at the other corner
 	cx, cy := r.X+iconW/2, r.Y+r.H/2
