@@ -61,6 +61,9 @@ func TestSelectionBarKeys(t *testing.T) {
 	if b := a.pane().sel; !b.keyed || b.keyAt != 0 {
 		t.Fatalf("⌘. did not take the keys into the bar: keyed %v at %d", b.keyed, b.keyAt)
 	}
+	if !tt.HasText(msg("selection_hintApply")) {
+		t.Fatal("the status bar does not say the bar's keys")
+	}
 	tt.Key(0, ui.KeyRight)
 	tt.Key(0, ui.KeyEnter)
 	tt.Advance(100 * time.Millisecond)

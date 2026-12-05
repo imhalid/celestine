@@ -78,7 +78,7 @@ func appCommands() []appCmd {
 
 		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(-1) }, off: noPageOff},
 		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(1) }, off: noPageOff},
-		{title: "formatTheSelection", accel: "cmd+.", menu: "block", glyph: iconEditing, run: (*app).formatKey, off: noPageOff},
+		{title: "formatTheSelection", accel: "cmd+.", menu: "block", noPal: true, glyph: iconEditing, run: (*app).formatKey, off: noPageOff}, // the keys into the bar over the selection, which the palette would take from the editor (#705)
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},
 		{title: "common_addProperty", accel: "alt+cmd+p", menu: "block", dots: true, glyph: iconPlus, run: func(a *app) { a.addProp(a.pane().page) }, off: noPageOff},
 		{title: "attachAFile", menu: "block", dots: true, glyph: iconAttach, run: (*app).pickFileToAttach, off: noPageOff},

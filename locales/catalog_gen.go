@@ -1115,16 +1115,6 @@ func (msgs Messages) BlocksInfoTitle() string {
 	return Catalog.Format(msgs.locale, "blocks_infoTitle", nil)
 }
 
-// BlocksKeyMoveHint says "↑ ↓ move · ↵ drop · esc put back"
-// in the language the app shows.
-func BlocksKeyMoveHint() string { return In(i18n.Locale()).BlocksKeyMoveHint() }
-
-// BlocksKeyMoveHint says "↑ ↓ move · ↵ drop · esc put back"
-// in the language of msgs.
-func (msgs Messages) BlocksKeyMoveHint() string {
-	return Catalog.Format(msgs.locale, "blocks_keyMoveHint", nil)
-}
-
 // BlocksMove says "Move…"
 // in the language the app shows.
 func BlocksMove() string { return In(i18n.Locale()).BlocksMove() }
@@ -6697,6 +6687,16 @@ func SelectionFormatBar() string { return In(i18n.Locale()).SelectionFormatBar()
 // in the language of msgs.
 func (msgs Messages) SelectionFormatBar() string {
 	return Catalog.Format(msgs.locale, "selection_formatBar", nil)
+}
+
+// SelectionHintApply says "apply"
+// in the language the app shows.
+func SelectionHintApply() string { return In(i18n.Locale()).SelectionHintApply() }
+
+// SelectionHintApply says "apply"
+// in the language of msgs.
+func (msgs Messages) SelectionHintApply() string {
+	return Catalog.Format(msgs.locale, "selection_hintApply", nil)
 }
 
 // SelectionItalic says "Italic (⌘I)"
