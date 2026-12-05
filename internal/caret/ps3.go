@@ -10,10 +10,12 @@ import (
 // ps3Caret is the caret of the PS3's text fields (#701): a thin white bar with a soft bloom, as the XMB's words
 // are lit. It is a little jelly: its top and its foot go where the caret goes each on a spring of its own, the top
 // quick and the foot after it, so that moving it leans into the way it goes and, stopped, sways upright with a small
-// give, as a stem of jelly would. It never spreads over the letters: it is a line that bends. A letter written swells
-// its bloom a moment; standing still it does not blink on and off but breathes, slowly dimming and brightening,
-// until after a while it holds, dim, so that an idle page costs nothing. On a light page it is the theme's accent,
-// where white would not show.
+// give, as a stem of jelly would. It never spreads over the letters: it is a line that bends. A letter written pops
+// it: the bar and its bloom swell at once, past and back, and a few motes of light shoot from it, slow and fade, more
+// and brighter in a run of quick letters, as a combo builds, and fewer again when the writing slows; a letter erased
+// pinches it instead, and motes are drawn into it. With reduced motion a letter only swells its bloom. Standing
+// still it does not blink on and off but breathes, slowly dimming and brightening, until after a while it holds, dim,
+// so that an idle page costs nothing. On a light page it is the theme's accent, where white would not show.
 type ps3Caret struct {
 	top, foot spring  // the x of its top and of its foot
 	y, h      float64 // its line and height, gliding toward the caret's
@@ -24,6 +26,20 @@ type ps3Caret struct {
 	to        float64   // where the caret was last told to be
 	moved     time.Time // when it last moved or wrote: the breath starts after it
 	last      time.Time
+	pop       spring    // the pop of a letter: above 0 the bar and its bloom swollen, below pinched; at rest 0
+	heat      float64   // the combo: how quick a run of letters was, 0 to 1, as it stood at the last letter
+	wrote     time.Time // when the last letter was written: the combo cools from it
+	motes     []ps3Mote // the motes of light a letter threw, or that an erased one draws in
+	seed      splitmix  // the motes' chance
+}
+
+// ps3Mote is a mote of light of the PS3's caret: thrown out from (x, y) at (vx, vy) px/s and slowed by drag, or, in,
+// drawn from (x, y) into the bar, (vx, vy) its way there in a second.
+type ps3Mote struct {
+	x, y, vx, vy float64
+	age, life    float64 // seconds
+	size         float64
+	in           bool
 }
 
 // spring is a point on a damped spring toward where it is to be.
@@ -43,9 +59,16 @@ func (s *spring) still(to float64) bool { return math.Abs(to-s.x) < 0.15 && math
 
 func newPS3() *ps3Caret { return &ps3Caret{} }
 
-func (c *ps3Caret) Reset() { c.placed, c.swell = false, 0 }
+func (c *ps3Caret) Reset() {
+	c.placed, c.swell, c.pop, c.heat, c.wrote, c.motes = false, 0, spring{}, 0, time.Time{}, nil
+}
 
-func (c *ps3Caret) Shift(dy float32) { c.y += float64(dy) }
+func (c *ps3Caret) Shift(dy float32) {
+	c.y += float64(dy)
+	for i := range c.motes {
+		c.motes[i].y += float64(dy)
+	}
+}
 
 const (
 	ps3TopW    = 46   // rad/s: the top's spring, quick
@@ -62,6 +85,18 @@ const (
 	ps3Width   = 2    // its width, as a letter's stem
 	ps3Blaze   = 0.24 // seconds: how quickly a move's blaze fades (the time of 63%)
 	ps3BlazeIn = 0.2  // seconds: how slowly its tail is drawn in after the bar
+
+	ps3PopW    = 30   // rad/s: the pop's spring
+	ps3PopZ    = 0.4  // with a give: it swells past and settles
+	ps3PopAt   = 0.6  // of a pop: how swollen the bar is at once, in the frame of the letter
+	ps3PopKick = 38   // and how fast it swells on from there
+	ps3Pinch   = 0.4  // of a pop: how pinched a letter erased leaves it at once
+	ps3Quick   = 0.3  // seconds: a letter sooner than this after the last runs the combo up, the sooner the more
+	ps3Heat    = 0.25 // the most a letter adds to the combo
+	ps3Cool    = 0.45 // seconds: how quickly the combo cools (the time of 63%)
+	ps3Motes   = 4    // motes a letter throws, and two more at the top of a combo
+	ps3Drag    = 0.09 // seconds: how quickly a mote slows (the time of 63%)
+	ps3MoteMax = 48   // the most motes at once
 )
 
 func (c *ps3Caret) Draw(p *ui.Painter, f Frame, k Kick) {
@@ -76,8 +111,21 @@ func (c *ps3Caret) Draw(p *ui.Painter, f Frame, k Kick) {
 		c.to, c.from, c.blaze = tx, tx, 0
 		c.moved = now
 	}
+	// the pop and the motes go on before a letter is told, so that its frame shows them as they begin
+	c.pop.step(0, dt, ps3PopW, ps3PopZ)
+	if math.Abs(c.pop.x) < 0.004 && math.Abs(c.pop.v) < 0.05 {
+		c.pop = spring{}
+	}
+	c.ageMotes(dt)
 	if k.Wrote > 0 || k.Erased > 0 {
-		c.swell = math.Min(1, c.swell+0.5)
+		switch {
+		case f.Still: // reduced motion: a gentle swell, nothing more
+			c.swell = math.Min(1, c.swell+0.5)
+		case k.Wrote > 0:
+			c.write(now, tx, ty, th)
+		default:
+			c.erase(tx, ty, th)
+		}
 		c.moved = now
 	} else if math.Abs(tx-c.to) > 0.5 && math.Abs(ty-c.y) < 0.5*math.Max(th, 1) && !far {
 		// moved along its line by the keys or the pointer, not by a letter: it blazes, its tail where it
@@ -137,9 +185,14 @@ func (c *ps3Caret) Draw(p *ui.Painter, f Frame, k Kick) {
 	// jelly keeps its size
 	lean := c.foot.x - c.top.x
 	shrink := 1 - 0.08*math.Min(1, math.Abs(lean)/(ps3Lean*math.Max(c.h, 1)))
+	// a pop makes it taller and a little wider, and its bloom taller and narrower, flaring up and down from its ends:
+	// where its light washes no letters, not to its sides, where they are. A pinch makes it shorter, thinner and dim.
+	swollen, pinched := math.Max(c.pop.x, 0), math.Min(math.Max(-c.pop.x, 0), 1)
+	shrink *= 1 + 0.2*c.pop.x
 	y0, y1 := c.y+c.h*(1-shrink)/2, c.y+c.h*(1+shrink)/2
+	width := ps3Width * (1 + 0.45*math.Min(swollen, 1.2) - 0.35*pinched)
 	band := func(grow float64) *ui.Path {
-		hw, g := ps3Width/2+grow, grow*0.35
+		hw, g := width/2+grow*(1-0.3*math.Min(swollen, 1)), grow*(0.35+0.6*swollen)
 		return (&ui.Path{}).MoveTo(f32(c.top.x-hw), f32(y0-g)).LineTo(f32(c.top.x+hw), f32(y0-g)).
 			LineTo(f32(c.foot.x+hw), f32(y1+g)).LineTo(f32(c.foot.x-hw), f32(y1+g)).Close()
 	}
@@ -148,16 +201,27 @@ func (c *ps3Caret) Draw(p *ui.Painter, f Frame, k Kick) {
 		if c.blaze > 0 {
 			c.drawBlaze(p, col, f.Dark)
 		}
-		if f.Dark { // the bloom: wider and fainter passes, swelling with the letters written
-			glow := (0.5 + 0.9*c.swell) * alpha
+		glow := (0.5 + 0.9*c.swell + 0.5*swollen) * (1 - 0.6*pinched) * alpha
+		if !f.Dark { // on a light page only a pop blooms, faintly
+			glow = 0.4 * swollen * alpha
+		}
+		if glow > 0 { // the bloom: wider and fainter passes, swelling with the letters written
 			for _, s := range []float64{6, 4, 2.2} {
 				p.FillPath(band(s), withAlpha(col, glow*0.1*(1-s/8)))
 			}
 		}
+		if swollen > 0.05 { // the flare: a spike of light up from its top and down from its foot
+			l, hw, a := c.h*0.3*math.Min(swollen, 1.5), width/2, math.Min(1, swollen)*alpha
+			up := (&ui.Path{}).MoveTo(f32(c.top.x-hw), f32(y0)).LineTo(f32(c.top.x), f32(y0-l)).LineTo(f32(c.top.x+hw), f32(y0)).Close()
+			down := (&ui.Path{}).MoveTo(f32(c.foot.x-hw), f32(y1)).LineTo(f32(c.foot.x), f32(y1+l)).LineTo(f32(c.foot.x+hw), f32(y1)).Close()
+			p.FillPathGradient(up, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{{Color: withAlpha(col, 0), At: 0}, {Color: withAlpha(col, 0.8*a), At: 1}}})
+			p.FillPathGradient(down, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{{Color: withAlpha(col, 0.8*a), At: 0}, {Color: withAlpha(col, 0), At: 1}}})
+		}
 		p.FillPath(band(0), withAlpha(col, alpha))
 	})
+	c.drawMotes(p, col, f.Dark)
 	switch {
-	case !settled || c.swell > 0 || c.blaze > 0:
+	case !settled || c.swell > 0 || c.blaze > 0 || c.pop != (spring{}) || len(c.motes) > 0:
 		p.AnimationFrame()
 	case breathing: // an idle caret at a third of the frames: its breath is slow
 		p.After(33 * time.Millisecond)
@@ -207,4 +271,109 @@ func (c *ps3Caret) drawBlaze(p *ui.Painter, col ui.Color, dark bool) {
 		stops = []ui.GradientStop{{Color: head, At: 0}, {Color: glow, At: 0.4}, {Color: tail, At: 1}}
 	}
 	p.FillPathGradient(path, ui.LinearGradient{Angle: 90, Stops: stops})
+}
+
+// write pops the caret for a letter written with it at x, on the line at y, h high: the bar and its bloom swell at once and spring past and back, and
+// motes of light shoot from it. A letter soon after the last runs the combo up, and the pop and its motes grow with
+// it; the combo cools from the last letter, so that it is counted only when a letter comes and an idle caret asks
+// for nothing. One kick is one burst, however many letters it wrote (a paste).
+func (c *ps3Caret) write(now time.Time, x, y, h float64) {
+	if !c.wrote.IsZero() {
+		gap := now.Sub(c.wrote).Seconds()
+		if c.heat *= math.Exp(-gap / ps3Cool); c.heat < 0.01 {
+			c.heat = 0
+		}
+		if gap < ps3Quick {
+			c.heat = math.Min(1, c.heat+ps3Heat*(1-gap/ps3Quick))
+		}
+	}
+	c.wrote = now
+	amp := 1 + 0.5*c.heat
+	c.pop.x = math.Min(2, math.Max(c.pop.x, ps3PopAt*amp))
+	c.pop.v = math.Min(120, math.Max(c.pop.v, 0)+ps3PopKick*amp)
+	c.swell = math.Min(1, c.swell+0.5)
+	sc := clampf(h/18, 0.6, 1.6)
+	n := ps3Motes + int(math.Round(2*c.heat))
+	for i := range n {
+		// spread evenly over a fan from up and a little back to forward and a little down, where no letters are
+		// yet, each from a point along the bar
+		ang := (-130 + 160*(float64(i)+c.seed.f())/float64(n)) * math.Pi / 180
+		sp := c.seed.in(150, 250) * (1 + 0.4*c.heat) * sc
+		c.motes = append(c.motes, ps3Mote{
+			x: x, y: y + h*c.seed.in(0.15, 0.75), vx: math.Cos(ang) * sp, vy: math.Sin(ang) * sp,
+			life: c.seed.in(0.3, 0.38) + 0.06*c.heat, size: c.seed.in(1.9, 2.7) * (1 + 0.15*c.heat) * sc,
+		})
+	}
+	c.trimMotes()
+}
+
+// erase pinches the caret for a letter erased with it at x, on the line at y, h high: the bar narrows and dims at once and springs back, and a
+// few motes are drawn into it from where the letters were, ahead of it. The combo is writing's, and does not grow.
+func (c *ps3Caret) erase(x, y, h float64) {
+	c.pop.x = math.Max(-1, math.Min(c.pop.x, -ps3Pinch))
+	c.pop.v = math.Max(-120, math.Min(c.pop.v, 0)-ps3PopKick*0.6)
+	c.swell *= 0.5
+	sc := clampf(h/18, 0.6, 1.6)
+	for range 3 {
+		d, life := c.seed.in(7, 13)*sc, c.seed.in(0.22, 0.3)
+		at := y + h*c.seed.in(0.2, 0.8)
+		c.motes = append(c.motes, ps3Mote{x: x + d, y: at, vx: -d / life, vy: (y + h/2 - at) * 0.4 / life,
+			life: life, size: c.seed.in(1.7, 2.3) * sc, in: true})
+	}
+	c.trimMotes()
+}
+
+// trimMotes keeps the newest ps3MoteMax motes.
+func (c *ps3Caret) trimMotes() {
+	if len(c.motes) > ps3MoteMax {
+		c.motes = append(c.motes[:0], c.motes[len(c.motes)-ps3MoteMax:]...)
+	}
+}
+
+// ageMotes moves the motes on by dt, and drops the spent.
+func (c *ps3Caret) ageMotes(dt float64) {
+	out := c.motes[:0]
+	for _, m := range c.motes {
+		if m.age += dt; m.age < m.life {
+			out = append(out, m)
+		}
+	}
+	c.motes = out
+	if len(c.motes) == 0 {
+		c.motes = nil
+	}
+}
+
+// at is where m is, and its velocity there: thrown out, slowed by drag; drawn in, quicker as it nears the bar.
+func (m ps3Mote) at() (x, y, vx, vy float64) {
+	if m.in {
+		t := m.age / m.life
+		k := t * t * m.life
+		return m.x + m.vx*k, m.y + m.vy*k, m.vx * 2 * t, m.vy * 2 * t
+	}
+	d := math.Exp(-m.age / ps3Drag)
+	return m.x + m.vx*ps3Drag*(1-d), m.y + m.vy*ps3Drag*(1-d), m.vx * d, m.vy * d
+}
+
+// drawMotes draws the motes, each a short streak along its way, fading as it slows; on a dark page with a faint
+// glow round it.
+func (c *ps3Caret) drawMotes(p *ui.Painter, col ui.Color, dark bool) {
+	for _, m := range c.motes {
+		t := m.age / m.life
+		a := math.Pow(1-t, 1.5)
+		if m.in { // it comes out of nothing, and goes into the bar
+			a = math.Min(1, t*5) * (1 - t*t)
+		}
+		x, y, vx, vy := m.at()
+		gone := math.Hypot(x-m.x, y-m.y) // its streak is no longer than its way, so as not to start behind the bar
+		r := m.size / 2 * (1 - 0.35*t)
+		if dark {
+			p.Shadow(ui.Rect{X: f32(x - r), Y: f32(y - r), W: f32(2 * r), H: f32(2 * r)}, f32(r), 0, 0, f32(4*r), 0, withAlpha(col, 0.45*a))
+		}
+		if v, l := math.Hypot(vx, vy), math.Min(math.Hypot(vx, vy)*0.03, gone); l > r {
+			path := (&ui.Path{}).MoveTo(f32(x-vx/v*l), f32(y-vy/v*l)).LineTo(f32(x), f32(y))
+			p.StrokePath(path, f32(1.4*r), withAlpha(col, 0.55*a))
+		}
+		p.Fill(ui.Rect{X: f32(x - r), Y: f32(y - r), W: f32(2 * r), H: f32(2 * r)}, withAlpha(col, a), f32(r))
+	}
 }

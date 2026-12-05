@@ -174,7 +174,7 @@ func (a *app) fieldCaretView(c *ui.Context) {
 				if fc.fx == nil {
 					fc.fx = caretfx.Presets[caretfx.KindPS3()-caretfx.KindFirstFX].Make()
 				}
-				f := caretfx.Frame{R: fc.r, CW: fc.cw, Dark: dark, Bounds: fc.box, Wrote: wrote, Edited: wrote > 0 || erased > 0}
+				f := caretfx.Frame{R: fc.r, CW: fc.cw, Dark: dark, Bounds: fc.box, Wrote: wrote, Edited: wrote > 0 || erased > 0, Still: fx.still}
 				fc.fx.Draw(p, f, caretfx.Kick{Wrote: wrote, Erased: erased, Edited: wrote > 0 || erased > 0})
 			})
 		})

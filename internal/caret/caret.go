@@ -195,6 +195,7 @@ type Frame struct {
 	Near   func(n int) []Glyph // the letters of its line within n of it; nil where there are none (a field, a demo)
 	Words  Text                // the text round it: the word just written, its paragraph's words, where a word is; nil as near
 	Rest   time.Duration       // how long it has stood still, nothing written (idleFrame)
+	Still  bool                // reduce motion: what is written swells the caret a moment, and nothing flies from it
 }
 
 // Glyph is a letter on the caret's line, where it is in the window, for a caret that moves letters (the

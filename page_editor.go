@@ -844,7 +844,7 @@ func (a *app) paintCaret(p *ui.Painter, pn *paneState, cr ui.Rect, cw float32, b
 		p.Fill(ui.Rect{X: cr.X - 1, Y: cr.Y, W: 2, H: cr.H}, p.Theme().Accent, rad(1))
 		return
 	}
-	f := caretfx.Frame{R: cr, CW: cw, Dark: dark, Bg: a.pageBg, Bounds: bounds, Wrote: k.Wrote, Edited: k.Edited, Style: k.Style, Near: a.nearFn, Words: a.wordsFn}
+	f := caretfx.Frame{R: cr, CW: cw, Dark: dark, Bg: a.pageBg, Bounds: bounds, Wrote: k.Wrote, Edited: k.Edited, Style: k.Style, Near: a.nearFn, Words: a.wordsFn, Still: fx.still}
 	// the jelly, when it is on, is the shape of the caret's own body (the slime is jelly already)
 	if a.settings.Jelly && a.caretKind != caretfx.KindSlime {
 		f.Jelly = a.jellied.Body(p, f)
