@@ -324,8 +324,8 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 			half = max(half, 9*z)
 			i := m.i
 			it := items[i]
-			hit := ui.Box(c.Key("strand-file:" + it.key)).Absolute().Left(m.bx - half).Top(m.ty - 14*z).Width(2 * half).
-				Height(m.by - m.ty + g.half*1.2*m.f + 14*z).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
+			hit := ui.Box(c.Key("strand-file:" + it.key)).Absolute().Left(m.bx - half).Top(m.ty - 34*z).Width(2 * half).
+				Height(m.by - m.ty + g.half*1.2*m.f + 34*z).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
 			if hit.Clicked() {
 				click(i)
 			}
@@ -333,6 +333,7 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 				more(i)
 			}
 		}
+		a.strandNames(c, items, posts, z, tz)
 		if row < n {
 			var post *strandMark
 			for k := range posts {
@@ -344,6 +345,42 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 		}
 	})
 	return len(posts)
+}
+
+// strandNames writes the names of the files near the chosen one over their posts, small, a little faint, as faint
+// as the post is far; the chosen file's is written at the left. A name that would run into the one before it, as
+// the posts come closer together into the distance, is left out.
+func (a *app) strandNames(c *ui.Context, items []crossItem, posts []strandMark, z, tz float32) {
+	right := float32(math.Inf(-1)) // where the last name written ends
+	for k, m := range posts {
+		on := strandLift(m.s)
+		fog := strandPostFog(m) * (1 - on)
+		if fog <= 0.02 {
+			continue
+		}
+		size := stepped(12*tz*max(0.8, min(1.1, m.f)), 0.5)
+		label := items[m.i].label
+		w := min(170*z, float32(len([]rune(label)))*size*0.58)
+		if m.tx-w/2 < right+14*z || k+1 < len(posts) && m.tx+w/2 > posts[k+1].tx-16*z {
+			continue // it would run into the name before it, or over the next post's diamond
+		}
+		right = m.tx + w/2
+		ui.Box(c.Key("strand-name:" + items[m.i].key)).Absolute().Left(m.tx - 90*z).Top(m.ty - 30*z).Width(180 * z).
+			AlignItems(ui.Center).PassThrough().Children(func() {
+			ui.Text(c, label).FontSize(size).FontWeight(500).TextColor(crossInk.Alpha(0.78*fog)).MaxLines(1).
+				MaxWidth(170*z).TextShadow(0, 0, 6, crossBloom(1, 0.35*fog))
+		})
+	}
+}
+
+// strandPostFog is how much of the post m is seen: as much as the strand under it, fading out at the last posts and
+// toward the viewer before the chosen file.
+func strandPostFog(m strandMark) float32 {
+	fog := strandFog(m.f) * clamp01f(1-(abs32(m.s)-strandAhead+1.5)/1.5)
+	if m.s < 0 {
+		fog *= clamp01f(1 + m.s*0.6)
+	}
+	return fog
 }
 
 // strandMark is a file's post on the window: the file's place in the column and on the strand, where it rises from
@@ -436,7 +473,7 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 				alpha *= 0.4
 			}
 			if lift > 0 { // the chosen file's: white, a little of its kind's color
-				col = col.Mix(crossInk.Mix(tint, 0.22), lift)
+				col = col.Mix(crossInk.Mix(tint, 0.34), lift)
 				alpha += (0.72 - alpha) * lift
 			}
 			alpha *= fog
@@ -528,10 +565,7 @@ func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift flo
 	var path ui.Path
 	for _, m := range posts {
 		on := strandLift(m.s)
-		fog := strandFog(m.f) * clamp01f(1-(abs32(m.s)-strandAhead+1.5)/1.5)
-		if m.s < 0 {
-			fog *= clamp01f(1 + m.s*0.6)
-		}
+		fog := strandPostFog(m)
 		if fog <= 0.01 {
 			continue
 		}

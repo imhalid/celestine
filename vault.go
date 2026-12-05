@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -31,6 +32,9 @@ type vaultState struct {
 	ged     vaultGroupEdit
 	move    vaultMove
 	strand  strandWheel // the wheel over the files' strand (vault3d.go)
+	// the pictures' own colors, by their ids, and those asked for, as their files were (vaulthue.go)
+	hues     map[string]pictureHue
+	hueAsked map[string]time.Time
 }
 
 // vaultEdit is the dialog state for editing a file's metadata.

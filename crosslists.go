@@ -334,7 +334,13 @@ func (a *app) crossFileRows(list []VaultEntry, group string, grouped bool) []cro
 		return append(out, crossItem{key: "files:none-here", label: locales.FilesEmptyGroup(), glyph: iconFolder})
 	}
 	for _, v := range list {
-		glyph, col := vaultKindOf(v.Name).look(a.ryugoOwn)
+		kind := vaultKindOf(v.Name)
+		glyph, col := kind.look(a.ryugoOwn)
+		if kind == kindImage { // a picture: its own color, once it is found (vaulthue.go)
+			if own, ok := a.pictureTint(v); ok {
+				col = own
+			}
+		}
 		sub := vaultType(v.Name) + "  ·  " + bytesText(v.Size)
 		if grouped && v.Group != "" {
 			sub += "  ·  " + v.Group
