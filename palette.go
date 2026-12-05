@@ -586,6 +586,7 @@ func matchFolded(q string, words []string, qr []rune, s string) int {
 // paletteView shows the palette while it is open.
 func (a *app) paletteView(c *ui.Context) {
 	if !a.pal.open {
+		a.palFx.open = false
 		a.px.dirty = true  // the places are made again when it opens
 		a.palRestore()     // closed without choosing: what a preview changed goes back
 		a.pal.have = false // and the lines: the commands' state, the backups, the recent pages may have changed
@@ -593,8 +594,9 @@ func (a *app) paletteView(c *ui.Context) {
 	}
 	// a band of dark glass across the window, as the PS3's search was, its words white and the chosen line lit as
 	// the cross's chosen row is (#698)
+	fx := a.palListCame(c.Now())
 	ui.DialogBase(c.Key("palette"), &a.pal.open, func(backdrop, panel ui.Element) {
-		backdrop.Justify(ui.Start).Padding(84, 0, 16, 0).Background(ui.RGBA(0, 0, 6, 0.5))
+		backdrop.Justify(ui.Start).Padding(84, 0, 16, 0).Background(ui.RGBA(0, 0, 6, 0.5)).Transition(palFade)
 		bandGlass(panel.FillWidth()).Transition(palIn).AlignItems(ui.Center).Padding(8, 16, 10, 16)
 		panel.Clip().Label(a.palLabel())
 		items := a.palLines()
@@ -677,7 +679,13 @@ func (a *app) paletteView(c *ui.Context) {
 					if palListH(items, a.palQuery() == "") > palListMax {
 						right = 14
 					}
-					ui.Column(c).Padding(6, right, 10, 6).Gap(1).Children(func() {
+					// a list of another level comes in from the way it was gone, the one before going out the other way
+					list := ui.Column(c.Key(palListKey{fx.gen})).Padding(6, right, 10, 6).Gap(1)
+					if fx.dir != 0 {
+						list.Transition(ui.ElementTransition{Duration: 240 * time.Millisecond, Ease: ui.EaseOut, ExitDuration: 90 * time.Millisecond,
+							Enter: &ui.Motion{X: 44 * float32(fx.dir), Opacity: 0}, Exit: &ui.Motion{X: -44 * float32(fx.dir), Opacity: 0}})
+					}
+					list.Children(func() {
 						if len(items) == 0 {
 							ui.Text(c, locales.PaletteNothingMatches()).FontSize(13).TextColor(palFaint).Padding(9, 8)
 							return
@@ -694,7 +702,10 @@ func (a *app) paletteView(c *ui.Context) {
 							headed := false
 							if h != "" && h != head {
 								head, headed = h, true
-								ui.Text(c.Key("head:"+h), msg(h)).FontSize(11).FontWeight(600).TextColor(palFaint).Padding(8, 10, 3, 10)
+								hd := ui.Text(c.Key("head:"+h), msg(h)).FontSize(11).FontWeight(600).TextColor(palFaint).Padding(8, 10, 3, 10)
+								if k := palRowIn(fx, i, c.Now()); k < 1 { // with the row under it
+									hd.Opacity(k).Translate(0, (1-k)*8)
+								}
 							}
 							a.paletteRow(c, i, it, headed, i == len(items)-1)
 						}
@@ -705,9 +716,83 @@ func (a *app) paletteView(c *ui.Context) {
 	})
 }
 
+// The palette moves as the PS3's menus did: its band comes down into its place, its rows after it one by one, the
+// chosen row's light glides from row to row, a group or a family opened slides its list in from the right and the
+// one it came from out to the left (back, the other way), and the band grows and shrinks to what it holds.
+
+// palFx is how the palette's list came in: the level it shows (how many groups and families deep) and its mode, the
+// generation of the list, which another level or mode starts, the way it slid in (1 from the right, -1 from the
+// left, 0 not sliding), and when, which its rows come in after one by one.
+type palFx struct {
+	open  bool
+	depth int
+	mode  byte
+	gen   int
+	dir   int
+	at    time.Time
+}
+
+// palListKey keys the palette's list by its generation: a new one is a new list, which comes in as its level says.
+type palListKey struct{ gen int }
+
+// palLitKey is what the chosen row's light is matched by from row to row of a list (ElementTransition.Match): it
+// glides; a new list's comes with it.
+type palLitKey struct{ gen int }
+
+// palListCame notes the list the palette shows now: a new level or mode is a new list, come at now.
+func (a *app) palListCame(now time.Time) palFx {
+	fx := &a.palFx
+	depth := 0
+	for u := a.pal.up; u != nil; u = u.up {
+		depth++
+	}
+	mode := palModeOf(a.pal.query)
+	switch {
+	case !fx.open: // just opened: its rows come in, nothing slides
+		fx.open, fx.dir = true, 0
+	case depth != fx.depth:
+		fx.dir = 1
+		if depth < fx.depth {
+			fx.dir = -1
+		}
+	case mode != fx.mode:
+		fx.dir = 0
+	default:
+		return *fx
+	}
+	fx.depth, fx.mode, fx.at = depth, mode, now
+	fx.gen++
+	return *fx
+}
+
+// palRowIn is how far row i of the list has come in, 0 to 1, eased: each a little after the one over it, in a list
+// that did not slide in (one that did comes whole, scrolled where it was).
+func palRowIn(fx palFx, i int, now time.Time) float32 {
+	if fx.dir != 0 {
+		return 1
+	}
+	t := now.Sub(fx.at) - time.Duration(min(i, 10))*palRowStep
+	k := max(0, min(1, float32(t)/float32(palRowTime)))
+	return 1 - (1-k)*(1-k)*(1-k)
+}
+
+// palRowStep and palRowTime are how long after the one over it a row of the list starts to come in, and how long it
+// takes; palSettle is how long the list takes to come in whole, while which the pointer resting over it chooses
+// nothing.
+const (
+	palRowStep = 16 * time.Millisecond
+	palRowTime = 200 * time.Millisecond
+	palSettle  = 10*palRowStep + palRowTime
+)
+
 var (
-	// palIn is the palette's band coming in: from a little over its place, faded.
-	palIn = ui.ElementTransition{Duration: 200 * time.Millisecond, Ease: ui.EaseOut, Enter: &ui.Motion{Y: -12, Opacity: 0}}
+	// palIn is the palette's band coming in: down into its place from a little over it, faded and a little small,
+	// and growing and shrinking with what it holds.
+	palIn = ui.ElementTransition{Duration: 260 * time.Millisecond, Ease: ui.EaseOut, Enter: &ui.Motion{Y: -18, Opacity: 0, Scale: 0.97}}
+	// palFade is the dark under the palette coming in.
+	palFade = ui.ElementTransition{Duration: 200 * time.Millisecond, Enter: &ui.Motion{Opacity: 0}}
+	// palGlide is how the chosen row's light goes to the next row chosen.
+	palGlide = ui.Animation{Spring: ui.SpringOptions{Duration: 220 * time.Millisecond, Bounce: 0.08}}
 	// palFaint is the palette's faint words: a line's hint, a group's head, what is typed in an empty field.
 	palFaint = ui.RGBA(255, 255, 255, 0.5)
 )
@@ -793,11 +878,18 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 	}
 	// one row lit: the pointer's, once it MOVES - a pointer left resting over the list lit whatever row
 	// the filter put under it, and Enter then ran that one, not the first
+	// coming in, a little under its place and faded, after the row over it
+	now := c.Now()
+	if k := palRowIn(a.palFx, i, now); k < 1 {
+		row.Opacity(k).Translate(0, (1-k)*8)
+		c.AnimationFrame()
+	}
+	settling := now.Sub(a.palFx.at) < palSettle // rows moving under a pointer at rest are not its choice
 	if x, y, over := row.PointerPosition(); over {
 		b := row.LayoutBounds()
 		moved := a.pal.hset && (b.X+x != a.pal.hx || b.Y+y != a.pal.hy)
 		a.pal.hx, a.pal.hy, a.pal.hset = b.X+x, b.Y+y, true
-		if moved && a.pal.hseen != i {
+		if moved && !settling && a.pal.hseen != i {
 			a.pal.hseen, a.pal.sel = i, i
 			c.Invalidate()
 		}
@@ -805,13 +897,18 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 	reveal := false
 	if i == a.pal.sel {
 		reveal, a.pal.reveal = a.pal.reveal, false
-		// lit as the cross's chosen row: a box of glass with a thin edge of light, its words blooming
-		row.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 255, 255, 0.2), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
-			Border(1, ui.RGBA(255, 255, 255, 0.5)).Shadow(0, 0, 12, 0, ui.RGBA(255, 255, 255, 0.18))
 		text, muted = crossInk, ui.RGBA(255, 255, 255, 0.72)
 	}
 	row.Children(func() {
+		if i == a.pal.sel {
+			// lit as the cross's chosen row: a box of glass with a thin edge of light, under the words, which glides
+			// from the row chosen before (palLitKey)
+			ui.Box(c.Key("pal-lit")).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(rad(6)).PassThrough().
+				LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(255, 255, 255, 0.2), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
+				Border(1, ui.RGBA(255, 255, 255, 0.5)).Shadow(0, 0, 12, 0, ui.RGBA(255, 255, 255, 0.18)).
+				Transition(ui.ElementTransition{Animation: &palGlide, Match: palLitKey{a.palFx.gen}, Position: true, Size: true})
+		}
 		// shown with room around it: what is scrolled into view is a box a point wide, centered on the row and taller
 		// than it, which every row has so that it is laid out before it is asked for (#617)
 		room := float32(8)
@@ -822,8 +919,12 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 			room = max(room, 12)
 		}
 		rv := ui.Box(c.Key("reveal")).Width(1).Height(height+2*room).Shrink(0).Margin(0, -9, 0, 0)
-		if reveal {
-			rv.ScrollIntoView()
+		if reveal { // the list glides to it, as the cross's column does; a list just come is where it is at once
+			if now.Sub(a.palFx.at) < palRowTime {
+				rv.ScrollIntoView()
+			} else {
+				rv.ScrollIntoView(ui.ScrollIntoViewOptions{Animation: &palGlide})
+			}
 		}
 		ui.Icon(c, it.glyph).Width(14).Height(14).TextColor(muted)
 		if len(it.snip) > 0 { // the page, and the words around what was asked, marked

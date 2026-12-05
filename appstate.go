@@ -219,6 +219,7 @@ type overlayState struct {
 	menuRow    func(ui.Element) // and of their lines
 	ctx        ctxMenu          // the context menu (ctxmenu.go)
 	pal        palette          // the command palette (palette.go)
+	palFx      palFx            // how its list came in: kept apart from pal, which a list replaces whole (palette.go)
 	slash      slashMenu        // the / menu (slash.go)
 	dateEdit   dateEdit         // the calendar a date chip opens
 	prop       propEdit         // the property dialog
