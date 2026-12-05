@@ -40,6 +40,8 @@ type syncUI struct {
 	result   string
 	err      string
 	conflict int
+	// how far the pass going is through the files it has work on (SyncState.Progress), for the clock's pane
+	progDone, progTotal int
 	// the conflict files as last looked for, and when; zero: look again (conflictFiles)
 	conflicts      []string
 	conflictsAt    time.Time
@@ -334,6 +336,10 @@ func (a *app) syncNow() {
 	state.Resend, a.sy.resend = a.sy.resend, false
 	state.TrustIndex, a.sy.trustIndex = a.sy.trustIndex, false
 	state.TrustFiles, a.sy.trustFiles = a.sy.trustFiles, false
+	a.sy.progDone, a.sy.progTotal = 0, 0
+	state.Progress = func(done, total int) { // on the pass's goroutine: through the lock, as what it finds is
+		a.do(func() error { a.sy.progDone, a.sy.progTotal = done, total; return nil })
+	}
 	if backupDir != "" {
 		state.BeforeChange = func() { // the library as it was, before the pass's first change to it
 			if _, err := backup.Take(st, backupDir, "senkron", time.Now()); err == nil {
@@ -354,7 +360,7 @@ func (a *app) syncNow() {
 			changes, cerr = remoteChanges(remote) // what this pass wrote moved it: that is not news for the next ask
 		}
 		a.do(func() error {
-			a.sy.busy = false
+			a.sy.busy, a.sy.progDone, a.sy.progTotal = false, 0, 0
 			a.sy.changes, a.sy.changesKnown = changes, cerr == nil
 			if cerr == nil {
 				a.sy.askedAt = a.clock() // the pass asked: the next ask is a gap from now

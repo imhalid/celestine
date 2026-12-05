@@ -805,7 +805,7 @@ func (a *app) crossTop(c *ui.Context) {
 		// keeps only its room (clockPane)
 		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(140)
 		if !a.noticeInClock(c.Now()) {
-			xmbClockLook(clock).Children(func() { clockLine(c, now) })
+			xmbClockLook(clock).Children(func() { clockLine(c, now, a.syncShown()) })
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
 	})
@@ -844,11 +844,20 @@ func xmbClockLook(e ui.Element) ui.Element {
 }
 
 // clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, the time in
-// full white, and the clock's face, white, at the end, as the PS3 had it.
-func clockLine(c *ui.Context, now time.Time) {
+// full white, and the clock's face, white, at the end, as the PS3 had it. While the library syncs, the PS3's ring
+// turns before the day, and a thin line of light along the pane's foot fills as the pass goes through its files.
+func clockLine(c *ui.Context, now time.Time, sy syncShow) {
 	day, at := crossDay(now)
 	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 8, 0, 14).Gap(7).AlignItems(ui.Center).
 		Justify(ui.End).Label(dateTime(now, false)).Children(func() {
+		if sy.busy {
+			loadingRing(c.Key("clock-ring"), 15, crossInk).Margin(0, 3, 0, 0).Label(locales.SyncSyncing()).Transition(ringIn)
+		}
+		if sy.busy && sy.total > 0 {
+			bar := ui.Box(c.Key("clock-sync")).Absolute().Left(12).Right(12).Bottom(3).Height(2).PassThrough().Transition(ringIn)
+			k := bar.AnimateTo("done", float32(sy.done)/float32(sy.total), springShift)
+			bar.Draw(func(p *ui.Painter, r ui.Rect) { paintSyncLine(p, r, k) })
+		}
 		if day != "" {
 			ui.Text(c, day).FontSize(14).FontWeight(560).TextColor(crossInk.Alpha(0.86)).FontFeatures("tnum").NoWrap().
 				TextShadow(0, 1, 2, crossShadow)

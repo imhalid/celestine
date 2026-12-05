@@ -433,7 +433,7 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 		}
 	}
 	pane.Children(func() {
-		clockLine(c, a.clock())
+		clockLine(c, a.clock(), a.syncShown())
 		// the notice's room, as tall as the notice was last laid out, times how far it is open; the notice is laid
 		// out at its full width all the while, at the pane's right, so its words do not wrap anew as the pane grows
 		room := ui.Row(c.Key("clock-room")).FillWidth().Justify(ui.End).Clip()

@@ -122,13 +122,21 @@ func (a *app) linkField(c *ui.Context, b *selBar, page *linkInfo, address string
 	}
 	box.Children(func() {
 		ui.Row(c.Key("selbar-link")).Height(h).Padding(0, 8, 0, 12).Gap(9).AlignItems(ui.Center).Children(func() {
-			ui.Box(c.Key("selbar-link-icon")).Width(15).Height(15).Draw(func(p *ui.Painter, r ui.Rect) {
-				if webLink(address) && page != nil {
-					a.drawLinkIcon(p, r, address, cl.Muted)
-					return
+			if page != nil && !page.done { // its page on the way: the PS3's ring
+				ink := cl.Muted
+				if a.onWave() {
+					ink = crossInk
 				}
-				p.Icon(iconLink, r, cl.Muted)
-			})
+				loadingRing(c.Key("selbar-link-ring"), 15, ink).Transition(ringIn)
+			} else {
+				ui.Box(c.Key("selbar-link-icon")).Width(15).Height(15).Draw(func(p *ui.Painter, r ui.Rect) {
+					if webLink(address) && page != nil {
+						a.drawLinkIcon(p, r, address, cl.Muted)
+						return
+					}
+					p.Icon(iconLink, r, cl.Muted)
+				})
+			}
 			field := ui.TextInputBase(c.Key("selbar-url"), &b.url).Grow(1).MinWidth(0).FontSize(13.5).TextColor(cl.Text).
 				Placeholder(locales.SelectionPasteAddress()).PlaceholderColor(cl.Muted).FocusRing(false).Label(locales.SelectionLinkAddress())
 			a.ps3Field(field, b.url, caretLook{size: 13.5})
