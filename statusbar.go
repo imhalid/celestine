@@ -62,8 +62,10 @@ func (a *app) hints() []hint {
 		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "common_back"}} // in the day's pages
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal: // the calendar
 		return []hint{{"←→↑↓", "calendar_hintDay"}, {"↵", "on"}, {"⇞⇟", "calendar_hintMonth"}, {"Esc", "cross_home"}}
+	case a.pane().screen == screenCollection && a.pane().bulk.on: // pages being chosen (#703)
+		return []hint{{"↑↓", "choose2"}, {"↵", "views_select"}, {"⌫", "moveToTrash"}, {"Esc", "bulk_done"}}
 	case a.pane().screen == screenCollection:
-		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⌘N", "newPage3"}, {"Esc", "cross_home"}}
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⌫", "moveToTrash"}, {"⌘N", "newPage3"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenPage && a.pane().page != nil && a.pane().titleFocused:
 		return []hint{{"↵", "intoTheText"}}
 	}

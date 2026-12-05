@@ -1159,5 +1159,6 @@
   "cross_welcomeAgain": "İlk açılışın karşılamasını yeniden gösterir",
   "cross_signedOut": "Giriş yapılmadı",
   "cross_backupCount": "{count, plural, one {# yedek} other {# yedek}}",
-  "cross_deleteBackup": "{date} yedeği silinsin mi?"
+  "cross_deleteBackup": "{date} yedeği silinsin mi?",
+  "trash_areYouSure": "Emin misin?"
 }

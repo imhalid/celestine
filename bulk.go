@@ -19,6 +19,7 @@ type bulkState struct {
 	tagging bool   // the field for a tag is open
 	tag     string // what is typed in it
 	focus   bool
+	toRows  bool // the keys go to the first row, as the choosing starts from its button
 }
 
 func (a *app) bulkClear(pn *paneState) { pn.bulk = bulkState{} }
@@ -67,6 +68,19 @@ func (a *app) bulkRowClicked(pn *paneState, p *Page, clicked bool) bool {
 	return true
 }
 
+// bulkStart is the button over the rows that turns them into ones to be chosen (#703): in sight, and a stop of the
+// arrows between the head and the rows, as a gamepad reaches nothing in a menu it does not know of.
+func (a *app) bulkStart(c *ui.Context, pn *paneState, pages []*Page) {
+	if pn.bulk.on || len(pages) == 0 {
+		return
+	}
+	ui.Row(c.Key("bulk-start")).FillWidth().Justify(ui.End).Padding(0, 14).Children(func() {
+		if xmbButton(c.Key("bulk-select"), locales.ViewsSelect(), ryugo.ButtonOptions{Icon: iconTask, Size: ryugo.Sm}).Clicked() {
+			pn.bulk.on, pn.bulk.toRows = true, true
+		}
+	})
+}
+
 // bulkBar is the bar over the rows while they are being chosen.
 func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*Page) {
 	if !pn.bulk.on {
@@ -103,14 +117,14 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 		} else if xmbButton(c.Key("bulk-tagb"), locales.BulkAddTag(), ryugo.ButtonOptions{Icon: iconTag, Size: ryugo.Sm, Disabled: off}).Clicked() {
 			pn.bulk.tagging, pn.bulk.focus = true, true
 		}
-		if xmbButton(c.Key("bulk-move"), locales.BlocksMove(), ryugo.ButtonOptions{Icon: iconMoveDown, Size: ryugo.Sm, Disabled: off}).Clicked() {
-			ww, _ := c.Size()
-			a.showContext(ww-420, 230, a.bulkMoveMenu(pn, chosen))
+		if mv := xmbButton(c.Key("bulk-move"), locales.BlocksMove(), ryugo.ButtonOptions{Icon: iconMoveDown, Size: ryugo.Sm, Disabled: off}); mv.Clicked() {
+			r := mv.LayoutBounds() // the collections under the button, where the keys or the pointer are
+			a.showContext(r.X, r.Y+r.H+4, a.bulkMoveMenu(pn, chosen))
 		}
 		if choices := a.bulkChoices(coll, chosen); len(choices) > 0 {
-			if xmbButton(c.Key("bulk-prop"), locales.BlocksSetProperty(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm, Disabled: off}).Clicked() {
-				ww, _ := c.Size()
-				a.showContext(ww-360, 230, choices)
+			if pr := xmbButton(c.Key("bulk-prop"), locales.BlocksSetProperty(), ryugo.ButtonOptions{Icon: iconSettings, Size: ryugo.Sm, Disabled: off}); pr.Clicked() {
+				r := pr.LayoutBounds()
+				a.showContext(r.X, r.Y+r.H+4, choices)
 			}
 		}
 		if xmbButton(c.Key("bulk-trash"), locales.BlocksThrowAway(), ryugo.ButtonOptions{Icon: iconTrash, Color: cl.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Disabled: off}).Clicked() {
@@ -164,12 +178,12 @@ func (a *app) bulkAddTag(pages []*Page, tag string) {
 	a.say(toastOK, locales.BulkTagAdded(n, tag))
 }
 
-// bulkMoveMenu lists the collections the pages can go to.
+// bulkMoveMenu lists the collections the pages can go to: not the one they are in.
 func (a *app) bulkMoveMenu(pn *paneState, pages []*Page) []menuItem {
 	var out []menuItem
 	for _, co := range a.lib.Collections {
 		co := co
-		if co.Journal {
+		if co.Journal || co == pn.coll {
 			continue
 		}
 		out = append(out, menuItem{title: collDisplayName(co), glyph: collGlyph(co), run: func() { a.later(func() { a.bulkMove(pn, pages, co) }) }})

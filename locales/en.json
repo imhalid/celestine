@@ -2602,5 +2602,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "trash_areYouSure": "Are you sure?"
 }

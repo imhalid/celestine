@@ -98,6 +98,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 							return
 						}
 						pages := a.viewPages(pn, coll, v)
+						a.bulkStart(c, pn, pages)
 						a.bulkBar(c, pn, coll, pages)
 						c.Key("body:" + coll.Dir + ":table")
 						ui.Column(c).Gap(2).Padding(4, 0, 40, 0).Transition(viewSwap).Children(func() {

@@ -108,7 +108,11 @@ func (a *app) trashPage(p *Page) {
 	a.trashed = item
 	a.dropFromView(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
 	if open {
+		home := a.atHome(a.pane()) // from the cross, which stays: the page was the one last open, not shown
 		a.pane().page, a.pane().doc = nil, nil
+		if home {
+			return
+		}
 		if p.Parent != nil {
 			a.open(p.Parent)
 		} else {

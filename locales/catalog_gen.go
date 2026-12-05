@@ -11736,3 +11736,13 @@ func CrossDeleteBackup(date string) string { return In(i18n.Locale()).CrossDelet
 func (msgs Messages) CrossDeleteBackup(date string) string {
 	return Catalog.Format(msgs.locale, "cross_deleteBackup", map[string]any{"date": date})
 }
+
+// TrashAreYouSure says "Are you sure?"
+// in the language the app shows.
+func TrashAreYouSure() string { return In(i18n.Locale()).TrashAreYouSure() }
+
+// TrashAreYouSure says "Are you sure?"
+// in the language of msgs.
+func (msgs Messages) TrashAreYouSure() string {
+	return Catalog.Format(msgs.locale, "trash_areYouSure", nil)
+}

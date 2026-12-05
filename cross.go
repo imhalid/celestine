@@ -410,6 +410,7 @@ func (a *app) crossView(c *ui.Context) {
 		}
 	}
 	open := func(it crossItem) {
+		a.trashAsk = ""
 		switch {
 		case it.kids != nil:
 			a.sound(cross.CueOpen)
@@ -455,8 +456,20 @@ func (a *app) crossView(c *ui.Context) {
 		pn.crossPick, pk = nil, nil
 	}
 	// the keys, while nothing else has them: the panel's first
+	// the row Backspace may trash, a page's, and the question asked of it, which a move to another row lets be
+	var trashable *Page
+	if row < len(items) {
+		if p, ok := items[row].rename.(*Page); ok && !a.journalDay(p) {
+			trashable = p
+		}
+	}
+	if strings.HasPrefix(a.trashAsk, "cross:") && (row >= len(items) || a.trashAsk != "cross:"+items[row].key) {
+		a.trashAsk = ""
+	}
 	if pk == nil && !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
 		switch {
+		case trashable != nil && (c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)):
+			a.askTrash("cross:"+items[row].key, func() { a.trashPage(trashable) })
 		case c.Shortcut(0, ui.KeyLeft):
 			if folder != nil {
 				leave()
@@ -648,8 +661,13 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 			// the chosen one's words bloom: a white glow close about their letters, in place of the shadow under them
 			// (its size and its glow's blur in steps: a glyph blurred is kept by both, and one new at every frame of a move
 			// was every letter blurred again on the CPU)
-			ui.Text(c, it.label).FontSize(stepped((20.8+4.8*k)*tz, 0.5)).LineHeight(1.35).TextColor(crossInk).MaxLines(1).
-				TextShadow(0, 1-k, stepped(6-1.5*k, 0.5), crossBloom(k, 0.7))
+			ui.Row(c).Gap(18 * z).MinWidth(0).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, it.label).FontSize(stepped((20.8+4.8*k)*tz, 0.5)).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
+					TextShadow(0, 1-k, stepped(6-1.5*k, 0.5), crossBloom(k, 0.7))
+				if on && a.trashAsk == "cross:"+it.key { // Backspace asked to trash it: again, and it goes (#704)
+					trashAskLabel(c, stepped(17*tz, 0.5))
+				}
+			})
 			if on && it.sub != "" {
 				ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, stepped(6-2*k, 0.5), crossBloom(k, 0.4))
 			}

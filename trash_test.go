@@ -98,8 +98,8 @@ func TestTrashUndoAndView(t *testing.T) {
 	}
 	a.toasts.items[0].fn()
 	tt.Advance(100 * time.Millisecond)
-	if len(page.Children) != 1 || a.pane().page != page.Children[0] {
-		t.Fatalf("undo: %d children", len(page.Children))
+	if len(page.Children) != 1 || !a.atHome(a.pane()) { // trashed and put back from the cross, which stays (#704)
+		t.Fatalf("undo: %d children, home %v", len(page.Children), a.atHome(a.pane()))
 	}
 	tt.Advance(5 * time.Second) // the toast goes
 	crossTo(t, a, tt, "collections", "Test", "Sayfa")

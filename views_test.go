@@ -614,7 +614,10 @@ func TestCollectionKeys(t *testing.T) {
 	focused("Dune", "↓")
 	key(ui.KeyUp)
 	key(ui.KeyUp)
-	focused(locales.CollectionOptions("Kitaplar"), "↑ past the first row")
+	focused(locales.ViewsSelect(), "↑ past the first row: the button that chooses pages (#703)")
+	key(ui.KeyUp)
+	focused(locales.CollectionOptions("Kitaplar"), "↑ past the button")
+	key(ui.KeyDown)
 	key(ui.KeyDown)
 	focused("Anna Karenina", "↓ from the head")
 
@@ -655,8 +658,8 @@ func TestCollectionKeys(t *testing.T) {
 	}
 }
 
-// TestCollectionHead: a collection's screen has no toolbar but its head, as the PS3 headed a folder (#698): ↑ from
-// the first row goes to it, though a click came before, and ↵ on it shows the collection's options, among them
+// TestCollectionHead: a collection's screen has no toolbar but its head, as the PS3 headed a folder (#698), and the
+// button that chooses pages (#703): ↑ from the first row goes to the head past it, though a click came before, and ↵ on it shows the collection's options, among them
 // choosing pages, the columns and a new page.
 func TestCollectionHead(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
@@ -665,7 +668,7 @@ func TestCollectionHead(t *testing.T) {
 	a.openCollection(coll)
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	for _, gone := range []string{locales.ViewsSelect(), newPageLabel(coll), locales.CollectionColumns(), locales.CollectionSettings()} {
+	for _, gone := range []string{newPageLabel(coll), locales.CollectionColumns(), locales.CollectionSettings()} {
 		if _, ok := tt.Find(gone); ok {
 			t.Fatalf("%q is still on the screen", gone)
 		}
@@ -685,6 +688,7 @@ func TestCollectionHead(t *testing.T) {
 		key(ui.KeyDown)
 	}
 	key(ui.KeyUp)
+	key(ui.KeyUp) // past the button that chooses pages
 	head := locales.CollectionOptions("Kitaplar")
 	if !tt.Focused(head) || !xmbKeyed {
 		t.Fatalf("↑ from the first row: head focused %v, shown %v", tt.Focused(head), xmbKeyed)

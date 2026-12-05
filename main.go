@@ -60,6 +60,7 @@ type app struct {
 
 	scrolls        map[string]*ui.ScrollState // the scrolls the app keeps for its scroll areas, by name (scrollareas.go)
 	frameSeq       uint64                     // the frames built, counted
+	trashAsk       string                     // what Backspace asked to trash, a second press trashing it (trashask.go)
 	fc             fieldCaret                 // the caret of the text field with the keys (fieldcaret.go, #702)
 	frameNow       time.Time                  // the window's time this frame (c.Now): what the app's own animations are timed by
 	meter          frameMeter                 // what CELESTINE_FRAMES counts and the debug mode shows (framemeter.go)
@@ -331,9 +332,12 @@ func (a *app) viewFrame(c *ui.Context) {
 	// (editorKey), and the account's from its fields, where a gamepad has no other way out (#700); the cross takes its
 	// own keys (cross.go)
 	if !home && (pn.screen == screenPage && !a.slash.open || pn.screen == screenAccount || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && !a.keyDragging() && c.Shortcut(0, ui.KeyEscape) {
-		if a.panelShown() { // the page's side panel first, beside it: a second press goes back
+		switch {
+		case a.panelShown(): // the page's side panel first, beside it: a second press goes back
 			a.closePanel()
-		} else {
+		case pn.screen == screenCollection && pn.bulk.on: // pages being chosen: the choosing ends first (#703)
+			a.bulkClear(pn)
+		default:
 			a.comeHome()
 		}
 	}

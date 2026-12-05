@@ -248,6 +248,10 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 		row.Checked(pn.bulk.sel[p])
 	}
 	stop := xmbStop(c, row)
+	if pn.bulk.toRows { // the choosing started from its button, gone now: the keys to the first row
+		pn.bulk.toRows = false
+		row.Focus()
+	}
 	lit := row.FocusWithin()                 // one row is lit, as on the PS3: the pointer only brightens the one under it
 	xmbFocusLit(c, "rows", row, lit, rad(6)) // the bar of light glides from a row to the next
 	if !lit {
@@ -259,6 +263,12 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 		})
 	}
 	a.contextOn(row, func() []menuItem { return a.pageMenu(p, false) })
+	// the question ⌫ asked of it, let be as the keys leave it
+	askKey := "row:" + p.Dir
+	if a.trashAsk == askKey && !row.FocusWithin() {
+		a.trashAsk = ""
+	}
+	asking := a.trashAsk == askKey
 	// the values the keys can go into, in their order
 	var keys []string
 	for _, col := range cols {
@@ -283,11 +293,17 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 		}
 		for i, col := range cols {
 			cell := colWidth(ui.Row(c.Key("cell:"+colID(col))), v, col).Role(ui.RoleCell).AlignItems(ui.Center)
+			if i == 0 {
+				cell.Gap(14) // the title, and the question ⌫ asks beside it
+			}
 			cell.Children(func() {
 				if i == 0 {
-					tx := ui.Text(c, p.Title).FontSize(16).FontWeight(560).TextColor(crossInk).MaxLines(1)
+					tx := ui.Text(c, p.Title).FontSize(16).FontWeight(560).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1)
 					if lit {
 						xmbBloom(tx)
+					}
+					if asking {
+						trashAskLabel(c, 13.5)
 					}
 					return
 				}
@@ -301,6 +317,23 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 	if menuKey {
 		b := row.LayoutBounds()
 		a.showContext(b.X+14, b.Y+b.H, a.pageMenu(p, false))
+	}
+	// ⌫ on the row itself trashes it, or the pages chosen, asking first (#703)
+	if row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyBackspace) || row.Shortcut(0, ui.KeyDelete)) {
+		a.askTrash(askKey, func() {
+			var chosen []*Page
+			for q := range pn.bulk.sel {
+				chosen = append(chosen, q)
+			}
+			switch {
+			case pn.bulk.on && len(chosen) > 0:
+				a.bulkTrash(pn, chosen)
+			case a.journalDay(p):
+				a.say(toastWarn, locales.JournalDayCannotBeTrashed())
+			default:
+				a.trashPage(p)
+			}
+		})
 	}
 	// ↵ or Space on the row itself, not on a value of it
 	chosen := row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
