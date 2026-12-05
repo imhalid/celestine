@@ -92,6 +92,9 @@ func (a *app) editorKeys(pn *paneState, key ui.Key, mods ui.Modifiers) bool {
 	if a.blockDragKey(pn, key, mods) { // a block lifted by the keys (blockkeys.go)
 		return true
 	}
+	if a.selBarKey(pn, key, mods) { // the keys in the bar over the selection (selbar.go)
+		return true
+	}
 	if key == ui.KeyUp && mods == 0 && !a.slash.open && pn.doc != nil && a.headUp(pn) { // up into the page's head
 		return true
 	}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -15,6 +16,11 @@ import (
 // Thymer's do, in the design of the app's menus; what is on shows. It keeps
 // the editor's focus, so the selection stays. A link asks for its address in
 // the bar itself.
+//
+// The keys go into it as well (#705): ⌘. lights its first button, ← and →
+// go among them, Return presses the one lit and Escape goes back to the
+// text. The editor keeps the focus all along, so the selection stays and
+// another key goes on to the text; ⌘K over a selection asks for its link.
 
 const (
 	selBtn = 24 // a button of the bar
@@ -31,6 +37,126 @@ type selBar struct {
 	// the link just set, and when, for its text's flourish (linkfx.go, #509)
 	wonSel [2]int
 	wonAt  time.Time
+	// the keys are in the bar (⌘.), on its button at keyAt, while the editor keeps the focus (#705)
+	keyed bool
+	keyAt int
+}
+
+// selAction is a button of the bar: what it does to the selection, and whether the selection has it on.
+type selAction struct {
+	key   string
+	glyph *ui.SVG
+	label string
+	on    bool
+	run   func()
+}
+
+// selActions are the bar's buttons over pn's selection, in their order: the mouse presses them, the keys too.
+func (a *app) selActions(pn *paneState) []selAction {
+	doc := pn.doc
+	f := doc.Formatting()
+	anchor, caret := doc.Selection()
+	s, e := min(anchor, caret), max(anchor, caret)
+	b := &pn.sel
+	return []selAction{
+		{"sb-bold", iconBold, locales.SelectionBold(), f.Bold == richtext.FormatOn, doc.ToggleBold},
+		{"sb-italic", iconItalic, locales.SelectionItalic(), f.Italic == richtext.FormatOn, doc.ToggleItalic},
+		{"sb-strike", iconStrike, locales.SelectionStrike(), f.Strikethrough == richtext.FormatOn, doc.ToggleStrikethrough},
+		{"sb-code", kindIcon["code"], locales.SelectionCode(), f.Code == richtext.FormatOn, doc.ToggleCode},
+		{"sb-link", iconLink, locales.SelectionLink(), f.Link != "", func() {
+			// a link there is edited: its address in the field, which emptied takes it away (#509)
+			b.link, b.url, b.linkSel, b.keyed = true, f.Link, [2]int{s, e}, false
+		}},
+	}
+}
+
+// selectionHere reports whether pn's editor has the focus and text selected in it, outside a code block, which the
+// bar is over.
+func (a *app) selectionHere(pn *paneState) bool {
+	if pn.doc == nil || a.noPage() || pn.page == nil || a.pageLocked(pn.page) || !pn.focused {
+		return false
+	}
+	anchor, caret := pn.doc.Selection()
+	s, e := min(anchor, caret), max(anchor, caret)
+	t := pn.doc.Text()
+	return s != e && !t.ParagraphStyleAt(s).CodeBlock && strings.TrimSpace(t.Slice(s, e).String()) != ""
+}
+
+// formatKey takes the keys into the bar over the selection (⌘.), or out of it when they are in it already; with no
+// selection it goes nowhere.
+func (a *app) formatKey() {
+	pn := a.pane()
+	b := &pn.sel
+	switch {
+	case b.keyed:
+		b.keyed = false
+		a.sound(cross.CueClose)
+	case a.selectionHere(pn) && !a.slash.open:
+		b.keyed, b.keyAt, b.link = true, 0, false
+		a.sound(cross.CueMove)
+	default:
+		a.sound(cross.CueLimit)
+		return
+	}
+	if a.invalidate != nil {
+		a.invalidate()
+	}
+}
+
+// linkKey is ⌘K: over a selection in the editor it asks for the selection's link in the bar, as its link button
+// does; elsewhere it opens the palette.
+func (a *app) linkKey() {
+	pn := a.pane()
+	if !a.selectionHere(pn) || a.slash.open {
+		a.openPalette()
+		return
+	}
+	acts := a.selActions(pn)
+	acts[len(acts)-1].run()
+	if a.invalidate != nil {
+		a.invalidate()
+	}
+}
+
+// selBarKey takes the keys while they are in the bar, before the editor: ← and → go among its buttons, Return
+// presses the one lit, Escape goes back to the text, the selection kept. Any other key leaves the bar and goes on
+// to the text. ⌘. is the command's (formatKey).
+func (a *app) selBarKey(pn *paneState, key ui.Key, mods ui.Modifiers) bool {
+	b := &pn.sel
+	if !b.keyed {
+		return false
+	}
+	acts := a.selActions(pn)
+	step := func(by int) {
+		to := max(0, min(len(acts)-1, b.keyAt+by))
+		if to == b.keyAt {
+			a.sound(cross.CueLimit)
+			return
+		}
+		b.keyAt = to
+		a.sound(cross.CueMove)
+	}
+	switch {
+	case mods == ui.Cmd && key == ui.KeyPeriod:
+		return false
+	case mods == 0 && key == ui.KeyLeft:
+		step(-1)
+	case mods == 0 && key == ui.KeyRight:
+		step(1)
+	case mods == 0 && key == ui.KeyEnter:
+		acts[max(0, min(len(acts)-1, b.keyAt))].run()
+		a.sound(cross.CueConfirm)
+	case mods == 0 && key == ui.KeyEscape:
+		b.keyed = false
+		a.sound(cross.CueClose)
+	default:
+		b.keyed = false
+		return false
+	}
+	if a.invalidate != nil {
+		a.invalidate()
+	}
+	return true
 }
 
 // linkTypeRest is how long the address typed rests before its page is asked for.
@@ -47,7 +173,7 @@ var (
 func (a *app) selectionBar(c *ui.Context) {
 	b := &a.pane().sel
 	if a.pane().doc == nil || a.noPage() || a.pane().page == nil || a.pageLocked(a.pane().page) || a.slash.open || a.ctx.open || a.pane().grip.menu || a.dateEdit.open || a.modal() {
-		b.link = false
+		b.link, b.keyed = false, false
 		return
 	}
 	anchor, caret := a.pane().doc.Selection()
@@ -56,22 +182,23 @@ func (a *app) selectionBar(c *ui.Context) {
 		b.link = false
 	}
 	if s == e || !(a.pane().focused || b.link) || (a.pane().edPressed && !b.link) {
-		b.link = false
+		b.link, b.keyed = false, false
 		return
 	}
 	t := a.pane().doc.Text()
 	if t.ParagraphStyleAt(s).CodeBlock || strings.TrimSpace(t.Slice(s, e).String()) == "" {
+		b.keyed = false
 		return
 	}
 	// where: over the start of the selection, under it when there is no room above
 	cb, ok := a.locateRune(a.pane(), s, a.pane().editorR.W)
 	if !ok {
+		b.keyed = false
 		return
 	}
 	x, y := a.pane().editorR.X+cb.r.X, a.pane().editorR.Y+cb.r.Y
 	tth := ryugo.From(c)
 	cl := tth.Colors
-	f := a.pane().doc.Formatting()
 	w := float32(6*selBtn + 2*selPad + 5*2)
 	ww, _ := c.Size()
 	h := float32(selBtn + 2*selPad)
@@ -113,34 +240,35 @@ func (a *app) selectionBar(c *ui.Context) {
 			tth.Shadows.ShadowPop.Apply(bar)
 		}
 		bar.Children(func() {
-			btn := func(key string, glyph *ui.SVG, label string, on bool, fn func()) {
-				e := ui.Box(c.Key(key)).Size(selBtn, selBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(label).Role(ui.RoleButton).
+			for i, act := range a.selActions(a.pane()) {
+				keyed := b.keyed && b.keyAt == i
+				e := ui.Box(c.Key(act.key)).Size(selBtn, selBtn).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).Label(act.label).Role(ui.RoleButton).
 					Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 100 * 1e6, Colors: true})
-				xmbTip(c, e, label)
+				xmbTip(c, e, act.label)
 				col := cl.Text2
 				switch {
-				case on && a.onWave(): // a format the text has: a white plate, its mark dark, as the PS3 lit what was set
+				case act.on && a.onWave(): // a format the text has: a white plate, its mark dark, as the PS3 lit what was set
 					e.Background(ui.RGBA(255, 255, 255, 0.88))
 					col = ui.RGB(10, 14, 28)
-				case on:
+				case act.on:
 					e.Background(cl.Accent.Alpha(0.18))
 					col = cl.Accent
-				case e.Hovered():
+				case e.Hovered() || keyed:
 					e.Background(cl.Fill)
 				}
-				e.Children(func() { ui.Icon(c, glyph).Width(15).Height(15).TextColor(col) })
+				if keyed { // the button the keys are on: ringed, over what it shows (#705)
+					ring := cl.Accent
+					if a.onWave() {
+						ring = crossInk
+					}
+					e.Border(1.5, ring)
+				}
+				e.Children(func() { ui.Icon(c, act.glyph).Width(15).Height(15).TextColor(col) })
 				if e.Clicked() {
-					fn()
+					b.keyed = false
+					act.run()
 				}
 			}
-			btn("sb-bold", iconBold, locales.SelectionBold(), f.Bold == richtext.FormatOn, a.pane().doc.ToggleBold)
-			btn("sb-italic", iconItalic, locales.SelectionItalic(), f.Italic == richtext.FormatOn, a.pane().doc.ToggleItalic)
-			btn("sb-strike", iconStrike, locales.SelectionStrike(), f.Strikethrough == richtext.FormatOn, a.pane().doc.ToggleStrikethrough)
-			btn("sb-code", kindIcon["code"], "code", f.Code == richtext.FormatOn, a.pane().doc.ToggleCode)
-			btn("sb-link", iconLink, locales.SelectionLink(), f.Link != "", func() {
-				// a link there is edited: its address in the field, which emptied takes it away (#509)
-				b.link, b.url, b.linkSel = true, f.Link, [2]int{s, e}
-			})
 		})
 	})
 }

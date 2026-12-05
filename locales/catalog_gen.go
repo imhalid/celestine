@@ -1115,6 +1115,16 @@ func (msgs Messages) BlocksInfoTitle() string {
 	return Catalog.Format(msgs.locale, "blocks_infoTitle", nil)
 }
 
+// BlocksKeyMoveHint says "↑ ↓ move · ↵ drop · esc put back"
+// in the language the app shows.
+func BlocksKeyMoveHint() string { return In(i18n.Locale()).BlocksKeyMoveHint() }
+
+// BlocksKeyMoveHint says "↑ ↓ move · ↵ drop · esc put back"
+// in the language of msgs.
+func (msgs Messages) BlocksKeyMoveHint() string {
+	return Catalog.Format(msgs.locale, "blocks_keyMoveHint", nil)
+}
+
 // BlocksMove says "Move…"
 // in the language the app shows.
 func BlocksMove() string { return In(i18n.Locale()).BlocksMove() }
@@ -4037,6 +4047,16 @@ func (msgs Messages) Forest() string {
 	return Catalog.Format(msgs.locale, "forest", nil)
 }
 
+// FormatTheSelection says "Format the selection"
+// in the language the app shows.
+func FormatTheSelection() string { return In(i18n.Locale()).FormatTheSelection() }
+
+// FormatTheSelection says "Format the selection"
+// in the language of msgs.
+func (msgs Messages) FormatTheSelection() string {
+	return Catalog.Format(msgs.locale, "formatTheSelection", nil)
+}
+
 // Forward says "Forward"
 // in the language the app shows.
 func Forward() string { return In(i18n.Locale()).Forward() }
@@ -6639,6 +6659,16 @@ func (msgs Messages) SelectionBold() string {
 	return Catalog.Format(msgs.locale, "selection_bold", nil)
 }
 
+// SelectionCode says "Code (⌘E)"
+// in the language the app shows.
+func SelectionCode() string { return In(i18n.Locale()).SelectionCode() }
+
+// SelectionCode says "Code (⌘E)"
+// in the language of msgs.
+func (msgs Messages) SelectionCode() string {
+	return Catalog.Format(msgs.locale, "selection_code", nil)
+}
+
 // SelectionEditLink says "Edit"
 // in the language the app shows.
 func SelectionEditLink() string { return In(i18n.Locale()).SelectionEditLink() }
@@ -6739,11 +6769,11 @@ func (msgs Messages) SelectionRemoveLinkLabel() string {
 	return Catalog.Format(msgs.locale, "selection_removeLinkLabel", nil)
 }
 
-// SelectionStrike says "Strikethrough"
+// SelectionStrike says "Strikethrough (⇧⌘X)"
 // in the language the app shows.
 func SelectionStrike() string { return In(i18n.Locale()).SelectionStrike() }
 
-// SelectionStrike says "Strikethrough"
+// SelectionStrike says "Strikethrough (⇧⌘X)"
 // in the language of msgs.
 func (msgs Messages) SelectionStrike() string {
 	return Catalog.Format(msgs.locale, "selection_strike", nil)

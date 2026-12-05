@@ -78,6 +78,7 @@ func appCommands() []appCmd {
 
 		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(-1) }, off: noPageOff},
 		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(1) }, off: noPageOff},
+		{title: "formatTheSelection", accel: "cmd+.", menu: "block", glyph: iconEditing, run: (*app).formatKey, off: noPageOff},
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},
 		{title: "common_addProperty", accel: "alt+cmd+p", menu: "block", dots: true, glyph: iconPlus, run: func(a *app) { a.addProp(a.pane().page) }, off: noPageOff},
 		{title: "attachAFile", menu: "block", dots: true, glyph: iconAttach, run: (*app).pickFileToAttach, off: noPageOff},
@@ -87,7 +88,7 @@ func appCommands() []appCmd {
 		{title: "pasteAsMarkdown", accel: "alt+cmd+v", menu: "block", glyph: iconPaste, run: func(a *app) { a.pasteAs("markdown") }, off: noPageOff},
 		{title: "pasteAsPlainText", accel: "cmd+shift+v", menu: "block", glyph: iconPaste, run: func(a *app) { a.pasteAs("plain") }, off: noPageOff},
 
-		{title: "common_findPage", accel: "cmd+k", menu: "go", dots: true, noPal: true, glyph: iconSearch, run: (*app).openPalette},
+		{title: "common_findPage", accel: "cmd+k", menu: "go", dots: true, noPal: true, glyph: iconSearch, run: (*app).linkKey}, // over a selection, its link (#705)
 		{title: "common_commands", accel: "cmd+p", menu: "go", dots: true, noPal: true, glyph: iconSearch, run: (*app).openCommands},
 		{title: "commandsP", accel: "cmd+shift+p", menu: "go", dots: true, noPal: true, glyph: iconSearch, run: (*app).openCommands},
 		{title: "findInPage2", accel: "cmd+f", menu: "go", dots: true, glyph: iconSearch, run: (*app).openFind, off: noPageOff},
