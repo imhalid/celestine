@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -21,12 +22,24 @@ var (
 	iconEyeOff = solidIcon(cutOut(`<path d="M12 5c5.4 0 9 4.6 10 7-1 2.4-4.6 7-10 7S3 14.4 2 12c1-2.4 4.6-7 10-7Z"/>`, `<circle cx="12" cy="12" r="3.9" stroke-width="1.9"/><path d="M2.5 2.5l19 19" stroke-width="5.6"/>`) + `<path d="M4 4l16 16" fill="none" stroke="currentColor"/>`)
 )
 
-// xmbFieldH is the height of a box one types into, at Ryugo's sizes Sm and the others.
+// xmbFieldH is the height of a box one types into, at Ryugo's sizes: Lg is the PS3's sign-in, a field one reads from
+// the sofa.
 func xmbFieldH(s ryugo.Size) float32 {
-	if s == ryugo.Sm {
+	switch s {
+	case ryugo.Sm:
 		return 30
+	case ryugo.Lg:
+		return 44
 	}
 	return 34
+}
+
+// xmbFieldFont is the size of the words typed in a box of size s.
+func xmbFieldFont(s ryugo.Size) float32 {
+	if s == ryugo.Lg {
+		return 16.5
+	}
+	return 13.5
 }
 
 // xmbWell gives el the look of a box one types into: glass, lit and blooming while focused, red when what it holds
@@ -53,7 +66,7 @@ func xmbWell(el ui.Element, focused, invalid bool) {
 // behind, a cross that clears it, an eye that shows a password. It returns the text input itself (for Changed,
 // Submitted, Focus).
 func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
-	box := ui.Row(c).AlignItems(ui.Center).Height(xmbFieldH(o.Size)).Gap(8).Padding(0, 11).MinWidth(0).Cursor(ui.CursorText)
+	box := ui.Row(c).AlignItems(ui.Center).Height(xmbFieldH(o.Size)).Gap(8).Padding(0, map[bool]float32{true: 15, false: 11}[o.Size == ryugo.Lg]).MinWidth(0).Cursor(ui.CursorText)
 	reveal := ui.Local(box, "reveal", func() bool { return false })
 	faint := crossInk.Alpha(0.45)
 	var field ui.Element
@@ -64,7 +77,7 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 			ui.Text(c, o.Prefix).FontSize(13.5).TextColor(faint).NoWrap()
 		}
 		field = ui.TextInputBase(c, value).Grow(1).MinWidth(0).Placeholder(o.Placeholder).PlaceholderColor(crossInk.Alpha(0.4)).
-			TextColor(crossInk).CaretColor(crossInk).SelectionColor(ui.RGBA(255, 255, 255, 0.28)).FontSize(13.5).
+			TextColor(crossInk).CaretColor(crossInk).SelectionColor(ui.RGBA(255, 255, 255, 0.28)).FontSize(xmbFieldFont(o.Size)).
 			Disabled(o.Disabled).FocusRing(false)
 		if o.Label != "" {
 			field.Label(o.Label)
@@ -416,4 +429,86 @@ func xmbCopyButton(c *ui.Context, label string, copy func() bool) ui.Element {
 		c.Announce(locales.CommonCopied())
 	}
 	return box
+}
+
+// xmbTabs is a choice among a few ways as tabs across the width, as the PS3's sign-in had them: each word centered
+// over a line, the chosen one white and blooming over a line of light, the others dim over a faint one. The row is
+// one stop of the arrows (xmbNav): while it has the keys ← and → choose the way before or after at once, with the
+// cross's sound of a move or of its end, and ‹ and › at its ends show that they can; ↓ goes on down the screen. A
+// click on a word chooses it too. It reports whether the choice changed.
+func xmbTabs(c *ui.Context, key, label string, sel *int, words []string, sound func(bool)) bool {
+	was := *sel
+	row := ui.Row(c.Key(key)).FillWidth().AlignItems(ui.Center).Gap(4).Role(ui.RoleTabList).Label(label).Focusable().
+		Cursor(ui.CursorPointer).Radius(rad(8)).Padding(4, 2)
+	xmbStop(c, row)
+	keyed := xmbShowsFocus(row)
+	if row.FocusWithin() { // a click on a word gives the row the keys (below), as may MyGo the word itself
+		step := func(d int) {
+			to := *sel + d
+			moved := to >= 0 && to < len(words)
+			if moved {
+				*sel = to
+			}
+			if sound != nil {
+				sound(moved)
+			}
+		}
+		switch {
+		case c.Shortcut(0, ui.KeyLeft):
+			step(-1)
+		case c.Shortcut(0, ui.KeyRight):
+			step(1)
+		}
+	}
+	if keyed { // the row lit as a field is while it has the keys, so that it shows where the arrows are
+		row.Background(ui.RGBA(255, 255, 255, 0.06)).Shadow(0, 0, 14, 0, ui.RGBA(255, 255, 255, 0.12))
+	}
+	edge := func(k string, glyph *ui.SVG, can bool) {
+		ic := ui.Icon(c.Key(key+"-"+k), glyph).Width(14).Height(14).Shrink(0)
+		switch {
+		case keyed && can:
+			ic.TextColor(crossInk.Alpha(0.85))
+		case keyed:
+			ic.TextColor(crossInk.Alpha(0.2))
+		default:
+			ic.TextColor(crossInk.Alpha(0))
+		}
+	}
+	row.Children(func() {
+		edge("prev", iconChevronBack, *sel > 0)
+		for i, w := range words {
+			on := i == *sel
+			b := ui.ButtonBase(c.Key(key+":"+strconv.Itoa(i))).Label(w).Role(ui.RoleTab).AccessSelected(on).TabStop(false).
+				Grow(1).Basis(0).MinWidth(0).Column().AlignItems(ui.Center).Gap(9).Padding(6, 0, 0, 0)
+			b.Children(func() {
+				t := ui.Text(c, w).FontSize(16).MaxLines(1)
+				switch {
+				case on:
+					t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 6, crossBloom(1, 0.6))
+				case b.Hovered():
+					t.TextColor(crossInk.Alpha(0.75))
+				default:
+					t.TextColor(crossInk.Alpha(0.4))
+				}
+				bar := ui.Box(c).Height(2).AlignSelf(ui.Stretch)
+				switch {
+				case on:
+					bar.Background(crossInk).Shadow(0, 0, 8, 0, crossBloom(1, 0.55))
+				case b.Hovered():
+					bar.Background(crossInk.Alpha(0.35))
+				default:
+					bar.Background(crossInk.Alpha(0.12))
+				}
+			})
+			if b.Clicked() {
+				*sel = i
+				row.Focus()
+			}
+		}
+		edge("next", iconChevron, *sel < len(words)-1)
+	})
+	if row.Clicked() {
+		row.Focus()
+	}
+	return *sel != was
 }

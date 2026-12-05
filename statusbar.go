@@ -52,6 +52,10 @@ func (a *app) hints() []hint {
 		return []hint{{"↵", "next"}, {"⇧↵", "previous"}, {"Esc", "off3"}}
 	case a.slash.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "insert"}, {"Esc", "off3"}}
+	case a.pane().screen == screenAccount && a.acctSignedOut() && (a.ac.mode == "" || a.ac.mode == "invite" || a.ac.mode == "login"):
+		return []hint{{"↑↓", "choose2"}, {"←→", "account_hintSwitch"}, {"Esc", "cross_home"}} // the sign-in, its ways tabs
+	case a.pane().screen == screenAccount:
+		return []hint{{"↑↓", "choose2"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenSearch, a.pane().screen == screenTag:
 		return []hint{{"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal && a.pane().calLine > 0:

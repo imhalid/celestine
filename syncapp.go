@@ -863,10 +863,6 @@ func (a *app) settingsSync(c *ui.Context) {
 	}
 	if s.SyncMode == "" {
 		ui.Text(c, locales.SyncSyncOffLibraryOnly()).FontSize(13).TextColor(cl.Muted).Wrap()
-		if s.AccountUser == "" { // the way to sync: an account, made with an invite or signed in to
-			ui.Text(c, locales.SyncWithCelestineAccountYour()).FontSize(13).TextColor(cl.Text2).Wrap()
-			a.accountSection(c)
-		}
 		return
 	}
 	if s.SyncMode == "server" {

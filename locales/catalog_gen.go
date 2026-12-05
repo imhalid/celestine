@@ -203,16 +203,14 @@ func (msgs Messages) AccountIKeptContinue() string {
 	return Catalog.Format(msgs.locale, "account_iKeptContinue", nil)
 }
 
-// AccountInviteConfirmed says "Invite confirmed for {name}. Now set your password."
+// AccountHintSwitch says "switch"
 // in the language the app shows.
-func AccountInviteConfirmed(name string) string {
-	return In(i18n.Locale()).AccountInviteConfirmed(name)
-}
+func AccountHintSwitch() string { return In(i18n.Locale()).AccountHintSwitch() }
 
-// AccountInviteConfirmed says "Invite confirmed for {name}. Now set your password."
+// AccountHintSwitch says "switch"
 // in the language of msgs.
-func (msgs Messages) AccountInviteConfirmed(name string) string {
-	return Catalog.Format(msgs.locale, "account_inviteConfirmed", map[string]any{"name": name})
+func (msgs Messages) AccountHintSwitch() string {
+	return Catalog.Format(msgs.locale, "account_hintSwitch", nil)
 }
 
 // AccountLoadingDevices says "Loading devices…"
@@ -4039,16 +4037,6 @@ func (msgs Messages) Forest() string {
 	return Catalog.Format(msgs.locale, "forest", nil)
 }
 
-// ForgotYourPasswordSetANew says "Forgot your password? Set a new one with the recovery key you were shown when you created the account. Your data stay…"
-// in the language the app shows.
-func ForgotYourPasswordSetANew() string { return In(i18n.Locale()).ForgotYourPasswordSetANew() }
-
-// ForgotYourPasswordSetANew says "Forgot your password? Set a new one with the recovery key you were shown when you created the account. Your data stay…"
-// in the language of msgs.
-func (msgs Messages) ForgotYourPasswordSetANew() string {
-	return Catalog.Format(msgs.locale, "forgotYourPasswordSetANew", nil)
-}
-
 // Forward says "Forward"
 // in the language the app shows.
 func Forward() string { return In(i18n.Locale()).Forward() }
@@ -4127,16 +4115,6 @@ func IconAppIcon() string { return In(i18n.Locale()).IconAppIcon() }
 // in the language of msgs.
 func (msgs Messages) IconAppIcon() string {
 	return Catalog.Format(msgs.locale, "icon_appIcon", nil)
-}
-
-// IfYouWereApprovedFromThe says "If you've been approved from the waitlist, you got an access code by email."
-// in the language the app shows.
-func IfYouWereApprovedFromThe() string { return In(i18n.Locale()).IfYouWereApprovedFromThe() }
-
-// IfYouWereApprovedFromThe says "If you've been approved from the waitlist, you got an access code by email."
-// in the language of msgs.
-func (msgs Messages) IfYouWereApprovedFromThe() string {
-	return Catalog.Format(msgs.locale, "ifYouWereApprovedFromThe", nil)
 }
 
 // ImportAMarkdownFolder2 says "Import a Markdown folder…"
@@ -8451,16 +8429,6 @@ func (msgs Messages) SyncWhichCollectionsSync() string {
 	return Catalog.Format(msgs.locale, "sync_whichCollectionsSync", nil)
 }
 
-// SyncWithCelestineAccountYour says "With a Celestine account, your library syncs across your computers and is encrypted on each one before it leaves. Dur…"
-// in the language the app shows.
-func SyncWithCelestineAccountYour() string { return In(i18n.Locale()).SyncWithCelestineAccountYour() }
-
-// SyncWithCelestineAccountYour says "With a Celestine account, your library syncs across your computers and is encrypted on each one before it leaves. Dur…"
-// in the language of msgs.
-func (msgs Messages) SyncWithCelestineAccountYour() string {
-	return Catalog.Format(msgs.locale, "sync_withCelestineAccountYour", nil)
-}
-
 // TablesCalcAvg says "Average"
 // in the language the app shows.
 func TablesCalcAvg() string { return In(i18n.Locale()).TablesCalcAvg() }
@@ -10313,18 +10281,6 @@ func WrongEmailOrRecoveryKey() string { return In(i18n.Locale()).WrongEmailOrRec
 // in the language of msgs.
 func (msgs Messages) WrongEmailOrRecoveryKey() string {
 	return Catalog.Format(msgs.locale, "wrongEmailOrRecoveryKey", nil)
-}
-
-// YourPasswordNeverLeavesThisComputer says "Your password never leaves this computer. If you forget it, no one can recover your data. After you create the accoun…"
-// in the language the app shows.
-func YourPasswordNeverLeavesThisComputer() string {
-	return In(i18n.Locale()).YourPasswordNeverLeavesThisComputer()
-}
-
-// YourPasswordNeverLeavesThisComputer says "Your password never leaves this computer. If you forget it, no one can recover your data. After you create the accoun…"
-// in the language of msgs.
-func (msgs Messages) YourPasswordNeverLeavesThisComputer() string {
-	return Catalog.Format(msgs.locale, "yourPasswordNeverLeavesThisComputer", nil)
 }
 
 // DebugToggle says "Turn debug mode on or off"

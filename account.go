@@ -132,6 +132,9 @@ func (a *app) acctForget() {
 	if u := strings.TrimRight(strings.TrimSpace(s.SyncURL), "/"); strings.EqualFold(u, defaultServer) || strings.EqualFold(u, legacySyncServer) {
 		s.SyncURL = ""
 	}
+	if s.SyncMode == "server" { // the account's sync ends with its token: the screen after is the sign-in (#700)
+		s.SyncMode = ""
+	}
 	a.sy.hasKey, a.sy.recovery, a.sy.status = false, "", ""
 	a.ac = acctUI{mode: "login"}
 	a.saveSettings()
@@ -204,43 +207,60 @@ func (a *app) acctForm(c *ui.Context) {
 	btn := func(key, label string, opts ryugo.ButtonOptions) bool {
 		return xmbButton(c.Key(key), label, opts).Clicked()
 	}
-	entered := false // Enter in any of the fields is the form's button
+	// Enter in a field goes on to the next, as a gamepad's ✕ does down a form; in the last it is the form's button,
+	// so that the invite is not sent before its code is typed
+	entered := false
+	var fields []ui.Element
 	field := func(key, label string, v *string, opts ...func(*ryugo.InputOptions)) {
 		xmbField(c, ryugo.FieldOptions{Label: msg(label)}, func() {
-			o := ryugo.InputOptions{Label: msg(label), Size: ryugo.Sm}
+			o := ryugo.InputOptions{Label: msg(label), Size: ryugo.Lg}
 			for _, f := range opts {
 				f(&o)
 			}
-			if a.fieldMenu(xmbInput(c.Key(key), v, o), v, fieldOpts{oneLine: true, secret: o.Password}).Submitted() {
-				entered = true
-			}
+			fields = append(fields, a.fieldMenu(xmbInput(c.Key(key), v, o), v, fieldOpts{oneLine: true, secret: o.Password}))
 		})
 	}
+	enter := func() { // after the fields are built, where each one's Enter goes
+		for i, in := range fields {
+			if !in.Submitted() {
+				continue
+			}
+			if at := xmbInputStop(in); i < len(fields)-1 && at >= 0 {
+				xmbNavMove(at, 1)
+				c.Invalidate()
+			} else {
+				entered = true
+			}
+		}
+	}
 	secret := func(o *ryugo.InputOptions) { o.Password = true }
-	note := func(s string) { ui.Text(c, msg(s)).FontSize(ryugo.FsSm).TextColor(cl.Muted).Wrap() }
 	mode := a.ac.mode
 	if mode == "recovery" {
 		a.acctRecoveryStep(c)
 		return
 	}
-	ui.Column(c).Gap(10).FillWidth().Children(func() {
-		switch mode {
-		case "invite", "login":
+	// the PS3's sign-in: a narrow column of large fields, no words about them (#700)
+	form := ui.Column(c.Key("acct-form")).Gap(14).FillWidth().MaxWidth(acctFormW).AlignSelf(ui.Center)
+	// a step of the form that comes by a button (the password after the invite, the reset, back to the sign-in)
+	// takes the keys at its first control, as the gamepad has no pointer to go there with; the tabs keep them
+	was := ui.Local(form, "mode", func() string { return mode })
+	if *was != mode {
+		if !(*was == "invite" && mode == "login" || *was == "login" && mode == "invite") {
+			xmbNavTo(c, 0)
+		}
+		*was = mode
+	}
+	form.Children(func() {
+		if mode == "invite" || mode == "login" {
 			a.acctWays(c, mode)
-		case "password":
-			note(locales.AccountInviteConfirmed(acctName(a.ac.user)))
-		case "reset":
-			note("forgotYourPasswordSetANew")
 		}
 		switch mode {
 		case "invite":
-			note("ifYouWereApprovedFromThe")
 			field("acct-user", "email", &a.ac.user, func(o *ryugo.InputOptions) { o.Placeholder = locales.AccountNameExampleCom() })
 			field("acct-code", "accessCode", &a.ac.code, func(o *ryugo.InputOptions) { o.Placeholder = "RYU-XXXXXX" })
 		case "password":
 			field("acct-pass", "account_password", &a.ac.pass, secret)
 			field("acct-pass2", "passwordAgain", &a.ac.pass2, secret)
-			note("yourPasswordNeverLeavesThisComputer")
 		case "reset":
 			field("acct-user", "email", &a.ac.user)
 			field("acct-rec", "account_recoveryKey", &a.ac.recKey, func(o *ryugo.InputOptions) { o.Placeholder = "XXXX-XXXX-…" })
@@ -249,32 +269,33 @@ func (a *app) acctForm(c *ui.Context) {
 			field("acct-user", "email", &a.ac.user)
 			field("acct-pass", "account_password", &a.ac.pass, secret)
 		}
+		enter()
 		if a.ac.err != "" {
 			ui.Text(c, serverError(a.ac.err)).FontSize(ryugo.FsSm).TextColor(cl.Up).Wrap()
 		}
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Justify(ui.Center).Wrap().Padding(4, 0, 0, 0).Children(func() {
 			label := map[string]string{"invite": "continue", "password": "createAccount", "login": "account_sign", "reset": "setTheNewPassword"}[mode]
 			if a.ac.busy {
 				label = "…"
 			}
-			if (btn("acct-go", msg(label), ryugo.ButtonOptions{Size: ryugo.Sm, Color: cl.Accent, Variant: ryugo.Solid}) || entered) && !a.ac.busy {
+			if (btn("acct-go", msg(label), ryugo.ButtonOptions{Size: ryugo.Md, Color: cl.Accent, Variant: ryugo.Solid}) || entered) && !a.ac.busy {
 				a.acctSubmit()
 			}
 			switch mode {
 			case "login":
-				if btn("acct-forgot", locales.AccountIForgotMyPassword(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}) {
+				if btn("acct-forgot", locales.AccountIForgotMyPassword(), ryugo.ButtonOptions{Size: ryugo.Md, Variant: ryugo.Soft}) {
 					a.ac.mode, a.ac.err = "reset", ""
 				}
 			case "invite":
-				if btn("acct-wait", locales.AccountNoCodeJoinWaitlist(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}) {
+				if btn("acct-wait", locales.AccountNoCodeJoinWaitlist(), ryugo.ButtonOptions{Size: ryugo.Md, Variant: ryugo.Soft}) {
 					c.OpenURL(strings.TrimSuffix(a.acctServer(), "/") + "/#waitlist")
 				}
 			case "password":
-				if btn("acct-back", locales.CommonBack(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}) {
+				if btn("acct-back", locales.CommonBack(), ryugo.ButtonOptions{Size: ryugo.Md, Variant: ryugo.Soft}) {
 					a.ac.mode, a.ac.err, a.ac.pass, a.ac.pass2 = "invite", "", "", ""
 				}
 			case "reset":
-				if btn("acct-back", locales.AccountSign(), ryugo.ButtonOptions{Size: ryugo.Sm, Variant: ryugo.Soft}) {
+				if btn("acct-back", locales.AccountSign(), ryugo.ButtonOptions{Size: ryugo.Md, Variant: ryugo.Soft}) {
 					a.ac.mode, a.ac.err = "login", ""
 				}
 			}
@@ -282,12 +303,15 @@ func (a *app) acctForm(c *ui.Context) {
 	})
 }
 
-// acctWays are the two ways into an account (#286), as the PS3's choice of words (xmbChoice): opening one with an
+// acctFormW is the width of the account's form: its fields as long as an address needs, not the window's width.
+const acctFormW = 440
+
+// acctWays are the two ways into an account (#286), as tabs across the form (xmbTabs, #700): opening one with an
 // invite, or signing in.
 func (a *app) acctWays(c *ui.Context, mode string) {
 	ways := []string{"invite", "login"}
 	sel := max(0, slices.Index(ways, mode))
-	xmbChoice(c, "acct-ways", locales.AccountAccount(), &sel, []string{locales.AccountOpenAccountWithInvite(), locales.AccountSign()})
+	xmbTabs(c, "acct-ways", locales.AccountAccount(), &sel, []string{locales.AccountOpenAccountWithInvite(), locales.AccountSign()}, a.navSound)
 	if ways[sel] != mode {
 		a.ac.mode, a.ac.err = ways[sel], ""
 	}

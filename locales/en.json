@@ -31,14 +31,7 @@
   },
   "account_iForgotMyPassword": "I forgot my password",
   "account_iKeptContinue": "I've saved it, continue",
-  "account_inviteConfirmed": "Invite confirmed for {name}. Now set your password.",
-  "@account_inviteConfirmed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "account_hintSwitch": "switch",
   "account_loadingDevices": "Loading devices…",
   "account_nameExampleCom": "name@example.com",
   "account_newPassword": "New password",
@@ -799,7 +792,6 @@
   "fonts_typefacePresets": "Typeface presets",
   "forAnAgentThatConnectsOver": "For an agent that connects over stdio",
   "forest": "Forest",
-  "forgotYourPasswordSetANew": "Forgot your password? Set a new one with the recovery key you were shown when you created the account. Your data stays the same; you'll need to sign in again on your other computers.",
   "forward": "Forward",
   "funcMainFmtPrintlnHelloWorld": "func main() '{' fmt.Println(\"hello, world\") '}'",
   "goBackToBeforeTheLast": "Go back to before the last save",
@@ -808,7 +800,6 @@
   "groups": "Groups",
   "hideTheStatusBar": "Hide status bar",
   "icon_appIcon": "App icon",
-  "ifYouWereApprovedFromThe": "If you've been approved from the waitlist, you got an access code by email.",
   "importAMarkdownFolder2": "Import a Markdown folder…",
   "importantTask": "Important task",
   "inTheText": "In the text",
@@ -1733,7 +1724,6 @@
   "sync_useThis": "Use this",
   "sync_waitingForNetwork": "waiting for the network",
   "sync_whichCollectionsSync": "Collections to sync",
-  "sync_withCelestineAccountYour": "With a Celestine account, your library syncs across your computers and is encrypted on each one before it leaves. During early access, accounts are invite-only.",
   "tables_calcAvg": "Average",
   "tables_calcCount": "Count",
   "tables_calcMax": "Largest",
@@ -2208,7 +2198,6 @@
   "writing": "Writing",
   "wrongEmailOrPassword": "Wrong email or password.",
   "wrongEmailOrRecoveryKey": "Wrong email or recovery key.",
-  "yourPasswordNeverLeavesThisComputer": "Your password never leaves this computer. If you forget it, no one can recover your data. After you create the account, we'll show you a recovery key: keep it safe.",
   "debug_toggle": "Turn debug mode on or off",
   "debug_title": "Debug mode",
   "debug_fps": "{fps} fps",

@@ -325,8 +325,9 @@ func (a *app) viewFrame(c *ui.Context) {
 	// a screen goes back to the cross with Escape, as the PS3's ○ did: asked last, after what is in the screen or
 	// over it (a day of the calendar, the palette, the editor's menus, a name being changed) took the key for itself;
 	// a page's too from its text, which has no use for the key, unless the editor's menu is open, which it closes
-	// (editorKey); the cross takes its own keys (cross.go)
-	if !home && (pn.screen == screenPage && !a.slash.open || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && !a.keyDragging() && c.Shortcut(0, ui.KeyEscape) {
+	// (editorKey), and the account's from its fields, where a gamepad has no other way out (#700); the cross takes its
+	// own keys (cross.go)
+	if !home && (pn.screen == screenPage && !a.slash.open || pn.screen == screenAccount || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && !a.keyDragging() && c.Shortcut(0, ui.KeyEscape) {
 		if a.panelShown() { // the page's side panel first, beside it: a second press goes back
 			a.closePanel()
 		} else {
