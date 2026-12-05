@@ -298,7 +298,7 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		// a click on a link is the app's to open (openLink, from the editor's click): richtext's own open of it,
 		// through the system, opened a web link a second time (#578)
 		OnLink: func(string) {},
-		// ⌘K is the app's command (linkKey): over a selection the bar asks for its link (#705). Where no menu bar takes
+		// ⌘K is the app's command (linkKey): over a selection it asks for its link (#705). Where no menu bar takes
 		// the key first (the web), richtext's own would link a selected address to itself as well
 		OnLinkCommand: func() {},
 		SpansVersion:  a.spansVersion(pn),

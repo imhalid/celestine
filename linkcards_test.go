@@ -96,7 +96,7 @@ func TestLinkIcons(t *testing.T) {
 	}
 }
 
-// TestLinkFieldPreview: an address typed into the bar's link field shows its page's title and site under it once the
+// TestLinkFieldPreview: an address typed into the link field ⌘K opens shows its page's title and site under it once the
 // typing rests, before it is set (#495).
 func TestLinkFieldPreview(t *testing.T) {
 	srv := linkSite(t)
@@ -106,10 +106,9 @@ func TestLinkFieldPreview(t *testing.T) {
 	tt.Frame()
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
-	if err := tt.Click("Bağlantı (⌘K)"); err != nil {
-		t.Fatal(err)
-	}
+	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Advance(100 * time.Millisecond)
+	tt.Frame()
 	typeEach(tt, srv.URL+"/dune")
 	if tt.HasText("Dune, the novel") {
 		t.Fatal("the page was shown while the typing went on")

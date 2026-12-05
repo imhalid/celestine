@@ -4037,16 +4037,6 @@ func (msgs Messages) Forest() string {
 	return Catalog.Format(msgs.locale, "forest", nil)
 }
 
-// FormatTheSelection says "Format the selection"
-// in the language the app shows.
-func FormatTheSelection() string { return In(i18n.Locale()).FormatTheSelection() }
-
-// FormatTheSelection says "Format the selection"
-// in the language of msgs.
-func (msgs Messages) FormatTheSelection() string {
-	return Catalog.Format(msgs.locale, "formatTheSelection", nil)
-}
-
 // Forward says "Forward"
 // in the language the app shows.
 func Forward() string { return In(i18n.Locale()).Forward() }
@@ -6639,26 +6629,6 @@ func (msgs Messages) SearchResultLabel(title string) string {
 	return Catalog.Format(msgs.locale, "search_resultLabel", map[string]any{"title": title})
 }
 
-// SelectionBold says "Bold (⌘B)"
-// in the language the app shows.
-func SelectionBold() string { return In(i18n.Locale()).SelectionBold() }
-
-// SelectionBold says "Bold (⌘B)"
-// in the language of msgs.
-func (msgs Messages) SelectionBold() string {
-	return Catalog.Format(msgs.locale, "selection_bold", nil)
-}
-
-// SelectionCode says "Code (⌘E)"
-// in the language the app shows.
-func SelectionCode() string { return In(i18n.Locale()).SelectionCode() }
-
-// SelectionCode says "Code (⌘E)"
-// in the language of msgs.
-func (msgs Messages) SelectionCode() string {
-	return Catalog.Format(msgs.locale, "selection_code", nil)
-}
-
 // SelectionEditLink says "Edit"
 // in the language the app shows.
 func SelectionEditLink() string { return In(i18n.Locale()).SelectionEditLink() }
@@ -6677,46 +6647,6 @@ func SelectionEditLinkLabel() string { return In(i18n.Locale()).SelectionEditLin
 // in the language of msgs.
 func (msgs Messages) SelectionEditLinkLabel() string {
 	return Catalog.Format(msgs.locale, "selection_editLinkLabel", nil)
-}
-
-// SelectionFormatBar says "Format bar"
-// in the language the app shows.
-func SelectionFormatBar() string { return In(i18n.Locale()).SelectionFormatBar() }
-
-// SelectionFormatBar says "Format bar"
-// in the language of msgs.
-func (msgs Messages) SelectionFormatBar() string {
-	return Catalog.Format(msgs.locale, "selection_formatBar", nil)
-}
-
-// SelectionHintApply says "apply"
-// in the language the app shows.
-func SelectionHintApply() string { return In(i18n.Locale()).SelectionHintApply() }
-
-// SelectionHintApply says "apply"
-// in the language of msgs.
-func (msgs Messages) SelectionHintApply() string {
-	return Catalog.Format(msgs.locale, "selection_hintApply", nil)
-}
-
-// SelectionItalic says "Italic (⌘I)"
-// in the language the app shows.
-func SelectionItalic() string { return In(i18n.Locale()).SelectionItalic() }
-
-// SelectionItalic says "Italic (⌘I)"
-// in the language of msgs.
-func (msgs Messages) SelectionItalic() string {
-	return Catalog.Format(msgs.locale, "selection_italic", nil)
-}
-
-// SelectionLink says "Link (⌘K)"
-// in the language the app shows.
-func SelectionLink() string { return In(i18n.Locale()).SelectionLink() }
-
-// SelectionLink says "Link (⌘K)"
-// in the language of msgs.
-func (msgs Messages) SelectionLink() string {
-	return Catalog.Format(msgs.locale, "selection_link", nil)
 }
 
 // SelectionLinkAddress says "Link address"
@@ -6767,16 +6697,6 @@ func SelectionRemoveLinkLabel() string { return In(i18n.Locale()).SelectionRemov
 // in the language of msgs.
 func (msgs Messages) SelectionRemoveLinkLabel() string {
 	return Catalog.Format(msgs.locale, "selection_removeLinkLabel", nil)
-}
-
-// SelectionStrike says "Strikethrough (⇧⌘X)"
-// in the language the app shows.
-func SelectionStrike() string { return In(i18n.Locale()).SelectionStrike() }
-
-// SelectionStrike says "Strikethrough (⇧⌘X)"
-// in the language of msgs.
-func (msgs Messages) SelectionStrike() string {
-	return Catalog.Format(msgs.locale, "selection_strike", nil)
 }
 
 // Sepia says "Sepia"

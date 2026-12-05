@@ -46,8 +46,6 @@ func (a *app) hints() []hint {
 	switch {
 	case a.keyDragging(): // a block lifted by the keys (blockkeys.go)
 		return []hint{{"↑↓", "blocks_hintMove"}, {"↵", "blocks_hintDrop"}, {"Esc", "blocks_hintCancel"}}
-	case a.pane().sel.keyed: // the keys in the format bar (selbar.go, #705)
-		return []hint{{"←→", "choose2"}, {"↵", "selection_hintApply"}, {"Esc", "off3"}}
 	case a.pal.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "off3"}, {">", "commands3"}, {"#", "tags4"}}
 	case a.pane().find.open:
