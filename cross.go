@@ -522,20 +522,28 @@ func (a *app) crossView(c *ui.Context) {
 		if boot.col < 1 { // the app starting: the column comes after the bar, from the right
 			col.Opacity(boot.col).Translate(28*(1-boot.col), 0)
 		}
+		// a row's click chooses it, and opens it chosen; its right click shows its options, the row chosen first, the
+		// panel level with it
+		click := func(i int) {
+			if i == row {
+				open(items[i])
+			} else {
+				setRow(i)
+			}
+		}
+		more := func(i int) {
+			cs.crossRows[key] = i
+			options(items[i])
+		}
 		col.Children(func() {
+			if cat.id == "files" { // the files lie along a strand in 3D (vault3d.go)
+				cs.crossBuilt = a.filesStrand(c, items, row, key, ox, oy, w, h, z, click, more, setRow)
+				return
+			}
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
 			for i := from; i < to; i++ {
-				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, h, z, func() {
-					if i == row {
-						open(items[i])
-					} else {
-						setRow(i)
-					}
-				}, func() { // a right click: the row's options, the row chosen first, the panel level with it
-					cs.crossRows[key] = i
-					options(items[i])
-				})
+				a.crossRow(c, items[i], i == row, cross.Slot(i, row), ox, oy, w, h, z, func() { click(i) }, func() { more(i) })
 			}
 		})
 		// the folder open, left of the column: an arrow back to the one it is in

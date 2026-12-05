@@ -1067,6 +1067,7 @@
   "files_colNote": "Açıklama",
   "files_colTags": "Etiketler",
   "files_addedLabel": "Eklenme",
+  "files_addedAgo": "{when} eklendi",
   "files_sha256Label": "SHA-256",
   "files_showInfo": "İncele",
   "files_downloadShort": "Kaydet",

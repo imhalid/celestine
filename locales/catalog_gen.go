@@ -10787,6 +10787,16 @@ func (msgs Messages) FilesAddedLabel() string {
 	return Catalog.Format(msgs.locale, "files_addedLabel", nil)
 }
 
+// FilesAddedAgo says "Added {when}"
+// in the language the app shows.
+func FilesAddedAgo(when string) string { return In(i18n.Locale()).FilesAddedAgo(when) }
+
+// FilesAddedAgo says "Added {when}"
+// in the language of msgs.
+func (msgs Messages) FilesAddedAgo(when string) string {
+	return Catalog.Format(msgs.locale, "files_addedAgo", map[string]any{"when": when})
+}
+
 // FilesSha256Label says "SHA-256"
 // in the language the app shows.
 func FilesSha256Label() string { return In(i18n.Locale()).FilesSha256Label() }

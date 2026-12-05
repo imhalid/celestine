@@ -30,6 +30,7 @@ type vaultState struct {
 	ed      vaultEdit
 	ged     vaultGroupEdit
 	move    vaultMove
+	strand  strandWheel // the wheel over the files' strand (vault3d.go)
 }
 
 // vaultEdit is the dialog state for editing a file's metadata.

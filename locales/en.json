@@ -2420,6 +2420,14 @@
   "files_colNote": "Note",
   "files_colTags": "Tags",
   "files_addedLabel": "Added",
+  "files_addedAgo": "Added {when}",
+  "@files_addedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "files_sha256Label": "SHA-256",
   "files_showInfo": "Inspect",
   "files_downloadShort": "Save",
