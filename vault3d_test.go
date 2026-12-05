@@ -26,12 +26,12 @@ func TestStrandShape(t *testing.T) {
 		}
 		prevX, prevY, prevF = px, py, f
 	}
-	if b := strandBladeAt(0, g.half, 0, 0, g); b.face < 0.9 {
+	if b := strandBladeAt(0, 0, 1, g); b.face < 0.9 {
 		t.Fatalf("the chosen file's middle blade faces the viewer %v", b.face)
 	}
 	back := false
 	for l := float32(0); l < 4*g.fileLen(); l += g.pitch {
-		back = back || strandBladeAt(l, g.half, 0, 0, g).face < -0.5
+		back = back || strandBladeAt(l, 0, 1, g).face < -0.5
 	}
 	if !back {
 		t.Fatal("the strand never shows its back: it does not twist")

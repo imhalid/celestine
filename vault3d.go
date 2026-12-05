@@ -31,10 +31,11 @@ type strandGeom struct {
 	deep, rise        float32
 }
 
-// strandBlades is how many blades a file is, and strandSpace how many blades' room is left between two files.
+// strandBlades is how many blades a file is, and strandSpace how many blades' room is left between two files: none,
+// the blades running on from file to file as one ribbon.
 const (
 	strandBlades = 9
-	strandSpace  = 1.6
+	strandSpace  = 0
 )
 
 // strandGeomAt is the strand's geometry at the cross's zoom z for the window's room to the right of the chosen file:
@@ -68,41 +69,56 @@ const strandTurn = 1.4
 // tanh32 is v's hyperbolic tangent.
 func tanh32(v float32) float32 { return float32(math.Tanh(float64(v))) }
 
-// strandBlade is a blade's four corners in 3D, l along the strand, half its width wide, its middle lifted toward the
-// viewer by lift; and how far it faces the viewer, from -1 (its back) to 1, and how lit it is, from 0 to 1.
+// strandBlade is a blade's four corners in 3D, its two ends on the strand's two edges; where its middle is along the
+// strand and how near the viewer; and how far it faces the viewer, from -1 (its back) to 1, and how lit it is, from 0
+// to 1.
 type strandBlade struct {
-	pts        [4][3]float32
-	face, lit  float32
-	l, z, lift float32
+	pts       [4][3]float32
+	face, lit float32
+	l, z      float32
 }
 
-// strandBladeAt is the blade l along the strand, its width half, turned through the twist and the strand's phase
-// (degrees), lifted toward the viewer by lift DIPs; its thickness along the strand is a part of the pitch.
-func strandBladeAt(l, half, phase, lift float32, g strandGeom) strandBlade {
+// strandFrame is the strand at l along it, swaying by drift: its middle, lifted toward the viewer where it swells;
+// its heading; the way across it, turned through the twist and the sway; and half its width there.
+func strandFrame(l, drift, z float32, g strandGeom) (cen, t, w [3]float32, half float32) {
+	sw := strandSwell(l / g.fileLen())
 	cx, cy, cz := strandCenter(l, g)
-	cz += lift
+	cen = [3]float32{cx, cy, cz + 34*z*sw}
 	// the strand's heading here, and the up and the toward-the-viewer square to it
 	ax, ay, az := strandCenter(l+1, g)
 	bx, by, bz := strandCenter(l-1, g)
-	t := norm3([3]float32{ax - bx, ay - by, az - bz})
+	t = norm3([3]float32{ax - bx, ay - by, az - bz})
 	up := [3]float32{0, -1, 0}
 	n1 := norm3(sub3(up, scale3(t, dot3(up, t))))
 	n2 := cross3(t, n1)
-	th := float64(phase+strandTwistPer*l/g.fileLen()) * math.Pi / 180
+	th := float64(drift*(1-sw)+strandTwistPer*l/g.fileLen()) * math.Pi / 180
 	s, c := float32(math.Sin(th)), float32(math.Cos(th))
-	w := add3(scale3(n1, c), scale3(n2, s))
+	w = add3(scale3(n1, c), scale3(n2, s))
+	return cen, t, w, g.half * (1 + 0.28*sw)
+}
+
+// strandEdge is the point of the strand's edge on side (1 or -1) at l along it, swaying by drift.
+func strandEdge(l, side, drift, z float32, g strandGeom) [3]float32 {
+	cen, _, w, half := strandFrame(l, drift, z, g)
+	return add3(cen, scale3(w, side*half))
+}
+
+// strandBladeAt is the blade whose middle is l along the strand, swaying by drift: its thickness along the strand a
+// part of the pitch, its ends where the strand's edges are at its two sides, so that they lie on the threads of light
+// painted along the edges however the strand twists and swells there.
+func strandBladeAt(l, drift, z float32, g strandGeom) strandBlade {
 	thick := g.pitch * 0.5
-	cen := [3]float32{cx, cy, cz}
-	b := strandBlade{l: l, z: cz, lift: lift}
-	b.pts[0] = add3(add3(cen, scale3(w, half)), scale3(t, -thick/2))
-	b.pts[1] = add3(add3(cen, scale3(w, half)), scale3(t, thick/2))
-	b.pts[2] = add3(add3(cen, scale3(w, -half)), scale3(t, thick/2))
-	b.pts[3] = add3(add3(cen, scale3(w, -half)), scale3(t, -thick/2))
+	a, b := l-thick/2, l+thick/2
+	b0 := strandBlade{l: l}
+	b0.pts = [4][3]float32{strandEdge(a, 1, drift, z, g), strandEdge(b, 1, drift, z, g),
+		strandEdge(b, -1, drift, z, g), strandEdge(a, -1, drift, z, g)}
+	cen, t, w, _ := strandFrame(l, drift, z, g)
+	b0.z = cen[2]
 	n := cross3(w, t) // the blade's face
-	b.face = n[2]
+	b0.face = n[2]
 	light := norm3([3]float32{-0.35, -0.7, 0.62}) // from the upper left, in front
-	b.lit = abs32(dot3(n, light))
-	return b
+	b0.lit = abs32(dot3(n, light))
+	return b0
 }
 
 // strandProject is where the point p, from the chosen file's middle, shows from there on the window, and how much
@@ -355,7 +371,7 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 		edge      ui.Color
 	}
 	var blades []shown
-	step := float32(1 / (strandBlades + strandSpace))
+	step := float32(1.0 / (strandBlades + strandSpace))
 	// the glow behind the chosen file: where the strand is at the nearest file's middle, in its color
 	if near := int(math.Round(float64(at))); near >= 0 && near < n {
 		s := float32(near) - at
@@ -386,8 +402,7 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 				continue
 			}
 			l := u * g.fileLen()
-			sw := strandSwell(u)
-			bl := strandBladeAt(l, g.half*(1+0.28*sw), drift*(1-sw), 34*z*sw, g)
+			bl := strandBladeAt(l, drift, z, g)
 			var sh shown
 			fog := float32(1)
 			ok := true
@@ -464,15 +479,16 @@ func paintStrandEdges(p *ui.Painter, g strandGeom, at, drift float32, n int, mx,
 	var edges [2][][3]float32 // each edge's points on the window, with how much of it is seen
 	stepU := g.pitch / 3 / g.fileLen()
 	for u := from; u <= to; u += stepU {
-		sw := strandSwell(u)
-		bl := strandBladeAt(u*g.fileLen(), g.half*(1+0.28*sw), drift*(1-sw), 34*z*sw, g)
+		l := u * g.fileLen()
+		_, t, w, _ := strandFrame(l, drift, z, g)
+		lit := abs32(dot3(cross3(w, t), norm3([3]float32{-0.35, -0.7, 0.62})))
 		file := int(math.Round(float64(u + at)))
-		k := 0.45 + 0.55*bl.lit
+		k := 0.45 + 0.55*lit
 		if file < 0 || file >= n {
 			k *= 0.55
 		}
 		for e := range 2 {
-			q := scale3(add3(bl.pts[e*2], bl.pts[e*2+1]), 0.5)
+			q := strandEdge(l, float32(1-2*e), drift, z, g)
 			x, y, f, ok := strandProject(q, g)
 			if !ok {
 				edges[e] = append(edges[e], [3]float32{0, 0, -1})
@@ -521,8 +537,7 @@ func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift flo
 		}
 		// from the strand's upper edge: the highest corner of the file's middle blade
 		base := m.by
-		sw := strandSwell(m.s)
-		bl := strandBladeAt(m.s*g.fileLen(), g.half*(1+0.28*sw), drift*(1-sw), 34*z*sw, g)
+		bl := strandBladeAt(m.s*g.fileLen(), drift, z, g)
 		for _, q := range bl.pts {
 			if _, y, _, ok := strandProject(q, g); ok {
 				base = min(base, my+y)
