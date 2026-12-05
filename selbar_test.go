@@ -61,7 +61,7 @@ func TestSelectionBarKeys(t *testing.T) {
 	if b := a.pane().sel; !b.keyed || b.keyAt != 0 {
 		t.Fatalf("⌘. did not take the keys into the bar: keyed %v at %d", b.keyed, b.keyAt)
 	}
-	if !tt.HasText(msg("selection_hintApply")) {
+	if !tt.HasText("uygula") {
 		t.Fatal("the status bar does not say the bar's keys")
 	}
 	tt.Key(0, ui.KeyRight)
@@ -78,6 +78,13 @@ func TestSelectionBarKeys(t *testing.T) {
 	if at := a.pane().sel.keyAt; at != 0 {
 		t.Fatalf("← went to %d", at)
 	}
+	tt.Key(ui.Cmd, ui.KeyPeriod) // a second ⌘. leaves the bar, the selection kept
+	tt.Frame()
+	if an, ca := a.pane().doc.Selection(); a.pane().sel.keyed || an != 4 || ca != 7 {
+		t.Fatalf("a second ⌘.: keyed %v, selection %d,%d", a.pane().sel.keyed, an, ca)
+	}
+	tt.Key(ui.Cmd, ui.KeyPeriod)
+	tt.Frame()
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	if a.pane().sel.keyed || a.atHome(a.pane()) {

@@ -297,10 +297,13 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		Spans:       func(i int, st richtext.ParagraphStyle, s []ui.Span) []ui.Span { return a.editorSpans(pn, i, st, s) }, // code colored, letters spaced (codecolors.go)
 		// a click on a link is the app's to open (openLink, from the editor's click): richtext's own open of it,
 		// through the system, opened a web link a second time (#578)
-		OnLink:       func(string) {},
-		SpansVersion: a.spansVersion(pn),
-		Space:        func(i int) float32 { return a.paraRoom(pn, i) }, // the room a block dragged opens where it would go (blockui.go), and a parent task's chip (subtasks.go)
-		ReadOnly:     p.Unreadable != "" || a.pageLocked(p),            // a past day of the journal is read only (#622)
+		OnLink: func(string) {},
+		// ⌘K is the app's command (linkKey): over a selection the bar asks for its link (#705). Where no menu bar takes
+		// the key first (the web), richtext's own would link a selected address to itself as well
+		OnLinkCommand: func() {},
+		SpansVersion:  a.spansVersion(pn),
+		Space:         func(i int) float32 { return a.paraRoom(pn, i) }, // the room a block dragged opens where it would go (blockui.go), and a parent task's chip (subtasks.go)
+		ReadOnly:      p.Unreadable != "" || a.pageLocked(p),            // a past day of the journal is read only (#622)
 		// the page scrolls as a whole, the editor as tall as its text, however long: no bar of its own beside the
 		// page's, which showed when a split pane narrowed it and the height worked out was a frame behind (#190), and
 		// no window on a long text scrolling in itself (#314)
