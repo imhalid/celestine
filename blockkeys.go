@@ -79,6 +79,14 @@ func (a *app) liftBlock(c *ui.Context, pn *paneState) {
 		g.keySlots = append(g.keySlots, blockSlot{at: t.Len() + 1, idx: -1})
 	}
 	g.keySlot = g.keyHome
+	// its card comes up over its own place, and glides from there to where it is aimed (keyedCard, #706)
+	g.keyFresh = true
+	for _, b := range pn.boxes {
+		if b.Start == s {
+			g.keyY = b.Top
+			break
+		}
+	}
 	a.stepBlock(pn, dir)
 }
 

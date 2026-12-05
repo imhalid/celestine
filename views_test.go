@@ -1019,10 +1019,20 @@ func TestBlockMoveByKeys(t *testing.T) {
 	pn.refocus = true
 	tt.Frame()
 	tt.Frame()
+	home := pn.boxes[2].Top
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyUp)
 	tt.Frame()
 	if !pn.grip.keyed || pn.doc.Text().String() != "one\ntwo\nthree" {
 		t.Fatalf("⌘⇧↑ did not lift the block, or moved it at once: %v %q", pn.grip.keyed, pn.doc.Text().String())
+	}
+	// its card comes up over its own place and glides to where it is aimed (#706)
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if want := pn.boxes[1].Top - pn.grip.rooms[1]; pn.grip.keyY != want || want >= home {
+		t.Fatalf("the card goes to %v, not to the room above at %v (its own place %v)", pn.grip.keyY, want, home)
+	}
+	if !tt.HasText(msg("blocks_hintDrop")) {
+		t.Fatal("the status bar does not say the keys of the block lifted")
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Advance(300 * time.Millisecond)

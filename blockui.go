@@ -56,6 +56,8 @@ type gripState struct {
 	keyHome   int              // its own place among keySlots
 	keyOff    int              // the caret's place in the block as it was lifted
 	keySlots  []blockSlot      // where the block can go, top to bottom, with its own place among them
+	keyY      float32          // where the card of the block lifted by the keys goes, in the editor (keyedCard)
+	keyFresh  bool             // the block was just lifted by the keys: its card starts over its own place
 }
 
 // blockKinds are what a block can be turned into, in the menus.
@@ -264,9 +266,12 @@ func (a *app) gripView(c *ui.Context) {
 		g.menuWas = g.menu
 		if g.dragging {
 			a.openRooms(grip)
-			if g.to >= 0 { // where it would go, it shows there; elsewhere it follows the pointer
+			switch {
+			case g.keyed: // lifted by the keys, its card goes where they aim it (#706)
+				a.keyedCard(c, grip)
+			case g.to >= 0: // where it would go, it shows there; elsewhere it follows the pointer
 				a.blockPreview(c)
-			} else if !g.keyed { // lifted by the keys at its own place, it is only lit there
+			default:
 				a.blockGhost(c)
 			}
 		}
@@ -680,9 +685,6 @@ func layObjects(para richtext.Paragraph, l *ui.TextLayout) []layObj {
 func (a *app) blockPreview(c *ui.Context) {
 	pn := a.pane()
 	g := &pn.grip
-	t := ryugo.From(c)
-	cl := t.Colors
-	r := pn.editorR
 	var top, h float32 // the room's top, in the editor, and how far it has opened
 	switch {
 	case g.toIdx >= 0:
@@ -699,9 +701,21 @@ func (a *app) blockPreview(c *ui.Context) {
 	if h < 1 || len(g.lines) == 0 {
 		return
 	}
-	const pad = 6 // the card's edge, round the text
-	open := min(1, h/g.roomH)
-	cardH := min(h, g.textH+2*pad)
+	a.blockCard(c, top, min(h, g.textH+2*cardPad), min(1, h/g.roomH))
+}
+
+// cardPad is the edge of a block's card, round its text.
+const cardPad = 6
+
+// blockCard is the card of the block dragged, top in the editor, cardH tall and open as far as open (0 to 1): its own
+// text, laid out and drawn as the editor draws it, and its grip at the left of it, where a grip is.
+func (a *app) blockCard(c *ui.Context, top, cardH, open float32) {
+	pn := a.pane()
+	g := &pn.grip
+	t := ryugo.From(c)
+	cl := t.Colors
+	r := pn.editorR
+	const pad = cardPad
 	card := ui.Box(c.Key("block-preview")).Absolute().Left(r.X - pad*2).Top(r.Y + top - pad).Width(r.W + pad*4).Height(cardH).
 		PassThrough().Clip().Opacity(open)
 	if a.onWave() { // the PS3's glass, edged with light (#698)
@@ -720,6 +734,42 @@ func (a *app) blockPreview(c *ui.Context) {
 	grip := ui.Box(c.Key("block-preview-grip")).Absolute().Left(r.X-gripW-8).Top(r.Y+top+max(0, (g.firstH-gripH)/2)).
 		Size(gripW, gripH).Radius(rad(5)).Background(cl.Fill).AlignItems(ui.Center).Justify(ui.Center).PassThrough().Opacity(open)
 	grip.Children(func() { gripDots(c, cl.Muted) })
+}
+
+// keyedCard is the block lifted by the keys (#706): its card comes up whole over its own place as it is lifted, and
+// glides on a spring to the room opening where the keys aim it, back over its own place when they aim it there, so
+// that one block is plainly carried; the status bar says the keys (hints). el is a frame's element of the drag,
+// which keeps the card's spring.
+func (a *app) keyedCard(c *ui.Context, el ui.Element) {
+	pn := a.pane()
+	g := &pn.grip
+	if len(g.lines) == 0 {
+		return
+	}
+	if g.keyFresh { // just lifted: over its own place, where keyY was put
+		el.Jump("keycard", g.keyY)
+		g.keyFresh = false
+	}
+	switch { // where it is aimed, while it is laid out; elsewhere it stays where it was going
+	case g.toIdx >= 0:
+		for _, b := range pn.boxes {
+			if b.Index == g.toIdx {
+				g.keyY = b.Top - g.rooms[g.toIdx]
+				break
+			}
+		}
+	case g.to >= 0: // at the end of the text
+		g.keyY = g.toY
+	default: // its own place
+		for _, b := range pn.boxes {
+			if b.Start == g.from[0] {
+				g.keyY = b.Top
+				break
+			}
+		}
+	}
+	top := el.AnimateTo("keycard", g.keyY, springShift)
+	a.blockCard(c, top, g.textH+2*cardPad, 1)
 }
 
 // blockGhost is the block's first line, lifted, following the pointer.
