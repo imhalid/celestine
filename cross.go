@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -536,7 +537,7 @@ func (a *app) crossView(c *ui.Context) {
 			options(items[i])
 		}
 		col.Children(func() {
-			if cat.id == "files" { // the files lie along a strand in 3D (vault3d.go)
+			if cat.id == "files" && slices.Contains(cs.crossFolders, "files:all") { // All files lie along a strand in 3D (vault3d.go)
 				cs.crossBuilt = a.filesStrand(c, items, row, key, ox, oy, w, h, z, click, more, setRow)
 				return
 			}

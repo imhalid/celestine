@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"strings"
 	"testing"
 	"time"
@@ -11,117 +10,76 @@ import (
 	"github.com/imhalid/celestine/locales"
 )
 
-// TestStrandShape: the chosen tile is at the strand's front, square on; the tiles after it go right and away, and
-// those before it left and away, each turned and twisted further the further along it is, never past edge on.
+// TestStrandShape: the strand comes from the lower left, near, and runs to the upper right, away; the chosen file's
+// middle blade faces the viewer, and within a few files the twist shows the strand's back.
 func TestStrandShape(t *testing.T) {
-	g := strandGeomAt(1)
-	at := strandAt(0, g)
-	if at.x != 0 || at.y != 0 || at.z != 0 || at.yaw != 0 || at.twist != 0 || at.face != 1 {
-		t.Fatalf("the chosen tile is at %+v, not square on at the front", at)
+	g := strandGeomAt(1, 600)
+	prevX, prevY, prevF := float32(-1e9), float32(1e9), float32(1e9)
+	for l := float32(-300); l <= 1200; l += 50 {
+		x, y, z := strandCenter(l, g)
+		px, py, f, ok := strandProject([3]float32{x, y, z}, g)
+		if !ok {
+			t.Fatalf("the strand at %v is behind the viewer", l)
+		}
+		if px <= prevX || py >= prevY+g.half || f >= prevF {
+			t.Fatalf("at %v the strand shows at %v, %v (%v as large): not right of, over and smaller than before", l, px, py, f)
+		}
+		prevX, prevY, prevF = px, py, f
 	}
-	prev := at
-	for s := float32(0.5); s <= 12; s += 0.5 {
-		p := strandAt(s, g)
-		if p.x <= prev.x || p.z >= prev.z || p.y > prev.y {
-			t.Fatalf("tile %v at %+v is not further right, up and away than %+v", s, p, prev)
-		}
-		if p.yaw <= prev.yaw || p.twist <= prev.twist || p.face >= prev.face {
-			t.Fatalf("tile %v at %+v does not turn further than %+v", s, p, prev)
-		}
-		if p.twist >= 90 || p.yaw >= 90 || p.face <= 0 {
-			t.Fatalf("tile %v at %+v is turned past edge on", s, p)
-		}
-		prev = p
+	if b := strandBladeAt(0, g.half, 0, 0, g); b.face < 0.9 {
+		t.Fatalf("the chosen file's middle blade faces the viewer %v", b.face)
 	}
-	prev = at
-	for s := float32(-0.5); s >= -6; s -= 0.5 {
-		p := strandAt(s, g)
-		if p.x >= prev.x || p.z >= prev.z || p.y < prev.y {
-			t.Fatalf("tile %v at %+v is not further left, down and away than %+v", s, p, prev)
-		}
-		if p.twist >= prev.twist || p.twist <= -90 || p.face >= prev.face || p.face <= 0 {
-			t.Fatalf("tile %v at %+v does not turn as it should, after %+v", s, p, prev)
-		}
-		prev = p
+	back := false
+	for l := float32(0); l < 4*g.fileLen(); l += g.pitch {
+		back = back || strandBladeAt(l, g.half, 0, 0, g).face < -0.5
 	}
-	// the tiles are a tile's length and a little apart along the strand, wherever it heads
-	a, b := strandAt(3, g), strandAt(4, g)
-	if d := float32(dist3(a, b)); d < g.tile || d > g.tile*g.gap*1.05 {
-		t.Fatalf("tiles 3 and 4 are %v apart, a tile being %v", d, g.tile)
+	if !back {
+		t.Fatal("the strand never shows its back: it does not twist")
 	}
 }
 
-// dist3 is how far apart the middles of two tiles are.
-func dist3(a, b strandPose) float64 {
-	dx, dy, dz := float64(a.x-b.x), float64(a.y-b.y), float64(a.z-b.z)
-	return math.Sqrt(dx*dx + dy*dy + dz*dz)
-}
-
-// TestStrandProject: the chosen tile shows where it is put, at its size; a tile along the strand shows smaller,
-// nearer the camera's point, and its corners squeezed as it twists.
+// TestStrandProject: the chosen file's middle shows where it is put, at its size; a point away shows smaller, toward
+// the vanishing point, and one at the viewer does not show.
 func TestStrandProject(t *testing.T) {
-	g := strandGeomAt(1)
-	dx, dy := float32(-500), float32(80)
-	x, y, ok := strandProject(strandAt(0, g), 0, 0, dx, dy, g.dist)
-	if !ok || abs32(x-dx) > 1e-3 || abs32(y-dy) > 1e-3 {
-		t.Fatalf("the chosen tile's middle shows at %v, %v, not %v, %v", x, y, dx, dy)
+	g := strandGeomAt(1, 600)
+	if x, y, f, ok := strandProject([3]float32{0, 0, 0}, g); !ok || x != 0 || y != 0 || f != 1 {
+		t.Fatalf("the middle shows at %v, %v, %v as large", x, y, f)
 	}
-	if x, _, _ := strandProject(strandAt(0, g), g.tile/2, 0, dx, dy, g.dist); abs32(x-dx-g.tile/2) > 1e-3 {
-		t.Fatalf("the chosen tile's right edge shows at %v, not %v", x, dx+g.tile/2)
+	if x, _, f, _ := strandProject([3]float32{100, 0, -g.dist}, g); f != 0.5 || x != 50 {
+		t.Fatalf("a point as far again shows at %v, %v as large", x, f)
 	}
-	height := func(s float32) float32 {
-		p := strandAt(s, g)
-		_, top, _ := strandProject(p, 0, -g.tile/2, dx, dy, g.dist)
-		_, bottom, _ := strandProject(p, 0, g.tile/2, dx, dy, g.dist)
-		return bottom - top
+	if _, _, _, ok := strandProject([3]float32{0, 0, g.dist}, g); ok {
+		t.Fatal("a point at the viewer shows")
 	}
-	if h0, h3 := height(0), height(3); abs32(h0-g.tile) > 1e-3 || h3 <= 0 || h3 > h0*0.5 {
-		t.Fatalf("a tile shows %v high at the front and %v three along", h0, h3)
+	if strandFog(1) != 1 || strandFog(strandNear) != 0 || strandFog(strandFar) != 0 {
+		t.Fatalf("the fog is %v, %v, %v", strandFog(1), strandFog(strandNear), strandFog(strandFar))
 	}
-	x6, y6, _ := strandProject(strandAt(6, g), 0, 0, dx, dy, g.dist)
-	if x6 <= dx || abs32(x6) > abs32(dx)+6*g.tile || y6 >= dy {
-		t.Fatalf("the sixth tile shows at %v, %v: not right of and above the chosen one, toward the camera's point", x6, y6)
+	if strandLift(0) != 1 || strandLift(1) != 0 {
+		t.Fatalf("the chosen file swells %v and its neighbour %v", strandLift(0), strandLift(1))
 	}
 }
 
-// TestStrandWindow: only the tiles near the chosen one are built, however many there are, and those built are drawn
-// from the farthest to the nearest.
+// TestStrandWindow: only the files near the chosen one have posts and boxes, however many there are.
 func TestStrandWindow(t *testing.T) {
 	for _, c := range []struct {
-		at        float32
-		total     int
-		from, to  int
-		mostBuilt int
-	}{{0, 3, 0, 3, 3}, {0, 500, 0, 11, 11}, {250, 500, 248, 261, 13}, {250.5, 500, 248, 261, 13}, {499, 500, 497, 500, 3}} {
-		from, to := strandWindow(c.at, c.total)
-		if from != c.from || to != c.to || to-from > c.mostBuilt {
+		at       float32
+		total    int
+		from, to int
+	}{
+		{0, 3, 0, 3},
+		{0, 200, 0, strandAhead + 1},
+		{50, 200, 50 - strandBehind, 50 + strandAhead + 1},
+		{50.5, 200, 50 - strandBehind, 51 + strandAhead + 1},
+		{199, 200, 199 - strandBehind, 200},
+	} {
+		if from, to := strandWindow(c.at, c.total); from != c.from || to != c.to {
 			t.Errorf("strandWindow(%v, %d) = %d, %d; want %d, %d", c.at, c.total, from, to, c.from, c.to)
-		}
-		if f := strandFade(float32(from-1) - c.at); from > 0 && f > 0.01 {
-			t.Errorf("at %v, the tile before the window shows %v", c.at, f)
-		}
-		if f := strandFade(float32(to) - c.at); to < c.total && f > 0.01 {
-			t.Errorf("at %v, the tile after the window shows %v", c.at, f)
-		}
-	}
-	g := strandGeomAt(1)
-	var poses []strandPose
-	for s := float32(-3); s <= 8; s++ {
-		poses = append(poses, strandAt(s, g))
-	}
-	order := strandOrder(poses)
-	if last := order[len(order)-1]; last != 3 {
-		t.Fatalf("the tile drawn last is %d, not the chosen one", last)
-	}
-	for i := 1; i < len(order); i++ {
-		if poses[order[i]].z < poses[order[i-1]].z {
-			t.Fatalf("tile %d is drawn after the nearer %d", order[i], order[i-1])
 		}
 	}
 }
 
 // strandApp is an app on the cross's files, in All files, with n files in the vault; still, with reduced motion,
-// unless it glides: the CPU renderer of the tests draws the tiles in perspective slowly, frame after frame.
+// unless it glides: the CPU renderer of the tests paints the strand slowly, frame after frame.
 func strandApp(t *testing.T, n int, glides bool) (*app, *ui.Tester) {
 	t.Helper()
 	a, tt := crossApp(t)
@@ -157,7 +115,7 @@ func strandRow(a *app) int {
 }
 
 // TestFilesStrandKeys: the files lie along the strand; ↓ and ↑ move the choice, the wheel steps it, Return shows the
-// file's card, and Escape comes out of the folder, as on the column. A vault of hundreds builds a few tiles.
+// file's card, and Escape comes out of the folder, as on the column. A vault of hundreds builds boxes for a few files.
 func TestFilesStrandKeys(t *testing.T) {
 	a, tt := strandApp(t, 200, false)
 	if len(a.pane().crossFolders) != 1 || !tt.HasText("file000.txt") || !tt.HasText("file005.txt") {
@@ -209,7 +167,7 @@ func TestFilesStrandKeys(t *testing.T) {
 	}
 }
 
-// TestFilesStrandClicks: a click on a tile chooses it, a click on it chosen opens it, a folder opens in place and ←
+// TestFilesStrandClicks: a click on a file chooses it, a click on it chosen opens it, a folder opens in place and ←
 // comes out of it, and a right click shows the tile's options.
 func TestFilesStrandClicks(t *testing.T) {
 	a, tt := strandApp(t, 6, false)
