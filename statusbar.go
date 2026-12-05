@@ -44,8 +44,6 @@ type hint struct{ key, what string }
 // all (⌘P, ⌘K, ⌘F) are not among them: the palette lists every key.
 func (a *app) hints() []hint {
 	switch {
-	case a.keyDragging(): // a block lifted by the keys (blockkeys.go)
-		return []hint{{"↑↓", "blocks_hintMove"}, {"↵", "blocks_hintDrop"}, {"Esc", "blocks_hintCancel"}}
 	case a.pal.open:
 		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "off3"}, {">", "commands3"}, {"#", "tags4"}}
 	case a.pane().find.open:

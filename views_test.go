@@ -1007,48 +1007,45 @@ func TestPageHeadByKeys(t *testing.T) {
 	}
 }
 
-// TestBlockMoveByKeys checks a block moved by the keys as by its grip: ⌘⇧↑ lifts it aimed a paragraph up, ↑ aims it
-// further, Escape puts it back and does not leave the page, and Return lets it go where it is aimed (#698).
+// TestBlockMoveByKeys checks blocks moved by the keys as lines in VS Code: ⌥↑ and ⌥↓ move the block the caret is in
+// at once, the caret with it, and nothing past the first; with a selection over two blocks, both move and stay
+// selected.
 func TestBlockMoveByKeys(t *testing.T) {
 	a, tt := newTestApp(t, "one\n\ntwo\n\nthree\n")
 	tt.Frame()
 	tt.Advance(time.Second)
 	pn := a.pane()
-	at := pn.doc.Text().Len() - 2
+	at := pn.doc.Text().Len() - 2 // in "three"
 	pn.doc.SetSelection(at, at)
 	pn.refocus = true
 	tt.Frame()
 	tt.Frame()
-	home := pn.boxes[2].Top
-	tt.Key(ui.Cmd|ui.Shift, ui.KeyUp)
+	tt.Key(ui.Alt, ui.KeyUp)
 	tt.Frame()
-	if !pn.grip.keyed || pn.doc.Text().String() != "one\ntwo\nthree" {
-		t.Fatalf("⌘⇧↑ did not lift the block, or moved it at once: %v %q", pn.grip.keyed, pn.doc.Text().String())
+	if got := pn.doc.Text().String(); got != "one\nthree\ntwo" {
+		t.Fatalf("⌥↑ did not move the block up at once: %q", got)
 	}
-	// its card comes up over its own place and glides to where it is aimed (#706)
-	tt.Advance(600 * time.Millisecond)
+	if _, c := pn.doc.Selection(); c != 7 {
+		t.Fatalf("the caret did not go with the block: %d", c)
+	}
+	tt.Key(ui.Alt, ui.KeyUp)
+	tt.Key(ui.Alt, ui.KeyUp) // the first: it stays
 	tt.Frame()
-	if want := pn.boxes[1].Top - pn.grip.rooms[1]; pn.grip.keyY != want || want >= home {
-		t.Fatalf("the card goes to %v, not to the room above at %v (its own place %v)", pn.grip.keyY, want, home)
+	if got := pn.doc.Text().String(); got != "three\none\ntwo" || a.atHome(pn) {
+		t.Fatalf("⌥↑ twice more: %q, home %v", got, a.atHome(pn))
 	}
-	if !tt.HasText(msg("blocks_hintDrop")) {
-		t.Fatal("the status bar does not say the keys of the block lifted")
-	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(300 * time.Millisecond)
-	if pn.grip.keyed || pn.doc.Text().String() != "one\ntwo\nthree" || a.atHome(pn) {
-		t.Fatalf("Escape: lifted %v, %q, home %v", pn.grip.keyed, pn.doc.Text().String(), a.atHome(pn))
-	}
-	tt.Key(ui.Cmd|ui.Shift, ui.KeyUp)
+	tt.Key(ui.Alt, ui.KeyDown)
 	tt.Frame()
-	tt.Key(0, ui.KeyUp)
-	tt.Advance(300 * time.Millisecond)
-	tt.Key(0, ui.KeyEnter)
-	tt.Frame()
-	if got := pn.doc.Text().String(); got != "three\none\ntwo" || pn.grip.keyed {
-		t.Fatalf("let go two places up: %q", got)
+	if got := pn.doc.Text().String(); got != "one\nthree\ntwo" {
+		t.Fatalf("⌥↓: %q", got)
 	}
-	if _, c := pn.doc.Selection(); c != 3 {
-		t.Fatalf("the caret is not where it was in the block: %d", c)
+	pn.doc.SetSelection(1, 7) // from "one" into "three"
+	tt.Key(ui.Alt, ui.KeyDown)
+	tt.Frame()
+	if got := pn.doc.Text().String(); got != "two\none\nthree" {
+		t.Fatalf("⌥↓ over a selection of two blocks: %q", got)
+	}
+	if an, c := pn.doc.Selection(); an != 5 || c != 11 || pn.doc.Text().Slice(an, c).String() != "ne\nthr" {
+		t.Fatalf("the selection did not go with the blocks: %d,%d", an, c)
 	}
 }

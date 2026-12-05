@@ -42,7 +42,7 @@ a text, a number, a date or a link to every page of its collection. Regular coll
 Keys are the editor's, a word processor's: ⌘B ⌘I ⌘U, ⌘K a link, Tab ⇧Tab indent; ⌘Z undoes a conversion and
 gives the marks back. ⌘⇧M switches the caret (Slime, line, Back-man, speedDemon) with optional jelly effect. ⌘P opens the palette of commands and every setting, ⌘K
 goes to any page or collection by a few letters of it, ⌘F finds and replaces in the page, ⌘[ ⌘] go back and forward. A block - a paragraph and what is under it - has a grip (⋮⋮) on its left: its menu
-turns it into another kind, duplicates, moves or deletes it, and it drags; ⌘⇧↑ ⌘⇧↓ move it, `/` at the start of a
+turns it into another kind, duplicates, moves or deletes it, and it drags; ⌥↑ ⌥↓ move it, or the blocks selected, `/` at the start of a
 line turns it into a kind of block. `@` links a page or a date, or sets one of the page's choices: links are chips
 in the text and Obsidian's `[[Page]]`, `[[Page|alias]]`, `[[2026-11-05]]` in the file; a click on one opens its page,
 or makes it.
@@ -107,7 +107,7 @@ folders (`kitaplar/dune`); text is Markdown. What an agent does shows in the win
 | `collsettings.go`, `collicons.go` | Collection settings (General, Properties, Pages) and collection icons/colors |
 | `internal/library/properties.go`, `propsui.go`, `propkinds.go`, `tagfield.go` | Collection and page property schemas, typed editors, and tag inputs |
 | `chips.go`, `attachfile.go`, `images.go`, `limits.go`, `cover.go`, `banner.go`, `backlinks.go`, `links.go`, `headinglinks.go`, `relink.go`, `internal/library/relink.go` | Page/date chips, attached files, images, manual covers, banners, backlinks, heading links, and rename relinking |
-| `blockops.go`, `blockui.go`, `blockkeys.go`, `movecmd.go`, `selbar.go`, `slash.go` | Block drag (by the grip or the keys)/reorder/duplicate, the link field ⌘K opens over a selection, grip menu, and `/` block menu |
+| `blockops.go`, `blockui.go`, `blockkeys.go`, `movecmd.go`, `selbar.go`, `slash.go` | Block drag (by the grip, or ⌥↑ ⌥↓)/reorder/duplicate, the link field ⌘K opens over a selection, grip menu, and `/` block menu |
 | `palette.go`, `palgroups.go`, `find.go`, `nav.go`, `menu.go`, `ctxmenu.go`, `fieldmenu.go`, `menupanel.go`, `popmenu.go`, `confirm.go`, `toast.go`, `notify.go`, `recent.go` | Command palette (⌘K/⌘P), a band of glass as the dialogs are, in-page find & replace (⌘F), history navigation, menus, confirmations, toasts as the PS3's notices, in the pane of the day and the time at the top right, which opens downward for them, one at a time, system notifications, and recent libraries |
 | `mcp.go`, `mcp_server.go`, `mcp_extra.go`, `mcp_more.go`, `mcp_help.go`, `mcp_js.go`, `mcpsetup.go` | MCP HTTP server, agent tools, and per-collection permissions |
 | `settings_model.go`, `settings.go` | The settings (`Settings`, read, defaulted and written: `settings_model.go`, out of `mcp.go` since #695); their sections, each a folder of the cross, and the rows the bands of the cross and the account's screen are made of, white words parted by lines of light (`settings.go`: the settings' screen of its own is gone, #698) |

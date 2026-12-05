@@ -331,7 +331,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	// a page's too from its text, which has no use for the key, unless the editor's menu is open, which it closes
 	// (editorKey), and the account's from its fields, where a gamepad has no other way out (#700); the cross takes its
 	// own keys (cross.go)
-	if !home && (pn.screen == screenPage && !a.slash.open || pn.screen == screenAccount || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && !a.keyDragging() && c.Shortcut(0, ui.KeyEscape) {
+	if !home && (pn.screen == screenPage && !a.slash.open || pn.screen == screenAccount || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && c.Shortcut(0, ui.KeyEscape) {
 		switch {
 		case a.panelShown(): // the page's side panel first, beside it: a second press goes back
 			a.closePanel()

@@ -76,8 +76,9 @@ func appCommands() []appCmd {
 		{title: "smallerText", accel: "alt+cmd+-", menu: "view", glyph: iconEditing, run: func(a *app) { a.stepFont(-1) }},
 		{title: "resetTheFontSize", menu: "view", glyph: iconEditing, run: (*app).resetFont},
 
-		{title: "moveTheBlockUp", accel: "cmd+shift+up", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(-1) }, off: noPageOff},
-		{title: "moveTheBlockDown", accel: "cmd+shift+down", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(1) }, off: noPageOff},
+		// ⌥↑ and ⌥↓ are the editor's to take (blockMoveKey): shown, not bound
+		{title: "moveTheBlockUp", keys: "⌥↑", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(-1) }, off: noPageOff},
+		{title: "moveTheBlockDown", keys: "⌥↓", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(1) }, off: noPageOff},
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},
 		{title: "common_addProperty", accel: "alt+cmd+p", menu: "block", dots: true, glyph: iconPlus, run: func(a *app) { a.addProp(a.pane().page) }, off: noPageOff},
 		{title: "attachAFile", menu: "block", dots: true, glyph: iconAttach, run: (*app).pickFileToAttach, off: noPageOff},

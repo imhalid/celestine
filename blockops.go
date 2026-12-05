@@ -116,12 +116,13 @@ func swapBlocks(t richtext.Text, a0, a1, b0, b1 int) richtext.Text {
 	return y.FormatParagraphs(n, n, func(p *richtext.ParagraphStyle) { *p = st })
 }
 
-// moveBlock moves the block holding the caret up (-1) or down (1), past
-// the block next to it; the caret moves with it.
+// moveBlock moves the block holding the caret up (-1) or down (1), past the block next to it, as VS Code's ⌥↑ and
+// ⌥↓ move lines: with text selected, the blocks the selection runs over move together. The selection moves with
+// them.
 func moveBlock(doc *richtext.Document, dir int) bool {
 	t := doc.Text()
-	_, caret := doc.Selection()
-	s, e := blockRange(t, caret)
+	anchor, caret := doc.Selection()
+	s, e := selectedBlocks(t, min(anchor, caret), max(anchor, caret))
 	var a0, a1, b0, b1 int
 	if dir < 0 {
 		ps, pe, ok := prevBlock(t, s)
@@ -137,21 +138,34 @@ func moveBlock(doc *richtext.Document, dir int) bool {
 		a0, a1, b0, b1 = s, e, ns, ne
 	}
 	moved := swapBlocks(t, a0, a1, b0, b1)
-	off := caret - s
 	styles := paraStyles(t)
 	i0, i1, j0, j1 := paraIndex(t, a0), paraIndex(t, a1), paraIndex(t, b0), paraIndex(t, b1)
 	order := append(slices.Clone(styles[j0:j1+1]), styles[i0:i1+1]...)
+	shift := a0 - s // up: the blocks start where the one above did
+	if dir > 0 {
+		shift = b1 - b0 + 1 // down: after the one below and its newline
+	}
 	doc.Edit(func(ed *richtext.Edit) {
 		ed.Replace(a0, b1, moved)
 		restyle(ed, i0, order)
-		if dir < 0 {
-			ed.Select(a0+off, a0+off)
-		} else {
-			at := a0 + (b1 - b0) + 1 + off
-			ed.Select(at, at)
-		}
+		ed.Select(anchor+shift, caret+shift)
 	})
 	return true
+}
+
+// selectedBlocks is the run of blocks the text from lo to hi runs over, from the start of the first to the end of the
+// last; a selection that ends at the start of a line leaves that line out, as VS Code does.
+func selectedBlocks(t richtext.Text, lo, hi int) (int, int) {
+	s, e := blockRange(t, lo)
+	if hi > lo {
+		if ps, _ := t.ParagraphRange(hi); ps == hi {
+			hi--
+		}
+	}
+	for e < hi && e < t.Len() {
+		_, e = blockRange(t, e+1)
+	}
+	return s, e
 }
 
 // moveBlockTo moves block [s, e) to before the paragraph starting at to
