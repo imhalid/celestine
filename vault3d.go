@@ -29,6 +29,8 @@ import (
 type strandGeom struct {
 	pitch, half, dist float32
 	deep, rise        float32
+	// reveal is how far the strand has opened out from the chosen file, in files, as it comes in (strandOpen)
+	reveal float32
 }
 
 // strandBlades is how many blades a file is, and strandSpace how many blades' room is left between two files: none,
@@ -41,11 +43,20 @@ const (
 // strandGeomAt is the strand's geometry at the cross's zoom z for the window's room to the right of the chosen file:
 // it runs off the window's right edge before it would meet its vanishing point, which is a little past that edge.
 func strandGeomAt(z, room float32) strandGeom {
-	g := strandGeom{pitch: 14 * z, half: 66 * z, dist: 900 * z}
+	g := strandGeom{pitch: 14 * z, half: 66 * z, dist: 900 * z, reveal: strandOpened}
 	room = max(room, 240*z)
 	g.deep = g.dist / (room + 160*z)
 	g.rise = 0.5 * g.deep
 	return g
+}
+
+// strandOpened is a reveal past every file: the strand open whole.
+const strandOpened = 1e6
+
+// strandOpen is how far the strand is open u files from the chosen one, from 0 to 1, as it has come out to reveal
+// files: it opens from the chosen file out to both ends, each part widening from its middle as it is reached.
+func strandOpen(u, reveal float32) float32 {
+	return float32(smoothstep(float64((reveal - abs32(u)) / 0.9)))
 }
 
 // fileLen is how long a file and the room after it are along the strand.
@@ -94,7 +105,7 @@ func strandFrame(l, drift, z float32, g strandGeom) (cen, t, w [3]float32, half 
 	th := float64(drift*(1-sw)+strandTwistPer*l/g.fileLen()) * math.Pi / 180
 	s, c := float32(math.Sin(th)), float32(math.Cos(th))
 	w = add3(scale3(n1, c), scale3(n2, s))
-	return cen, t, w, g.half * (1 + 0.28*sw)
+	return cen, t, w, g.half * (1 + 0.28*sw) * (0.04 + 0.96*strandOpen(l/g.fileLen(), g.reveal))
 }
 
 // strandEdge is the point of the strand's edge on side (1 or -1) at l along it, swaying by drift.
@@ -259,10 +270,15 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 	}
 	tz := cross.TextZoom(z)
 	top := oy + cross.ItemTop*z
+	mo := a.strandMoves(c, items, row, key)
 	// the chosen file's middle: right of what is written about it, under where the chosen row is
 	mx := ox + max(250*z, min(430*z, 0.42*(w-ox)))
 	my := top + 205*z
 	g := strandGeomAt(z, w-mx)
+	if mo.in < 1 { // coming in, it opens out from the chosen file to both its ends
+		from, to := strandSpan(g)
+		g.reveal = easeInOut3(mo.in) * (max(-from, to) + 1)
+	}
 
 	box := ui.Box(c.Key("files-strand:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0).
 		HandleInput(func(ev ui.InputEvent) bool {
@@ -298,6 +314,7 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 		}
 		posts = append(posts, strandMark{i: i, s: s, bx: mx + bx, by: my + by, tx: mx + tx, ty: my + ty, f: bf})
 	}
+	hover := -1 // the file under the pointer, found as the boxes over them are built, before the strand is painted
 	box.Children(func() {
 		ui.Box(c.Key("strand-paint")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
 			Draw(func(p *ui.Painter, _ ui.Rect) {
@@ -306,9 +323,11 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 					t := float64(p.Now().UnixMilli()%strandSway) / strandSway
 					drift = 30 * float32(math.Sin(2*math.Pi*t))
 					p.AnimationFrameRate(30)
+					mo.motes = true
 				}
-				paintStrand(p, g, at, drift, n, tints, mx, my, top-24*z, z)
-				paintStrandPosts(p, g, posts, drift, tints, mx, my, z)
+				mo.hover = hover
+				paintStrand(p, g, at, drift, n, tints, mo, mx, my, top-24*z, z)
+				paintStrandPosts(p, g, posts, drift, tints, mo, mx, my, z)
 			})
 		// a box with no look over each file near the chosen one, from its post's top to under the strand, as wide as
 		// the room to its neighbours: its clicks and its name; the farthest first, so that the nearer are over them
@@ -326,6 +345,9 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 			it := items[i]
 			hit := ui.Box(c.Key("strand-file:" + it.key)).Absolute().Left(m.bx - half).Top(m.ty - 34*z).Width(2 * half).
 				Height(m.by - m.ty + g.half*1.2*m.f + 34*z).Role(ui.RoleButton).Label(it.label).Cursor(ui.CursorPointer)
+			if hit.Hovered() {
+				hover = i
+			}
 			if hit.Clicked() {
 				click(i)
 			}
@@ -333,7 +355,7 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 				more(i)
 			}
 		}
-		a.strandNames(c, items, posts, z, tz)
+		a.strandNames(c, items, posts, g, row, hover, z, tz)
 		if row < n {
 			var post *strandMark
 			for k := range posts {
@@ -341,7 +363,7 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 					post = &posts[k]
 				}
 			}
-			a.strandInfo(c, items[row], row, n, ox-46*z, top, mx, post, z, tz)
+			a.strandInfo(c, items[row], row, n, ox-46*z, top, mx, post, mo, z, tz)
 		}
 	})
 	return len(posts)
@@ -350,11 +372,17 @@ func (a *app) filesStrand(c *ui.Context, items []crossItem, row int, key string,
 // strandNames writes the names of the files near the chosen one over their posts, small, a little faint, as faint
 // as the post is far; the chosen file's is written at the left. A name that would run into the one before it, as
 // the posts come closer together into the distance, is left out.
-func (a *app) strandNames(c *ui.Context, items []crossItem, posts []strandMark, z, tz float32) {
+func (a *app) strandNames(c *ui.Context, items []crossItem, posts []strandMark, g strandGeom, row, hover int, z, tz float32) {
 	right := float32(math.Inf(-1)) // where the last name written ends
 	for k, m := range posts {
 		on := strandLift(m.s)
-		fog := strandPostFog(m) * (1 - on)
+		fog := strandPostFog(m) * (1 - on) * strandOpen(m.s+0.5*sign32(m.s), g.reveal)
+		if m.i == hover {
+			fog = min(1, fog*1.35)
+		}
+		if m.i == row { // the chosen file's is at the left; as it comes to the front, its diamond rings where its name was
+			continue
+		}
 		if fog <= 0.02 {
 			continue
 		}
@@ -383,6 +411,47 @@ func strandPostFog(m strandMark) float32 {
 	return fog
 }
 
+// strandLook is what the strand keeps between frames for its motions: the last frame it was built in and its column,
+// when it came in, the file chosen last and when it was.
+type strandLook struct {
+	seen     uint64
+	key      string
+	inAt     time.Time
+	row      int
+	chosenAt time.Time
+}
+
+// strandMoves is what moves on the strand of the column key, row chosen, in this frame, with its sounds: built after a
+// frame without it, it comes in, unrolling with its bells climbing; a file chosen has the light run over it and rings
+// its kind's bell. A frame is asked for while either moves; with reduced motion neither does.
+func (a *app) strandMoves(c *ui.Context, items []crossItem, row int, key string) strandMotion {
+	lk := &a.vault.look
+	now := c.Now()
+	if lk.seen+1 < a.frameSeq || lk.key != key {
+		lk.key, lk.inAt, lk.row, lk.chosenAt = key, now, row, now.Add(-strandFlash)
+		a.sound(cross.CueUnroll)
+	}
+	lk.seen = a.frameSeq
+	if row != lk.row {
+		lk.row, lk.chosenAt = row, now
+		kind := -1
+		if row < len(items) && strings.HasPrefix(items[row].key, "file:") {
+			kind = int(vaultKindOf(items[row].label))
+		}
+		a.soundPitched(cross.CueStrand, cross.StrandNote(kind))
+	}
+	mo := strandMotion{in: 1, flash: 1, row: row, hover: -1}
+	if fx.still {
+		return mo
+	}
+	mo.in = clamp01f(float32(now.Sub(lk.inAt)) / float32(strandUnroll))
+	mo.flash = clamp01f(float32(now.Sub(lk.chosenAt)) / float32(strandFlash))
+	if mo.in < 1 || mo.flash < 1 {
+		c.After(16 * time.Millisecond)
+	}
+	return mo
+}
+
 // strandMark is a file's post on the window: the file's place in the column and on the strand, where it rises from
 // the strand and where its top is, and how large it shows against the chosen file's depth.
 type strandMark struct {
@@ -392,13 +461,41 @@ type strandMark struct {
 	f              float32
 }
 
+// strandMotion is what moves on the strand in a frame: how far it has come in (0 to 1), how far the light that runs
+// over a file as it is chosen has gone (0 to 1, 1 when it is over), the chosen file and the one under the pointer
+// (-1 for none), and whether motes drift along it.
+type strandMotion struct {
+	in, flash  float32
+	row, hover int
+	motes      bool
+}
+
+// The strand's motions' times: its coming in, and the light over a file chosen.
+const (
+	strandUnroll = 1100 * time.Millisecond
+	strandFlash  = 520 * time.Millisecond
+)
+
+// easeOut3 is v eased out, as a cubic: quick, then slowing to its end.
+func easeOut3(v float32) float32 { v = 1 - clamp01f(v); return 1 - v*v*v }
+
+// easeInOut3 is v eased in and out, as a cubic: slow from its start, quick in its middle, slow to its end.
+func easeInOut3(v float32) float32 {
+	v = clamp01f(v)
+	if v < 0.5 {
+		return 4 * v * v * v
+	}
+	w := -2*v + 2
+	return 1 - w*w*w/2
+}
+
 // paintStrand paints the strand about the chosen file's middle mx, my, the strand at at among n files, each file in
 // tints of its kind: a glow behind the chosen file; its blades from the farthest to the nearest, each a pane of glass
 // lit at its two ends and clear between them, as lit as it faces the light, its back a deeper blue, the chosen file's
 // white and of its color; and its two edges, threads of light along the blades' ends that wind about each other with
 // the twist. Over the cross's bar, above ceil, it fades out. drift sways the strand about itself, all but the chosen
 // file, as the wave moves under it.
-func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []ui.Color, mx, my, ceil, z float32) {
+func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []ui.Color, mo strandMotion, mx, my, ceil, z float32) {
 	from, to := strandSpan(g)
 	type shown struct {
 		pts       [4][2]float32
@@ -412,13 +509,13 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 	// the glow behind the chosen file: where the strand is at the nearest file's middle, in its color
 	if near := int(math.Round(float64(at))); near >= 0 && near < n {
 		s := float32(near) - at
-		if k := strandLift(s); k > 0.01 {
+		if k := strandLift(s) * strandOpen(0, g.reveal) * (1 + 0.7*(1-mo.flash)); k > 0.01 {
 			cx, cy, cz := strandCenter(s*g.fileLen(), g)
 			if x, y, f, ok := strandProject([3]float32{cx, cy, cz}, g); ok {
 				r := g.half * 2.6 * f
 				col := tints[near].Mix(crossInk, 0.35)
 				p.FillRadialGradient(ui.Rect{X: mx + x - r, Y: my + y - r, W: 2 * r, H: 2 * r}, ui.RadialGradient{Radius: r,
-					Stops: []ui.GradientStop{{Color: col.Alpha(0.3 * k), At: 0}, {Color: col.Alpha(0.1 * k), At: 0.45}, {Color: col.Alpha(0), At: 1}}}, r)
+					Stops: []ui.GradientStop{{Color: col.Alpha(min(0.5, 0.3*k)), At: 0}, {Color: col.Alpha(0.1 * k), At: 0.45}, {Color: col.Alpha(0), At: 1}}}, r)
 			}
 		}
 	}
@@ -452,6 +549,7 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 				sh.pts[j] = [2]float32{mx + x, my + y}
 				fog = min(fog, strandFog(f))
 			}
+			fog *= strandOpen(u, g.reveal)
 			if !ok || fog <= 0.01 {
 				continue
 			}
@@ -476,6 +574,17 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 				col = col.Mix(crossInk.Mix(tint, 0.34), lift)
 				alpha += (0.72 - alpha) * lift
 			}
+			glint := float32(0) // the light running over a file just chosen, from its left to its right
+			if file == mo.row && mo.flash < 1 {
+				band := -0.75 + 1.5*easeOut3(mo.flash)
+				d := (u - s - band) / 0.17
+				glint = float32(math.Exp(-float64(d*d))) * (1 - mo.flash*0.5)
+				alpha += (1 - alpha) * 0.8 * glint
+				col = col.Mix(crossInk, 0.85*glint)
+			}
+			if file == mo.hover && file != mo.row { // under the pointer: a little lit
+				alpha += 0.12
+			}
 			alpha *= fog
 			sh.lit = col.Alpha(min(1, alpha*1.5))
 			sh.side = col.Alpha(alpha * 0.35)
@@ -483,7 +592,7 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 			ax, ay := (sh.pts[0][0]+sh.pts[1][0])/2, (sh.pts[0][1]+sh.pts[1][1])/2
 			bx, by := (sh.pts[2][0]+sh.pts[3][0])/2, (sh.pts[2][1]+sh.pts[3][1])/2
 			sh.angle = float32(math.Atan2(float64(ax-bx), float64(by-ay)) * 180 / math.Pi)
-			sh.edge = ui.RGBA(255, 255, 255, (0.3+0.5*lit+0.2*lift)*fog)
+			sh.edge = ui.RGBA(255, 255, 255, min(1, (0.3+0.5*lit+0.2*lift+0.6*glint)*fog))
 			blades = append(blades, sh)
 		}
 	}
@@ -507,6 +616,46 @@ func paintStrand(p *ui.Painter, g strandGeom, at, drift float32, n int, tints []
 		p.StrokePolyline([][2]float32{b.pts[2], b.pts[3]}, 1.2, b.edge)
 	}
 	paintStrandEdges(p, g, at, drift, n, mx, my, ceil, z, from, to)
+	if mo.motes {
+		paintStrandMotes(p, g, drift, mx, my, ceil, z, from, to)
+	}
+}
+
+// strandMoteCount is how many motes of light drift along the strand.
+const strandMoteCount = 46
+
+// paintStrandMotes paints motes of light drifting along the strand from from to to files from the chosen one, each at
+// its own pace and its own place across it, a little off its face, twinkling, as the wave's specks do.
+func paintStrandMotes(p *ui.Painter, g strandGeom, drift, mx, my, ceil, z, from, to float32) {
+	t := float64(p.Now().UnixMilli()%1_000_000) / 1000
+	span := float64(to - from)
+	for i := range strandMoteCount {
+		h := func(k int) float64 { // a fixed number from 0 to 1 for the mote and k
+			v := math.Sin(float64(i*97+k*31)+0.5) * 43758.5453
+			return v - math.Floor(v)
+		}
+		pace := 0.06 + 0.1*h(1) // files a second, toward the far end
+		u := float32(math.Mod(h(2)*span+t*pace, span)) + from
+		across := float32(h(3)*2 - 1)
+		cen, _, w, half := strandFrame(u*g.fileLen(), drift, z, g)
+		q := add3(cen, scale3(w, across*half*1.05))
+		q[2] += float32(h(4)*2-1) * 14 * z
+		x, y, f, ok := strandProject(q, g)
+		if !ok {
+			continue
+		}
+		x, y = mx+x, my+y
+		twinkle := float32(0.5 + 0.5*math.Sin(t*(1.5+2*h(5))+6.28*h(6)))
+		k := strandFog(f) * clamp01f((y-ceil+40*z)/(80*z)) * clamp01f(min(u-from, to-u)/1.5) * strandOpen(u, g.reveal) * (0.25 + 0.75*twinkle)
+		if k < 0.02 {
+			continue
+		}
+		r := (0.9 + 1.3*float32(h(7))) * z * max(0.6, min(1.6, f))
+		glow := r * 4
+		p.FillRadialGradient(ui.Rect{X: x - glow, Y: y - glow, W: 2 * glow, H: 2 * glow}, ui.RadialGradient{Radius: glow,
+			Stops: []ui.GradientStop{{Color: ui.RGBA(200, 220, 255, 0.3*k), At: 0}, {Color: ui.RGBA(200, 220, 255, 0), At: 1}}}, glow)
+		p.Fill(ui.Rect{X: x - r, Y: y - r, W: 2 * r, H: 2 * r}, ui.RGBA(255, 255, 255, 0.85*k), r)
+	}
 }
 
 // paintStrandEdges paints the strand's two edges from from to to files from the chosen one: threads of light along
@@ -532,7 +681,7 @@ func paintStrandEdges(p *ui.Painter, g strandGeom, at, drift float32, n int, mx,
 				continue
 			}
 			x, y = mx+x, my+y
-			edges[e] = append(edges[e], [3]float32{x, y, k * strandFog(f) * clamp01f((y-ceil+40*z)/(80*z))})
+			edges[e] = append(edges[e], [3]float32{x, y, k * strandOpen(u, g.reveal) * strandFog(f) * clamp01f((y-ceil+40*z)/(80*z))})
 		}
 	}
 	// in runs of a few steps, each as bright as its middle: one stroke a run, not one a step
@@ -561,11 +710,14 @@ func paintStrandEdges(p *ui.Painter, g strandGeom, at, drift float32, n int, mx,
 // paintStrandPosts paints the posts over the files near the chosen one, the strand about mx, my turned by drift: a
 // thread of light up from the strand's upper edge at the file's middle and a diamond at its top, the chosen file's
 // larger, filled and glowing in its kind's color, the others hollow and as faint as they are far.
-func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift float32, tints []ui.Color, mx, my, z float32) {
+func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift float32, tints []ui.Color, mo strandMotion, mx, my, z float32) {
 	var path ui.Path
 	for _, m := range posts {
 		on := strandLift(m.s)
-		fog := strandPostFog(m)
+		fog := strandPostFog(m) * strandOpen(m.s+0.5*sign32(m.s), g.reveal)
+		if m.i == mo.hover && m.i != mo.row {
+			fog = min(1, fog*1.6)
+		}
 		if fog <= 0.01 {
 			continue
 		}
@@ -581,6 +733,14 @@ func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift flo
 			p.StrokePolyline([][2]float32{{m.tx, base}, {m.tx, m.ty}}, 1, ui.RGBA(255, 255, 255, (0.22+0.5*on)*fog))
 		}
 		r := (4.5 + 3.5*on) * z * max(0.7, min(1.2, m.f))
+		if m.i == mo.row && mo.flash < 1 { // chosen: it swells and gives off a ring of light
+			pop := float32(math.Sin(math.Pi * float64(min(1, mo.flash*2.2))))
+			r *= 1 + 0.55*pop
+			ring := r * (1.3 + 4.5*easeOut3(mo.flash))
+			var circle ui.Path
+			circle.Circle(m.tx, m.ty, ring)
+			p.StrokePath(&circle, 1.2, tints[m.i].Mix(crossInk, 0.5).Alpha(0.6*(1-mo.flash)*fog))
+		}
 		path.Reset().MoveTo(m.tx, m.ty-r).LineTo(m.tx+r, m.ty).LineTo(m.tx, m.ty+r).LineTo(m.tx-r, m.ty).Close()
 		if on > 0.01 {
 			glow := r * 4
@@ -596,7 +756,7 @@ func paintStrandPosts(p *ui.Painter, g strandGeom, posts []strandMark, drift flo
 // at mx: its picture, and beside it, as the PS3 wrote the chosen row's, where it is among the n, its name, large and
 // lit, and under it a file's kind, size, folder and when it was put in, or another item's line; a line of light runs
 // from under its name to the chosen file's post.
-func (a *app) strandInfo(c *ui.Context, it crossItem, at, n int, x, y, mx float32, post *strandMark, z, tz float32) {
+func (a *app) strandInfo(c *ui.Context, it crossItem, at, n int, x, y, mx float32, post *strandMark, mo strandMotion, z, tz float32) {
 	width := max(120*z, mx-x-70*z)
 	ui.Row(c.Key("strand-info")).Absolute().Left(x).Top(y).Width(width).Gap(16 * z).AlignItems(ui.Start).IgnoreInput(true).
 		Children(func() {
@@ -635,12 +795,12 @@ func (a *app) strandInfo(c *ui.Context, it crossItem, at, n int, x, y, mx float3
 			if post.tx-lx < 20*z {
 				return
 			}
-			pts := [][2]float32{{lx, ly}, {post.tx - 30*z, ly}, {post.tx - 12*z, post.ty}}
-			for i := 1; i < len(pts); i++ {
-				seg := [][2]float32{pts[i-1], pts[i]}
-				p.StrokePolyline(seg, 3, ui.RGBA(170, 200, 255, 0.08))
-				p.StrokePolyline(seg, 1, ui.RGBA(255, 255, 255, 0.42))
-			}
+			// drawn out from the name toward the post as a file is chosen, and as the strand comes in
+			reach := easeOut3(min(mo.flash*1.4, mo.in*1.2))
+			var line ui.Path
+			line.MoveTo(lx, ly).LineTo(post.tx-30*z, ly).LineTo(post.tx-12*z, post.ty).Trim(0, reach)
+			p.StrokePath(&line, 3, ui.RGBA(170, 200, 255, 0.08))
+			p.StrokePath(&line, 1, ui.RGBA(255, 255, 255, 0.42))
 		})
 }
 
@@ -661,4 +821,15 @@ func norm3(a [3]float32) [3]float32 {
 		return a
 	}
 	return scale3(a, 1/l)
+}
+
+// sign32 is v's sign: -1, 0 or 1.
+func sign32(v float32) float32 {
+	switch {
+	case v < 0:
+		return -1
+	case v > 0:
+		return 1
+	}
+	return 0
 }

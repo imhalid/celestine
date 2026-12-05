@@ -32,6 +32,7 @@ type vaultState struct {
 	ged     vaultGroupEdit
 	move    vaultMove
 	strand  strandWheel // the wheel over the files' strand (vault3d.go)
+	look    strandLook  // the strand's motions between frames (vault3d.go)
 	// the pictures' own colors, by their ids, and those asked for, as their files were (vaulthue.go)
 	hues     map[string]pictureHue
 	hueAsked map[string]time.Time

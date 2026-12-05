@@ -28,6 +28,8 @@ const (
 	CueMenu               // a row's menu
 	CueHome               // back to the cross
 	CueDelete             // to the trash
+	CueStrand             // a file passed to on the files' strand: a bell, pitched by the file's kind (StrandNote)
+	CueUnroll             // the files' strand coming in: a breath rising and bells climbing the scale
 	CueCount
 )
 
@@ -115,14 +117,28 @@ var voices = [CueCount][]voice{
 		note(d4, 0.1, 0.3, 0.05, soft), body(0.1, 0.08, 190, 105)},
 	CueDelete: {whoosh(0, 0.1, 1200, 400, 0.025), note(fs4, 0, 0.1, 0.11, warm), note(d4, 0.06, 0.22, 0.12, warm),
 		body(0.06, 0.11, 150, 80)},
+	CueStrand: {note(d5, 0, 0.42, 0.06, chime), note(d6, 0.004, 0.2, 0.018, glass)},
+	CueUnroll: {whoosh(0, 0.42, 300, 2600, 0.035), note(d5, 0.04, 0.3, 0.06, chime), note(fs5, 0.1, 0.3, 0.06, chime),
+		note(a5, 0.16, 0.32, 0.06, chime), note(d6, 0.22, 0.5, 0.065, chime)},
 }
 
 // wet is how much of a cue goes to the room: little for what is repeated, more for what happens.
-var wet = [CueCount]float64{CueMove: 0.04, CueLimit: 0.05, CueTab: 0.07, CueConfirm: 0.16, CueHome: 0.14, CueEnter: 0.14}
+var wet = [CueCount]float64{CueStrand: 0.2, CueUnroll: 0.22, CueMove: 0.04, CueLimit: 0.05, CueTab: 0.07, CueConfirm: 0.16, CueHome: 0.14, CueEnter: 0.14}
 
 // Drift is how far, in cents, a cue played again and again goes off its pitch, each time at random, so as not to
 // tire: the moves most.
 var Drift = [CueCount]float64{CueMove: 14, CueLimit: 14, CueTab: 8, CueOn: 5, CueOff: 5, CueBack: 5}
+
+// StrandNote is how many semitones over D the bell of the files' strand rings for a file of kind (the app's file
+// kinds, in their order: other, key, script, config, image, document, data, archive), on D major's pentatonic scale,
+// so that a run along the strand plays a tune of what is in it.
+func StrandNote(kind int) float64 {
+	notes := [...]float64{0, 7, 2, 4, 9, 12, 14, -3}
+	if kind < 0 || kind >= len(notes) {
+		return 0
+	}
+	return notes[kind]
+}
 
 // Render makes cue: its samples at Rate, two channels interleaved, in [-1, 1].
 func Render(cue Cue) []float32 {
