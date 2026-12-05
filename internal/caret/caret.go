@@ -41,6 +41,7 @@ func init() {
 		{"line", func() FX { return lineCaret{} }}, // the default (savedCaret)
 		{"Back-man", func() FX { return newBackman() }},
 		{"speedDemon", func() FX { return newSpeedDemon() }},
+		{"PS3", func() FX { return newPS3() }}, // the PS3 look's, the default (#701)
 	}
 }
 

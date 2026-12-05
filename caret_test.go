@@ -377,3 +377,20 @@ func TestCaretAtAWrap(t *testing.T) {
 	}
 	same("a click past the line's end")
 }
+
+// TestCaretPS3ByDefault: the line, the old default, becomes the PS3's caret once; a caret chosen after that, the line
+// too, is kept, and one chosen before (Back-man) is never touched (#701).
+func TestCaretPS3ByDefault(t *testing.T) {
+	for _, c := range []struct{ name, want string }{{"", "PS3"}, {"line", "PS3"}, {"Back-man", "Back-man"}} {
+		s := Settings{CaretName: c.name}
+		s.normalize()
+		if s.CaretName != c.want || !s.CaretPS3 {
+			t.Errorf("%q: caret %q (given %v), want %q", c.name, s.CaretName, s.CaretPS3, c.want)
+		}
+	}
+	s := Settings{CaretName: "line", CaretPS3: true}
+	s.normalize()
+	if s.CaretName != "line" {
+		t.Errorf("the line chosen after the PS3 caret was given became %q", s.CaretName)
+	}
+}

@@ -52,6 +52,7 @@ type Settings struct {
 	AppTheme       int      `json:"appTheme,omitempty"`     // the accent's color: an index of appThemes (appthemes.go), 0 Ryugo's blue
 	Caret          int      `json:"caret,omitempty"`        // 0 Slime, 1 line, 2 Back-man, 3 speedDemon
 	CaretName      string   `json:"caretName,omitempty"`    // the caret by name
+	CaretPS3       bool     `json:"caretPS3,omitempty"`     // the PS3 caret was given once in the place of the line, the old default (#701)
 	Jelly          bool     `json:"jelly,omitempty"`        // the jelly, put on any caret but the slime
 	FontSize       float64  `json:"fontSize,omitempty"`     // the text's, 16.5
 	LineHeight     float64  `json:"lineHeight,omitempty"`   // 1.55
@@ -242,6 +243,12 @@ const legacySyncServer = "https://ryudit.halid.dev"
 // normalize brings the values that pick from a list into range: a settings file, an import or a profile may hold
 // any number, and an index out of range would fail at every frame. It also migrates the legacy default sync URL.
 func (s *Settings) normalize() {
+	if !s.CaretPS3 { // the line was everyone's caret by default: the PS3 look's is now (#701), chosen once
+		if s.CaretName == "line" || s.CaretName == "" && s.Caret <= 0 {
+			s.CaretName = "PS3"
+		}
+		s.CaretPS3 = true
+	}
 	s.Theme = ((s.Theme % 3) + 3) % 3
 	s.AppTheme = ((s.AppTheme % len(appThemes)) + len(appThemes)) % len(appThemes)
 	if s.Wave < 0 || s.Wave >= len(waveIDs) { // none of the colorings: the wave's own, Midnight

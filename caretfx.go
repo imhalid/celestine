@@ -64,7 +64,7 @@ var legacyCarets = []string{"Slime", "Mizan", "Pacman", "Jöle (Smear)", "Enerji
 
 // savedCaret is the caret the settings keep: by its name, or, in settings of before the
 // name was kept, by its old number. With none chosen, and for a caret that is no more, it
-// is the plain line (#282).
+// is the PS3's (#701).
 func (a *app) savedCaret() caretfx.Kind {
 	name := a.settings.CaretName
 	if name == "" && a.settings.Caret > 0 && a.settings.Caret < len(legacyCarets) {
@@ -75,5 +75,5 @@ func (a *app) savedCaret() caretfx.Kind {
 			return k
 		}
 	}
-	return caretfx.KindLine()
+	return caretfx.KindPS3()
 }

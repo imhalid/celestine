@@ -786,7 +786,9 @@ func (a *app) drawCaret(p *ui.Painter, pn *paneState, r ui.Rect) {
 	}
 	a.caretDraws++
 	anchor, caret := pn.doc.Selection()
-	if a.caretBlinkOff(p, pn, anchor, caret) { // the off half of a blink
+	// the off half of a blink; the PS3's caret breathes in its place, as its effects are drawn (#701)
+	breathes := a.caretKind == caretfx.KindPS3() && !a.settings.NoCaretFX && !fx.still
+	if a.caretBlinkOff(p, pn, anchor, caret) && !breathes {
 		return
 	}
 	if anchor != caret || a.settings.NoCaretFX || fx.still { // over a selection, with the effects off or reduced motion, a plain caret: the jelly would hide what is selected
