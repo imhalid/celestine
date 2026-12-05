@@ -383,6 +383,7 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	cell.Children(func() {
 		in = ui.TextInputBase(kc, buf).Grow(1).MinWidth(0).Placeholder(empty).PlaceholderColor(t.TextMuted.Alpha(0.5)).
 			TextColor(t.Text).FontSize(propFs).FocusRing(false).Label(locales.PropsValueLabel(pr.Name))
+		a.ps3Field(in, *buf, caretLook{size: propFs})
 		a.fieldMenu(in, buf, fieldOpts{oneLine: true, changed: func() { a.commitValue(p, pr.ID, key, *buf) }, more: func() []menuItem { return a.propRowMenu(p, pr) }})
 	})
 	if i, st := xmbStopKeys(in), xmbNav; i >= 0 { // a stop of the page's head: ↑ and ↓ go on, ⇧↵ opens the property's menu

@@ -333,6 +333,7 @@ func (a *app) settingsTaskTags(c *ui.Context) {
 							ui.Text(c, "#").FontSize(12).Font(monoStack).TextColor(cl.Muted)
 							in := ui.TextInputBase(c.Key("tagslot-in"+strconv.Itoa(i)), &v).Label(locales.TasksTagSlot(i+1)).FontSize(12).
 								Font(monoStack).Placeholder(s.name).PlaceholderColor(cl.Muted).Padding(5, 0).Width(92).FocusRing(false)
+							a.ps3Field(in, v, caretLook{size: 12, family: monoStack})
 							if in.Changed() {
 								for len(a.settings.TaskTags) < len(tagStatusSlots) {
 									a.settings.TaskTags = append(a.settings.TaskTags, "")

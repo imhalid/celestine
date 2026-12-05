@@ -170,6 +170,7 @@ func (a *app) linkField(c *ui.Context, b *selBar, page *linkInfo, address string
 			})
 			field := ui.TextInputBase(c.Key("selbar-url"), &b.url).Grow(1).MinWidth(0).FontSize(13.5).TextColor(cl.Text).
 				Placeholder(locales.SelectionPasteAddress()).PlaceholderColor(cl.Muted).FocusRing(false).Label(locales.SelectionLinkAddress())
+			a.ps3Field(field, b.url, caretLook{size: 13.5})
 			in := a.fieldMenu(field, &b.url, fieldOpts{oneLine: true}).AutoFocus()
 			if address != "" { // the key that sets it
 				ui.Box(c.Key("selbar-enter")).Height(20).Padding(0, 6).Radius(rad(5)).Background(cl.Fill).Border(1, cl.Hairline).

@@ -351,6 +351,7 @@ func (a *app) settingsFonts(c *ui.Context) {
 				in := ui.TextInputBase(c.Key("fontq"+strconv.Itoa(ri)), &q).Label(locales.FontsSearchTypefaces()).Placeholder(locales.FontsSearchTypefaces2()).PlaceholderColor(cl.Muted).
 					FontSize(13).Padding(7, 10).Radius(rad(8)).FocusRing(false)
 				fieldLook(in, cl, in.Focused())
+				a.ps3Field(in, q, caretLook{size: 13, padL: 10, padR: 10})
 				a.fieldMenu(in, &q, fieldOpts{oneLine: true, changed: func() { a.fonts.query[ri] = q }})
 				if in.Changed() {
 					a.fonts.query[ri] = q

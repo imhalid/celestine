@@ -618,6 +618,7 @@ func (a *app) paletteView(c *ui.Context) {
 					in := ui.TextInputBase(c.Key("palette-in"), &a.pal.text).Label(locales.PaletteInputLabel()).
 						Placeholder(palPlaceholder(mode)).PlaceholderColor(palFaint).TextColor(crossInk).
 						FontSize(16).Grow(1).FocusRing(false).AutoFocus()
+					a.ps3Field(in, a.pal.text, caretLook{size: 16, cross: true})
 					a.fieldMenu(in, &a.pal.text, fieldOpts{oneLine: true, changed: func() {
 						a.pal.query = a.pal.text
 						if mode != '@' {

@@ -60,6 +60,7 @@ type app struct {
 
 	scrolls        map[string]*ui.ScrollState // the scrolls the app keeps for its scroll areas, by name (scrollareas.go)
 	frameSeq       uint64                     // the frames built, counted
+	fc             fieldCaret                 // the caret of the text field with the keys (fieldcaret.go, #702)
 	frameNow       time.Time                  // the window's time this frame (c.Now): what the app's own animations are timed by
 	meter          frameMeter                 // what CELESTINE_FRAMES counts and the debug mode shows (framemeter.go)
 	wframe         frameState                 // the window's frame (windowframe.go)
@@ -192,6 +193,7 @@ func (a *app) viewFrame(c *ui.Context) {
 		defer close(a.firstFrame) // the first frame, built: what waited for it goes on (prewarm.go)
 	}
 	a.frameSeq++
+	caretApp = a
 	a.frameNow = c.Now()
 	a.propEditSeen = false
 	a.lockDays()          // the journal's past days locked, today's not (journal.go, #622)
@@ -322,6 +324,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	// the palette over the dialogs: ⌘P with one open shows it above them, not behind (#483)
 	a.paletteView(c)
 	a.lightboxView(c)
+	a.fieldCaretView(c) // the caret of the field with the keys, over all of it (fieldcaret.go)
 	// a screen goes back to the cross with Escape, as the PS3's ○ did: asked last, after what is in the screen or
 	// over it (a day of the calendar, the palette, the editor's menus, a name being changed) took the key for itself;
 	// a page's too from its text, which has no use for the key, unless the editor's menu is open, which it closes

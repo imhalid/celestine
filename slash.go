@@ -884,6 +884,7 @@ func (a *app) slashView(c *ui.Context) {
 			ph := msg(map[string]string{"link": "findAPage4", "embed": "slash_embedPlaceholder", "date": "slash_datePlaceholder", "query": "query2"}[s.view])
 			in := ui.TextInputBase(c.Key("slash-in"), &s.field).Label(ph).Placeholder(ph).PlaceholderColor(cl.Muted).
 				FontSize(14).Grow(1).FocusRing(false).AutoFocus()
+			a.ps3Field(in, s.field, caretLook{size: 14})
 			a.fieldMenu(in, &s.field, fieldOpts{oneLine: true})
 			if in.Focused() {
 				s.fin = true

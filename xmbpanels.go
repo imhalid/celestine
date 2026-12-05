@@ -316,6 +316,7 @@ func xmbTagInput(c *ui.Context, tags *[]string, o ryugo.TagInputOptions) ui.Elem
 		if len(*tags) == 0 {
 			field.Placeholder(o.Placeholder)
 		}
+		ps3Field(field, *text, caretLook{size: 13.5, padL: 4, cross: true})
 		if o.Label != "" {
 			field.Label(o.Label)
 		}

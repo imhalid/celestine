@@ -85,6 +85,7 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 		if o.Password && !*reveal {
 			field.Password()
 		}
+		ps3Field(field, *value, caretLook{size: xmbFieldFont(o.Size), password: o.Password && !*reveal, cross: true})
 		if band.in { // a dialog's: the focus is its own as the dialog opens (dialogBand)
 			band.fields++
 		}
@@ -160,6 +161,7 @@ func xmbTextarea(c *ui.Context, value *string, o ryugo.TextareaOptions) ui.Eleme
 		if o.Label != "" {
 			area.Label(o.Label)
 		}
+		ps3Field(area, *value, caretLook{size: 13.5, area: true, cross: true})
 		if o.MaxLength > 0 || o.Count {
 			s := itoa(n)
 			if o.MaxLength > 0 {
