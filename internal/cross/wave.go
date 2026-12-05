@@ -54,11 +54,79 @@ const Month = len(Colorings) + 1
 // chosen before it came keeps its number.
 const Shimmer = Month + 1
 
-// Twilight is a deep violet, nearly indigo at its bottom and lit purple in its middle, deeper by night, whose specks are
-// many and violet and glint as they turn: the PS3's purple months with their specks of light brought forward.
+// Twilight is a deep violet, nearly indigo at its bottom and lit purple in its middle, deeper by night: the PS3's
+// purple months, neither bright nor dark, the tone the other colorings are brought down to (toned).
 var Twilight = Coloring{
 	Field{{40, 18, 92}, {92, 40, 156}, {12, 6, 36}, {46, 18, 102}, {84, 38, 150}},
 	Field{{22, 10, 56}, {58, 24, 108}, {6, 3, 18}, {28, 10, 66}, {50, 22, 96}},
+}
+
+// The scenes are grounds of their own drawn by a shader of their own in place of the wave's ground, veil and specks,
+// numbered after Twilight so that a coloring chosen before they came keeps its number: Aurora, a violet aurora over a
+// night sky; Lagoon, soft dots of turquoise, blue and deep green drifting across bands of the same colors; Silk, sheets
+// and threads of silk in teal and gold that turn slowly; and LakeAurora, an aurora over a violet night and its
+// reflection in a lake. Their fields are their colors as a gradient, for the tile and with the shaders off.
+const (
+	Aurora = Shimmer + 1 + iota
+	Lagoon
+	Silk
+	LakeAurora
+)
+
+// Last is the number of the last coloring: the colorings run from 0 (Midnight) to it.
+const Last = LakeAurora
+
+// IsScene reports whether coloring n is a scene, drawn by a shader of its own.
+func IsScene(n int) bool { return n >= Aurora && n <= Last }
+
+// scenes are the scenes' fields, by their numbers from Aurora, the same by day and by night: a scene keeps its own
+// sky.
+var scenes = [Last - Aurora + 1]Field{
+	{{34, 31, 99}, {21, 22, 57}, {16, 9, 32}, {16, 14, 32}, {22, 21, 60}},   // aurora
+	{{7, 31, 46}, {5, 21, 32}, {5, 21, 32}, {6, 32, 46}, {14, 52, 78}},      // lagoon
+	{{54, 85, 106}, {24, 27, 28}, {4, 6, 7}, {5, 7, 8}, {63, 59, 50}},       // silk
+	{{30, 26, 69}, {27, 24, 61}, {30, 32, 82}, {22, 24, 56}, {40, 38, 110}}, // lake aurora
+}
+
+// toned are Colorings brought down to Twilight's tone: each field darkened until it is no brighter than Twilight's, as
+// bright measured by the mean of its colors' brightest channels, and its colors made deeper as much as it was
+// darkened, so that it is rich as Twilight is rather than dull. None is made brighter: Black stays as it is.
+var toned = func() (out [len(Colorings)]Coloring) {
+	for i, c := range Colorings {
+		out[i] = Coloring{tone(c.Day, Twilight.Day), tone(c.Night, Twilight.Night)}
+	}
+	return out
+}()
+
+// toneDeepen is how much deeper tone makes a field's colors for all of its brightness it takes away: a field halved
+// has its channels 1.6 times as far from their mean.
+const toneDeepen = 1.2
+
+// tone is field f with its colors deepened and darkened to field to's brightness, or f when it is no brighter.
+func tone(f, to Field) Field {
+	deep := 1 + toneDeepen*(1-min(1, brightness(to)/brightness(f)))
+	for i := range f {
+		mean := (f[i][0] + f[i][1] + f[i][2]) / 3
+		for j := range f[i] {
+			f[i][j] = min(255, max(0, mean+(f[i][j]-mean)*deep))
+		}
+	}
+	k := min(1, brightness(to)/brightness(f))
+	for i := range f {
+		for j := range f[i] {
+			f[i][j] *= k
+		}
+	}
+	return f
+}
+
+// brightness is the mean of the brightest channel of field f's colors.
+func brightness(f Field) float32 {
+	var sum float32
+	for _, c := range f {
+		sum += max(c[0], c[1], c[2])
+	}
+	return sum / float32(len(f))
 }
 
 // smooth is GLSL's smoothstep.
@@ -77,16 +145,19 @@ func NightPart(t time.Time) float32 {
 	return float32(smooth(18.5, 20.33, h))
 }
 
-// Of is coloring n of the wave at t: 1 to 13 one of Colorings, Month the month's, Shimmer Twilight, and 0 or any other
-// number Midnight.
+// Of is coloring n of the wave at t: 1 to 13 one of Colorings (toned), Month the month's, Shimmer Twilight, a scene's
+// field, and 0 or any other number Midnight.
 func Of(n int, t time.Time) Coloring {
 	switch {
 	case n >= 1 && n <= len(Colorings):
-		return Colorings[n-1]
+		return toned[n-1]
 	case n == Month:
-		return Colorings[t.Month()-1]
+		return toned[t.Month()-1]
 	case n == Shimmer:
 		return Twilight
+	case IsScene(n):
+		f := scenes[n-Aurora]
+		return Coloring{f, f}
 	}
 	return Midnight
 }
@@ -120,12 +191,8 @@ func Glide(shown, target [15]float32, dt time.Duration) [15]float32 {
 // colorGlide is the time constant of Glide.
 const colorGlide = 650 * time.Millisecond
 
-// Specks is how many specks of light drift with the wave: a few, faint, close to it, as the PS3's were; and
-// ShimmerSpecks how many drift with Twilight's, where they are the coloring's light.
-const (
-	Specks        = 70
-	ShimmerSpecks = 170
-)
+// Specks is how many specks of light drift with the wave: a few, faint, close to it, as the PS3's were.
+const Specks = 70
 
 // Speck is a speck of light at a moment: where it is, from -1 to 1 across and up the window (y up, as the shader's),
 // how large, in pixels at a window 640 high, and how bright, from 0 to 1.

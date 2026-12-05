@@ -10,7 +10,7 @@ import (
 
 // The wave under the cross (#698): the window's ground, five colors blended (four corners and the center) - a blue
 // nearly black until another coloring is chosen - a veil of silk seen edge on that folds slowly across it, and specks
-// of light drifting with the veil. It moves thirty times a second, under the cross and under the screens, whose cards
+// of light drifting with the veil; or a scene chosen, a shader of its own in its place (waveScene). It moves thirty times a second, under the cross and under the screens, whose cards
 // let it show through (screenView), as the PS3's went on under what it opened. With reduced motion it stands still,
 // and with the shader effects off it is a gradient of its colors. iBox's PS3 theme drew it
 // first (src/components/home/xmbWave.ts, MIT: internal/cross/LICENSE-ibox); its mesh and its points, which MyGo's
@@ -68,41 +68,45 @@ func (a *app) paintWaveOf(w *waveState, p *ui.Painter, r ui.Rect, n int, moving 
 		at = w.clock.Now()
 	}
 	t := float32(at.Seconds())
+	if s := waveScene(n); s != nil {
+		s.Draw(p, r, shader.Options{Uniforms: map[string]any{"Time": t, "Light": w.light}})
+		return
+	}
 	waveGround.Draw(p, r, shader.Options{Uniforms: map[string]any{"Ground": w.shown[:], "Time": t, "Light": w.light}})
-	paintSpecks(w, p, r, float64(t), w.light, n == cross.Shimmer)
+	paintSpecks(w, p, r, float64(t), w.light)
 }
 
-// paintSpecks draws the specks of light over the veil, each a soft dot added to what is under it, lit to light. Over
-// Twilight (shimmer) they are its light: more of them, larger and brighter, violet, and a cross of light glints
-// through each as it turns to the light.
-func paintSpecks(w *waveState, p *ui.Painter, r ui.Rect, t float64, light float32, shimmer bool) {
+// waveScene is the shader of scene n (cross.IsScene), which draws the whole ground in place of the wave's, or nil when
+// n is a coloring of the wave. A scene's shader takes the scene's time in seconds (Time) and how lit it is (Light).
+func waveScene(n int) *shader.Shader {
+	switch n {
+	case cross.Aurora:
+		return sceneAurora
+	case cross.Lagoon:
+		return sceneLagoon
+	case cross.Silk:
+		return sceneSilk
+	case cross.LakeAurora:
+		return sceneLakeAurora
+	}
+	return nil
+}
+
+// paintSpecks draws the specks of light over the veil, each a soft white dot added to what is under it, lit to light.
+func paintSpecks(w *waveState, p *ui.Painter, r ui.Rect, t float64, light float32) {
 	in := &w.specks
 	in.Rects, in.Data, in.Stride = in.Rects[:0], in.Data[:0], 1
 	px := r.H / 640 // a speck's size is in pixels of a window 640 high
-	count, grow, lift, square := cross.Specks, float32(1), float32(1), float32(1)
-	uniforms := speckWhite
-	if shimmer {
-		// the square is larger than the dot, to hold the glint's arms: the dot keeps to its middle (Dot)
-		count, grow, lift, square = cross.ShimmerSpecks, 1.3, 2.2, 3
-		uniforms = speckViolet
-	}
-	for i := range count {
+	for i := range cross.Specks {
 		s := cross.SpeckAt(i, t)
-		size := s.Size * grow * px * 2 * square // the dot fades out well inside its square
+		size := s.Size * px * 2 // the dot fades out well inside its square
 		x := r.X + (s.X+1)/2*r.W
 		y := r.Y + (1-s.Y)/2*r.H
 		in.Rects = append(in.Rects, ui.Rect{X: x - size/2, Y: y - size/2, W: size, H: size})
-		in.Data = append(in.Data, s.Light*lift*light)
+		in.Data = append(in.Data, s.Light*light)
 	}
-	waveSpeck.DrawInstances(p, *in, shader.Options{Uniforms: uniforms})
+	waveSpeck.DrawInstances(p, *in, shader.Options{})
 }
-
-// speckWhite and speckViolet are the specks' looks: white dots filling their squares over the wave's colorings, and
-// over Twilight violet ones in the middle of theirs, which glint.
-var (
-	speckWhite  = map[string]any{"Tint": []float32{1, 1, 1}, "Dot": float32(1), "Glint": float32(0)}
-	speckViolet = map[string]any{"Tint": speckTint[:], "Dot": float32(1) / 3, "Glint": float32(1.4)}
-)
 
 // paintWaveFlat is the wave without shaders: its colors in a gradient from the top left corner through the center to
 // the bottom right, as dim as the shader's, lit to light.
@@ -175,23 +179,14 @@ func veil(xs float, ys float, hp float) float {
 }
 `)
 
-// waveSpeck is a speck of light: a soft dot of its brightness in Tint, Dot of its square wide, added to what is under
-// it (alpha 0); with Glint, as it is bright, a cross of white light through it, its arms thin and fading out to the
-// square's edges.
+// waveSpeck is a speck of light: a soft white dot of its brightness, as wide as its square, added to what is under it
+// (alpha 0).
 var waveSpeck = shader.MustCompile(`package main
-var Tint vec3
-var Dot float
-var Glint float
 
 func Fragment(dst vec4, pos vec2) vec4 {
-	q := pos/rectSize() - 0.5
-	d := length(q) * 2
-	b := instanceData(0)
-	l := b * (1 - smoothstep(0.1*Dot, Dot, d))
-	arms := exp(-abs(q.y)*70) + exp(-abs(q.x)*70)
-	g := Glint * max(b-0.45, 0) * arms * (1 - smoothstep(0, 1, d))
-	k := Tint*l + vec3(g, g, g)
-	return vec4(k, 0)
+	d := length(pos/rectSize()-0.5) * 2
+	l := instanceData(0) * (1 - smoothstep(0.1, 1, d))
+	return vec4(l, l, l, 0)
 }
 `)
 

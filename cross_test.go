@@ -161,15 +161,15 @@ func TestCrossRename(t *testing.T) {
 	}
 }
 
-// TestCrossWave: the profile's Background is a folder of the wave's colorings: Midnight, Twilight and the month's
-// first, the others in a folder of their own; one chosen is kept in the settings.
+// TestCrossWave: the profile's Background is a folder of the wave's colorings: Midnight, Twilight, the scenes and the
+// month's first, the others in a folder of their own; one chosen is kept in the settings.
 func TestCrossWave(t *testing.T) {
 	a, tt := crossApp(t)
 	press(tt, ui.KeyLeft)
 	press(tt, ui.KeyLeft) // the profile
 	press(tt, ui.KeyDown) // Background
 	press(tt, ui.KeyEnter)
-	if !tt.HasText(locales.CrossMidnight()) || !tt.HasText(locales.CrossShimmer()) || !tt.HasText(locales.CrossMoreColors()) {
+	if !tt.HasText(locales.CrossMidnight()) || !tt.HasText(locales.CrossShimmer()) || !tt.HasText(locales.CrossAurora()) || !tt.HasText(locales.CrossMoreColors()) {
 		t.Fatalf("the colorings are not listed: %v", tt.Texts())
 	}
 	press(tt, ui.KeyDown) // Twilight
@@ -177,8 +177,14 @@ func TestCrossWave(t *testing.T) {
 	if a.settings.Wave != cross.Shimmer {
 		t.Fatalf("the coloring chosen is %d, want Twilight's", a.settings.Wave)
 	}
-	press(tt, ui.KeyDown)
-	press(tt, ui.KeyDown) // More colors
+	press(tt, ui.KeyDown) // Aurora, the first scene
+	press(tt, ui.KeyEnter)
+	if a.settings.Wave != cross.Aurora || waveScene(a.settings.Wave) == nil {
+		t.Fatalf("the coloring chosen is %d, want Aurora's, a scene", a.settings.Wave)
+	}
+	for range len(waveFirst) - 2 { // the other scenes and the month's, to More colors
+		press(tt, ui.KeyDown)
+	}
 	press(tt, ui.KeyEnter)
 	if !tt.HasText(waveName(1)) {
 		t.Fatalf("the other colorings are not in their folder: %v", tt.Texts())

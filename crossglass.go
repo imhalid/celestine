@@ -186,21 +186,17 @@ var iconSettingMark = solidIcon(cutOut(`<circle cx="12" cy="12" r="11"/>`, `<pat
 // waveTilePx is the size, in pixels, a coloring's tile is made at.
 const waveTilePx = 144
 
-// waveTileKey is a tile's ground, its colors to the 255th, and whether it sparkles.
-type waveTileKey struct {
-	ground  [15]uint8
-	sparkle bool
-}
+// waveTileKey is a tile's ground, its colors to the 255th.
+type waveTileKey [15]uint8
 
 var waveTiles = map[waveTileKey]*ui.Bitmap{}
 
-// waveTileBitmap is the tile of ground g (cross.Ground), with Twilight's sparkles in it when sparkle, made the first
-// time it is asked for. The ground of a coloring moves with the hour, slowly: the tiles are kept by its colors to the
+// waveTileBitmap is the tile of ground g (cross.Ground), made the first time it is asked for. The ground of a coloring moves with the hour, slowly: the tiles are kept by its colors to the
 // 255th, and let go of when there are many, the day having gone on.
-func waveTileBitmap(g [15]float32, sparkle bool) *ui.Bitmap {
-	k := waveTileKey{sparkle: sparkle}
+func waveTileBitmap(g [15]float32) *ui.Bitmap {
+	var k waveTileKey
 	for i, v := range g {
-		k.ground[i] = uint8(min(max(v, 0), 1)*255 + 0.5)
+		k[i] = uint8(min(max(v, 0), 1)*255 + 0.5)
 	}
 	glassMu.Lock()
 	defer glassMu.Unlock()
@@ -210,13 +206,13 @@ func waveTileBitmap(g [15]float32, sparkle bool) *ui.Bitmap {
 	if len(waveTiles) >= 64 {
 		clear(waveTiles)
 	}
-	b := ui.NewBitmap(waveTileImage(g, sparkle, waveTilePx))
+	b := ui.NewBitmap(waveTileImage(g, waveTilePx))
 	waveTiles[k] = b
 	return b
 }
 
-// waveTileImage paints the tile of ground g, n pixels square, with Twilight's sparkles when sparkle.
-func waveTileImage(g [15]float32, sparkle bool, n int) *image.RGBA {
+// waveTileImage paints the tile of ground g, n pixels square.
+func waveTileImage(g [15]float32, n int) *image.RGBA {
 	out := image.NewRGBA(image.Rect(0, 0, n, n))
 	ground := func(i int) [3]float32 { return [3]float32{g[i*3], g[i*3+1], g[i*3+2]} }
 	mix := func(a, b [3]float32, k float32) [3]float32 {
@@ -254,12 +250,8 @@ func waveTileImage(g [15]float32, sparkle bool, n int) *image.RGBA {
 			e := (d + 1.2) / 1.1
 			edge := float32(math.Exp(float64(-e*e))) * (0.18 + 0.6*(1-v)*(1-v))
 			white := min(light+sheen+edge, 1)
-			var violet, glint float32
-			if sparkle {
-				violet, glint = tileSparkles(u, v, float32(n))
-			}
 			for c := 0; c < 3; c++ {
-				ch := k[c]*0.92*(1-white) + white + violet*speckTint[c] + glint
+				ch := k[c]*0.92*(1-white) + white
 				out.Pix[4*(y*n+x)+c] = uint8(min(ch, 1)*255*cover + 0.5)
 			}
 			out.Pix[4*(y*n+x)+3] = uint8(255*cover + 0.5)
@@ -267,30 +259,3 @@ func waveTileImage(g [15]float32, sparkle bool, n int) *image.RGBA {
 	}
 	return out
 }
-
-// tileSparkles are Twilight's sparkles in its tile at u, v (0 to 1 across and down), n pixels wide: violet dots along
-// the veil, and through the largest a cross of white light, as its specks glint on the wave. It returns the violet
-// dots' light and the white glints'.
-func tileSparkles(u, v, n float32) (violet, glint float32) {
-	for _, s := range tileSparks {
-		dx, dy := (u-s[0])*n, (v-s[1])*n
-		r := s[2] * n
-		violet += s[3] * float32(math.Exp(float64(-(dx*dx+dy*dy)/(r*r))))
-		if s[2] >= 0.03 { // the large ones glint: two thin arms, fading out
-			ax, ay := float64(dx), float64(dy)
-			thin, reach := 0.9, float64(r*2.6)
-			arms := math.Exp(-ay*ay/(thin*thin)-ax*ax/(reach*reach)) + math.Exp(-ax*ax/(thin*thin)-ay*ay/(reach*reach))
-			glint += s[3] * 0.8 * float32(arms)
-		}
-	}
-	return violet, glint
-}
-
-// tileSparks are the sparkles of Twilight's tile: where (across, down), how large and how bright.
-var tileSparks = [...][4]float32{
-	{0.24, 0.52, 0.034, 0.9}, {0.7, 0.6, 0.04, 1}, {0.46, 0.66, 0.018, 0.7}, {0.86, 0.48, 0.016, 0.6},
-	{0.14, 0.7, 0.014, 0.5}, {0.56, 0.44, 0.012, 0.55}, {0.36, 0.78, 0.012, 0.45},
-}
-
-// speckTint is the color of Twilight's specks, red, green and blue from 0 to 1: speckViolet's Tint.
-var speckTint = [3]float32{0.86, 0.6, 1}

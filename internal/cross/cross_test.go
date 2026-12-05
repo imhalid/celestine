@@ -105,6 +105,47 @@ func TestSpeck(t *testing.T) {
 	}
 }
 
+// TestToned checks that the colorings are brought down to Twilight's tone and no further: none brighter than it, a
+// bright one darker than it was with its hue kept, and Black, darker already, as it was.
+func TestToned(t *testing.T) {
+	for i, c := range Colorings {
+		got := Of(i+1, at(12, 0, time.May))
+		for _, f := range [2][2]Field{{got.Day, Twilight.Day}, {got.Night, Twilight.Night}} {
+			if b := brightness(f[0]); b > brightness(f[1])+0.5 {
+				t.Errorf("coloring %d has a brightness of %v, more than Twilight's %v", i+1, b, brightness(f[1]))
+			}
+		}
+		if brightness(c.Day) <= brightness(Twilight.Day) && got.Day != c.Day {
+			t.Errorf("coloring %d, no brighter than Twilight, was changed", i+1)
+		}
+	}
+	violet := Of(9, at(12, 0, time.May)).Day[4]
+	if was := Colorings[8].Day[4]; violet[0] >= was[0] || violet[2] <= violet[1] || violet[0] <= violet[1] {
+		t.Errorf("Violet's middle is %v from %v: not darker, or no longer violet", violet, was)
+	}
+	if Of(13, at(12, 0, time.May)) != Colorings[12] {
+		t.Error("Black was changed")
+	}
+	if Of(Shimmer, at(12, 0, time.May)) != Twilight {
+		t.Error("Twilight was changed")
+	}
+}
+
+// TestScenes checks that the scenes are numbered after Twilight and are no colorings of the wave.
+func TestScenes(t *testing.T) {
+	if Aurora != Shimmer+1 || Last != Aurora+len(scenes)-1 {
+		t.Fatalf("the scenes are %d to %d, after Twilight's %d", Aurora, Last, Shimmer)
+	}
+	for n := 0; n <= Last+1; n++ {
+		if IsScene(n) != (n >= Aurora && n <= Last) {
+			t.Errorf("IsScene(%d) = %v", n, IsScene(n))
+		}
+	}
+	if Of(Lagoon, at(12, 0, time.May)) == Midnight {
+		t.Error("a scene has no field of its own")
+	}
+}
+
 func TestWindow(t *testing.T) {
 	for _, c := range []struct{ row, total, from, to int }{{0, 3, 0, 3}, {500, 2000, 495, 510}, {1999, 2000, 1994, 2000}} {
 		if from, to := Window(c.row, c.total); from != c.from || to != c.to {

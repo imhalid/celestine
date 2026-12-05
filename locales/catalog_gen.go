@@ -11319,6 +11319,46 @@ func (msgs Messages) CrossShimmer() string {
 	return Catalog.Format(msgs.locale, "cross_shimmer", nil)
 }
 
+// CrossAurora says "Aurora"
+// in the language the app shows.
+func CrossAurora() string { return In(i18n.Locale()).CrossAurora() }
+
+// CrossAurora says "Aurora"
+// in the language of msgs.
+func (msgs Messages) CrossAurora() string {
+	return Catalog.Format(msgs.locale, "cross_aurora", nil)
+}
+
+// CrossLagoon says "Lagoon"
+// in the language the app shows.
+func CrossLagoon() string { return In(i18n.Locale()).CrossLagoon() }
+
+// CrossLagoon says "Lagoon"
+// in the language of msgs.
+func (msgs Messages) CrossLagoon() string {
+	return Catalog.Format(msgs.locale, "cross_lagoon", nil)
+}
+
+// CrossSilk says "Silk"
+// in the language the app shows.
+func CrossSilk() string { return In(i18n.Locale()).CrossSilk() }
+
+// CrossSilk says "Silk"
+// in the language of msgs.
+func (msgs Messages) CrossSilk() string {
+	return Catalog.Format(msgs.locale, "cross_silk", nil)
+}
+
+// CrossLakeAurora says "Aurora over the lake"
+// in the language the app shows.
+func CrossLakeAurora() string { return In(i18n.Locale()).CrossLakeAurora() }
+
+// CrossLakeAurora says "Aurora over the lake"
+// in the language of msgs.
+func (msgs Messages) CrossLakeAurora() string {
+	return Catalog.Format(msgs.locale, "cross_lakeAurora", nil)
+}
+
 // CrossMoreColors says "More colors"
 // in the language the app shows.
 func CrossMoreColors() string { return In(i18n.Locale()).CrossMoreColors() }

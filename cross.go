@@ -161,8 +161,8 @@ func (a *app) crossProfile() []crossItem {
 	}
 }
 
-// crossWaves are the wave's colorings to choose from: Midnight, Twilight and the month's, which the PS3's wave took
-// from the calendar, and the thirteen of cross.Colorings in a folder of their own.
+// crossWaves are the wave's colorings to choose from: Midnight, Twilight, the scenes and the month's, which the PS3's
+// wave took from the calendar, and the thirteen of cross.Colorings in a folder of their own.
 func (a *app) crossWaves() []crossItem {
 	out := make([]crossItem, 0, 4)
 	for _, n := range waveFirst {
@@ -193,8 +193,8 @@ func (a *app) crossWave(n int) crossItem {
 	return it
 }
 
-// waveFirst are the colorings offered first, before the others: Midnight, Twilight and the month's.
-var waveFirst = [...]int{0, cross.Shimmer, cross.Month}
+// waveFirst are the colorings offered first, before the others: Midnight, Twilight, the scenes and the month's.
+var waveFirst = [...]int{0, cross.Shimmer, cross.Aurora, cross.LakeAurora, cross.Lagoon, cross.Silk, cross.Month}
 
 // waveOrder are the colorings' numbers in the order they are offered: waveFirst, then cross.Colorings'.
 func waveOrder() []int {
@@ -206,10 +206,11 @@ func waveOrder() []int {
 }
 
 // waveIDs are the messages of the wave's colorings, by their numbers: Midnight, those of cross.Colorings in their
-// order, the month's (cross.Month) and Twilight (cross.Shimmer).
-var waveIDs = [cross.Shimmer + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
+// order, the month's (cross.Month), Twilight (cross.Shimmer) and the scenes (cross.Aurora to cross.Last).
+var waveIDs = [cross.Last + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
 	"cross_wave4", "cross_wave5", "cross_wave6", "cross_wave7", "cross_wave8", "cross_wave9", "cross_wave10", "cross_wave11",
-	"cross_wave12", "cross_wave13", "cross_monthsColor", "cross_shimmer"}
+	"cross_wave12", "cross_wave13", "cross_monthsColor", "cross_shimmer",
+	"cross_aurora", "cross_lagoon", "cross_silk", "cross_lakeAurora"}
 
 // waveName is coloring n's name: 0 Midnight.
 func waveName(n int) string {
@@ -738,7 +739,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, ox, oy, w, h,
 // wrench's disk at its corner on a row of the settings, or a coloring's square of the wave.
 func (a *app) crossGlyph(c *ui.Context, it crossItem, size float32) {
 	if it.wave > 0 {
-		ui.Image(c, waveTileBitmap(cross.Ground(it.wave-1, a.clock()), it.wave-1 == cross.Shimmer)).Width(size).Height(size).Shrink(0)
+		ui.Image(c, waveTileBitmap(cross.Ground(it.wave-1, a.clock()))).Width(size).Height(size).Shrink(0)
 		return
 	}
 	if it.coin > 0 { // a task's coin, at rest: its face
@@ -852,31 +853,77 @@ func xmbClockLook(e ui.Element) ui.Element {
 		Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.4))
 }
 
-// clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, the time in
-// full white, and the clock's face, white, at the end, as the PS3 had it. While the library syncs, the PS3's ring
-// turns before the day, and a thin line of light along the pane's foot fills as the pass goes through its files.
+// clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, a thin rule,
+// the time in full white, and the clock's face at the end, as the PS3 had it. While the library syncs, the PS3's ring
+// turns before the day, and a thin line of light along the pane's foot fills as the pass goes through its files. As
+// the pass ends the line fills to its end, and both fade out where they stand while the ring's room closes, so the
+// pane narrows under them: nothing of theirs is left behind it as it does.
 func clockLine(c *ui.Context, now time.Time, sy syncShow) {
 	day, at := crossDay(now)
-	ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 8, 0, 14).Gap(7).AlignItems(ui.Center).
-		Justify(ui.End).Label(dateTime(now, false)).Children(func() {
-		if sy.busy {
-			loadingRing(c.Key("clock-ring"), 15, crossInk).Margin(0, 3, 0, 0).Label(locales.SyncSyncing()).Transition(ringIn)
+	line := ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 7, 0, 14).Gap(7).AlignItems(ui.Center).
+		Justify(ui.End).Label(dateTime(now, false))
+	// the pass as last seen going, kept while the ring and the line fade out
+	last := ui.Local(line, "sync", func() syncShow { return syncShow{} })
+	if sy.busy {
+		*last = sy
+	}
+	on := float32(0)
+	if sy.busy {
+		on = 1
+	}
+	k := line.AnimateTo("sync", on, syncFade)
+	line.Children(func() {
+		if sy.busy || k > 0.004 {
+			// the ring's room, its gap to the day taken back as it closes; it says the pass is going from its first
+			// frame, before it has opened
+			room := ui.Box(c.Key("clock-ring-room")).Width(18*k).Height(15).Shrink(0).Margin(0, -7*(1-k), 0, 0)
+			if sy.busy {
+				room.Label(locales.SyncSyncing())
+			}
+			room.Children(func() {
+				// it grows and shrinks from its left, so it is never wider than its room and over the day
+				loadingRing(c.Key("clock-ring"), 15, crossInk).Absolute().Left(0).Top(0).
+					Opacity(k).Scale(k, k).TransformOrigin(0, 0.5)
+			})
 		}
-		if sy.busy && sy.total > 0 {
-			bar := ui.Box(c.Key("clock-sync")).Absolute().Left(12).Right(12).Bottom(3).Height(2).PassThrough().Transition(ringIn)
-			k := bar.AnimateTo("done", float32(sy.done)/float32(sy.total), springShift)
-			bar.Draw(func(p *ui.Painter, r ui.Rect) { paintSyncLine(p, r, k) })
+		if k > 0.004 && last.total > 0 {
+			done := float32(1) // a pass that ended went through all its files
+			if sy.busy {
+				done = float32(last.done) / float32(last.total)
+			}
+			bar := ui.Box(c.Key("clock-sync")).Absolute().Left(12).Right(12).Bottom(3).Height(2).PassThrough().Opacity(k)
+			f := bar.AnimateTo("done", done, springShift)
+			bar.Draw(func(p *ui.Painter, r ui.Rect) { paintSyncLine(p, r, f) })
 		}
 		if day != "" {
-			ui.Text(c, day).FontSize(14).FontWeight(560).TextColor(crossInk.Alpha(0.86)).FontFeatures("tnum").NoWrap().
+			ui.Text(c, day).FontSize(13.5).FontWeight(520).TextColor(crossInk.Alpha(0.74)).FontFeatures("tnum").NoWrap().
 				TextShadow(0, 1, 2, crossShadow)
+			ui.Box(c).Width(1).Height(13).Shrink(0).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.42), At: 0.5},
+				{Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
 		}
-		ui.Text(c, at).FontSize(16).FontWeight(650).TextColor(crossInk).FontFeatures("tnum").NoWrap().
-			TextShadow(0, 1, 2, crossShadow)
-		ui.Box(c).Width(21).Height(21).Shrink(0).Margin(0, 0, 0, 3).
-			Draw(func(p *ui.Painter, r ui.Rect) { paintClock(p, r, now) })
+		ui.Text(c, at).FontSize(16).FontWeight(640).TextColor(crossInk).FontFeatures("tnum").NoWrap().
+			TextShadow(0, 1, 3, crossShadow)
+		// the face's hands at the minute of the day, the minute hand stepping on to the next with a little swing, as a
+		// station clock's does; at midnight they are set back at once rather than turned back round
+		face := ui.Box(c.Key("clock-face")).Width(22).Height(22).Shrink(0).Margin(0, 0, 0, 2)
+		mins := float32(now.Hour()*60 + now.Minute())
+		prev := ui.Local(face, "m", func() float32 { return mins })
+		if mins < *prev {
+			face.Jump("m", mins)
+		}
+		*prev = mins
+		m := face.AnimateTo("m", mins, clockTick)
+		face.Draw(func(p *ui.Painter, r ui.Rect) { paintClock(p, r, m) })
 	})
 }
+
+// syncFade is how the sync's ring and line come and go in the clock's pane, and clockTick how the clock's minute hand
+// steps on.
+var (
+	syncFade  = ui.Animation{Duration: 260 * time.Millisecond}
+	clockTick = ui.Animation{Spring: ui.SpringOptions{Duration: 520 * time.Millisecond, Bounce: 0.38}}
+)
 
 // crossDay is t's day and its time as the PS3 wrote them at the top right, short: "12/4" and "10:21 AM", "4.12" and
 // "10:21".
@@ -884,30 +931,49 @@ func crossDay(t time.Time) (day, at string) {
 	return i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Md"}), i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "jm"})
 }
 
-// paintClock paints a clock at t in r, as the PS3's at the top right: a white face, lit a little from above, its
-// quarters marked, and dark hands with round ends and a dot where they turn, which read at a glance on the dark pane.
-func paintClock(p *ui.Painter, r ui.Rect, t time.Time) {
+// paintClock paints a clock in r with its hands at mins minutes into the day, as the PS3's at the top right: a white
+// face in a thin ring of brushed silver, lit from above and a little shaded at its foot, twelve marks on it, those of
+// the quarters longer, and tapered dark hands over a cap with a point of light, which read at a glance on the dark
+// pane.
+func paintClock(p *ui.Painter, r ui.Rect, mins float32) {
 	d := min(r.W, r.H)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	face := ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}
-	p.Shadow(face, d/2, 0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.45))
-	p.FillRadialGradient(face, ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.3}, Radius: d * 0.75, Stops: []ui.GradientStop{
-		{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(236, 240, 248), At: 0.6}, {Color: ui.RGB(200, 208, 224), At: 1}}}, d/2)
-	p.Stroke(face, ui.RGBA(255, 255, 255, 0.9), d/2, 1)
-	ink := ui.RGB(16, 22, 42)
-	for q := range 4 {
-		a := float64(q) * math.Pi / 2
+	disk := func(rad float32) ui.Rect { return ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad} }
+	outer := disk(d / 2)
+	p.Shadow(outer, d/2, 0, 1.2, 3.5, 0, ui.RGBA(0, 0, 0, 0.5))
+	// the bezel: silver catching the light at its top left and its bottom right
+	p.FillPathConicGradient(new(ui.Path).Circle(cx, cy, d/2), ui.ConicGradient{Angle: -45, Stops: []ui.GradientStop{
+		{Color: ui.RGB(250, 252, 255), At: 0}, {Color: ui.RGB(150, 160, 182), At: 0.25}, {Color: ui.RGB(236, 240, 248), At: 0.5},
+		{Color: ui.RGB(132, 142, 166), At: 0.75}, {Color: ui.RGB(250, 252, 255), At: 1}}})
+	in := d/2 - 1.6
+	face := disk(in)
+	p.FillRadialGradient(face, ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.28}, Radius: in * 1.6, Stops: []ui.GradientStop{
+		{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(242, 245, 251), At: 0.55}, {Color: ui.RGB(210, 217, 232), At: 1}}}, in)
+	p.StrokePath(new(ui.Path).Circle(cx, cy, in), 0.6, ui.RGBA(20, 28, 52, 0.28))
+	ink := ui.RGB(18, 24, 44)
+	for i := range 12 {
+		a := float64(i) * math.Pi / 6
 		sx, sy := float32(math.Sin(a)), -float32(math.Cos(a))
-		p.Line(cx+sx*d*0.36, cy+sy*d*0.36, cx+sx*d*0.43, cy+sy*d*0.43, 1.1, ink.Alpha(0.55))
+		r0, w, c := in*0.80, float32(0.7), ink.Alpha(0.38)
+		if i%3 == 0 {
+			r0, w, c = in*0.68, 1.15, ink.Alpha(0.78)
+		}
+		p.Line(cx+sx*r0, cy+sy*r0, cx+sx*in*0.9, cy+sy*in*0.9, w, c)
 	}
-	h, m := float64(t.Hour()%12)+float64(t.Minute())/60, float64(t.Minute())
-	hand := func(turns float64, length, width float32) {
-		a := 2 * math.Pi * turns
-		ex, ey := cx+length*float32(math.Sin(a)), cy-length*float32(math.Cos(a))
-		p.Line(cx, cy, ex, ey, width, ink)
-		p.Fill(ui.Rect{X: ex - width/2, Y: ey - width/2, W: width, H: width}, ink, width/2)
+	// hand paints a hand at turns of a full turn: wide at its foot, behind the middle, narrowing to a round tip
+	hand := func(turns float32, length, tail, base, tip float32, col ui.Color) {
+		a := 2 * math.Pi * float64(turns)
+		ux, uy := float32(math.Sin(a)), -float32(math.Cos(a))
+		nx, ny := -uy, ux
+		bx, by := cx-ux*tail, cy-uy*tail
+		ex, ey := cx+ux*length, cy+uy*length
+		path := new(ui.Path).MoveTo(bx+nx*base/2, by+ny*base/2).LineTo(ex+nx*tip/2, ey+ny*tip/2).
+			LineTo(ex-nx*tip/2, ey-ny*tip/2).LineTo(bx-nx*base/2, by-ny*base/2).Close()
+		p.FillPath(path, col)
+		p.FillPath(new(ui.Path).Circle(ex, ey, tip/2), col)
 	}
-	hand(h/12, d*0.22, 1.9)
-	hand(m/60, d*0.33, 1.5)
-	p.Fill(ui.Rect{X: cx - 1.4, Y: cy - 1.4, W: 2.8, H: 2.8}, ink, 1.4)
+	hand(mins/720, in*0.52, in*0.12, 2.1, 1.2, ink)
+	hand(mins/60, in*0.80, in*0.16, 1.6, 0.8, ink)
+	p.FillPath(new(ui.Path).Circle(cx, cy, 1.8), ink)
+	p.FillPath(new(ui.Path).Circle(cx-0.35, cy-0.4, 0.6), ui.RGBA(255, 255, 255, 0.7))
 }

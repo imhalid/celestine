@@ -19,7 +19,7 @@ func loadingRing(c *ui.Context, size float32, ink ui.Color) ui.Element {
 	})
 }
 
-// ringIn is how the ring and the sync's line come and go: faded.
+// ringIn is how the ring comes and goes where it stands alone, as beside a link being fetched: faded.
 var ringIn = ui.ElementTransition{Duration: 180 * time.Millisecond, Enter: &ui.Motion{Opacity: 0, Scale: 0.6}, Exit: &ui.Motion{Opacity: 0}}
 
 // ringTurn is how long the ring's head takes to go round.
