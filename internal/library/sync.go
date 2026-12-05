@@ -1688,6 +1688,10 @@ type SyncState struct {
 	// backup of the library is taken then, not before every pass, whether or not it changes anything (#150). It is
 	// never kept.
 	BeforeChange func() `json:"-"`
+	// Progress, if set, is told how far a pass is: before the first file it has work on, done 0 of the total it
+	// has work on, then as it comes to each, the ones done before it, and at its end the ones it went through. A
+	// file the pass need not touch is not counted. It is called on the pass's goroutine, and never kept.
+	Progress func(done, total int) `json:"-"`
 	// Held is how many files the last pass held back: they stay held, whatever the next pass counts, until the
 	// user says to delete them or to send them up again.
 	Held int `json:"held,omitempty"`
@@ -2180,6 +2184,24 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 			hold, holdTombs = false, false
 		}
 	}
+	// the hash of a file here and there, "" for none
+	hashes := func(n string) (lh, rh string) {
+		if re, rok := remote[n]; rok && !re.Deleted {
+			rh = re.Hash
+		}
+		return local[n], rh
+	}
+	// how far the pass is, for whoever watches it: the files it has work on, counted first
+	total, done := 0, 0
+	if st.Progress != nil {
+		for _, n := range order {
+			if lh, rh := hashes(n); names[n] && (lh != st.Files[n].Local || rh != st.Files[n].Remote) {
+				total++
+			}
+		}
+		st.Progress(0, total)
+		defer func() { st.Progress(done, total) }()
+	}
 	for _, n := range order {
 		if stopped != nil {
 			break
@@ -2187,15 +2209,14 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 		if !names[n] { // listed with no hash: left as it is
 			continue
 		}
-		lh := local[n] // "" when it is not here
-		re, rok := remote[n]
-		rh := ""
-		if rok && !re.Deleted {
-			rh = re.Hash
-		}
+		lh, rh := hashes(n)
 		base := st.Files[n]
 		localChanged := lh != base.Local
 		remoteChanged := rh != base.Remote
+		if st.Progress != nil && (localChanged || remoteChanged) {
+			st.Progress(done, total)
+			done++
+		}
 		switch {
 		case !localChanged && !remoteChanged:
 			continue
