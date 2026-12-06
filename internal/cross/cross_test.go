@@ -195,15 +195,21 @@ func TestZoom(t *testing.T) {
 	}
 }
 
-// TestCrossing: a row is whole under the bar and above it, and out of sight halfway over it.
+// TestCrossing: a row is whole under the bar and above it, and fades as it goes behind it, least in its middle,
+// never out of sight, the more the nearer the middle.
 func TestCrossing(t *testing.T) {
-	for _, c := range []struct{ s, want float32 }{{0, 1}, {3, 1}, {-1 - barGap, 1}, {-4, 1}, {-(1 + barGap) / 2, 0}} {
-		if got := Crossing(c.s); got != c.want {
+	for _, c := range []struct{ s, want float32 }{{0, 1}, {3, 1}, {-1 - BarGap, 1}, {-4, 1}, {-(1 + BarGap) / 2, CrossingLeast}} {
+		if got := Crossing(c.s); abs(got-c.want) > 1e-6 {
 			t.Errorf("Crossing(%v) = %v, want %v", c.s, got, c.want)
 		}
 	}
-	if v := Crossing(-0.2); v <= 0 || v >= 1 {
-		t.Errorf("Crossing(-0.2) = %v: not fading", v)
+	last := float32(1)
+	for s := float32(-0.1); s > -(1+BarGap)/2; s -= 0.1 {
+		v := Crossing(s)
+		if v <= 0 || v >= last {
+			t.Errorf("Crossing(%v) = %v after %v: not fading smoothly", s, v, last)
+		}
+		last = v
 	}
 }
 

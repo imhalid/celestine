@@ -17,8 +17,8 @@ const (
 	IconBox = 144
 	// FolderShift is how far left the bar slides, in Steps, while a folder is open, leaving the column to the folder.
 	FolderShift = 0.85
-	// barGap is the bar's height, in rows: the rows before the chosen one jump over it.
-	barGap = 1.5
+	// BarGap is the bar's height, in rows: the rows before the chosen one jump over it.
+	BarGap = 1.5
 )
 
 // Origin is the cross's fixed point in a window w by h: the column a little left of a third across, the bar under the
@@ -44,18 +44,28 @@ func Slot(i, row int) float32 {
 	if i >= row {
 		return float32(i - row)
 	}
-	return float32(i-row) - barGap
+	return float32(i-row) - BarGap
 }
 
 // Crossing is how much a row is seen at slot s, on its way from under the bar to above it or back (Slot): whole at
-// rest, out of sight in the middle of the bar, so that a row going over the bar never stands on its categories.
+// rest, and fading smoothly as it goes behind the bar, to CrossingLeast in the middle of it, so that it is seen to pass
+// behind the categories rather than leave under them and come back above them.
 func Crossing(s float32) float32 {
-	if s >= 0 || s <= -1-barGap {
-		return 1
+	return 1 - (1-CrossingLeast)*Behind(s)
+}
+
+// CrossingLeast is how much a row is seen in the middle of the bar.
+const CrossingLeast = 0.12
+
+// Behind is how far a row at slot s is behind the bar, 0 at rest under or above it to 1 in its middle, along a smooth
+// step: what fades it (Crossing) and blurs it.
+func Behind(s float32) float32 {
+	if s >= 0 || s <= -1-BarGap {
+		return 0
 	}
-	mid := float32(1+barGap) / 2
-	f := min(1, max(0, (abs(s+mid)-mid/3)/(mid*2/3)))
-	return f * f
+	mid := float32(1+BarGap) / 2
+	d := 1 - abs(s+mid)/mid
+	return d * d * (3 - 2*d)
 }
 
 func abs(v float32) float32 { return max(v, -v) }

@@ -67,6 +67,50 @@ func TestCrossCategories(t *testing.T) {
 	}
 }
 
+// TestCrossRowsIn: a category chosen along the bar, its rows come in from the side the cross moved to, the chosen one
+// first, and settle where they rest, the column left going to the other side (#708).
+func TestCrossRowsIn(t *testing.T) {
+	a, tt := crossApp(t)
+	cs := &a.pane().crossState
+	press(tt, ui.KeyRight) // the collections, from the right
+	tt.Advance(2 * time.Second)
+	rest, _ := tt.Find("Test")
+	for _, k := range []ui.Key{ui.KeyLeft, ui.KeyRight} {
+		tt.Key(0, k)
+		tt.Advance(16 * time.Millisecond)
+		if k == ui.KeyLeft {
+			continue // the journal, from the left
+		}
+		if cs.crossIn != "collections" || cs.crossInDir != 1 {
+			t.Fatalf("→ came in as %q from %v", cs.crossIn, cs.crossInDir)
+		}
+		r, ok := tt.Find("Test")
+		if !ok || r.X <= rest.X {
+			t.Fatalf("a row coming from the right is at %v, at rest %v", r.X, rest.X)
+		}
+		tt.Advance(2 * time.Second)
+		if r, _ := tt.Find("Test"); r.X != rest.X || cs.crossIn != "" {
+			t.Fatalf("the rows settled at %v, not %v (%q)", r.X, rest.X, cs.crossIn)
+		}
+	}
+	press(tt, ui.KeyLeft)
+	if cs.crossInDir != -1 {
+		t.Fatalf("← came in from %v", cs.crossInDir)
+	}
+	// the column left goes the way the new one's rows slide: → sends the journal's off to the left, and then it is gone
+	tt.Advance(2 * time.Second)
+	today, _ := tt.Find(locales.CommonToday())
+	tt.Key(0, ui.KeyRight)
+	tt.Advance(100 * time.Millisecond)
+	if r, ok := tt.Find(locales.CommonToday()); !ok || r.X >= today.X {
+		t.Fatalf("the journal's row going is at %v (%v), at rest %v", r.X, ok, today.X)
+	}
+	tt.Advance(time.Second)
+	if tt.HasText(locales.CommonToday()) || cs.crossOut != "" {
+		t.Fatalf("the journal's column stayed (%q)", cs.crossOut)
+	}
+}
+
 // TestCrossFolders: a collection opens in place as a folder, a page with pages under it too; its first row opens the
 // page; ⌘\ and Escape come back to the cross where it was left, and ← out of the folders.
 func TestCrossFolders(t *testing.T) {

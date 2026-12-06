@@ -53,7 +53,7 @@ func crossOpen(t *testing.T, a *app, tt *ui.Tester, name string) {
 		if err := tt.Click(name); err != nil {
 			t.Fatal(err, tt.Texts())
 		}
-		tt.Advance(300 * time.Millisecond)
+		tt.Advance(800 * time.Millisecond) // the rows settled: a row going over the bar rides a spring of 620 ms (crossRowCross)
 		if !a.atHome(a.pane()) || len(a.pane().crossFolders) != n {
 			return
 		}
