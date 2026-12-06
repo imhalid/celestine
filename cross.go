@@ -458,11 +458,19 @@ func (a *app) crossView(c *ui.Context) {
 		pn.crossPick, pk = nil, nil
 	}
 	// the keys, while nothing else has them: the panel's first
-	// the row Backspace may trash, a page's, and the question asked of it, which a move to another row lets be
-	var trashable *Page
+	// the row Backspace may trash, a page's or a collection's, and the question asked of it, which a move to another
+	// row lets be
+	var trash func()
 	if row < len(items) {
-		if p, ok := items[row].rename.(*Page); ok && !a.journalDay(p) {
-			trashable = p
+		switch x := items[row].rename.(type) {
+		case *Page:
+			if !a.journalDay(x) {
+				trash = func() { a.trashPage(x) }
+			}
+		case *Collection:
+			if !x.Journal {
+				trash = func() { a.trashCollection(x) }
+			}
 		}
 	}
 	if strings.HasPrefix(a.trashAsk, "cross:") && (row >= len(items) || a.trashAsk != "cross:"+items[row].key) {
@@ -470,8 +478,8 @@ func (a *app) crossView(c *ui.Context) {
 	}
 	if pk == nil && !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
 		switch {
-		case trashable != nil && (c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)):
-			a.askTrash("cross:"+items[row].key, func() { a.trashPage(trashable) })
+		case trash != nil && (c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)):
+			a.askTrash("cross:"+items[row].key, trash)
 		case c.Shortcut(0, ui.KeyLeft):
 			if folder != nil {
 				leave()

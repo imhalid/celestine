@@ -134,7 +134,10 @@ func (a *app) collectionMenu(coll *Collection) []menuItem {
 		out = append(out, menuItem{title: locales.CommandsRemoveBanner(), glyph: iconTrash, danger: true, run: func() { a.removeBanner(coll) }})
 	}
 	if !coll.Journal { // the journal is not thrown away
-		out = append(out, menuItem{title: "moveToTrash", group: "~", glyph: iconTrash, danger: true, run: func() { a.trashCollection(coll) }})
+		// asked first, wherever the menu is: a menu of its own of one line, Are you sure?, which trashes it (#709)
+		out = append(out, menuItem{title: "moveToTrash", group: "~", glyph: iconTrash, danger: true, items: func() []menuItem {
+			return []menuItem{{title: locales.TrashAreYouSure(), glyph: iconTrash, danger: true, run: func() { a.trashCollection(coll) }}}
+		}})
 	}
 	return out
 }

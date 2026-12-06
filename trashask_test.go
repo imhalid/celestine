@@ -45,6 +45,56 @@ func TestCrossBackspaceAsks(t *testing.T) {
 	}
 }
 
+// TestCollectionTrashAsks: a collection is trashed only after it is asked: Backspace on its row on the cross asks
+// beside it, and again trashes it; its menu's Move to trash opens a menu of one line, Are you sure?, which trashes it
+// (#709).
+func TestCollectionTrashAsks(t *testing.T) {
+	a, tt := crossApp(t)
+	has := func(dir string) bool {
+		for _, c := range a.lib.Collections {
+			if c.Dir == dir {
+				return true
+			}
+		}
+		return false
+	}
+	c := a.lib.Collections[0]
+	if c.Journal {
+		c = a.lib.Collections[1]
+	}
+	press(tt, ui.KeyRight)
+	press(tt, ui.KeyBackspace)
+	if !has(c.Dir) || !tt.HasText(locales.TrashAreYouSure()) {
+		t.Fatalf("the first Backspace: there %v, asked %v", has(c.Dir), tt.HasText(locales.TrashAreYouSure()))
+	}
+	press(tt, ui.KeyBackspace)
+	if has(c.Dir) {
+		t.Fatal("Backspace twice left the collection")
+	}
+
+	d, err := a.lib.NewCollection("Ikinci")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trash menuItem
+	for _, it := range a.collectionMenu(d) {
+		if it.title == "moveToTrash" {
+			trash = it
+		}
+	}
+	if trash.run != nil || trash.items == nil {
+		t.Fatal("Move to trash trashes without asking")
+	}
+	sure := trash.items()
+	if len(sure) != 1 || sure[0].title != locales.TrashAreYouSure() || !has(d.Dir) {
+		t.Fatalf("Move to trash asks %v", sure)
+	}
+	sure[0].run()
+	if has(d.Dir) {
+		t.Fatal("Are you sure? left the collection")
+	}
+}
+
 // tableApp is a test app on its collection's table, of three pages, the keys on the first row.
 func tableApp(t *testing.T) (*app, *ui.Tester, *Collection) {
 	t.Helper()

@@ -94,10 +94,18 @@ func (a *app) collSettingsView(c *ui.Context) {
 	d := &cs.draft
 	a.xmbDialog(c.Key("coll-settings"), &cs.open, ryugo.DialogOptions{Title: d.Name + " / " + locales.CommonSettings(), Width: 720, Fixed: true, Footer: func() {
 		if !cs.coll.Journal { // beside the buttons that close it, on the other side
-			if xmbButton(c.Key("cs-trash"), locales.CollectionMoveCollectionTrash(), ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Icon: iconTrash}).Clicked() {
+			// asked first: the button's words turn to the question, and a second press trashes it (#709)
+			ask := "coll-settings:" + cs.coll.Dir
+			label := locales.CollectionMoveCollectionTrash()
+			if a.trashAsk == ask {
+				label = locales.TrashAreYouSure()
+			}
+			if xmbButton(c.Key("cs-trash"), label, ryugo.ButtonOptions{Color: ryugo.From(c).Colors.Up, Variant: ryugo.Soft, Size: ryugo.Sm, Icon: iconTrash}).Clicked() {
 				coll := cs.coll
-				cs.open, cs.saved = false, true
-				a.trashCollection(coll)
+				a.askTrash(ask, func() {
+					cs.open, cs.saved = false, true
+					a.trashCollection(coll)
+				})
 			}
 		}
 		ui.Spacer(c)
