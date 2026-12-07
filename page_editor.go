@@ -502,12 +502,19 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 	// the title is the head's first stop: ↓ goes on to the properties and the buttons under it, and ↵ into the text
 	defer a.headNav(pn)()
 	stop := xmbStopKeys(title)
-	if title.Focused() && (enter || title.Shortcut(0, ui.KeyDown) && a.titleLastLine(pn, size, titleCaretOf(title))) {
-		if enter || !xmbNavMove(stop, 1) {
-			pn.doc.SetSelection(0, 0)
-			pn.refocus = true
-		}
+	if title.Focused() && enter {
+		pn.doc.SetSelection(0, 0)
+		pn.refocus = true
 	}
+	// ↓ on its last line, to the stop under it, or the text past the last (headNav): the area takes the arrows itself,
+	// so they come to it as it takes them, not as a shortcut, as a property's field's do (#713)
+	caret := titleCaretOf(title)
+	title.OnTextKey(func(k ui.TextKey) bool {
+		if k.Key != ui.KeyDown || !a.titleLastLine(pn, size, caret) {
+			return false
+		}
+		return xmbNavKeyIn(&pn.head, stop, k)
+	})
 	a.propsSection(c, pn, p)
 }
 

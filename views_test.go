@@ -1007,6 +1007,39 @@ func TestPageHeadByKeys(t *testing.T) {
 	}
 }
 
+// TestTitleDownByKeys checks ↓ in the title: the area takes the arrows itself, and ↓ on its last line still goes on
+// to the buttons under it, and past them into the text (#713).
+func TestTitleDownByKeys(t *testing.T) {
+	a, tt := newTestApp(t, "gövde\n\nikinci")
+	tt.Frame()
+	tt.Advance(time.Second)
+	pn := a.pane()
+	pn.doc.SetSelection(3, 3)
+	pn.refocus = true
+	tt.Frame()
+	tt.Frame()
+	key := func(k ui.Key) {
+		tt.Key(0, k)
+		tt.Frame()
+		tt.Frame()
+	}
+	for range 3 { // the buttons under the title, the one beside, the title
+		key(ui.KeyUp)
+	}
+	if !pn.titleFocused {
+		t.Fatalf("↑ did not reach the title (stop %d of %d)", pn.head.at, pn.head.n)
+	}
+	key(ui.KeyDown)
+	if pn.titleFocused || pn.head.at != 1 {
+		t.Fatalf("↓ in the title stayed in it (stop %d)", pn.head.at)
+	}
+	key(ui.KeyDown)
+	key(ui.KeyDown)
+	if !pn.focused {
+		t.Fatalf("↓ past the head's buttons did not go into the text (stop %d)", pn.head.at)
+	}
+}
+
 // TestBlockMoveByKeys checks blocks moved by the keys as lines in VS Code: ⌥↑ and ⌥↓ move the block the caret is in
 // at once, the caret with it, and nothing past the first; with a selection over two blocks, both move and stay
 // selected.
