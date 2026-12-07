@@ -1732,6 +1732,7 @@
     }
   },
   "tags_errInvalid": "a tag starts with a letter and has letters, digits, -, _ and /",
+  "tags_hintOther": "other tag",
   "tags_noPages": "No pages have this tag.",
   "tags_pagesWithTag": "{count, plural, one {# page has this tag} other {# pages have this tag}}",
   "@tags_pagesWithTag": {

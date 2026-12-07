@@ -3,13 +3,16 @@ package main
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -199,15 +202,19 @@ func (a *app) tagPages(key string) []*Page {
 	return out
 }
 
-// tagView is the pages of a tag, with the other tags above them to go to.
 // tagState is the tag screen's state (screenTag): the tag shown (#694).
 type tagState struct {
 	tag string
 }
 
+// A tag's screen as the PS3 would have it (#714), as a collection's is (#698): its head, the tag's picture in glass
+// and its name large and thin, blooming, its options on it; the other tags along a strip of glass under it, ← and →
+// going to the one before or after; and its pages as the PS3's rows (pagerows.go), the row the keys are on lit by the
+// bar of light that glides from row to row. The arrows go down it all in order (xmbNav), from the first row as it
+// comes, and Escape goes back to the cross.
+
+// tagView is the pages of a tag, with the other tags above them to go to.
 func (a *app) tagView(c *ui.Context, pn *paneState) {
-	t := c.Theme()
-	cl := ryugo.From(c).Colors
 	now := a.clock()
 	all := a.allTags()
 	name := pn.tag
@@ -217,59 +224,215 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 		}
 	}
 	pages := a.tagPages(pn.tag)
-	ui.Column(c).Fill().MaxWidth(viewMax).Gap(10).Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(10).Children(func() {
-			ui.Text(c, "#"+name).FontSize(32).FontWeight(720).Padding(2, 0, 2, 0).Grow(1).MaxLines(1)
-			if xmbButton(c.Key("tag-rename-open"), locales.CommonRename(), ryugo.ButtonOptions{Icon: iconEdit, Size: ryugo.Sm}).Clicked() {
-				a.tagRen = tagRename{open: true, key: pn.tag, name: name}
-			}
-		})
-		sub := locales.TagsPagesWithTag(len(pages))
-		if len(pages) == 0 {
-			sub = locales.TagsNoPages()
-		}
-		ui.Text(c, sub).FontSize(13.5).TextColor(t.TextMuted).Padding(0, 0, 4, 0)
+	root := ui.Column(c.Key("tag-screen"))
+	entered := ui.Local(root, "entered", func() bool { return false })
+	if pn == a.pane() { // the arrows go along its head, its tags and its rows, the first row's as it comes
+		xmbNavBegin(root, !*entered, a.navSound)
+		defer xmbNavEnd(c)
+	}
+	*entered = true
+	root.Fill().MaxWidth(viewMax).Gap(18).TextColor(crossInk).Children(func() {
+		a.tagHead(c, pn, name, len(pages))
 		if len(all) > 1 {
-			ui.Row(c.Key("tag-cloud")).Wrap().Gap(6).Padding(0, 0, 6, 0).Children(func() {
-				for _, ti := range all {
-					a.tagPill(c, cl, pn, ti, ti.key == pn.tag)
-				}
-			})
+			a.tagStrip(c, pn, all)
 		}
 		a.scrolledPane(c, pn, "tags:220", nil, ui.Scroll(c).Grow(1), func() {
-			ui.Column(c).Gap(2).Padding(0, 0, 40, 0).Children(func() {
+			// the rows come in anew as another tag is shown
+			c.Key("tag-rows:" + pn.tag)
+			ui.Column(c).FillWidth().Padding(0, 0, 40, 0).Transition(viewSwap).Children(func() {
+				if len(pages) == 0 {
+					a.emptyState(c, iconTag, locales.TagsNoPages(), "", "", nil)
+					return
+				}
+				tagRowsHead(c)
+				xmbNavEntry()
 				// viewStep pages at first, and more as the reader gets to the end, as a collection's list (#195)
 				shown := pages[:min(len(pages), a.shownLimit("tag|"+pn.tag))]
 				defer a.moreRow(c, len(pages)-len(shown))
 				for _, q := range shown {
-					q := q
-					row := ui.Row(c.Key("tp:"+q.Dir)).Padding(8, 10).Gap(10).Radius(rad(8)).AlignItems(ui.Center).
-						Label(locales.CommonPageLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-					if row.Hovered() {
-						row.Background(t.SurfaceHover)
-					}
-					a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
-					row.Children(func() {
-						ui.Icon(c, iconPage).Width(17).Height(17).TextColor(t.TextMuted)
-						ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-							ui.Text(c, q.Title).FontSize(15).FontWeight(600).MaxLines(1)
-							where := collDisplayName(q.Coll)
-							if crumb := Parents(q); crumb != "" {
-								where += " › " + crumb
-							}
-							ui.Text(c, where+"  ·  "+ago(q.Modified, now)).FontSize(12.5).TextColor(t.TextMuted).MaxLines(1)
-						})
-					})
-					if row.Clicked() {
-						a.openIn(pn, q)
-					}
+					a.tagRow(c, pn, q, now)
 				}
 			})
 		})
 	})
 }
 
-// tagPill is a tag as a small button: its name and how many pages have it.
+// tagHead is the head of a tag's screen, as a collection's is (collectionHead): the tag's picture in glass, its name
+// large and thin, blooming, and how many pages have it. It is one of the arrows' stops, and holds the tag's options:
+// Return, Space, the menu key, a click or a right click shows them.
+func (a *app) tagHead(c *ui.Context, pn *paneState, name string, n int) {
+	head := ui.Row(c.Key("tag-head")).FillWidth().Padding(10, 14).Gap(16).AlignItems(ui.Center).Radius(rad(12)).
+		Focusable().FocusRing(false).Role(ui.RoleButton).Label(locales.CollectionOptions("#" + name)).Cursor(ui.CursorPointer)
+	xmbStop(c, head)
+	lit := head.Hovered() || xmbShowsFocus(head)
+	if lit {
+		xmbLit(head).Radius(rad(12))
+	}
+	menu := func() []menuItem {
+		return []menuItem{{title: locales.CommonRename(), glyph: iconEdit, run: func() {
+			a.tagRen = tagRename{open: true, key: pn.tag, name: name}
+		}}}
+	}
+	a.contextOn(head, menu)
+	if head.Clicked() || head.Focused() && (head.Shortcut(0, ui.KeyEnter) || head.Shortcut(0, ui.KeySpace) || head.Shortcut(0, ui.KeyContextMenu)) {
+		r := head.LayoutBounds()
+		a.showContext(r.X+r.W-260, r.Y+r.H+4, menu())
+	}
+	head.Children(func() {
+		glassIcon(c, iconTag, crossInk, 52)
+		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+			xmbBloom(ui.Text(c, "#"+name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1))
+			sub := locales.TagsPagesWithTag(n)
+			if n == 0 {
+				sub = locales.TagsNoPages()
+			}
+			ui.Text(c, sub).FontSize(13).TextColor(crossInk.Alpha(0.6)).MaxLines(1)
+		})
+		ui.Icon(c, iconMore).Width(20).Height(20).Shrink(0).TextColor(crossInk.Alpha(map[bool]float32{true: 0.95, false: 0.4}[lit]))
+	})
+}
+
+// tagStrip is the library's tags along a strip of glass, the most used first, the one shown white and blooming, each
+// a click away. The strip is one stop of the arrows: while it has the keys, ← and → show the tag before or after, as
+// the PS3's bar went from category to category, with the cross's sounds.
+func (a *app) tagStrip(c *ui.Context, pn *paneState, all []tagInfo) {
+	strip := ui.Row(c.Key("tag-strip")).FillWidth().Wrap().Gap(6).Padding(8, 10).Radius(rad(10)).
+		Focusable().FocusRing(false).Role(ui.RoleGroup).Label(locales.CrossTags())
+	xmbStop(c, strip)
+	keyed := xmbShowsFocus(strip)
+	if keyed {
+		strip.Background(ui.RGBA(255, 255, 255, 0.04)).Border(1, ui.RGBA(255, 255, 255, 0.12))
+	}
+	strip.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(map[bool]float32{true: 0.5, false: 0.22}[keyed]), 0)
+	})
+	at := slices.IndexFunc(all, func(ti tagInfo) bool { return ti.key == pn.tag })
+	if strip.Focused() {
+		for _, k := range []struct {
+			key ui.Key
+			by  int
+		}{{ui.KeyLeft, -1}, {ui.KeyRight, 1}} {
+			if !strip.Shortcut(0, k.key) {
+				continue
+			}
+			if to := at + k.by; at >= 0 && to >= 0 && to < len(all) {
+				a.sound(cross.CueMove)
+				a.showTag(pn, all[to].key)
+			} else {
+				a.sound(cross.CueLimit)
+			}
+		}
+	}
+	strip.Children(func() {
+		for _, ti := range all {
+			a.tagChip(c, pn, ti, ti.key == pn.tag, keyed)
+		}
+	})
+}
+
+// showTag shows tag key on pn's screen in place, the list at its start, as ← and → go along the strip.
+func (a *app) showTag(pn *paneState, key string) {
+	pn.tag = key
+	a.visitIn(pn)
+}
+
+// tagChip is a tag on the strip: its name and how many pages have it, on glass that brightens and edges with light
+// as it is shown, the brighter as the strip has the keys, or under the pointer.
+func (a *app) tagChip(c *ui.Context, pn *paneState, ti tagInfo, on, keyed bool) {
+	chip := ui.ButtonBase(c.Key("tag:"+ti.key)).Row().Padding(5, 12).Gap(7).Radius(rad(8)).AlignItems(ui.Center).
+		Label(locales.TagsTagLabel(ti.name)).Cursor(ui.CursorPointer).FocusRing(false)
+	hot := chip.AnimateTo("on", map[bool]float32{true: 1}[on], fadeQuick)
+	hover := chip.AnimateTo("hover", map[bool]float32{true: 1}[chip.Hovered()], fadeQuick)
+	lit := max(hot, 0.5*hover)
+	if on && keyed {
+		chip.Shadow(0, 0, 14*hot, 0, ui.RGBA(255, 255, 255, 0.18*hot))
+	}
+	chip.LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0.04+0.18*lit), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.02+0.06*lit), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.1+0.35*lit))
+	chip.Children(func() {
+		tx := ui.Text(c, "#"+ti.name).FontSize(13.5).FontWeight(560).TextColor(crossInk.Alpha(0.6 + 0.4*lit)).NoWrap()
+		if on {
+			tx.TextShadow(0, 0, 6, crossBloom(hot, 0.55))
+		}
+		ui.Text(c, strconv.Itoa(len(ti.pages))).FontSize(11.5).TextColor(crossInk.Alpha(0.35 + 0.3*lit)).FontFeatures("tnum")
+	})
+	if chip.Clicked() && !on {
+		a.sound(cross.CueMove)
+		a.showTag(pn, ti.key)
+	}
+}
+
+// Where a tag's row puts what it says beside its title: the page's collection, and when it changed.
+const (
+	tagWhereW   = 220
+	tagChangedW = 130
+)
+
+// tagRowsHead is the columns' names over a tag's rows, faint, on a line of light, as a collection's are (rowsHead).
+func tagRowsHead(c *ui.Context) {
+	head := ui.Row(c.Key("tag-rows-head")).FillWidth().Height(32).Padding(0, 14).Gap(rowsGap).AlignItems(ui.Center).
+		DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.28), 0)
+		})
+	head.Children(func() {
+		name := func(id string) ui.Element {
+			return ui.Text(c, msg(id)).FontSize(12.5).FontWeight(500).TextColor(crossInk.Alpha(0.55)).MaxLines(1)
+		}
+		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Children(func() { name("common_title") })
+		ui.Row(c).Width(tagWhereW).Shrink(0).Children(func() { name("collection") })
+		ui.Row(c).Width(tagChangedW).Shrink(0).Children(func() { name("common_modified") })
+	})
+}
+
+// tagRow is page q's row on a tag's screen, as a collection's (pageRow): a stop of the arrows, lit by the bar of
+// light while the keys are on it, its title blooming; the page's collection, in its picture and name, and when it
+// changed, fainter beside it. Return or a click opens the page, ⇧↵ or a right click shows its menu.
+func (a *app) tagRow(c *ui.Context, pn *paneState, q *Page, now time.Time) {
+	row := ui.Row(c.Key("tp:"+q.Dir)).Focusable().FocusRing(false).Role(ui.RoleButton).Label(locales.CommonPageLabel(q.Title)).
+		FillWidth().Height(pageRowH).Padding(0, 14).Gap(rowsGap).AlignItems(ui.Center).Radius(rad(6)).Cursor(ui.CursorPointer)
+	xmbStop(c, row)
+	lit := row.FocusWithin()
+	xmbFocusLit(c, "tag-rows", row, lit, rad(6))
+	if !lit {
+		if row.Hovered() {
+			row.Background(ui.RGBA(255, 255, 255, 0.05))
+		}
+		row.DrawOver(func(pt *ui.Painter, r ui.Rect) {
+			pt.FillGradient(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, lightLine(0.08), 0)
+		})
+	}
+	a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
+	row.Children(func() {
+		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+			tx := ui.Text(c, q.Title).FontSize(16).FontWeight(560).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1)
+			if lit {
+				xmbBloom(tx)
+			}
+		})
+		faint := crossInk.Alpha(map[bool]float32{true: 0.8, false: 0.55}[lit])
+		ui.Row(c).Width(tagWhereW).Shrink(0).Gap(8).AlignItems(ui.Center).Children(func() {
+			if q.Coll != nil {
+				glassIcon(c, collGlyph(q.Coll), collTint(c, q.Coll), 18)
+			}
+			where := collDisplayName(q.Coll)
+			if crumb := Parents(q); crumb != "" {
+				where += " › " + crumb
+			}
+			ui.Text(c, where).FontSize(13).TextColor(faint).MaxLines(1).MinWidth(0).Shrink(1)
+		})
+		ui.Text(c, ago(q.Modified, now)).FontSize(13).TextColor(faint).MaxLines(1).Width(tagChangedW).Shrink(0)
+	})
+	switch {
+	case row.Focused() && row.Shortcut(ui.Shift, ui.KeyEnter):
+		b := row.LayoutBounds()
+		a.showContext(b.X+14, b.Y+b.H, a.pageMenu(q, false))
+	case row.Clicked() || row.Focused() && row.Shortcut(0, ui.KeyEnter):
+		a.openIn(pn, q)
+	}
+}
+
+// tagPill is a tag as a small button, in the side panel: its name and how many pages have it.
 func (a *app) tagPill(c *ui.Context, cl ryugo.Colors, pn *paneState, ti tagInfo, on bool) {
 	// a button, which the keys reach and press as the pointer does
 	pill := ui.ButtonBase(c.Key("tag:"+ti.key)).Row().Padding(3, 9).Gap(6).Radius(rad(11)).AlignItems(ui.Center).

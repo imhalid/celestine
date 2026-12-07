@@ -54,7 +54,9 @@ func (a *app) hints() []hint {
 		return []hint{{"↑↓", "choose2"}, {"←→", "account_hintSwitch"}, {"Esc", "cross_home"}} // the sign-in, its ways tabs
 	case a.pane().screen == screenAccount:
 		return []hint{{"↑↓", "choose2"}, {"Esc", "cross_home"}}
-	case a.pane().screen == screenSearch, a.pane().screen == screenTag:
+	case a.pane().screen == screenTag: // its rows, the strip of tags ← and → go along (#714)
+		return []hint{{"↑↓", "choose2"}, {"←→", "tags_hintOther"}, {"↵", "on"}, {"Esc", "cross_home"}}
+	case a.pane().screen == screenSearch:
 		return []hint{{"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal && a.pane().calLine > 0:
 		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "common_back"}} // in the day's pages

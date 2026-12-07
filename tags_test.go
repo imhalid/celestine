@@ -159,6 +159,59 @@ func TestReplaceTag(t *testing.T) {
 	}
 }
 
+// TestTagScreenByKeys: a tag's screen goes by the keys as the PS3's did (#714): the first row has them as it comes,
+// ↑ goes up to the strip of tags, where → and ← show the tag after and before, ↑ again to the head, whose Return shows
+// its options, and ↓ back down to the rows, whose Return opens the page.
+func TestTagScreenByKeys(t *testing.T) {
+	a, tt := newTestApp(t, "bir #fikir burada\n")
+	tt.SetSize(1100, 800)
+	b, _ := a.pane().page.Coll.NewPage(nil, "İki")
+	b.SaveText("#fikir ve #plan\n")
+	a.linksStale()
+	a.links.built = time.Time{}
+	tt.Frame()
+	a.openTag("fikir")
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	key := func(k ui.Key) {
+		tt.Key(0, k)
+		tt.Advance(100 * time.Millisecond)
+		tt.Frame()
+	}
+	top := a.tagPages("fikir")[0] // the last changed first
+	first := locales.CommonPageLabel(top.Title)
+	if !tt.Focused(first) {
+		t.Fatalf("the first row does not have the keys as the screen comes (stop %d of %d, %q)", xmbNav.at, xmbNav.n, first)
+	}
+	key(ui.KeyUp)
+	if !tt.Focused(locales.CrossTags()) {
+		t.Fatal("↑ from the first row did not go to the tags")
+	}
+	key(ui.KeyRight)
+	if a.pane().tag != "plan" {
+		t.Fatalf("→ on the tags showed %q", a.pane().tag)
+	}
+	key(ui.KeyLeft)
+	if a.pane().tag != "fikir" {
+		t.Fatalf("← on the tags showed %q", a.pane().tag)
+	}
+	key(ui.KeyUp)
+	key(ui.KeyEnter)
+	if !a.ctx.open {
+		t.Fatal("↵ on the head did not show its options")
+	}
+	key(ui.KeyEscape)
+	key(ui.KeyDown)
+	key(ui.KeyDown)
+	if !tt.Focused(first) {
+		t.Fatal("↓ did not come back down to the rows")
+	}
+	key(ui.KeyEnter)
+	if a.pane().screen != screenPage || a.pane().page != top {
+		t.Fatal("↵ on a row did not open its page")
+	}
+}
+
 // TestTagRename: a tag is renamed in every page that has it, to a new name or
 // into another tag; the dialog does it.
 func TestTagRename(t *testing.T) {
@@ -173,6 +226,10 @@ func TestTagRename(t *testing.T) {
 	tt.Frame()
 	a.openTag("fikir")
 	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click(locales.CollectionOptions("#fikir")); err != nil { // its head holds its options (#714)
+		t.Fatal(err)
+	}
 	tt.Advance(300 * time.Millisecond)
 	if err := tt.Click("Yeniden adlandır"); err != nil {
 		t.Fatal(err)

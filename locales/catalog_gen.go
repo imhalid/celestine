@@ -8439,6 +8439,16 @@ func (msgs Messages) TagsErrInvalid() string {
 	return Catalog.Format(msgs.locale, "tags_errInvalid", nil)
 }
 
+// TagsHintOther says "other tag"
+// in the language the app shows.
+func TagsHintOther() string { return In(i18n.Locale()).TagsHintOther() }
+
+// TagsHintOther says "other tag"
+// in the language of msgs.
+func (msgs Messages) TagsHintOther() string {
+	return Catalog.Format(msgs.locale, "tags_hintOther", nil)
+}
+
 // TagsNoPages says "No pages have this tag."
 // in the language the app shows.
 func TagsNoPages() string { return In(i18n.Locale()).TagsNoPages() }
