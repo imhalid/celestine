@@ -42,6 +42,7 @@ func (a *app) header(c *ui.Context) {
 				a.phoneHeader(c)
 				return
 			}
+			a.windowControls(c)                          // Linux's and Windows', where macOS has its own (#710)
 			ui.Box(c).Width(c.TitleBar().Left + barLead) // after the window's own buttons
 			// the PS3's top: where the screen is, and the time (#698)
 			if a.onWave() {
@@ -51,7 +52,6 @@ func (a *app) header(c *ui.Context) {
 			} else {
 				ui.Box(c).Grow(1)
 			}
-			a.windowControls(c)
 		})
 		ui.Box(c).FillWidth().Height(1).Background(cl.Hairline)
 	})

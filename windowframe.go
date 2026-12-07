@@ -253,9 +253,9 @@ func (a *app) noTabHeaderHeight() float32 {
 }
 
 // frameTop is the frame's top edge, which moves the window: after macOS's window buttons, over the wave, where the
-// screen is and the time (crossTop); at the right end, on Linux and Windows, the window's own controls. Home, back,
-// forward and the settings have no buttons there: the cross, Escape and ⌘\, ⌘[ and ⌘] are those (#698). The side
-// panel is opened from the page's menu ("Page info").
+// screen is and the time (crossTop); on Linux and Windows, the window's own controls at the left end, where macOS has
+// its buttons (#710). Home, back, forward and the settings have no buttons there: the cross, Escape and ⌘\, ⌘[ and ⌘]
+// are those (#698). The side panel is opened from the page's menu ("Page info").
 func (a *app) frameTop(c *ui.Context) {
 	a.barLeft = c.TitleBar().Left
 	left := max(a.barLeft-frameW+barLead, 6) // after macOS's window buttons, with room between
@@ -267,6 +267,7 @@ func (a *app) frameTop(c *ui.Context) {
 		row.Margin(0, 0, -(frameTopH - topGap), 0).ZIndex(1).PassThrough()
 	}
 	row.Children(func() {
+		a.windowControls(c) // Linux's and Windows', at the left end as macOS's are (#710)
 		if !ownWindowControls {
 			ui.Box(c.Key("frame-drag-top")).Absolute().Left(0).Right(0).Top(0).Height(frameW).DragWindow()
 		}
@@ -287,7 +288,6 @@ func (a *app) frameTop(c *ui.Context) {
 			}
 			space.Padding(top, 14, 0, 6).Children(func() { a.crossTop(c) })
 		}
-		a.windowControls(c)
 	})
 }
 

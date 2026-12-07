@@ -13,8 +13,9 @@ import (
 // The window's controls. On macOS they are the traffic lights, the system's.
 // On Linux and Windows they would be GTK's or Windows' own buttons, which do
 // not match the page, so the window hides them and the app draws its own:
-// minimize, maximize and close, flat and small, at the top right corner, the
-// close going red under the pointer.
+// close, minimize and maximize, flat and small, at the top left corner where
+// macOS has its own, so the right one keeps the day and the time on every
+// platform (#710), the close going red under the pointer.
 
 // ownWindowControls reports whether the app draws the window's controls.
 var ownWindowControls = runtime.GOOS != "darwin" && runtime.GOOS != "js" // in a browser the tab is the window: it has none
@@ -27,7 +28,7 @@ var (
 	iconWinClose = icon(`<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`)
 )
 
-// windowControls draws the three buttons, at the header's right end, in its row, where the app draws them: macOS has
+// windowControls draws the three buttons, at the header's left end, in its row, where the app draws them: macOS has
 // its own, though the main window is kept there too (#629).
 func (a *app) windowControls(c *ui.Context) {
 	if ownWindowControls {
@@ -62,9 +63,9 @@ func (a *app) windowButtons(c *ui.Context, w *mygo.Window) {
 				do()
 			}
 		}
+		btn(iconWinClose, locales.Close(), true, w.Close)
 		btn(iconMinimize, locales.WindowMinimize(), false, w.Minimize)
 		btn(iconMaximize, locales.WindowMaximize(), false, w.ToggleMaximize)
-		btn(iconWinClose, locales.Close(), true, w.Close)
 	})
 }
 
