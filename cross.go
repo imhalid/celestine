@@ -816,11 +816,15 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, dx, alpha flo
 				return
 			}
 			// the chosen one's words bloom: a white glow close about their letters, in place of the shadow under them
-			// (its size and its glow's blur in steps: a glyph blurred is kept by both, and one new at every frame of a move
-			// was every letter blurred again on the CPU)
+			// (its glow's blur in steps: a glyph blurred is kept by each, and one new at every frame of a move was every
+			// letter blurred again on the CPU). They grow by a scale about their left edge, laid out at the chosen
+			// one's size: a font size that changed at every frame of the move went in steps on Linux, whose text stack
+			// puts glyphs and the baseline on whole pixels, as the icon's scale does not (#711).
 			ui.Row(c).Gap(18 * z).MinWidth(0).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, it.label).FontSize(stepped((20.8+4.8*k)*tz, 0.5)).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
-					TextShadow(0, 1-k, stepped(6-1.5*k, 0.5), crossBloom(k, 0.7))
+				grow := (20.8 + 4.8*k) / 25.6
+				ui.Text(c, it.label).FontSize(25.6*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
+					Scale(grow, grow).TransformOrigin(0, 0.5).
+					TextShadow(0, (1-k)/grow, stepped((6-1.5*k)/grow, 0.5), crossBloom(k, 0.7))
 				if on && a.trashAsk == "cross:"+it.key { // Backspace asked to trash it: again, and it goes (#704)
 					trashAskLabel(c, stepped(17*tz, 0.5))
 				}
