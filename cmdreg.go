@@ -61,6 +61,7 @@ var settingsApart = map[string]string{
 	"taskStill":      "no longer chosen: the tasks' boxes have one style (#698)",
 	"taskNoTint":     "no longer chosen: the tasks' boxes have one style (#698)",
 	"taskTags":       "the names of the tag statuses, typed in the settings' fields (taskstyle.go)",
+	"caretPS3":       "not chosen: it marks that the PS3 caret was given once in the line's place (#701, normalize)",
 	"dayFold":        "folded by their headings under a day of the journal",
 	"snippets":       "abbreviations and their texts, typed in the settings' list",
 	"updateChannel":  "trial versions are the maintainer's, set in the settings file: not shown (#407)",
