@@ -1,6 +1,7 @@
 package main
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 
@@ -70,7 +71,11 @@ func TestRawBlocksDrawn(t *testing.T) {
 	if hidden(callout) || !hidden(head) {
 		t.Fatalf("going on down to the callout: table drawn %v, callout drawn %v", hidden(head), hidden(callout))
 	}
-	tt.Key(ui.Cmd, ui.KeyDown) // the end of the text
+	end := ui.KeyDown // the end of the text: ⌘↓ on macOS, Control+End elsewhere, where Control+↓ is the next paragraph (#716)
+	if runtime.GOOS != "darwin" {
+		end = ui.KeyEnd
+	}
+	tt.Key(ui.Cmd, end)
 	tt.Frame()
 	if !hidden(head) || !hidden(callout) {
 		t.Fatal("with the caret below them, the table and the callout are not drawn again")
