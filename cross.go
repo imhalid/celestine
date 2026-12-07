@@ -46,14 +46,15 @@ type crossState struct {
 	crossChanged   string
 	crossChangedAt time.Time
 	// crossIn is the column a move along the bar came to, when, in the window's time, and from which side, -1 the
-	// left, 1 the right: its rows coming in (crossRowsIn)
+	// left, 1 the right; crossEnter the one whose rows are still to be put a step aside, at its first frame, to come
+	// in from there (crossRowMove)
 	crossIn    string
 	crossInAt  time.Time
 	crossInDir float32
-	// crossOut is the category whose column was left for the one come to (crossIn), and when: its rows going
-	// (crossRowsOut)
-	crossOut   string
-	crossOutAt time.Time
+	crossEnter string
+	// crossLeft is the categories whose columns were left along the bar and are still going, by when each was left,
+	// in the window's time: as many as quick moves left, each going on from where it was (#712)
+	crossLeft map[string]time.Time
 	// crossMovedAt is when, in the window's time, a row was last chosen up or down, and crossHurry whether it came
 	// right after the one before it: the rows then slide together, with no ripple to fall behind
 	crossMovedAt time.Time
@@ -435,14 +436,23 @@ func (a *app) crossView(c *ui.Context) {
 			return
 		}
 		a.sound(cross.CueTab)
-		cs.crossOut, cs.crossOutAt = "", c.Now()
-		if len(cs.crossFolders) == 0 { // the column of a category itself goes; one of a folder in it, at once
-			cs.crossOut = cs.crossCat
+		if len(cs.crossFolders) == 0 && !fx.still { // the column of a category itself goes; one of a folder in it, at once
+			if cs.crossLeft == nil {
+				cs.crossLeft = map[string]time.Time{}
+			}
+			cs.crossLeft[cs.crossCat] = c.Now()
 		}
 		cs.crossCat, cs.crossFolders = cats[to].id, nil
 		cs.crossIn, cs.crossInAt, cs.crossInDir = cats[to].id, c.Now(), float32(1)
 		if to < at {
 			cs.crossInDir = -1
+		}
+		// a column still going comes back from where it is; another comes in from a step aside
+		if _, going := cs.crossLeft[cats[to].id]; going {
+			delete(cs.crossLeft, cats[to].id)
+			cs.crossEnter = ""
+		} else if !fx.still {
+			cs.crossEnter = cats[to].id
 		}
 		if enter := cats[to].enter; enter != nil {
 			enter()
@@ -577,13 +587,15 @@ func (a *app) crossView(c *ui.Context) {
 		// the column, under the bar, its rows fading out toward the top and the bottom of the cross (colFade): each row
 		// by its own opacity, not a mask over the column, which the GPU could not draw and the CPU drew again at every
 		// frame of a move
-		if cs.crossOut != cat.id { // not in the frame it was left in, which still builds it as the one chosen
-			a.crossRowsOut(c, cs, cats, ox, oy, w, h, z)
-		}
+		a.crossRowsOut(c, cs, cats, at, ox, oy, w, h, z)
 		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0)
-		in := a.crossRowsIn(c, cs, key)
-		if cs.crossBackAt.IsZero() && in == nil { // come back from a screen, it comes with the bar (crossBack); its rows come one by one along the bar
+		along := a.crossAlong(c, cs, key)
+		if cs.crossBackAt.IsZero() && !along { // come back from a screen, it comes with the bar (crossBack); its rows come one by one along the bar
 			col.Transition(crossColumnIn)
+		}
+		enter := cs.crossEnter == key // not before the frame after the move, which builds it as the one chosen
+		if enter {
+			cs.crossEnter = ""
 		}
 		if boot.col < 1 { // the app starting: the column comes after the bar, from the right
 			col.Opacity(boot.col).Translate(28*(1-boot.col), 0)
@@ -609,12 +621,11 @@ func (a *app) crossView(c *ui.Context) {
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
 			for i := from; i < to; i++ {
-				var dx, alpha float32 = 0, 1
-				if in != nil {
-					dx, alpha = in(max(i-row, row-i))
-					dx *= z
+				mv := rowMove{delay: time.Duration(max(i-row, row-i)) * crossRowStagger}
+				if enter {
+					mv.jump, mv.from = true, cs.crossInDir
 				}
-				a.crossRow(c, items[i], i == row, cross.Slot(i, row), dx, alpha, false, ox, oy, w, h, z, func() { click(i) }, func() { more(i) })
+				a.crossRow(c, items[i], i == row, cross.Slot(i, row), mv, ox, oy, w, h, z, func() { click(i) }, func() { more(i) })
 			}
 		})
 		// the folder open, left of the column: an arrow back to the one it is in
@@ -681,73 +692,78 @@ func (a *app) crossView(c *ui.Context) {
 	})
 }
 
-// crossRowsOut draws the column left as a category was chosen along the bar a moment ago, going: each row to the side the
-// new rows slide to, fading and blurring, the one chosen in it first and each one farther crossRowStagger after it. It
-// is only drawn, never clicked.
-func (a *app) crossRowsOut(c *ui.Context, cs *crossState, cats []crossCategory, ox, oy, w, h, z float32) {
-	if cs.crossOut == "" || fx.still {
+// crossRowsOut draws the columns left along the bar a moment ago, going: each a step aside for each category between
+// it and the chosen one, to the side the chosen one's rows slid from, fading and blurring, the chosen row in it first
+// and each one farther crossRowStagger after it. A move made while they go turns them from where they are (rowMove),
+// and a column past its going is no longer built. They are only drawn, never clicked.
+func (a *app) crossRowsOut(c *ui.Context, cs *crossState, cats []crossCategory, at int, ox, oy, w, h, z float32) {
+	if len(cs.crossLeft) == 0 {
 		return
 	}
-	since := c.Now().Sub(cs.crossOutAt)
-	if since < 0 || since > crossRowOut+10*crossRowStagger {
-		cs.crossOut = ""
-		return
-	}
-	i := slices.IndexFunc(cats, func(k crossCategory) bool { return k.id == cs.crossOut })
-	if i < 0 {
-		cs.crossOut = ""
-		return
-	}
-	c.AnimationFrame()
-	items := cats[i].items()
-	for j := range items {
-		items[j].mark = cats[i].id == "settings"
-	}
-	row := max(0, min(cs.crossRows[cs.crossOut], len(items)-1))
-	ui.Box(c.Key("cross-out:" + cs.crossOut)).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().Children(func() {
-		from, to := cross.Window(row, len(items))
-		for j := from; j < to; j++ {
-			t := since - time.Duration(max(j-row, row-j))*crossRowStagger
-			gone := min(1, max(0, float32(t)/float32(crossRowOut)))
-			if gone >= 1 {
-				continue
-			}
-			p := float32(0)
-			if t > 0 {
-				p = float32(crossRowIn.Progress(t))
-			}
-			a.crossRow(c, items[j], j == row, cross.Slot(j, row), -cs.crossInDir*cross.Step*z*p, 1-gone, true, ox, oy, w, h, z, nil, nil)
+	now := c.Now()
+	ids := make([]string, 0, len(cs.crossLeft))
+	for id, left := range cs.crossLeft {
+		if since := now.Sub(left); fx.still || since < 0 || since > crossRowIn.SettleTime()+10*crossRowStagger {
+			delete(cs.crossLeft, id)
+			continue
 		}
-	})
+		if id != cats[at].id { // not in the frame it was left in, which still builds it as the one chosen
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		i := slices.IndexFunc(cats, func(k crossCategory) bool { return k.id == id })
+		if i < 0 {
+			delete(cs.crossLeft, id)
+			continue
+		}
+		c.AnimationFrame()
+		items := cats[i].items()
+		for j := range items {
+			items[j].mark = id == "settings"
+		}
+		row := max(0, min(cs.crossRows[id], len(items)-1))
+		// the key of the column it was while chosen, so its rows keep where they are, and their springs
+		ui.Box(c.Key("cross-col:" + id)).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().Children(func() {
+			from, to := cross.Window(row, len(items))
+			for j := from; j < to; j++ {
+				mv := rowMove{along: float32(i - at), gone: true, delay: time.Duration(max(j-row, row-j)) * crossRowStagger}
+				a.crossRow(c, items[j], j == row, cross.Slot(j, row), mv, ox, oy, w, h, z, nil, nil)
+			}
+		})
+	}
 }
 
-// crossRowsIn is how the rows of column key come in, a category chosen along the bar a moment ago: a row dist rows from
-// the chosen one dx DIPs (unzoomed) from its place, at alpha. It is nil once they are all in, for a column come to
-// otherwise, and with reduced motion.
-func (a *app) crossRowsIn(c *ui.Context, cs *crossState, key string) func(dist int) (dx, alpha float32) {
+// crossAlong reports whether the column key came along the bar a moment ago and its rows are still coming in: then it
+// comes with them, not as a column of its own (crossColumnIn).
+func (a *app) crossAlong(c *ui.Context, cs *crossState, key string) bool {
 	if cs.crossIn != key || cs.crossInAt.IsZero() || fx.still {
-		return nil
+		return false
 	}
-	since := c.Now().Sub(cs.crossInAt)
 	// the farthest row built is 10 from the chosen one (cross.Window)
-	if since < 0 || since > crossRowIn.SettleTime()+10*crossRowStagger {
+	if since := c.Now().Sub(cs.crossInAt); since < 0 || since > crossRowIn.SettleTime()+10*crossRowStagger {
 		cs.crossIn = ""
-		return nil
+		return false
 	}
-	c.AnimationFrame()
-	return func(dist int) (float32, float32) {
-		t := since - time.Duration(dist)*crossRowStagger
-		if t <= 0 {
-			return cs.crossInDir * cross.Step, 0
-		}
-		return cs.crossInDir * cross.Step * float32(1-crossRowIn.Progress(t)), min(1, float32(t)/float32(crossRowFade))
-	}
+	return true
+}
+
+// rowMove is where a row of the cross is along the bar, as springs keep it, so that a move made on the way turns it
+// from where it is (#712): along is its column's place from the chosen one's, in steps, the side it goes to, and gone
+// whether that column was left, fading and blurred as it goes. Jump puts the row first a step aside, from, faded, to
+// come in from there, as a column come to along the bar does; delay is how long the row waits before it turns, the
+// stagger of its distance from the chosen row.
+type rowMove struct {
+	along, from float32
+	jump, gone  bool
+	delay       time.Duration
 }
 
 // crossRow is row it of the column, slot rows under the bar, lit when it is the chosen one, its sizes times z (cross.Zoom),
-// dx DIPs aside from its place and at alpha as it comes in (crossRowsIn) or goes, gone true (crossRowsOut): then only
-// drawn, blurred as it fades; click is its click, more its right click.
-func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, dx, alpha float32, gone bool, ox, oy, w, h, z float32, click, more func()) {
+// moved along the bar as mv says: a step aside for each category from the chosen one, fading in as its column comes or
+// out as it goes, mv.gone; then it is only drawn, blurred as it fades. click is its click, more its right click.
+func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv rowMove, ox, oy, w, h, z float32, click, more func()) {
 	tz := cross.TextZoom(z)
 	left := ox - cross.ItemLead*z
 	el := ui.Row(c.Key("cross-row:" + it.key)).Absolute().Left(left).Top(oy + cross.ItemTop*z).Height(cross.Row * z).MaxWidth(max(0, w-left-24)).
@@ -760,8 +776,19 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot, dx, alpha flo
 		slide.Delay = time.Duration(min(crossRowRipples, abs32(slot))) * crossRowRipple
 	}
 	at := el.AnimateTo("slot", slot, slide)
-	el.Translate(dx, at*cross.Row*z)
 	k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGrow) // 0 a row at rest, 1 the chosen
+	if mv.jump {
+		el.Jump("along", mv.from)
+		el.Jump("seen", 0)
+	}
+	dx := el.AnimateTo("along", mv.along, ui.Animation{Spring: crossRowIn, Delay: mv.delay}) * cross.Step * z
+	seen := ui.Animation{Duration: crossRowFade, Delay: mv.delay, NonMotion: true}
+	if mv.gone {
+		seen.Duration = crossRowOut
+	}
+	alpha := el.AnimateTo("seen", map[bool]float32{false: 1}[mv.gone], seen)
+	gone := mv.gone
+	el.Translate(dx, at*cross.Row*z)
 	fade := colFade(oy+(cross.ItemTop+(at+0.5)*cross.Row)*z, h) * alpha
 	el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * fade)
 	if b := cross.Behind(at); b > 0.01 { // behind the bar, blurred as well as faded

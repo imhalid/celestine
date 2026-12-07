@@ -106,8 +106,8 @@ func TestCrossRowsIn(t *testing.T) {
 		t.Fatalf("the journal's row going is at %v (%v), at rest %v", r.X, ok, today.X)
 	}
 	tt.Advance(time.Second)
-	if tt.HasText(locales.CommonToday()) || cs.crossOut != "" {
-		t.Fatalf("the journal's column stayed (%q)", cs.crossOut)
+	if tt.HasText(locales.CommonToday()) || len(cs.crossLeft) != 0 {
+		t.Fatalf("the journal's column stayed (%v)", cs.crossLeft)
 	}
 }
 
