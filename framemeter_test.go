@@ -11,6 +11,9 @@ import (
 // it counted; at rest the card asks for no frame of its own, and the command turns it off again (#396).
 func TestDebugMode(t *testing.T) {
 	a, tt := newTestApp(t, "Bir paragraf.\n")
+	// the clock at a minute's start: the pane of the time asks a frame as its minute changes, which the real clock
+	// put in the five seconds counted at rest when it was 24 to 29 seconds into a minute (#717)
+	a.clock = func() time.Time { return time.Date(2026, 12, 7, 10, 0, 0, 0, time.Local) }
 	tt.Frame()
 	if tt.HasText(locales.DebugTitle()) {
 		t.Fatal("the debug card shows before the debug mode is on")
