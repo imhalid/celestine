@@ -129,7 +129,7 @@ func xmbInputStop(field ui.Element) int {
 
 // xmbInBox is a small button inside a box one types into: a picture, white under the pointer.
 func xmbInBox(c *ui.Context, glyph *ui.SVG, label string) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Center().Size(22, 22).Radius(rad(4)).Margin(0, -5, 0, 0).Cursor(ui.CursorPointer)
+	b := ui.ButtonBase(c).Label(label).Center().Size(22, 22).Radius(rad(4)).Margin(0, -5, 0, 0).Cursor(ui.CursorPointer).FocusRing(false)
 	ink := crossInk.Alpha(0.5)
 	if b.Hovered() || xmbShowsFocus(b) {
 		ink = crossInk
@@ -297,8 +297,8 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 			}
 		}
 	}
-	if !o.Disabled {
-		box.Focusable()
+	if !o.Disabled { // its well lights as it has the focus: no ring of the system's around it (#723)
+		box.Focusable().FocusRing(false)
 		xmbStop(c, box)
 	}
 	xmbWell(box, box.Focused(), o.Invalid)
@@ -314,7 +314,7 @@ func xmbSelect[T comparable](c *ui.Context, value *T, options []ryugo.Option[T],
 		if xmbInBox(c.Key("prev"), iconChevronBack, locales.CommonPrevious()).Margin(0).Clicked() {
 			step(-1)
 		}
-		mid := ui.ButtonBase(c.Key("value")).Grow(1).MinWidth(0).Center().Label(shown).Cursor(ui.CursorPointer).Clip()
+		mid := ui.ButtonBase(c.Key("value")).Grow(1).MinWidth(0).Center().Label(shown).Cursor(ui.CursorPointer).Clip().FocusRing(false)
 		r := *roll
 		k := float32(1)
 		if !fx.still {

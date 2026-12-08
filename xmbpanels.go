@@ -291,11 +291,12 @@ func xmbTagInput(c *ui.Context, tags *[]string, o ryugo.TagInputOptions) ui.Elem
 	var field ui.Element
 	box.Children(func() {
 		for i, tag := range *tags {
+			tint := choiceInk(c, tag) // each in its own color, as a choice's badge is (#723)
 			ui.Row(c.Key(tag)).Height(22).AlignItems(ui.Center).Gap(2).Padding(0, 2, 0, 8).Radius(rad(4)).Shrink(0).
 				LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 					{Color: ui.RGBA(255, 255, 255, 0.18), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.07), At: 1}}}).
-				Border(1, ui.RGBA(255, 255, 255, 0.3)).Children(func() {
-				ui.Text(c, tag).FontSize(12.5).FontWeight(500).TextColor(crossInk).NoWrap()
+				Border(1, tint.Alpha(0.35)).Children(func() {
+				ui.Text(c, tag).FontSize(12.5).FontWeight(500).TextColor(tint).NoWrap()
 				// not a stop of Tab: Backspace takes tags out from the keyboard
 				x := ui.Box(c).Size(18, 18).Center().Radius(rad(3)).Role(ui.RoleButton).Label(locales.TagsRemoveLabel(tag)).
 					KeepFocus().Cursor(ui.CursorPointer).Disabled(o.Disabled)

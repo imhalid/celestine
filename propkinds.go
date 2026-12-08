@@ -26,13 +26,7 @@ func (a *app) propTags(c *ui.Context, p *Page, pr *Property, key string) {
 	if pr.Type == PropAliases {
 		add = locales.PropsAddName()
 	}
-	if len(tags) == 0 { // no name beside it: an empty one says its property's (#722)
-		add = pr.Name
-	}
-	box := ui.Box(c.Key("prop-val:" + key)).MinWidth(0).Width(propValW) // beside the others: a value's room, not the line's
-	if len(tags) == 0 {
-		box.Width(propValW * 0.55)
-	}
+	box := ui.Box(c.Key("prop-val:" + key)).Grow(1).MinWidth(0)
 	box.Children(func() {
 		a.tagsField(c, "prop-tags:"+key, &tags, add, locales.PropsValueLabel(pr.Name))
 	})
@@ -42,9 +36,9 @@ func (a *app) propTags(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 }
 
-// propTagsCell is a tags or aliases value in a table's cell: its words as badges, which open the field of propTags
-// under the cell to change them (#693).
-func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
+// propTagsCell is a tags or aliases value in a table's cell, or under the page's title (not fill): its words as
+// badges, each in its own color, which open the field of propTags under them to change them (#693, #723).
+func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string, fill bool) {
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
 	a.contextOn(tr, func() []menuItem { return a.propRowMenu(p, pr) })
@@ -57,19 +51,36 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
 	tr.Expanded(*open)
 	cellFocus(tr, key)
 	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
-	propCell(c, tr, hot, true)
 	tags := SplitTags(p.Props[pr.ID])
-	tr.Clip().Children(func() {
-		if len(tags) == 0 {
-			if hot {
-				propEmpty(c, locales.CommonEmpty())
+	if !fill { // under the title: a badge of each tag, side by side, or one faint badge of its name
+		a.propStop(c, tr, p, pr, true)
+		tr.Row().Gap(4).AlignItems(ui.Center).MaxWidth(propValW * 2).Wrap()
+		tr.Children(func() {
+			if len(tags) == 0 {
+				propBadge(ui.Row(c.Key("prop-tags-empty")), hot, valueInk(c, pr, "")).Children(func() { propEmpty(c, pr.Name) })
+				return
 			}
-			return
-		}
-		for _, tag := range tags {
-			xmbBadge(c.Key(tag), tag, crossInk)
-		}
-	})
+			for _, tag := range tags {
+				ink := choiceInk(c, tag)
+				propBadge(ui.Row(c.Key(tag)), hot, ink).Children(func() {
+					ui.Text(c, tag).FontSize(propFs).FontWeight(500).TextColor(ink).NoWrap()
+				})
+			}
+		})
+	} else {
+		propCell(c, tr, hot, true, crossInk)
+		tr.Clip().Children(func() {
+			if len(tags) == 0 {
+				if hot {
+					propEmpty(c, locales.CommonEmpty())
+				}
+				return
+			}
+			for _, tag := range tags {
+				xmbBadge(c.Key(tag), tag, choiceInk(c, tag))
+			}
+		})
+	}
 	xmbPopover(kc, tr, open, func() {
 		ui.Box(c.Key("prop-tags-pop")).Width(280).Children(func() { a.propTags(c, p, pr, key) })
 	})
@@ -90,13 +101,14 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 		*open, *query = !*open, ""
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false)
+	ink := valueInk(c, pr, p.Props[pr.ID])
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false, ink)
 	tr.Children(func() {
 		switch {
 		case target != nil:
 			ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
-				ui.Icon(c, iconPage).Width(13).Height(13).TextColor(t.TextMuted)
-				ui.Text(c, target.Title).FontSize(propFs).TextColor(t.Text).MaxLines(1)
+				ui.Icon(c, iconPage).Width(13).Height(13).TextColor(ink.Alpha(0.8))
+				ui.Text(c, target.Title).FontSize(propFs).FontWeight(500).TextColor(ink).MaxLines(1)
 			})
 		case p.Props[pr.ID] != "": // it names a page that is gone
 			ui.Text(c, p.Props[pr.ID]).FontSize(propFs).TextColor(t.TextMuted).MaxLines(1).Strikethrough()
@@ -150,7 +162,6 @@ func pagesTitled(lib *Library, q string, but *Page, limit int) []*Page {
 // propFile is a file value: its name, which opens a box to open the file, show it in its folder, choose another,
 // or take it away (its file with it).
 func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
-	t := c.Theme()
 	name := p.Props[pr.ID]
 	kc := c.Key("prop-val:" + key)
 	tr := ui.ButtonBase(kc).Role(ui.RolePopUpButton).Label(locales.PropsValueLabel(pr.Name)).Cursor(ui.CursorPointer).FocusRing(false)
@@ -165,15 +176,16 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 		}
 	}
 	tr.Expanded(*open)
-	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false)
+	ink := valueInk(c, pr, name)
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false, ink)
 	tr.Children(func() {
 		if name == "" {
 			propEmpty(c, pr.Name)
 			return
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {
-			ui.Icon(c, iconAttach).Width(13).Height(13).TextColor(t.TextMuted)
-			ui.Text(c, name).FontSize(propFs).TextColor(t.Text).MaxLines(1)
+			ui.Icon(c, iconAttach).Width(13).Height(13).TextColor(ink.Alpha(0.8))
+			ui.Text(c, name).FontSize(propFs).FontWeight(500).TextColor(ink).MaxLines(1)
 		})
 	})
 	xmbPopover(kc, tr, open, func() {

@@ -114,13 +114,12 @@ func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 
 // propCell is the place of a value: no fill, but when hot, the pointer on it or it being changed. In the page's
 // properties it is a column's width; in a table's cell (fill) it takes the cell's (#693).
-func propCell(c *ui.Context, e ui.Element, hot, fill bool) ui.Element {
+func propCell(c *ui.Context, e ui.Element, hot, fill bool, ink ui.Color) ui.Element {
 	t := c.Theme()
-	if fill {
-		e.Grow(1).MinWidth(0).Margin(0, -6)
-	} else { // as wide as what it shows, beside the others (#722)
-		e.MaxWidth(propValW)
+	if !fill { // under the title, a badge of glass in its color, as wide as what it shows, beside the others (#723)
+		return propBadge(e, hot, ink)
 	}
+	e.Grow(1).MinWidth(0).Margin(0, -6)
 	e.Height(propRowH).Padding(0, 8).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Start).Gap(6).
 		Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
 	if hot {
@@ -134,6 +133,35 @@ func propCell(c *ui.Context, e ui.Element, hot, fill bool) ui.Element {
 // propEmpty is what a value without one shows: a faint "Boş".
 func propEmpty(c *ui.Context, word string) {
 	ui.Text(c, word).FontSize(propFs).TextColor(c.Theme().TextMuted.Alpha(0.5)).NoWrap()
+}
+
+// propBadge makes e a value's badge under the page's title (#723): glass edged in its color ink, as a choice's badge
+// is, lit while hot, the pointer on it or it being changed.
+func propBadge(e ui.Element, hot bool, ink ui.Color) ui.Element {
+	top, edge := float32(0.14), float32(0.32)
+	if hot {
+		top, edge = 0.22, 0.75
+		e.Shadow(0, 0, 10, 0, ink.Alpha(0.35))
+	}
+	return e.MaxWidth(propValW).Height(propBadgeH).Padding(0, 9).Radius(rad(4)).AlignItems(ui.Center).Justify(ui.Start).Gap(6).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, top), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.05), At: 1}}}).
+		Border(1, ink.Alpha(edge)).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true, Shadows: true})
+}
+
+// propBadgeH is how tall a value's badge is.
+const propBadgeH = 24
+
+// valueInk is the color of page p's value v of pr under its title (#723): a choice's option's, as its badge in a
+// table; any other its property's own, so that a property keeps its color from page to page; an empty one faint.
+func valueInk(c *ui.Context, pr *Property, v string) ui.Color {
+	switch {
+	case v == "":
+		return crossInk.Alpha(0.55)
+	case pr.Type == PropChoice:
+		return choiceInk(c, v)
+	}
+	return choiceInk(c, pr.Name)
 }
 
 // emptyWord is what an empty value of pr says: in a table's cell, that it is empty; under a page's title, where no
@@ -169,11 +197,7 @@ func (a *app) propValue(c *ui.Context, p *Page, pr *Property, key string, fill b
 	case PropDate:
 		a.propDate(c, p, pr, key, fill)
 	case PropTags, PropAliases:
-		if fill {
-			a.propTagsCell(c, p, pr, key)
-		} else {
-			a.propTags(c, p, pr, key)
-		}
+		a.propTagsCell(c, p, pr, key, fill)
 	case PropPage:
 		a.propPageLink(c, p, pr, key)
 	case PropFile:
@@ -200,13 +224,17 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 	tr.Expanded(*open)
 	cellFocus(tr, key)
 	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
-	propCell(c, tr, hot, fill)
 	v := p.Value(pr)
+	propCell(c, tr, hot, fill, valueInk(c, pr, v))
 	tr.Children(func() {
 		if v == "" {
 			if !fill || hot { // a table's empty cells stay quiet
 				propEmpty(c, emptyWord(pr, fill))
 			}
+			return
+		}
+		if !fill { // the cell is the badge itself
+			ui.Text(c, v).FontSize(propFs).FontWeight(500).TextColor(choiceInk(c, v)).NoWrap()
 			return
 		}
 		xmbBadge(c, v, choiceInk(c, v))
@@ -275,7 +303,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	tr.Expanded(*open)
 	cellFocus(tr, key)
 	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
-	propCell(c, tr, hot, fill)
+	propCell(c, tr, hot, fill, valueInk(c, pr, p.Props[pr.ID]))
 	tr.Children(func() {
 		if d.IsZero() {
 			if !fill || hot { // a table's empty cells stay quiet
@@ -283,7 +311,11 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 			}
 			return
 		}
-		ui.Text(c, shortDate(d)).FontSize(propFs).TextColor(t.Text).NoWrap().FontFeatures("tnum")
+		ink := t.Text
+		if !fill {
+			ink = valueInk(c, pr, p.Props[pr.ID])
+		}
+		ui.Text(c, shortDate(d)).FontSize(propFs).FontWeight(map[bool]int{true: 500, false: 400}[!fill]).TextColor(ink).NoWrap().FontFeatures("tnum")
 	})
 	xmbPopover(kc, tr, open, func() {
 		xmbNavOff(func() { // its own keys, not stops of the page's head
@@ -414,7 +446,10 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		*buf = numberOnly(*buf)
 	}
 	cellFocus(in, key)
-	propCell(c, cell, cell.Hovered() || in.Focused(), fill)
+	propCell(c, cell, cell.Hovered() || in.Focused(), fill, valueInk(c, pr, *buf))
+	if !fill && *buf != "" {
+		in.TextColor(valueInk(c, pr, *buf)).FontWeight(500)
+	}
 	if a.propErr == key {
 		cell.Border(1, ryugo.From(c).Colors.Up)
 	}
