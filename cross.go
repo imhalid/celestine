@@ -495,7 +495,8 @@ func (a *app) crossView(c *ui.Context) {
 		}
 	}
 
-	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion)
+	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion).
+		Transition(crossFade)
 	boot := a.crossBoot(c)
 	a.crossBack(c, box, cs)
 	// the cross is placed in the room it had last frame: laid out for the first time, or elsewhere, it asks for another
@@ -849,9 +850,12 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 			// puts glyphs and the baseline on whole pixels, as the icon's scale does not (#711).
 			ui.Row(c).Gap(18 * z).MinWidth(0).AlignItems(ui.Center).Children(func() {
 				grow := (20.8 + 4.8*k) / 25.6
-				ui.Text(c, it.label).FontSize(25.6*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
+				words := ui.Text(c, it.label).FontSize(25.6*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
 					Scale(grow, grow).TransformOrigin(0, 0.5).
 					TextShadow(0, (1-k)/grow, stepped((6-1.5*k)/grow, 0.5), crossBloom(k, 0.7))
+				if p, ok := it.rename.(*Page); ok && on && !gone { // the chosen page's words fly into its title as it opens (viewfly.go)
+					words.Transition(titleFly(p))
+				}
 				if on && a.trashAsk == "cross:"+it.key { // Backspace asked to trash it: again, and it goes (#704)
 					trashAskLabel(c, stepped(17*tz, 0.5))
 				}

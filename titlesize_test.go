@@ -22,8 +22,9 @@ func TestLongTitleWraps(t *testing.T) {
 	if a.pane().titleW <= 0 || a.titleSize(a.pane().title, a.pane().titleW) != titleSizes[0] {
 		t.Fatalf("a short title: room %v, size %v", a.pane().titleW, a.titleSize(a.pane().title, a.pane().titleW))
 	}
-	// the title is measured at the width the area lays its lines out in: its box less the caret's column
-	if a.pane().titleW != short.W-1 {
+	// the title is measured at the width the area lays its lines out in, its room less the caret's column; its box is
+	// as wide as its words, for its flight from the cross (#721), and never wider than that
+	if short.W > a.pane().titleW+1 {
 		t.Fatalf("the title measured at %v in a box %v wide", a.pane().titleW, short.W)
 	}
 	tt.ClickAt(short.X+20, short.Y+short.H/2)

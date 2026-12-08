@@ -25,6 +25,9 @@ const (
 // editor's and pn.taskQuery the tasks'; a function of one screen takes its state alone where it needs nothing else.
 type paneState struct {
 	screen screenKind
+	// flyAt is when, in the window's time, a page came from the cross, its title flying into place (viewfly.go): its
+	// caret waits for the flight
+	flyAt time.Time
 
 	pageR     ui.Rect // the row the screen is laid out in
 	headDragR ui.Rect // the strip over it that drags the window, when there is no tab bar
@@ -111,7 +114,7 @@ var panelRoom = ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBez
 
 func (a *app) screenView(c *ui.Context, th *richtext.Theme) {
 	pn := a.pane()
-	el := ui.Row(c).Grow(1).AlignItems(ui.Stretch)
+	el := ui.Row(c.Key("screen")).Grow(1).AlignItems(ui.Stretch).Transition(screenFade)
 	switch {
 	case a.onWave(): // no card: the screen is on the wave, dimmed under it, as the PS3's were (#698)
 		el.Clip()

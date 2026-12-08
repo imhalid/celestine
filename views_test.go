@@ -1082,3 +1082,25 @@ func TestBlockMoveByKeys(t *testing.T) {
 		t.Fatalf("the selection did not go with the blocks: %d,%d", an, c)
 	}
 }
+
+// TestTitleHugsItsWords: the page's title is as wide as its words, for its flight from the cross (#721), while its
+// room is the page's width, and a click past its words still goes into it.
+func TestTitleHugsItsWords(t *testing.T) {
+	a, tt := newTestApp(t, "gövde\n")
+	tt.Frame()
+	tt.Advance(time.Second)
+	pn := a.pane()
+	r, ok := tt.Find(locales.CommonTitle())
+	if !ok {
+		t.Fatal("no title")
+	}
+	if pn.titleW < 400 || r.W > pn.titleW/2 {
+		t.Fatalf("the title is %v wide in a room of %v", r.W, pn.titleW)
+	}
+	tt.ClickAt(r.X+r.W+80, r.Y+r.H/2)
+	tt.Frame()
+	tt.Frame()
+	if !pn.titleFocused {
+		t.Fatal("a click past the title's words did not go into it")
+	}
+}

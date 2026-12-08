@@ -107,6 +107,9 @@ func (a *app) open(p *Page) { a.openIn(a.pane(), p) }
 func (a *app) openIn(pn *paneState, p *Page) {
 	defer a.visitIn(pn)
 	a.flushPropEdit()
+	if a.atHome(pn) {
+		pn.flyAt = a.frameNow
+	}
 	pn.show(screenPage)
 	if p == pn.page {
 		return
@@ -402,6 +405,10 @@ func (a *app) caretView(c *ui.Context) {
 	}
 	ww, wh := c.Size()
 	a.winRect = ui.Rect{W: ww, H: wh}
+	if wait := viewFlyTime - c.Now().Sub(pn.flyAt); wait > 0 && !fx.still { // the title still flying in: no caret yet
+		c.After(wait)
+		return
+	}
 	ui.Overlay(c, func() {
 		ui.Box(c.Key("caret-layer")).Absolute().Left(0).Top(0).Size(ww, wh).PassThrough().Draw(func(p *ui.Painter, _ ui.Rect) {
 			a.drawConfetti(p)
@@ -425,9 +432,16 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 	c.Key("title:" + p.Dir)
 	if p.Coll.Journal { // a day's title is the journal's format, not typed
 		c.Key("title:" + p.Dir)
-		ttl := ui.Text(c, p.Title).FontSize(a.titleSize(p.Title, pn.titleW)).FontWeight(titleWeight).Padding(6, 0, 10, 0).Label(locales.CommonTitle()).Selectable().Wrap().FillWidth().TextColor(ink)
+		// as wide as its words, as the field below is, in a row that measures its room
+		size := a.titleSize(p.Title, pn.titleW)
+		var ttl ui.Element
+		room := ui.Row(c.Key("title-room")).FillWidth()
+		room.Children(func() {
+			ttl = ui.Text(c, p.Title).FontSize(size).FontWeight(titleWeight).Padding(6, 0, 10, 0).Label(locales.CommonTitle()).Selectable().Wrap().
+				Width(min(pn.titleW, titleWidth(a.titleLayout(p.Title, size, pn.titleW))+4)).TextColor(ink).Transition(titleFly(p))
+		})
 		a.titleMenu(pn, ttl, p, false)
-		a.titleRoom(c, pn, ttl, false)
+		a.titleRoom(c, pn, room, false)
 		pn.titleFocused = false
 		a.coverGap(c, p)
 		defer a.headNav(pn)()
@@ -443,8 +457,19 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 	size := a.titleSize(shown, pn.titleW)
 	_, textH := a.titleLayout(shown, size, pn.titleW).Size()
 	before := pn.title
-	title := ui.TextAreaBase(c, &pn.title).Label(locales.CommonTitle()).FontSize(size).FontWeight(titleWeight).Padding(6, 0, 10, 0).
-		FillWidth().Height(textH + 16).TextColor(ink).CaretWidth(0)
+	// the field is as wide as its words, in a row as wide as the page that measures its room and gives a click past
+	// them to it: the title flying in from the cross or back to it is the words' box, grown or shrunk as a whole
+	// (viewfly.go), not the page's width
+	var title ui.Element
+	room := ui.Row(c.Key("title-room")).FillWidth().Cursor(ui.CursorText)
+	room.Children(func() {
+		title = ui.TextAreaBase(c, &pn.title).Label(locales.CommonTitle()).FontSize(size).FontWeight(titleWeight).Padding(6, 0, 10, 0).
+			Width(min(pn.titleW+1, titleWidth(a.titleLayout(shown, size, pn.titleW))+size)).Height(textH + 16).TextColor(ink).
+			CaretWidth(0).Transition(titleFly(p))
+	})
+	if room.Clicked() && !title.Focused() {
+		title.Focus()
+	}
 	if a.pageLocked(p) { // a past day of the journal: its title is read only too (#622)
 		title.ReadOnly(true)
 	}
@@ -452,7 +477,7 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 		title.Placeholder(locales.CommonUntitled()).PlaceholderColor(ink.Alpha(0.32))
 	}
 	a.titleMenu(pn, title, p, true)
-	a.titleRoom(c, pn, title, true)
+	a.titleRoom(c, pn, room, true)
 	enter := false
 	if strings.ContainsAny(pn.title, "\r\n") {
 		// the area takes ↵ as a break: one break typed into the title as it was is ↵, which goes into the text below,
