@@ -59,6 +59,9 @@ type crossState struct {
 	// right after the one before it: the rows then slide together, with no ripple to fall behind
 	crossMovedAt time.Time
 	crossHurry   bool
+	// crossPeek is the page whose preview shows, or is going, and its row's words (crosspeek.go, #718)
+	crossPeek      *Page
+	crossPeekTitle string
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -583,6 +586,27 @@ func (a *app) crossView(c *ui.Context) {
 		}
 	}
 
+	// the chosen page's preview (crosspeek.go): coming once its row has stayed chosen a moment, going with a move,
+	// the page it showed kept until it is gone
+	px, py, pw, ph := crossPeekRoom(ox, oy, w, h, z)
+	var chosen *crossItem
+	if row < len(items) && !(cat.id == "files" && slices.Contains(cs.crossFolders, "files:all")) {
+		chosen = &items[row]
+	}
+	peek := a.crossPeekOf(c, cs, chosen, pw)
+	peekAnim := crossPeekOut
+	if peek != nil {
+		peekAnim = crossPeekIn
+		cs.crossPeek, cs.crossPeekTitle = peek, chosen.label
+	}
+	pv := box.AnimateTo("peek", map[bool]float32{true: 1}[peek != nil], peekAnim)
+	if fx.still {
+		pv = map[bool]float32{true: 1}[peek != nil]
+	}
+	if peek == nil && pv < 0.01 {
+		cs.crossPeek = nil
+	}
+
 	box.Children(func() {
 		// the column, under the bar, its rows fading out toward the top and the bottom of the cross (colFade): each row
 		// by its own opacity, not a mask over the column, which the GPU could not draw and the CPU drew again at every
@@ -621,7 +645,7 @@ func (a *app) crossView(c *ui.Context) {
 			from, to := cross.Window(row, len(items))
 			cs.crossBuilt = to - from
 			for i := from; i < to; i++ {
-				mv := rowMove{delay: time.Duration(max(i-row, row-i)) * crossRowStagger}
+				mv := rowMove{delay: time.Duration(max(i-row, row-i)) * crossRowStagger, peek: pv}
 				if enter {
 					mv.jump, mv.from = true, cs.crossInDir
 				}
@@ -638,6 +662,11 @@ func (a *app) crossView(c *ui.Context) {
 			})
 			if back.Clicked() {
 				leave()
+			}
+		}
+		if cs.crossPeek != nil {
+			if a.crossPeek(c, cs.crossPeek, cs.crossPeekTitle, pv, px, py, pw, ph, z).Clicked() && peek != nil {
+				open(*chosen)
 			}
 		}
 		if pk != nil {
@@ -756,6 +785,7 @@ func (a *app) crossAlong(c *ui.Context, cs *crossState, key string) bool {
 // stagger of its distance from the chosen row.
 type rowMove struct {
 	along, from float32
+	peek        float32 // how far the chosen page's preview has come, which the words of the rows under the bar give way to
 	jump, gone  bool
 	delay       time.Duration
 }
@@ -837,7 +867,11 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 					})
 			}
 		})
-		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
+		words := ui.Column(c).MinWidth(0).Shrink(1)
+		if mv.peek > 0 && at > -0.5 { // under the bar, the preview takes the words' place
+			words.Opacity(1 - mv.peek)
+		}
+		words.Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {
 				a.renameField(c)
 				return

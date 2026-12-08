@@ -243,6 +243,10 @@ type Page struct {
 	firstImg  string // the first picture its text shows, for a gallery's card
 	imgOf     time.Time
 	imgAt     int
+	preview   []PreviewLine // the start of its text, for a preview (#718), as many lines as previewN asked for
+	previewN  int
+	previewOf time.Time
+	previewAt int
 }
 
 const CollectionFile = "collection.json"
