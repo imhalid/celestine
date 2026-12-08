@@ -1315,16 +1315,6 @@ func (msgs Messages) BulkAddTag() string {
 	return Catalog.Format(msgs.locale, "bulk_addTag", nil)
 }
 
-// BulkClickRows says "Click rows to select them"
-// in the language the app shows.
-func BulkClickRows() string { return In(i18n.Locale()).BulkClickRows() }
-
-// BulkClickRows says "Click rows to select them"
-// in the language of msgs.
-func (msgs Messages) BulkClickRows() string {
-	return Catalog.Format(msgs.locale, "bulk_clickRows", nil)
-}
-
 // BulkDone says "Done"
 // in the language the app shows.
 func BulkDone() string { return In(i18n.Locale()).BulkDone() }

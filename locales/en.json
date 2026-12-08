@@ -272,7 +272,6 @@
   "blocks_writeHere": "Write the text here.",
   "bold": "bold",
   "bulk_addTag": "Add a tag",
-  "bulk_clickRows": "Click rows to select them",
   "bulk_done": "Done",
   "bulk_movedTo": "{count, plural, one {Moved # page to “{collection}”} other {Moved # pages to “{collection}”}}",
   "@bulk_movedTo": {

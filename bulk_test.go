@@ -25,7 +25,7 @@ func TestBulk(t *testing.T) {
 		t.Fatal(err, tt.Texts())
 	}
 	tt.Advance(300 * time.Millisecond)
-	if !a.pane().bulk.on || !tt.HasText("Satırlara tıklayarak seç") {
+	if !a.pane().bulk.on || !tt.HasText("Bitir") {
 		t.Fatalf("not on: %v", tt.Texts())
 	}
 	if err := tt.Click("Dune"); err != nil {

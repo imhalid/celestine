@@ -127,7 +127,6 @@
   "blocks_writeHere": "Metni buraya yaz.",
   "bold": "kalın",
   "bulk_addTag": "Etiket ekle",
-  "bulk_clickRows": "Satırlara tıklayarak seç",
   "bulk_done": "Bitir",
   "bulk_movedTo": "{count} sayfa “{collection}” koleksiyonuna taşındı",
   "bulk_movedToTrash": "{count} sayfa çöpe taşındı",

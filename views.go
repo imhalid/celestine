@@ -377,9 +377,11 @@ func allKeys(c *Collection) []string {
 	return out
 }
 
+// viewColumns is the columns a view shows: the ones it chose, or every one but the page above and the last change,
+// which only widen the table and cut its titles short (#726); the columns menu turns them on.
 func viewColumns(c *Collection, v *View) []string {
 	if len(v.Columns) == 0 {
-		return allKeys(c)
+		return slices.DeleteFunc(allKeys(c), func(k string) bool { return k == "parent" || k == "modified" })
 	}
 	return v.Columns
 }

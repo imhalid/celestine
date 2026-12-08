@@ -293,6 +293,7 @@ func TestTableColumnsRemembered(t *testing.T) {
 	v := coll.View()
 	v.Widths = map[string]float32{"created": 220}
 	v.Order = []string{"modified", "created"}
+	v.Columns = []string{"parent", "created", "modified"} // modified is not shown unless chosen (#726)
 	v.Hidden = []string{columnID("parent")}
 	if err := coll.Save(); err != nil {
 		t.Fatal(err)
@@ -399,7 +400,8 @@ func TestViewLabelInWindowLanguage(t *testing.T) {
 }
 
 // TestColumnsMenu: the table's Columns menu checks the columns the view shows; hiding one takes it out of the
-// view's columns, and showing it again brings it back, even when the table itself had hidden it (#490).
+// view's columns, and showing it again brings it back, even when the table itself had hidden it (#490). The page above
+// and the last change are left out until they are turned on (#726).
 func TestColumnsMenu(t *testing.T) {
 	a, tt, coll := viewsLibrary(t)
 	tt.Advance(300 * time.Millisecond)
@@ -415,6 +417,13 @@ func TestColumnsMenu(t *testing.T) {
 	}
 	if !shown("created") {
 		t.Fatal("created should be shown at first")
+	}
+	if shown("parent") || shown("modified") { // they only widen the table (#726)
+		t.Fatalf("parent or modified shown at first: %v", viewColumns(coll, v))
+	}
+	a.showColumn(coll, v, "modified", true)
+	if !shown("modified") || !shown("created") || shown("parent") {
+		t.Fatalf("turning modified on: %v", viewColumns(coll, v))
 	}
 	a.showColumn(coll, v, "created", false)
 	if shown("created") || slices.Contains(viewColumns(coll, v), "created") {
