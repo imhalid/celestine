@@ -6,9 +6,11 @@ import (
 	"math/rand/v2"
 )
 
-// The cross's sounds, after iBox's (MIT, LICENSE-ibox): made here, no file and no console's own, a family tuned to D
-// major's pentatonic scale. Each is of layers: a felt touch (a short breath of noise), a low body that gives the feel
-// of a press, then one note or more, warm (glass, wood, a chime), all in one short room. Render makes one as samples.
+// The cross's sounds, after the PS3's own and made the same way as iBox's (MIT, LICENSE-ibox): made here, no file
+// and no console's own. A move is a tiny bright tick, a click ringing high; going back the same tick, lower and
+// softer; a value kept a short pure ping; a refusal a low beep that bounces; what comes in a bell chord of a root
+// and its fifth in octaves, played up. Each is of layers, a click, a ping, a bell or a breath, all in one short room
+// and in stereo, with no hiss and no aliasing. Render makes one as samples.
 
 // Cue is one of the cross's sounds.
 type Cue int
@@ -36,17 +38,20 @@ const (
 // Rate is the samples' rate, a second's frames.
 const Rate = 48000
 
+// level is what every cue is made louder by at its end: the layers are written quiet, each to the others.
+const level = 1.7
+
 // partial is a partial of a timbre: its frequency's ratio to the note's, its level, and how long it lasts, relative.
 type partial struct{ ratio, level, decay float64 }
 
-// The timbres: glass clear and round; the chime glass with a voice a little off it, which makes its tail shimmer; warm
-// with an octave under it; wood short, on its octave down; soft for what goes back and closes.
+// The timbres: pure a sine alone, the ping's; bell strong on its octaves, as the PS3's trophy rings, with a voice a
+// little off it so that its tail shimmers; beep a sine with a little of its octave, the refusal's; soft for a warm
+// note under the others.
 var (
-	glass = []partial{{1, 1, 1}, {2, 0.2, 0.5}, {2.76, 0.07, 0.3}}
-	chime = []partial{{1, 1, 1}, {1.004, 0.4, 1}, {2, 0.18, 0.55}, {2.76, 0.08, 0.35}}
-	warm  = []partial{{1, 1, 1}, {0.5, 0.3, 0.8}, {2, 0.2, 0.5}, {3, 0.06, 0.3}}
-	wood  = []partial{{1, 1, 1}, {0.5, 0.2, 0.5}, {4, 0.12, 0.2}}
-	soft  = []partial{{1, 1, 1}, {2, 0.1, 0.45}}
+	pure = []partial{{1, 1, 1}}
+	bell = []partial{{1, 1, 1}, {1.003, 0.35, 1}, {2, 0.55, 0.7}, {4, 0.22, 0.45}, {3, 0.06, 0.3}}
+	beep = []partial{{1, 1, 1}, {2, 0.08, 0.6}}
+	soft = []partial{{1, 1, 1}, {2, 0.1, 0.45}}
 )
 
 // voice is a layer of a cue: a note of a timbre, gliding into its frequency from from times it, or a breath of noise
@@ -68,20 +73,30 @@ const (
 	bandpass
 )
 
-// The notes of D major's pentatonic scale used, in Hz.
+// The notes used, in Hz: D major's, as the strand's bells and the chords are in it; the ping is its G, high, as the
+// PS3's is near it, and the refusal's beep its C, the note out of the key.
 const (
-	d4, fs4, a4, b4, d5, e5, fs5, a5, b5, d6 = 293.66, 369.99, 440, 493.88, 587.33, 659.26, 739.99, 880, 987.77, 1174.66
+	d4, a4, d5, fs5, a5, d6, a6, d7, g6, g7, c6 = 293.66, 440, 587.33, 739.99, 880, 1174.66, 1760, 2349.32,
+		1567.98, 3135.96, 1046.5
 )
 
 func note(f, at, dur, gain float64, t []partial) voice {
 	return voice{freq: f, at: at, dur: dur, gain: gain, timbre: t, attack: 0.004}
 }
 
-func gliding(v voice, from, glide float64) voice { v.from, v.glide = from, glide; return v }
+// ping is a short pure tone that starts at once: the PS3's sound of a thing done.
+func ping(f, at, dur, gain float64) voice {
+	return voice{freq: f, at: at, dur: dur, gain: gain, timbre: pure, attack: 0.0015}
+}
 
-// tick is a touch: a grain of felt breath, never hissing, that marks the start.
-func tick(at, gain, f float64) voice {
-	return voice{noise: true, at: at, dur: 0.016, gain: gain, filter: bandpass, freq: f, q: 0.9, attack: 0.003}
+// click is the PS3's tick: a grain of noise through a narrow band at f, which rings, under a sine at f that dies in a
+// few milliseconds, so that it is bright and clean, never a hiss. The band is narrow and lets little through: the
+// noise is made louder for it.
+func click(at, gain, f float64) []voice {
+	return []voice{
+		{noise: true, at: at, dur: 0.026, gain: gain * 2, filter: bandpass, freq: f, q: 7, attack: 0.0008},
+		{freq: f, at: at, dur: 0.02, gain: gain * 0.25, timbre: pure, attack: 0.0006},
+	}
 }
 
 // body is a small low knock, the feel of pressing on something.
@@ -94,36 +109,56 @@ func whoosh(at, dur, from, to, gain float64) voice {
 	return voice{noise: true, at: at, dur: dur, gain: gain, filter: bandpass, freq: from, slideTo: to, q: 1.2, attack: dur * 0.35}
 }
 
+// bounced is the refusal's beep at f and its bounces, each fainter, as the PS3's dies away.
+func bounced(f, gain float64) []voice {
+	vs := []voice{note(f, 0, 0.13, gain, beep)}
+	for i, g := range []float64{0.32, 0.16, 0.07} {
+		vs = append(vs, note(f, 0.15+0.11*float64(i), 0.1, gain*g, beep))
+	}
+	return vs
+}
+
+// layers puts voices and lists of them together, as one cue's.
+func layers(parts ...any) []voice {
+	var vs []voice
+	for _, p := range parts {
+		switch p := p.(type) {
+		case voice:
+			vs = append(vs, p)
+		case []voice:
+			vs = append(vs, p...)
+		}
+	}
+	return vs
+}
+
 // voices are each cue's layers.
 var voices = [CueCount][]voice{
-	CueMove:  {tick(0, 0.016, 1900), note(d5, 0, 0.065, 0.07, wood)},
-	CueLimit: {tick(0, 0.022, 1600), body(0, 0.1, 210, 115), gliding(note(a4, 0, 0.09, 0.085, warm), 1.18, 0.022)},
-	CueTab:   {tick(0, 0.018, 1900), note(fs5, 0, 0.06, 0.08, wood), note(a5, 0.04, 0.13, 0.085, wood)},
-	CueBack:  {note(a5, 0, 0.12, 0.09, soft), note(d5, 0.055, 0.22, 0.11, warm), body(0.055, 0.05, 190, 105)},
-	CueOpen: {whoosh(0, 0.2, 400, 1800, 0.03), note(a4, 0, 0.14, 0.085, warm), note(d5, 0.045, 0.16, 0.09, warm),
-		note(a5, 0.09, 0.36, 0.105, glass)},
-	CueClose: {whoosh(0, 0.14, 1700, 500, 0.022), note(a5, 0, 0.1, 0.07, soft), note(d5, 0.04, 0.12, 0.085, soft),
-		note(a4, 0.08, 0.2, 0.1, warm)},
-	CueEnter: {whoosh(0, 0.22, 350, 2000, 0.05), body(0, 0.08, 190, 105), note(d5, 0, 0.12, 0.09, warm),
-		note(a5, 0.05, 0.14, 0.09, glass), note(d6, 0.1, 0.32, 0.08, glass)},
-	CueConfirm: {tick(0, 0.025, 1900), body(0, 0.08, 190, 105), note(d5, 0, 0.18, 0.1, warm), note(fs5, 0.05, 0.2, 0.1, chime),
-		note(a5, 0.1, 0.4, 0.115, chime), note(d6, 0.1, 0.4, 0.04, soft)},
-	CueOn: {tick(0, 0.03, 1700), body(0, 0.09, 240, 130), note(fs5, 0, 0.08, 0.085, warm), note(b5, 0.045, 0.22, 0.11, glass)},
-	CueOff: {tick(0, 0.022, 1300), note(b5, 0, 0.08, 0.075, soft), note(fs5, 0.045, 0.2, 0.095, warm),
-		body(0.045, 0.07, 170, 95)},
-	CueMenu: {tick(0, 0.022, 1900), body(0, 0.09, 220, 120), note(b4, 0, 0.1, 0.085, warm), note(e5, 0.04, 0.12, 0.085, glass),
-		note(b5, 0.08, 0.26, 0.07, soft)},
-	CueHome: {note(a5, 0, 0.1, 0.08, glass), note(fs5, 0.05, 0.12, 0.085, glass), note(d5, 0.1, 0.34, 0.11, warm),
-		note(d4, 0.1, 0.3, 0.05, soft), body(0.1, 0.08, 190, 105)},
-	CueDelete: {whoosh(0, 0.1, 1200, 400, 0.025), note(fs4, 0, 0.1, 0.11, warm), note(d4, 0.06, 0.22, 0.12, warm),
-		body(0.06, 0.11, 150, 80)},
-	CueStrand: {note(d5, 0, 0.42, 0.06, chime), note(d6, 0.004, 0.2, 0.018, glass)},
-	CueUnroll: {whoosh(0, 0.42, 300, 2600, 0.035), note(d5, 0.04, 0.3, 0.06, chime), note(fs5, 0.1, 0.3, 0.06, chime),
-		note(a5, 0.16, 0.32, 0.06, chime), note(d6, 0.22, 0.5, 0.065, chime)},
+	CueMove:  layers(click(0, 0.11, 6800)),
+	CueLimit: layers(click(0, 0.07, 3400), body(0, 0.07, 200, 110), note(c6, 0, 0.05, 0.03, beep)),
+	CueTab:   layers(click(0, 0.12, 6300), body(0, 0.03, 220, 130)),
+	CueBack:  layers(click(0, 0.08, 6450), note(a5, 0.004, 0.09, 0.01, soft)),
+	CueOpen: layers(click(0, 0.11, 6800), whoosh(0, 0.18, 500, 2400, 0.022), ping(g7, 0.012, 0.08, 0.05),
+		note(d5, 0.012, 0.16, 0.035, soft)),
+	CueClose: layers(click(0, 0.08, 6450), whoosh(0, 0.14, 2200, 600, 0.018), note(a4, 0.01, 0.14, 0.035, soft)),
+	CueEnter: layers(click(0, 0.1, 6800), whoosh(0, 0.26, 350, 2600, 0.04), body(0, 0.06, 190, 105),
+		note(d5, 0.02, 0.3, 0.045, bell), note(a5, 0.07, 0.32, 0.045, bell), note(d6, 0.12, 0.42, 0.04, bell)),
+	CueConfirm: layers(click(0, 0.1, 6800), ping(g7, 0.006, 0.1, 0.075), ping(g6, 0.006, 0.12, 0.03),
+		note(d5, 0.006, 0.2, 0.014, soft)),
+	CueOn:   layers(click(0, 0.1, 6800), ping(g7, 0.006, 0.075, 0.06), body(0, 0.05, 240, 130)),
+	CueOff:  layers(click(0, 0.08, 5600), ping(d7, 0.006, 0.07, 0.05), body(0, 0.05, 170, 95)),
+	CueMenu: layers(click(0, 0.1, 6800), click(0.045, 0.08, 5600), note(d5, 0.045, 0.14, 0.03, soft)),
+	CueHome: layers(whoosh(0, 0.2, 2400, 500, 0.025), note(a5, 0, 0.18, 0.04, bell), note(fs5, 0.06, 0.2, 0.042, bell),
+		note(d5, 0.12, 0.42, 0.05, bell), note(d4, 0.12, 0.3, 0.03, soft)),
+	CueDelete: layers(whoosh(0, 0.1, 1400, 400, 0.02), bounced(c6, 0.075), body(0, 0.08, 150, 80)),
+	CueStrand: layers(note(d5, 0, 0.5, 0.05, bell)),
+	CueUnroll: layers(whoosh(0, 0.42, 300, 2600, 0.03), note(d5, 0.02, 0.6, 0.05, bell), note(d6, 0.02, 0.5, 0.03, bell),
+		note(d7, 0.06, 0.4, 0.02, pure), note(a5, 0.1, 0.7, 0.05, bell), note(a6, 0.1, 0.5, 0.025, bell)),
 }
 
 // wet is how much of a cue goes to the room: little for what is repeated, more for what happens.
-var wet = [CueCount]float64{CueStrand: 0.2, CueUnroll: 0.22, CueMove: 0.04, CueLimit: 0.05, CueTab: 0.07, CueConfirm: 0.16, CueHome: 0.14, CueEnter: 0.14}
+var wet = [CueCount]float64{CueStrand: 0.22, CueUnroll: 0.24, CueMove: 0.05, CueLimit: 0.05, CueTab: 0.06, CueBack: 0.05,
+	CueConfirm: 0.12, CueHome: 0.16, CueEnter: 0.16, CueDelete: 0.14}
 
 // Drift is how far, in cents, a cue played again and again goes off its pitch, each time at random, so as not to
 // tire: the moves most.
@@ -173,8 +208,8 @@ func Render(cue Cue) []float32 {
 		if i < n {
 			d = dry[i]
 		}
-		l := hs.run(ls.run(d + w*scale*left[i]))
-		r := hs2.run(ls2.run(d + w*scale*right[i]))
+		l := level * hs.run(ls.run(d+w*scale*left[i]))
+		r := level * hs2.run(ls2.run(d+w*scale*right[i]))
 		out[2*i], out[2*i+1] = float32(max(-1, min(1, l))), float32(max(-1, min(1, r)))
 	}
 	return out
