@@ -16,6 +16,7 @@ func TestToastsInClockPane(t *testing.T) {
 	if !a.clockShown() {
 		t.Fatal("the pane of the day and the time is not at the window's top")
 	}
+	baseW := a.clockAt.W
 	a.do(func() error {
 		a.toastOf(toastOK, "First", "", nil)
 		a.toastOf(toastInfo, "Second", "", nil)
@@ -30,10 +31,21 @@ func TestToastsInClockPane(t *testing.T) {
 	if !a.clockBusy {
 		t.Fatal("the pane is not open for the notice")
 	}
+	if a.clockAt.W < baseW-0.5 {
+		t.Fatalf("clock placeholder shrank from %v to %v while notice was open", baseW, a.clockAt.W)
+	}
 	if dir := os.Getenv("CLOCK_SHOT"); dir != "" {
 		f, _ := os.Create(dir)
 		png.Encode(f, tt.Image())
 		f.Close()
+	}
+	// Duplicate identical notice extends its stay instead of expiring at the original deadline.
+	origUntil := items[0].until
+	tt.Advance(2 * time.Second)
+	a.do(func() error { a.toastOf(toastOK, "First", "", nil); return nil })
+	tt.Frame()
+	if !a.toasts.items[0].until.After(origUntil.Add(time.Second)) {
+		t.Fatalf("duplicate notice did not extend stay: orig %v, now %v", origUntil, a.toasts.items[0].until)
 	}
 	tt.Advance(time.Duration(toastStay*float64(time.Second)) + 100*time.Millisecond)
 	tt.Frame()
@@ -51,6 +63,9 @@ func TestToastsInClockPane(t *testing.T) {
 	}
 	if tt.HasText("Undo") || undone {
 		t.Fatal("the notice in the pane has a button, which a pad cannot reach")
+	}
+	if !tt.HasText("⌘Z") {
+		t.Fatalf("the notice with an action does not show the ⌘Z keyboard hint: %v", tt.Texts())
 	}
 	tt.Advance(time.Duration((a.toasts.items[0].stay+toastOut)*float64(time.Second)) + 100*time.Millisecond)
 	tt.Frame()

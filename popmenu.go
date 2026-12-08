@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
 )
 
 // The context menus (ctxmenu.go) and a block's menu (blockui.go) are MyGo's menus drawn in the window: a thing's
@@ -122,9 +123,12 @@ func (a *app) popMenu(el ui.Element, items func() []menuItem) ui.Element {
 		shown = true
 		if *kept == nil {
 			*kept = phoneItems(items())
+			if len(*kept) > 0 {
+				a.sound(cross.CueOpen)
+			}
 		}
 		m.MaxWidth(menuW + 40)
-		fillMenu(m, *kept, func() {})
+		fillMenu(m, *kept, func() { a.sound(cross.CueConfirm) })
 	}, ui.PopoverMenuOptions{Panel: a.menuPanel, Item: a.menuRow})
 	if !shown {
 		*kept = nil

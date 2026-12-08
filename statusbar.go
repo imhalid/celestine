@@ -33,7 +33,14 @@ func (a *app) statusExtras(c *ui.Context) {
 	if a.settings.ShowPos {
 		_, caret := a.pane().doc.Selection()
 		line, col := caretPos(a.pane().doc.Text(), caret)
-		ui.Text(c, locales.SidebarLineColumn(line, col)).FontSize(11.5).TextColor(c.Theme().TextMuted).MaxLines(1)
+		colInk := c.Theme().TextMuted
+		if a.onWave() {
+			colInk = crossInk.Alpha(0.76)
+		}
+		tx := ui.Text(c, locales.SidebarLineColumn(line, col)).FontSize(11.5).FontFeatures("tnum").TextColor(colInk).MaxLines(1)
+		if a.onWave() {
+			tx.TextShadow(0, 1, 3, crossShadow)
+		}
 	}
 }
 

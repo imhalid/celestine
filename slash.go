@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -653,10 +654,16 @@ func (a *app) editorKey(pn *paneState, key ui.Key, mods ui.Modifiers) bool {
 	}
 	switch key {
 	case ui.KeyDown:
-		s.sel++
+		items := a.menuItems(a.slashQuery())
+		prev := s.sel
+		s.sel = min(s.sel+1, max(len(items)-1, 0))
+		a.navSound(s.sel != prev)
 	case ui.KeyUp:
+		prev := s.sel
 		s.sel = max(s.sel-1, 0)
+		a.navSound(s.sel != prev)
 	case ui.KeyEscape:
+		a.sound(cross.CueClose)
 		if s.view != "" {
 			a.enterView("")
 		} else {
@@ -667,18 +674,25 @@ func (a *app) editorKey(pn *paneState, key ui.Key, mods ui.Modifiers) bool {
 		if len(items) == 0 || !items[min(s.sel, len(items)-1)].nav {
 			return false
 		}
+		a.sound(cross.CueOpen)
 		items[min(s.sel, len(items)-1)].run()
 		s.open = true
 	case ui.KeyLeft: // back a menu, when nothing is typed in it; with a word typed, ← moves in it
 		if s.view == "" || a.slashQuery() != "" {
 			return false
 		}
+		a.sound(cross.CueClose)
 		a.enterView("")
 	case ui.KeyEnter:
 		items := a.menuItems(a.slashQuery())
 		s.open = false
 		if len(items) > 0 {
 			it := items[min(s.sel, len(items)-1)]
+			if it.nav {
+				a.sound(cross.CueOpen)
+			} else {
+				a.sound(cross.CueConfirm)
+			}
 			it.run()
 			s.open = it.nav
 		}
@@ -835,6 +849,11 @@ func (a *app) slashView(c *ui.Context) {
 	choose := func(it menuItem) {
 		pn.doc.SetSelection(s.at, s.at)
 		s.open = false
+		if it.nav {
+			a.sound(cross.CueOpen)
+		} else {
+			a.sound(cross.CueConfirm)
+		}
 		it.run()
 		s.open = it.nav
 	}
@@ -849,19 +868,24 @@ func (a *app) slashView(c *ui.Context) {
 	if m.empty == "" {
 		m.empty = "slash_noMatches"
 	}
+	signBadge := func(label string) {
+		if a.onWave() {
+			keyPrompt(c.Key("sign"), label)
+			return
+		}
+		ui.Box(c.Key("sign")).Padding(1, 7).Radius(rad(5)).Background(cl.Fill).Children(func() {
+			ui.Text(c, label).FontSize(12.5).FontWeight(650).TextColor(cl.Accent)
+		})
+	}
 	m.head = func() {
 		if s.sign == "#" {
 			ui.Text(c, locales.SlashTag()).FontSize(12.5).TextColor(cl.Muted).Grow(1)
-			ui.Box(c.Key("sign")).Padding(1, 7).Radius(rad(5)).Background(cl.Fill).Children(func() {
-				ui.Text(c, "#").FontSize(12.5).FontWeight(650).TextColor(cl.Accent)
-			})
+			signBadge("#")
 			return
 		}
 		if s.sign == "[[" {
 			ui.Text(c, locales.SlashLinkPage()).FontSize(12.5).TextColor(cl.Muted).Grow(1)
-			ui.Box(c.Key("sign")).Padding(1, 7).Radius(rad(5)).Background(cl.Fill).Children(func() {
-				ui.Text(c, "[[ ]]").FontSize(12.5).FontWeight(650).TextColor(cl.Accent)
-			})
+			signBadge("[[ ]]")
 			return
 		}
 		if s.view == "" { // the title and the sign
@@ -871,9 +895,7 @@ func (a *app) slashView(c *ui.Context) {
 			}
 			ui.Text(c, title).FontSize(12.5).TextColor(cl.Muted).Grow(1)
 			ui.Text(c, locales.SlashThisMenu()).FontSize(11.5).TextColor(cl.Muted)
-			ui.Box(c.Key("sign")).Padding(1, 7).Radius(rad(5)).Background(cl.Fill).Children(func() {
-				ui.Text(c, s.sign).FontSize(12.5).FontWeight(650).TextColor(cl.Accent)
-			})
+			signBadge(s.sign)
 			return
 		}
 		ui.Text(c, msg(viewTitle[s.view])).FontSize(12.5).TextColor(cl.Muted).Grow(1) // the way back is the first line
@@ -891,13 +913,19 @@ func (a *app) slashView(c *ui.Context) {
 			}
 			switch {
 			case in.Shortcut(0, ui.KeyEscape):
+				a.sound(cross.CueClose)
 				a.enterView("")
 				pn.doc.SetSelection(s.at, s.at)
 			case in.Shortcut(0, ui.KeyDown):
-				s.sel = min(s.sel+1, len(items)-1)
+				prev := s.sel
+				s.sel = min(s.sel+1, max(len(items)-1, 0))
+				a.navSound(s.sel != prev)
 			case in.Shortcut(0, ui.KeyUp):
+				prev := s.sel
 				s.sel = max(s.sel-1, 0)
+				a.navSound(s.sel != prev)
 			case s.field == "" && in.Shortcut(0, ui.KeyBackspace): // nothing to delete: back
+				a.sound(cross.CueClose)
 				a.enterView("")
 				pn.doc.SetSelection(s.at, s.at)
 			case in.Submitted() && len(items) > 0:

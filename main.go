@@ -266,6 +266,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	if c.Shortcut(ui.Ctrl, ui.KeyN) && pn.page != nil {
 		a.newPage(pn.page.Coll, nil)
 	}
+	a.flushNotices()    // turn pending notices into toasts before crossTop decides whether the clock pane is busy
 	content := func() { // the cross, or a screen and the status bar
 		col := ui.Column(c).Grow(1).MinWidth(0)
 		col.Children(func() { // the header, the content, the status bar: each a region of its own
@@ -346,25 +347,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	if a.propEditing != "" && !a.propEditSeen {
 		a.flushPropEdit()
 	}
-	if a.notice != "" {
-		kind := toastInfo // a notice tells its kind (a.say); one that does not is news
-		if a.noticeTone != nil {
-			kind = *a.noticeTone
-		}
-		if undo := a.noticeUndo; undo != nil { // a setting changed: it is one click from taken back
-			a.toastOf(kind, msg(a.notice), locales.CommonUndo2(), undo)
-		} else if pg := a.noticePage; pg != nil { // a note put away: the page it went to is one click away
-			a.toastOf(kind, msg(a.notice), locales.CommonOpen(), func() { a.open(pg) })
-		} else {
-			a.toastOf(kind, msg(a.notice), "", nil)
-		}
-		a.notice, a.noticePage, a.noticeUndo, a.noticeTone = "", nil, nil, nil
-	}
-	if item := a.trashed; item != nil {
-		a.trashed = nil
-		a.toastAction(locales.TrashMoved(item.Title), locales.CommonUndo2(), func() { a.restore(item) })
-		a.loadTrash()
-	}
+	a.flushNotices()
 	a.toastView(c)
 	pn = a.pane()                        // active pane may have changed during panesView/runLater
 	if pn.doc != nil && pn.coll == nil { // the boxes were read as the page's editor was built (pageBody)
@@ -389,8 +372,21 @@ func (a *app) status(c *ui.Context) {
 		ui.Box(c.Key("status-line")).FillWidth().Height(1).Background(ryugo.From(c).Colors.Hairline) // the page ends here
 	}
 	bar := ui.Row(c.Key("status-bar")).Padding(3, 16, 3, 10).Justify(ui.End).AlignItems(ui.Center).Gap(12)
-	if a.onWave() { // the PS3's prompts stood clear of the screen's edge: room under them and at the sides (#698)
+	wave := a.onWave()
+	if wave { // the PS3's prompts stood clear of the screen's edge: room under them and at the sides (#698)
 		bar.Padding(6, 26, 16, 26)
+	}
+	metaInk := t.TextMuted
+	if wave {
+		metaInk = crossInk.Alpha(0.76)
+	}
+	sep := func() {
+		if !wave {
+			return
+		}
+		ui.Box(c).Width(1).Height(11).Shrink(0).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.34), At: 0.5},
+			{Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
 	}
 	a.statusH = bar.LayoutBounds().H // last frame's: what the notes at the window's bottom keep clear of (updhello.go)
 	bar.Children(func() {
@@ -398,14 +394,21 @@ func (a *app) status(c *ui.Context) {
 		// the MCP server on: a dot of the accent, which opens the settings
 		if a.mcpServer != nil {
 			m := ui.Row(c.Key("mcp-status")).Gap(5).Padding(2, 6).Radius(rad(6)).AlignItems(ui.Center).
-				Label(locales.AppMcpSettings()).Role(ui.RoleButton)
+				Label(locales.AppMcpSettings()).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 			xmbTip(c, m, locales.AppMcpServerOn(a.mcpURL()))
 			if m.Hovered() {
-				m.Background(t.SurfaceHover)
+				if wave {
+					m.Background(ui.RGBA(255, 255, 255, 0.14))
+				} else {
+					m.Background(t.SurfaceHover)
+				}
 			}
 			m.Children(func() {
 				a.pulseDot(c)
-				ui.Text(c, locales.Mcp()).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted)
+				tx := ui.Text(c, locales.Mcp()).FontSize(11.5).FontWeight(600).TextColor(metaInk)
+				if wave {
+					tx.TextShadow(0, 1, 3, crossShadow)
+				}
 			})
 			if m.Clicked() {
 				a.openSettingsAt(tabAdvanced)
@@ -416,16 +419,24 @@ func (a *app) status(c *ui.Context) {
 		a.statusExtras(c)
 		// no file paths: what the settings ask for - the letters, how it is saved, the caret
 		if a.settings.ShowChars {
+			sep()
 			_, chars := a.docStats()
-			ui.Text(c, locales.StatusChars(chars)).FontSize(11.5).TextColor(t.TextMuted)
+			tx := ui.Text(c, locales.StatusChars(chars)).FontSize(11.5).FontFeatures("tnum").TextColor(metaInk)
+			if wave {
+				tx.TextShadow(0, 1, 3, crossShadow)
+			}
 		}
 		if !a.settings.HideSaved {
-			st := ui.Text(c, strings.ToUpper(state[:1])+state[1:]).FontSize(11.5).TextColor(t.TextMuted)
+			sep()
+			st := ui.Text(c, strings.ToUpper(state[:1])+state[1:]).FontSize(11.5).TextColor(metaInk)
+			if wave {
+				st.TextShadow(0, 1, 3, crossShadow)
+			}
 			if a.saveErr != "" {
 				st.TextColor(ryugo.From(c).Colors.Up)
 			}
 		}
-		if !a.onWave() { // the wave is always dark (#698)
+		if !wave { // the wave is always dark (#698)
 			a.themeButton(c)
 		}
 		a.pageButtons(c)

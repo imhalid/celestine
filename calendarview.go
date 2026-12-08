@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 	ryugo "github.com/imhalid/ryu-go"
 )
@@ -224,6 +225,9 @@ func (a *app) calendarView(c *ui.Context, pn *paneState, pages []*Page) {
 		// row and a column in turn would build the days anew and lose their focus
 		ui.Row(c.Key("cal-body")).FillWidth().Wrap().Gap(28).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Grow(1).Basis(0).MinWidth(calWeeksMin).Children(func() {
+				if ink.wave {
+					ui.Box(c).FillWidth().Height(1).Margin(0, 0, 8, 0).LinearGradient(lightLine(0.32))
+				}
 				ui.Row(c).FillWidth().Gap(calGap).Children(func() {
 					for _, d := range weekdayHeads(false) {
 						ui.Text(c.Key("wd:"+d), d).FontSize(11).FontWeight(600).LetterSpacing(0.8).TextColor(ink.muted).
@@ -462,6 +466,15 @@ func (a *app) calendarDayKeys(c *ui.Context, cs *calendarState, cell ui.Element,
 	if !to.Equal(from) {
 		cs.calGo(to)
 		a.navSound(true)
+		dir := 1.0
+		if to.Before(from) {
+			dir = -1
+		}
+		if !sameMonth(to, from) {
+			a.waveKick(dir * 0.85)
+		} else {
+			a.waveKick(dir * 0.22)
+		}
 		c.Invalidate()
 	}
 }
@@ -548,11 +561,13 @@ func (a *app) calendarDayPane(c *ui.Context, pn *paneState, d time.Time, list []
 			if a.calendarLine(c, cs, i+1, n, "dc:"+p.Dir, locales.ViewsOpenLabel(p.Title), p.Title, sub, glyph, tint, ink,
 				func() []menuItem { return a.pageMenu(p, false) }) {
 				cs.calLine = 0
+				a.sound(cross.CueConfirm)
 				a.openIn(pn, p)
 			}
 		}
 		if canMake && a.calendarLine(c, cs, n, n, "day-make", locales.TodaysPage(), locales.TodaysPage(), "", iconPlus, ink.ink, ink, nil) {
 			cs.calLine = 0
+			a.sound(cross.CueConfirm)
 			a.openToday()
 		}
 	})

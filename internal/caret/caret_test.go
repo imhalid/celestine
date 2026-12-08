@@ -136,8 +136,8 @@ func TestPS3WhileWriting(t *testing.T) {
 	}
 }
 
-// TestPS3Blaze: a move along the line blazes, its tail where the caret was, and the blaze fades; a letter written
-// does not blaze, nor a move to another line (#701).
+// TestPS3Blaze: both moving along a line and typing leave a visible PS3 light ribbon behind the caret, fading
+// smoothly when still; moving to another line clears the trail (#701).
 func TestPS3Blaze(t *testing.T) {
 	c := newPS3()
 	at := ui.Rect{X: 20, Y: 20, W: 2, H: 18}
@@ -149,24 +149,34 @@ func TestPS3Blaze(t *testing.T) {
 		})
 	}, 400, 100)
 	tt.Frame()
-	at.X = 9 + 20 // a letter written: no blaze
+	at.X = 29 // a letter written leaves a short luminous typing trail
 	kick = Kick{Wrote: 1}
 	tt.Frame()
-	if c.blaze != 0 {
-		t.Fatalf("a letter written blazed: %v", c.blaze)
-	}
-	tt.Advance(time.Second)
-	at.X = 200 // → or a click along the line
-	tt.Frame()
-	tt.Advance(40 * time.Millisecond)
-	if c.blaze <= 0.5 || c.from >= c.top.x-10 {
-		t.Fatalf("a move along the line: blaze %v, its tail at %v and the bar at %v", c.blaze, c.from, c.top.x)
+	if c.blaze <= 0.5 || !c.typing {
+		t.Fatalf("a letter written did not leave a typing trail: blaze %v, typing %v", c.blaze, c.typing)
 	}
 	tt.Advance(2 * time.Second)
 	if c.blaze != 0 {
-		t.Fatalf("two seconds on the blaze is %v", c.blaze)
+		t.Fatalf("two seconds on the typing trail is %v", c.blaze)
 	}
-	at.Y, at.X = 38, 100 // the next line
+	at.X = 200 // → or a click along the line: longer luminous sweep
+	tt.Frame()
+	tt.Advance(40 * time.Millisecond)
+	if c.blaze <= 0.6 || c.typing || c.from >= c.top.x-10 {
+		t.Fatalf("a move along the line: blaze %v, typing %v, tail %v, bar %v", c.blaze, c.typing, c.from, c.top.x)
+	}
+	tt.Advance(80 * time.Millisecond)
+	at.X = 120 // reversing direction flips the trail behind the new heading immediately
+	tt.Frame()
+	tt.Advance(40 * time.Millisecond)
+	if c.blaze <= 0.6 || c.from <= c.top.x+10 {
+		t.Fatalf("a reversed move did not flip the trail: blaze %v, tail %v, bar %v", c.blaze, c.from, c.top.x)
+	}
+	tt.Advance(2500 * time.Millisecond)
+	if c.blaze != 0 {
+		t.Fatalf("two and a half seconds on the blaze is %v", c.blaze)
+	}
+	at.Y, at.X = 38, 100 // the next line clears the trail
 	tt.Frame()
 	if c.blaze != 0 {
 		t.Fatalf("a move to the next line blazed: %v", c.blaze)
@@ -201,38 +211,20 @@ func (w *ps3Writer) write() {
 	w.tt.Frame()
 }
 
-// TestPS3Pops: a letter written pops the PS3's caret at once, in its own frame, and throws motes of light out from
-// it; the pop swells past and settles, the motes fly out and are gone within half a second, and then it asks for no
-// frames but its breath's (#701).
-func TestPS3Pops(t *testing.T) {
+// TestPS3Bloom: a letter written pulses the PS3 caret's bloom and full-height wake smoothly without changing its
+// geometry, settles cleanly, and after breathing stops asking for frames (#701).
+func TestPS3Bloom(t *testing.T) {
 	for _, dark := range []bool{true, false} {
 		w := newPS3Writer(dark)
 		w.tt.Advance(time.Second)
 		w.write()
 		c := w.c
-		if c.pop.x < ps3PopAt-0.01 || len(c.motes) != ps3Motes {
-			t.Fatalf("the frame of a letter: pop %v, %d motes; want %v and %d", c.pop.x, len(c.motes), ps3PopAt, ps3Motes)
+		if c.swell < 0.3 || c.blaze <= 0.5 {
+			t.Fatalf("the frame of a letter: swell %v, blaze %v", c.swell, c.blaze)
 		}
-		for _, m := range c.motes {
-			if m.in || m.vy >= 0 && m.vx <= 0 {
-				t.Fatalf("a mote thrown back and down, over the letters written: %+v", m)
-			}
-		}
-		x0, _, _, _ := c.motes[0].at()
-		peak := 0.0
-		for range 6 {
-			w.tt.Advance(10 * time.Millisecond)
-			peak = max(peak, c.pop.x)
-		}
-		if peak <= ps3PopAt {
-			t.Fatalf("the pop did not swell on: %v", peak)
-		}
-		if x1, _, _, _ := c.motes[0].at(); x1 == x0 {
-			t.Fatal("the motes did not fly")
-		}
-		w.tt.Advance(450 * time.Millisecond)
-		if c.pop != (spring{}) || c.motes != nil {
-			t.Fatalf("half a second on: pop %+v, %d motes", c.pop, len(c.motes))
+		w.tt.Advance(2 * time.Second)
+		if c.swell != 0 || c.blaze != 0 {
+			t.Fatalf("two seconds on: swell %v, blaze %v", c.swell, c.blaze)
 		}
 		w.tt.Advance(ps3Breath*ps3Breaths*time.Second + 2*time.Second)
 		w.tt.Frame()
@@ -242,83 +234,67 @@ func TestPS3Pops(t *testing.T) {
 	}
 }
 
-// TestPS3Combo: a run of quick letters builds the combo, and each letter's burst with it, up to its top; the combo
-// cools when the writing slows, and letters far apart build none.
+// TestPS3Combo: a run of quick letters warms the bloom rhythm up to its cap; pausing cools it back down.
 func TestPS3Combo(t *testing.T) {
 	w := newPS3Writer(true)
 	c := w.c
-	most, last := 0, 0.0
+	last := 0.0
 	for range 30 { // a letter every 70 ms
-		before := len(c.motes)
 		w.write()
-		n := len(c.motes) - before
-		if c.heat < last-1e-9 && len(c.motes) < ps3MoteMax {
-			t.Fatalf("the combo fell in a quick run: %v after %v", c.heat, last)
+		if c.heat < last-1e-9 {
+			t.Fatalf("the rhythm fell in a quick run: %v after %v", c.heat, last)
 		}
-		if n < 0 {
-			n = ps3Motes + 2 // the list is full: its oldest went
-		}
-		last, most = c.heat, max(most, n)
-		if c.heat > 1 || n > ps3Motes+2 || len(c.motes) > ps3MoteMax {
-			t.Fatalf("past the top: combo %v, %d motes a letter, %d in all", c.heat, n, len(c.motes))
+		last = c.heat
+		if c.heat > 1 {
+			t.Fatalf("past the top: heat %v", c.heat)
 		}
 		w.tt.Advance(70 * time.Millisecond)
 	}
-	if c.heat < 0.9 || most != ps3Motes+2 {
-		t.Fatalf("a quick run built the combo to %v and a burst to %d motes", c.heat, most)
-	}
-	if c.pop.x > 2 {
-		t.Fatalf("a quick run swelled the pop to %v", c.pop.x)
+	if c.heat < 0.9 {
+		t.Fatalf("a quick run built heat to %v", c.heat)
 	}
 	w.tt.Advance(2 * time.Second)
 	w.write()
-	if c.heat > 0.05 || len(c.motes) != ps3Motes {
-		t.Fatalf("a letter after a pause: combo %v, %d motes", c.heat, len(c.motes))
+	if c.heat > 0.05 {
+		t.Fatalf("a letter after a pause: heat %v", c.heat)
 	}
 	for range 5 { // a letter every 600 ms
 		w.tt.Advance(600 * time.Millisecond)
 		w.write()
 	}
 	if c.heat != 0 {
-		t.Fatalf("slow letters built a combo of %v", c.heat)
+		t.Fatalf("slow letters built heat of %v", c.heat)
 	}
 }
 
-// TestPS3Erases: a letter erased does not pop the PS3's caret but pinches it, and its motes are drawn in, not thrown
-// out; it does not build the combo. With reduced motion a letter only swells its bloom, and nothing flies.
+// TestPS3Erases: erasing softens the bloom and clears heat while still leaving a smooth leftward wake; reduced motion
+// disables the wake and keeps only the gentle bloom pulse.
 func TestPS3Erases(t *testing.T) {
 	w := newPS3Writer(true)
 	c := w.c
 	w.write()
-	w.tt.Advance(time.Second)
+	w.tt.Advance(50 * time.Millisecond)
+	w.write()
 	w.at.X -= 9
 	w.kick = Kick{Erased: 1, Dir: -1, Edited: true}
 	w.tt.Frame()
-	if c.pop.x > -ps3Pinch+0.01 || len(c.motes) == 0 || c.heat != 0 {
-		t.Fatalf("a letter erased: pop %v, %d motes, combo %v", c.pop.x, len(c.motes), c.heat)
+	if c.blaze <= 0.5 || c.heat != 0 {
+		t.Fatalf("a letter erased: blaze %v, heat %v", c.blaze, c.heat)
 	}
-	for _, m := range c.motes {
-		if !m.in || m.x <= float64(w.at.X) {
-			t.Fatalf("a mote of a letter erased is not drawn in from ahead of the caret: %+v", m)
-		}
-	}
-	w.tt.Advance(time.Second)
-	if c.pop != (spring{}) || c.motes != nil {
-		t.Fatalf("a second on: pop %+v, %d motes", c.pop, len(c.motes))
+	w.tt.Advance(2 * time.Second)
+	if c.swell != 0 || c.blaze != 0 {
+		t.Fatalf("two seconds on: swell %v, blaze %v", c.swell, c.blaze)
 	}
 	w.still = true
 	w.write()
-	if c.pop != (spring{}) || c.motes != nil || c.swell <= 0 {
-		t.Fatalf("with reduced motion: pop %+v, %d motes, swell %v", c.pop, len(c.motes), c.swell)
+	if c.blaze != 0 || c.swell <= 0 {
+		t.Fatalf("with reduced motion: blaze %v, swell %v", c.blaze, c.swell)
 	}
 	w.still = false
 	w.write()
 	c.Shift(30)
-	if c.motes[0].y < 50 {
-		t.Fatalf("a mote did not move with the page: %+v", c.motes[0])
-	}
 	c.Reset()
-	if c.pop != (spring{}) || c.motes != nil || c.heat != 0 {
-		t.Fatal("a reset left the pop or the motes")
+	if c.swell != 0 || c.blaze != 0 || c.heat != 0 {
+		t.Fatal("a reset left swell, blaze, or heat")
 	}
 }

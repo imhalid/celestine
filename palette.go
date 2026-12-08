@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/imhalid/celestine/internal/backup"
 	caretfx "github.com/imhalid/celestine/internal/caret"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/internal/textnorm"
 	"github.com/imhalid/celestine/locales"
 )
@@ -586,7 +587,12 @@ func matchFolded(q string, words []string, qr []rune, s string) int {
 // paletteView shows the palette while it is open.
 func (a *app) paletteView(c *ui.Context) {
 	if !a.pal.open {
-		a.palFx.open = false
+		if a.palFx.open {
+			if !a.palFx.confirmed {
+				a.sound(cross.CueClose)
+			}
+			a.palFx.open, a.palFx.confirmed = false, false
+		}
 		a.px.dirty = true  // the places are made again when it opens
 		a.palRestore()     // closed without choosing: what a preview changed goes back
 		a.pal.have = false // and the lines: the commands' state, the backups, the recent pages may have changed
@@ -663,9 +669,13 @@ func (a *app) paletteView(c *ui.Context) {
 					case move > 0 && len(items) > 0:
 						a.runItem(items[a.pal.sel])
 					case in.Shortcut(0, ui.KeyDown):
+						prev := a.pal.sel
 						a.pal.sel, a.pal.reveal = min(a.pal.sel+1, len(items)-1), true
+						a.navSound(a.pal.sel != prev)
 					case in.Shortcut(0, ui.KeyUp):
+						prev := a.pal.sel
 						a.pal.sel, a.pal.reveal = max(a.pal.sel-1, 0), true
+						a.navSound(a.pal.sel != prev)
 					case in.Submitted() && len(items) > 0:
 						a.runItem(items[a.pal.sel])
 					}
@@ -724,12 +734,13 @@ func (a *app) paletteView(c *ui.Context) {
 // generation of the list, which another level or mode starts, the way it slid in (1 from the right, -1 from the
 // left, 0 not sliding), and when, which its rows come in after one by one.
 type palFx struct {
-	open  bool
-	depth int
-	mode  byte
-	gen   int
-	dir   int
-	at    time.Time
+	open      bool
+	confirmed bool
+	depth     int
+	mode      byte
+	gen       int
+	dir       int
+	at        time.Time
 }
 
 // palListKey keys the palette's list by its generation: a new one is a new list, which comes in as its level says.
@@ -749,14 +760,20 @@ func (a *app) palListCame(now time.Time) palFx {
 	mode := palModeOf(a.pal.query)
 	switch {
 	case !fx.open: // just opened: its rows come in, nothing slides
-		fx.open, fx.dir = true, 0
+		fx.open, fx.confirmed, fx.dir = true, false, 0
+		a.sound(cross.CueOpen)
+		a.waveKick(0.45)
 	case depth != fx.depth:
 		fx.dir = 1
 		if depth < fx.depth {
 			fx.dir = -1
+			a.sound(cross.CueClose)
+		} else {
+			a.sound(cross.CueOpen)
 		}
 	case mode != fx.mode:
 		fx.dir = 0
+		a.navSound(true)
 	default:
 		return *fx
 	}
@@ -967,8 +984,13 @@ func (a *app) paletteRow(c *ui.Context, i int, it palItem, headed, last bool) {
 
 func (a *app) runItem(it palItem) {
 	if it.off != "" { // it cannot be run now: the palette stays, and says why
+		a.navSound(false)
 		a.say(toastWarn, it.off)
 		return
+	}
+	if !it.drill {
+		a.palFx.confirmed = true
+		a.sound(cross.CueConfirm)
 	}
 	a.pal.open = false
 	a.palRestore() // the command sets what it sets, from where it was, and keeps it

@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/internal/cross"
 	"github.com/imhalid/celestine/locales"
 )
 
@@ -21,6 +22,9 @@ type ctxMenu struct {
 // showContext opens the menu at x, y in the window.
 func (a *app) showContext(x, y float32, items []menuItem) {
 	a.ctx = ctxMenu{open: true, x: x, y: y, items: phoneItems(items)}
+	if len(a.ctx.items) > 0 {
+		a.sound(cross.CueOpen)
+	}
 	if a.frame != nil { // asked for after the menu's anchor was built in this frame: it opens in the next
 		a.frame()
 	}
@@ -71,7 +75,9 @@ func (a *app) contextView(c *ui.Context) {
 		return
 	}
 	items := m.items
-	menuAt(c, "ctx-at", locales.CtxContextMenu(), ui.Rect{X: m.x, Y: m.y}, &m.open, items)
+	if menuAt(c, "ctx-at", locales.CtxContextMenu(), ui.Rect{X: m.x, Y: m.y}, &m.open, items) {
+		a.sound(cross.CueConfirm)
+	}
 	if !m.open {
 		m.items = nil
 	}

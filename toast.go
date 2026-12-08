@@ -11,6 +11,7 @@ import (
 	ryugo "github.com/imhalid/ryu-go"
 
 	"github.com/imhalid/celestine/internal/cross"
+	"github.com/imhalid/celestine/locales"
 )
 
 // The app's toasts, as the PS3's notices were (#698): over the wave, the pane of the day and the time at the window's
@@ -56,6 +57,30 @@ func (a *app) sayDone(text string, ok bool) {
 	a.say(map[bool]toastKind{true: toastOK, false: toastErr}[ok], text)
 }
 
+// flushNotices turns any pending notice or trashed item into a toast before crossTop or toastView draws so the clock
+// pane never double-draws on the first frame of a notice.
+func (a *app) flushNotices() {
+	if a.notice != "" {
+		kind := toastInfo // a notice tells its kind (a.say); one that does not is news
+		if a.noticeTone != nil {
+			kind = *a.noticeTone
+		}
+		if undo := a.noticeUndo; undo != nil { // a setting changed: it is one key from taken back
+			a.toastOf(kind, msg(a.notice), locales.CommonUndo2(), undo)
+		} else if pg := a.noticePage; pg != nil { // a note put away: the page it went to is one key away
+			a.toastOf(kind, msg(a.notice), locales.CommonOpen(), func() { a.open(pg) })
+		} else {
+			a.toastOf(kind, msg(a.notice), "", nil)
+		}
+		a.notice, a.noticePage, a.noticeUndo, a.noticeTone = "", nil, nil, nil
+	}
+	if item := a.trashed; item != nil {
+		a.trashed = nil
+		a.toastAction(locales.TrashMoved(item.Title), locales.CommonUndo2(), func() { a.restore(item) })
+		a.loadTrash()
+	}
+}
+
 // A toastItem is a toast up.
 type toastItem struct {
 	id      int
@@ -65,6 +90,7 @@ type toastItem struct {
 	fn      func()
 	stay    float64   // seconds it stays
 	closing bool      // it is to go now
+	refresh bool      // identical toast arrived while live: extend until on the next frame
 	at      time.Time // when it came, on the window's clock: zero until it is first drawn
 	until   time.Time // when it starts to go
 	goneAt  time.Time // when it started to go; zero while it stays
@@ -103,9 +129,7 @@ func (a *app) toastOf(kind toastKind, text, action string, fn func()) {
 	if fn == nil {
 		for _, cur := range a.toasts.items {
 			if !cur.closing && cur.goneAt.IsZero() && cur.kind == kind && cur.text == text && cur.action == action && cur.fn == nil {
-				if !cur.at.IsZero() {
-					cur.until = cur.at.Add(time.Duration(stay * float64(time.Second)))
-				}
+				cur.refresh = true
 				return
 			}
 		}
@@ -219,8 +243,10 @@ func (a *app) toastView(c *ui.Context) {
 	next := time.Duration(-1) // when the first toast's time runs out
 	for i, t := range live {
 		if t.at.IsZero() {
-			t.at, t.until = now, now.Add(time.Duration(t.stay*float64(time.Second)))
+			t.at, t.until, t.refresh = now, now.Add(time.Duration(t.stay*float64(time.Second))), false
 			a.sound(cross.CueMenu)
+		} else if t.refresh && t.goneAt.IsZero() && !t.closing {
+			t.until, t.refresh = now.Add(time.Duration(t.stay*float64(time.Second))), false
 		}
 		if t.goneAt.IsZero() && (t.closing || !now.Before(t.until)) {
 			t.goneAt = now
@@ -349,8 +375,10 @@ func (a *app) toastInPane(c *ui.Context, live []*toastItem) {
 	now := c.Now()
 	t := kept[0]
 	if t.at.IsZero() {
-		t.at, t.until = now, now.Add(time.Duration(t.stay*float64(time.Second)))
+		t.at, t.until, t.refresh = now, now.Add(time.Duration(t.stay*float64(time.Second))), false
 		a.sound(cross.CueMenu)
+	} else if t.refresh && t.goneAt.IsZero() && !t.closing {
+		t.until, t.refresh = now.Add(time.Duration(t.stay*float64(time.Second))), false
 	}
 	if t.goneAt.IsZero() && (t.closing || !now.Before(t.until)) {
 		t.goneAt = now
@@ -360,6 +388,10 @@ func (a *app) toastInPane(c *ui.Context, live []*toastItem) {
 	if toastMoves() {
 		in, sheen = toastEase(age/toastIn), min(1, max(0, (age-toastIn)/toastSheen))
 	}
+	wordCount := len(strings.Fields(t.text))
+	if t.fn != nil {
+		wordCount++
+	}
 	switch {
 	case !t.goneAt.IsZero() && toastMoves():
 		out = toastEase(now.Sub(t.goneAt).Seconds() / toastOut)
@@ -367,12 +399,12 @@ func (a *app) toastInPane(c *ui.Context, live []*toastItem) {
 	case !t.goneAt.IsZero(): // not moving: it is gone at the next frame, and the next notice comes
 		out = 1
 		c.After(16 * time.Millisecond)
-	case (in < 1 || sheen < 1 || age < wordsDone(len(strings.Fields(t.text)))) && toastMoves():
+	case (in < 1 || sheen < 1 || age < wordsDone(wordCount)) && toastMoves():
 		c.AnimationFrame()
 	default:
 		c.After(t.until.Sub(now))
 	}
-	words := 1.0 // how far the words have come in: 1 for all of them when nothing moves
+	words := wordsDone(wordCount) // all words (and action badge) fully visible immediately when reduced motion is on
 	if toastMoves() {
 		words = age
 	}
@@ -401,42 +433,66 @@ func (a *app) lineWidth(text string, size float32, weight int) float32 {
 }
 
 // clockPane is the pane of the day and the time opened by a notice, over the window where the pane is: its line of
-// the time as ever, and under it the notice, the room it takes growing, in width and height together, as in (0..1)
-// comes and shrinking as out (0..1) goes; sheen (0..1) passes a light over it once it is in, and its words come in
-// one after another as words (seconds since it came) goes by. It has no mark: its words say what it is.
+// the time as ever, a thin PS3 light divider, and under it the notice with a subtle tone accent bar and (when an
+// action is bound) a keyboard prompt badge (⌘Z / ⌥⌘Z). The room grows in width and height together as in (0..1) comes
+// and shrinks as out (0..1) goes; sheen (0..1) passes a light over it once it is in, and its words come in one after
+// another as words (seconds since it came) goes by.
 func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float64) {
 	r := a.clockAt
 	w, _ := c.Size()
+	cl := ryugo.From(c).Colors
+	tone, _ := toastTone(cl, t.kind)
+	ink := ryugo.Mix(tone, ui.RGB(255, 255, 255), 0.35)
 	id := strconv.Itoa(t.id)
 	open := float32(in * (1 - out))
+	actionKey := ""
+	if t.fn != nil {
+		actionKey = "⌘Z"
+		if c.FocusTakesText() {
+			actionKey = "⌥⌘Z"
+		}
+	}
 	// the width the notice takes when open, its words on one line if they fit: the pane grows to it from the
 	// width of the time's line, never at once
-	const padL, padR, gap = 16, 10, 10
-	full := float32(padL + padR + 1) // a word is drawn alone (clockWords): the line is its words and the spaces between
+	const padL, padR, gap, barW = 12, 10, 9, 3
+	full := float32(padL + padR + barW + gap + 1)
+	if actionKey != "" {
+		full += a.lineWidth(actionKey, 11, 650) + 18 + gap
+	}
 	for i, word := range strings.Fields(t.text) {
 		if i > 0 {
 			full += a.lineWidth(" ", 13.5, 400)
 		}
 		full += a.lineWidth(word, 13.5, 400)
 	}
-	full = max(r.W, min(full, 440, r.X+r.W-16))
+	full = max(r.W, min(full, 460, r.X+r.W-16))
 	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).
 		Width(r.W + (full-r.W)*open).Clip()
 	xmbClockLook(pane)
 	pane.DrawOver(func(p *ui.Painter, b ui.Rect) {
-		if sheen <= 0 || sheen >= 1 {
-			return
-		}
-		e := 1 - (1-sheen)*(1-sheen)*(1-sheen)
-		bw := b.H * 1.2
-		x := b.X - bw + float32(e)*(b.W+2*bw)
-		f := float32(math.Sin(math.Pi * sheen))
 		p.Clip(b, clockRadius, func() {
-			p.Transform(ui.Skewing(-18, 0), x+bw/2, b.Y+b.H/2, func() {
-				p.FillGradient(ui.Rect{X: x, Y: b.Y, W: bw, H: b.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
-					{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.14*f), At: 0.5},
-					{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
-			})
+			// subtle tone-colored PS3 light divider between the clock line and the notice body
+			if open > 0.02 {
+				divY := b.Y + clockLineH
+				p.FillGradient(ui.Rect{X: b.X + 8, Y: divY, W: max(0, b.W-16), H: 1}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ink.Alpha(0), At: 0},
+					{Color: ink.Alpha(0.55 * open), At: 0.25},
+					{Color: ui.RGBA(255, 255, 255, 0.32*open), At: 0.65},
+					{Color: ui.RGBA(255, 255, 255, 0), At: 1},
+				}}, 0)
+			}
+			// sheen sweep once the pane opens
+			if sheen > 0 && sheen < 1 {
+				e := 1 - (1-sheen)*(1-sheen)*(1-sheen)
+				bw := b.H * 1.2
+				x := b.X - bw + float32(e)*(b.W+2*bw)
+				f := float32(math.Sin(math.Pi * sheen))
+				p.Transform(ui.Skewing(-18, 0), x+bw/2, b.Y+b.H/2, func() {
+					p.FillGradient(ui.Rect{X: x, Y: b.Y, W: bw, H: b.H}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+						{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.14*f), At: 0.5},
+						{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+				})
+			}
 		})
 	})
 	if pane.Hovered() && t.goneAt.IsZero() { // the time stops under the pointer
@@ -446,19 +502,30 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 	}
 	pane.Children(func() {
 		clockLine(c, a.clock(), a.syncShown())
-		// the notice's room, as tall as the notice was last laid out, times how far it is open; the notice is laid
-		// out at its full width all the while, at the pane's right, so its words do not wrap anew as the pane grows
-		room := ui.Row(c.Key("clock-room")).FillWidth().Justify(ui.End).Clip()
-		h := ui.Local(room, "h", func() float32 { return 0 })
+		// the notice's room, keyed per notice so a queued notice never inherits the previous notice's height; laid
+		// out at its full width at the pane's right so its words do not re-wrap as the pane grows
+		room := ui.Row(c.Key("clock-room:" + id)).FillWidth().Justify(ui.End).Clip()
+		h := ui.Local(room, "h", func() float32 { return 30 })
 		room.Height(*h * open)
 		room.Children(func() {
 			notice := ui.Row(c.Key("clock-notice:"+id)).Width(full).Shrink(0).AlignItems(ui.Center).Gap(gap).
-				Padding(1, padR, 9, padL).Opacity(float32(1 - out)).Role(ui.RoleStatus).Label(t.text)
-			if b := notice.LayoutBounds(); b.H > 0 && b.H != *h {
+				Padding(6, padR, 9, padL).Opacity(float32(1 - out)).Role(ui.RoleStatus).Label(t.text)
+			if b := notice.LayoutBounds(); b.H > 0 && math.Abs(float64(b.H-*h)) > 0.5 {
 				*h = b.H
 				c.Invalidate()
 			}
-			notice.Children(func() { a.clockWords(c, id, t.text, words) })
+			notice.Children(func() {
+				// luminous PS3 semantic tone bar (OK / Warn / Err / Info)
+				ui.Box(c.Key("clock-tone:"+id)).Width(barW).Height(14).Radius(barW/2).Shrink(0).
+					Background(ink.Alpha(0.92)).Shadow(0, 0, 7, 0, ink.Alpha(0.55))
+				a.clockWords(c, id, t.text, words)
+				if actionKey != "" {
+					k := wordIn(words, len(strings.Fields(t.text)))
+					ui.Box(c.Key("clock-key:" + id)).Shrink(0).Opacity(k).Children(func() {
+						keyPrompt(c, actionKey)
+					})
+				}
+			})
 		})
 	})
 }

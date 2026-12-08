@@ -1143,24 +1143,39 @@ func (a *app) crossTop(c *ui.Context) {
 				}
 			}
 			crumb := ui.Row(c.Key("cross-crumb")).MinWidth(0).Shrink(1).AlignItems(ui.Center).Gap(8).
-				Role(ui.RoleButton).Label(locales.CrossHome()).Cursor(ui.CursorPointer)
+				Padding(4, 10, 4, 8).Radius(rad(8)).Role(ui.RoleButton).Label(locales.CrossHome()).Cursor(ui.CursorPointer)
+			lit := crumb.Hovered()
+			if lit {
+				crumb.Background(ui.RGBA(255, 255, 255, 0.14)).Border(1, ui.RGBA(255, 255, 255, 0.28)).
+					Shadow(0, 0, 10, 0, ui.RGBA(255, 255, 255, 0.14))
+			} else {
+				crumb.Border(1, ui.RGBA(255, 255, 255, 0))
+			}
 			crumb.Children(func() {
 				if glyph != nil {
 					ui.Icon(c, glyph).Width(15).Height(15).TextColor(crossInk).Shrink(0)
 				}
-				ui.Text(c, words).FontSize(13).FontWeight(560).TextColor(crossInk).TextShadow(0, 1, 6, crossShadow).
+				tx := ui.Text(c, words).FontSize(13).FontWeight(560).TextColor(crossInk).TextShadow(0, 1, 6, crossShadow).
 					MaxLines(1).MinWidth(0)
+				if lit {
+					xmbBloom(tx)
+				}
 			})
 			if crumb.Clicked() {
 				a.comeHome()
 			}
 		}
 		ui.Box(c).Grow(1)
-		// the day and the time as the PS3 showed them: in a pane of glass with a thin edge of light, its clock's
+		// the day and the time as the PS3 showed them: in a pane of smoked glass with a thin edge of light, its clock's
 		// hands at the time; a notice opens it downward, drawn over the window, and while it is open the pane here
-		// keeps only its room (clockPane)
-		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(140)
-		if !a.noticeInClock(c.Now()) {
+		// keeps its exact closed width so the clock never squeezes or jumps as the notice closes (clockPane)
+		busy := a.noticeInClock(c.Now())
+		minW := float32(140)
+		if busy && a.clockAt.W > minW {
+			minW = a.clockAt.W
+		}
+		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(minW)
+		if !busy {
 			xmbClockLook(clock).Children(func() { clockLine(c, now, a.syncShown()) })
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
@@ -1186,17 +1201,17 @@ const (
 	clockRadius = 10
 )
 
-// xmbClockLook is the look of the pane of the day and the time: smoked glass, dark enough that the white words on it
-// read over any wave, the light ones and the red ones too, with a thin edge of light along its top and a fainter one
-// all round, and a soft shadow under it, no glow.
+// xmbClockLook is the look of the pane of the day and the time: translucent PS3 smoked glass, dark enough that the
+// white words on it read over any wave, with a crisp specular edge of light along its top, a fine frosted rim, and a
+// soft shadow underneath.
 func xmbClockLook(e ui.Element) ui.Element {
 	return e.Radius(clockRadius).
 		LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-			{Color: ui.RGBA(40, 46, 64, 0.62), At: 0}, {Color: ui.RGBA(8, 11, 22, 0.66), At: 0.5},
-			{Color: ui.RGBA(2, 4, 12, 0.74), At: 1}}}).
-		Border(1, ui.RGBA(255, 255, 255, 0.16)).
-		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.34)).
-		Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.4))
+			{Color: ui.RGBA(34, 42, 62, 0.56), At: 0}, {Color: ui.RGBA(10, 14, 26, 0.68), At: 0.48},
+			{Color: ui.RGBA(4, 7, 16, 0.78), At: 1}}}).
+		Border(1, ui.RGBA(255, 255, 255, 0.22)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.42)).
+		Shadow(0, 6, 20, -4, ui.RGBA(0, 0, 0, 0.45))
 }
 
 // clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, a thin rule,
@@ -1277,49 +1292,53 @@ func crossDay(t time.Time) (day, at string) {
 	return i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "Md"}), i18n.FormatDate(lang, t, i18n.DateOptions{Skeleton: "jm"})
 }
 
-// paintClock paints a clock in r with its hands at mins minutes into the day, as the PS3's at the top right: a white
-// face in a thin ring of brushed silver, lit from above and a little shaded at its foot, twelve marks on it, those of
-// the quarters longer, and tapered dark hands over a cap with a point of light, which read at a glance on the dark
-// pane.
+// paintClock paints a PS3 XMB optical clock in r with its hands at mins minutes into the day: a translucent dark-glass
+// dial inside a luminous white-silver optical ring, delicate white hour ticks (brighter on the quarters), and crisp
+// white hands over a gleaming center pin, matching XMB's white monochrome icon language.
 func paintClock(p *ui.Painter, r ui.Rect, mins float32) {
 	d := min(r.W, r.H)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	disk := func(rad float32) ui.Rect { return ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad} }
-	outer := disk(d / 2)
-	p.Shadow(outer, d/2, 0, 1.2, 3.5, 0, ui.RGBA(0, 0, 0, 0.5))
-	// the bezel: silver catching the light at its top left and its bottom right
-	p.FillPathConicGradient(new(ui.Path).Circle(cx, cy, d/2), ui.ConicGradient{Angle: -45, Stops: []ui.GradientStop{
-		{Color: ui.RGB(250, 252, 255), At: 0}, {Color: ui.RGB(150, 160, 182), At: 0.25}, {Color: ui.RGB(236, 240, 248), At: 0.5},
-		{Color: ui.RGB(132, 142, 166), At: 0.75}, {Color: ui.RGB(250, 252, 255), At: 1}}})
-	in := d/2 - 1.6
-	face := disk(in)
-	p.FillRadialGradient(face, ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.28}, Radius: in * 1.6, Stops: []ui.GradientStop{
-		{Color: ui.RGB(255, 255, 255), At: 0}, {Color: ui.RGB(242, 245, 251), At: 0.55}, {Color: ui.RGB(210, 217, 232), At: 1}}}, in)
-	p.StrokePath(new(ui.Path).Circle(cx, cy, in), 0.6, ui.RGBA(20, 28, 52, 0.28))
-	ink := ui.RGB(18, 24, 44)
+	rad := d/2 - 1.0
+	dial := ui.Rect{X: cx - rad, Y: cy - rad, W: 2 * rad, H: 2 * rad}
+	// soft optical outer glow behind the luminous ring
+	p.Shadow(dial, rad, 0, 0, 4.5, 0, ui.RGBA(215, 232, 255, 0.28))
+	// translucent smoked-glass inner face with subtle top specular reflection
+	p.FillRadialGradient(dial, ui.RadialGradient{Center: ui.Point{X: 0.5, Y: 0.22}, Radius: rad * 1.4, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0.20), At: 0},
+		{Color: ui.RGBA(24, 32, 54, 0.42), At: 0.55},
+		{Color: ui.RGBA(6, 10, 22, 0.62), At: 1}}}, rad)
+	// luminous optical rim
+	p.StrokePath(new(ui.Path).Circle(cx, cy, rad), 1.35, ui.RGBA(255, 255, 255, 0.86))
+	// subtle 12 hour marks in translucent white, quarters brighter and longer
+	in := rad - 1.1
 	for i := range 12 {
 		a := float64(i) * math.Pi / 6
 		sx, sy := float32(math.Sin(a)), -float32(math.Cos(a))
-		r0, w, c := in*0.80, float32(0.7), ink.Alpha(0.38)
+		r0, w, c := in*0.80, float32(0.75), ui.RGBA(255, 255, 255, 0.36)
 		if i%3 == 0 {
-			r0, w, c = in*0.68, 1.15, ink.Alpha(0.78)
+			r0, w, c = in*0.66, 1.15, ui.RGBA(255, 255, 255, 0.86)
 		}
-		p.Line(cx+sx*r0, cy+sy*r0, cx+sx*in*0.9, cy+sy*in*0.9, w, c)
+		p.Line(cx+sx*r0, cy+sy*r0, cx+sx*in*0.92, cy+sy*in*0.92, w, c)
 	}
-	// hand paints a hand at turns of a full turn: wide at its foot, behind the middle, narrowing to a round tip
-	hand := func(turns float32, length, tail, base, tip float32, col ui.Color) {
+	// hand paints a luminous white tapered hand at turns of a full turn, with a soft shadow behind it for depth
+	hand := func(turns float32, length, tail, base, tip float32, alpha float32) {
 		a := 2 * math.Pi * float64(turns)
 		ux, uy := float32(math.Sin(a)), -float32(math.Cos(a))
 		nx, ny := -uy, ux
 		bx, by := cx-ux*tail, cy-uy*tail
 		ex, ey := cx+ux*length, cy+uy*length
-		path := new(ui.Path).MoveTo(bx+nx*base/2, by+ny*base/2).LineTo(ex+nx*tip/2, ey+ny*tip/2).
-			LineTo(ex-nx*tip/2, ey-ny*tip/2).LineTo(bx-nx*base/2, by-ny*base/2).Close()
-		p.FillPath(path, col)
-		p.FillPath(new(ui.Path).Circle(ex, ey, tip/2), col)
+		draw := func(dx, dy float32, col ui.Color) {
+			path := new(ui.Path).MoveTo(bx+dx+nx*base/2, by+dy+ny*base/2).
+				LineTo(ex+dx+nx*tip/2, ey+dy+ny*tip/2).
+				LineTo(ex+dx-nx*tip/2, ey+dy-ny*tip/2).
+				LineTo(bx+dx-nx*base/2, by+dy-ny*base/2).Close()
+			p.FillPath(path, col)
+			p.FillPath(new(ui.Path).Circle(ex+dx, ey+dy, tip/2), col)
+		}
+		draw(0, 0.7, ui.RGBA(0, 0, 0, 0.45))
+		draw(0, 0, ui.RGBA(255, 255, 255, alpha))
 	}
-	hand(mins/720, in*0.52, in*0.12, 2.1, 1.2, ink)
-	hand(mins/60, in*0.80, in*0.16, 1.6, 0.8, ink)
-	p.FillPath(new(ui.Path).Circle(cx, cy, 1.8), ink)
-	p.FillPath(new(ui.Path).Circle(cx-0.35, cy-0.4, 0.6), ui.RGBA(255, 255, 255, 0.7))
+	hand(mins/720, in*0.52, in*0.10, 1.9, 1.1, 0.94)
+	hand(mins/60, in*0.78, in*0.14, 1.5, 0.85, 0.98)
+	p.FillPath(new(ui.Path).Circle(cx, cy, 1.65), ui.RGBA(255, 255, 255, 0.98))
 }

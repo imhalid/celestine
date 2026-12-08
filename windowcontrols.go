@@ -43,22 +43,39 @@ func (a *app) windowButtons(c *ui.Context, w *mygo.Window) {
 	}
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
-	ui.Row(c.Key("window-controls")).Gap(2).Children(func() {
+	wave := a.onWave()
+	ui.Row(c.Key("window-controls")).Gap(3).Children(func() {
 		btn := func(glyph *ui.SVG, label string, danger bool, do func()) {
 			b := ui.Box(c.Key(label)).Width(26).Height(windowControlH).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Center).
-				Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
+				Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer).Transition(ui.ElementTransition{Duration: 140 * time.Millisecond, Colors: true})
 			color := t.TextMuted
+			if wave {
+				color = crossInk.Alpha(0.72)
+			}
 			switch {
 			case b.Hovered() && danger:
-				b.Background(cl.Up)
+				if wave {
+					b.Background(cl.Up.Alpha(0.88)).Border(1, ui.RGBA(255, 255, 255, 0.32)).Shadow(0, 0, 10, 0, cl.Up.Alpha(0.45))
+				} else {
+					b.Background(cl.Up)
+				}
 				color = ui.Hex("#ffffff")
 			case b.Hovered():
-				b.Background(t.SurfaceHover)
-				color = t.Text
+				if wave {
+					b.Background(ui.RGBA(255, 255, 255, 0.16)).Border(1, ui.RGBA(255, 255, 255, 0.30)).Shadow(0, 0, 8, 0, ui.RGBA(255, 255, 255, 0.16))
+					color = crossInk
+				} else {
+					b.Background(t.SurfaceHover)
+					color = t.Text
+				}
 			default:
-				b.Background(t.SurfaceHover.Alpha(0))
+				if wave {
+					b.Background(ui.RGBA(255, 255, 255, 0)).Border(1, ui.RGBA(255, 255, 255, 0))
+				} else {
+					b.Background(t.SurfaceHover.Alpha(0))
+				}
 			}
-			b.Children(func() { ui.Icon(c, glyph).Width(14).Height(14).TextColor(color) })
+			b.Children(func() { ui.Icon(c, glyph).Width(13.5).Height(13.5).TextColor(color) })
 			if b.Clicked() {
 				do()
 			}
