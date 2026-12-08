@@ -632,3 +632,34 @@ func clockAt(a *app) string {
 	_, at := crossDay(a.clock())
 	return at
 }
+
+// TestCrossFolderMoves: into a folder the column left goes on its way to the left, the folder's coming from the right;
+// out of it the other way, and each is no longer built once it has gone (#724).
+func TestCrossFolderMoves(t *testing.T) {
+	a, tt := crossApp(t)
+	cs := &a.pane().crossState
+	press(tt, ui.KeyRight) // the collections
+	tt.Advance(time.Second)
+	coll := "collections/coll:" + a.lib.Collections[0].Dir
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if out, ok := cs.crossOut["collections"]; !ok || out.along >= 0 || cs.crossIn != coll || cs.crossInDir != 1 {
+		t.Fatalf("into the folder: out %+v, in %q from %v", cs.crossOut, cs.crossIn, cs.crossInDir)
+	}
+	if !tt.HasText(locales.NewCollection()) || !tt.HasText(locales.CrossOpenCollection()) {
+		t.Fatal("the column left is not seen going as the folder's comes")
+	}
+	tt.Advance(2 * time.Second)
+	if len(cs.crossOut) != 0 || tt.HasText(locales.NewCollection()) {
+		t.Fatalf("the column left stayed: %+v", cs.crossOut)
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if out, ok := cs.crossOut[coll]; !ok || out.along <= 0 || cs.crossIn != "collections" || cs.crossInDir >= 0 {
+		t.Fatalf("out of the folder: out %+v, in %q from %v", cs.crossOut, cs.crossIn, cs.crossInDir)
+	}
+	tt.Advance(2 * time.Second)
+	if len(cs.crossOut) != 0 || tt.HasText(locales.CrossOpenCollection()) {
+		t.Fatalf("the folder's column stayed: %+v", cs.crossOut)
+	}
+}

@@ -55,10 +55,43 @@ type crossState struct {
 	// crossLeft is the categories whose columns were left along the bar and are still going, by when each was left,
 	// in the window's time: as many as quick moves left, each going on from where it was (#712)
 	crossLeft map[string]time.Time
+	// crossOut is the columns of folders left, going, by their keys (the category's id and the folders): to the left
+	// behind a folder opened, to the right as one is closed (#724)
+	crossOut map[string]colOut
 	// crossMovedAt is when, in the window's time, a row was last chosen up or down, and crossHurry whether it came
 	// right after the one before it: the rows then slide together, with no ripple to fall behind
 	crossMovedAt time.Time
 	crossHurry   bool
+}
+
+// colOut is a folder's column going: when it was left, in the window's time, how far along the bar it goes, in
+// steps, and its category and folders (a folder's key may hold a "/" of its own: they are not read back from the
+// column's key).
+type colOut struct {
+	at      time.Time
+	along   float32
+	cat     string
+	folders []string
+}
+
+// crossFold moves the column from, a folder's or its category's, out along the bar by out steps, and brings the
+// column to in from in steps the other way (#724): into a folder the one left goes left behind it and the folder's
+// comes from the right; out of it the other way. A column still going comes back from where it is.
+func crossFold(cs *crossState, now time.Time, cat string, folders []string, from, to string, out, in float32) {
+	if fx.still {
+		return
+	}
+	if cs.crossOut == nil {
+		cs.crossOut = map[string]colOut{}
+	}
+	cs.crossOut[from] = colOut{at: now, along: out, cat: cat, folders: slices.Clone(folders)}
+	cs.crossIn, cs.crossInAt, cs.crossInDir = to, now, in
+	if _, going := cs.crossOut[to]; going {
+		delete(cs.crossOut, to)
+		cs.crossEnter = ""
+	} else {
+		cs.crossEnter = to
+	}
 }
 
 // crossCategory is a category of the bar; its items are made only while it is chosen.
@@ -460,7 +493,9 @@ func (a *app) crossView(c *ui.Context) {
 	}
 	leave := func() {
 		a.sound(cross.CueBack)
+		was := cs.crossFolders
 		cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1]
+		crossFold(cs, c.Now(), cat.id, was, key, strings.Join(append([]string{cat.id}, cs.crossFolders...), "/"), 1, -cross.FolderShift)
 	}
 	// options shows the row's options on the panel, which belongs to this column
 	options := func(it crossItem) {
@@ -478,6 +513,7 @@ func (a *app) crossView(c *ui.Context) {
 		switch {
 		case it.kids != nil:
 			a.sound(cross.CueOpen)
+			crossFold(cs, c.Now(), cat.id, cs.crossFolders, key, key+"/"+it.key, -cross.FolderShift, 1)
 			cs.crossFolders = append(cs.crossFolders, it.key)
 		case it.setting:
 			a.sound(cross.CueOpen)
@@ -589,6 +625,7 @@ func (a *app) crossView(c *ui.Context) {
 		// by its own opacity, not a mask over the column, which the GPU could not draw and the CPU drew again at every
 		// frame of a move
 		a.crossRowsOut(c, cs, cats, at, ox, oy, w, h, z)
+		a.crossFoldersOut(c, cs, cats, key, ox, oy, w, h, z)
 		col := ui.Box(c.Key("cross-col:" + key)).Absolute().Left(0).Top(0).Right(0).Bottom(0)
 		along := a.crossAlong(c, cs, key)
 		if cs.crossBackAt.IsZero() && !along { // come back from a screen, it comes with the bar (crossBack); its rows come one by one along the bar
@@ -632,7 +669,8 @@ func (a *app) crossView(c *ui.Context) {
 		// the folder open, left of the column: an arrow back to the one it is in
 		if folder != nil {
 			back := ui.Row(c.Key("cross-parent")).Absolute().Left(ox - cross.FolderShift*cross.Step*z - 70*z).Top(oy + cross.ItemTop*z).Height(cross.Row * z).
-				Gap(6).AlignItems(ui.Center).Opacity(0.7).Role(ui.RoleButton).Label(locales.CommonBack()).Cursor(ui.CursorPointer)
+				Gap(6).AlignItems(ui.Center).Opacity(0.7).Role(ui.RoleButton).Label(locales.CommonBack()).Cursor(ui.CursorPointer).
+				Transition(crossParentFade)
 			back.Children(func() {
 				ui.Icon(c, iconBack).Width(19).Height(19).TextColor(crossInk)
 				a.crossGlyph(c, *folder, 40*z)
@@ -730,6 +768,58 @@ func (a *app) crossRowsOut(c *ui.Context, cs *crossState, cats []crossCategory, 
 			from, to := cross.Window(row, len(items))
 			for j := from; j < to; j++ {
 				mv := rowMove{along: float32(i - at), gone: true, delay: time.Duration(max(j-row, row-j)) * crossRowStagger}
+				a.crossRow(c, items[j], j == row, cross.Slot(j, row), mv, ox, oy, w, h, z, nil, nil)
+			}
+		})
+	}
+}
+
+// crossParentFade is the folder's picture at the left coming as the folder opens, where its row goes, and going as it
+// closes.
+var crossParentFade = ui.ElementTransition{Duration: crossRowOut, Ease: ui.EaseOut, Enter: &ui.Motion{Opacity: 0, X: 30}, Exit: &ui.Motion{Opacity: 0, X: 30}}
+
+// crossFoldersOut draws the columns of folders left a moment ago, going (crossFold), as crossRowsOut draws a
+// category's: each under the key it had, so that its rows go on from where they are, the chosen one first. The
+// column chosen, key, is not one of them: in the frame it was left in it is still built as the one chosen.
+func (a *app) crossFoldersOut(c *ui.Context, cs *crossState, cats []crossCategory, key string, ox, oy, w, h, z float32) {
+	if len(cs.crossOut) == 0 {
+		return
+	}
+	now := c.Now()
+	keys := make([]string, 0, len(cs.crossOut))
+	for k, out := range cs.crossOut {
+		if since := now.Sub(out.at); fx.still || since < 0 || since > crossRowIn.SettleTime()+10*crossRowStagger {
+			delete(cs.crossOut, k)
+			continue
+		}
+		if k != key {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		out := cs.crossOut[k]
+		i := slices.IndexFunc(cats, func(x crossCategory) bool { return x.id == out.cat })
+		if i < 0 {
+			delete(cs.crossOut, k)
+			continue
+		}
+		path := crossState{crossFolders: slices.Clone(out.folders)}
+		items, _ := a.crossColumn(cats[i], &path)
+		if len(path.crossFolders) != len(out.folders) { // a folder of it gone since
+			delete(cs.crossOut, k)
+			continue
+		}
+		c.AnimationFrame()
+		for j := range items {
+			items[j].mark = out.cat == "settings"
+		}
+		row := max(0, min(cs.crossRows[k], len(items)-1))
+		along := out.along
+		ui.Box(c.Key("cross-col:" + k)).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().Children(func() {
+			from, to := cross.Window(row, len(items))
+			for j := from; j < to; j++ {
+				mv := rowMove{along: along, gone: true, delay: time.Duration(max(j-row, row-j)) * crossRowStagger}
 				a.crossRow(c, items[j], j == row, cross.Slot(j, row), mv, ox, oy, w, h, z, nil, nil)
 			}
 		})
