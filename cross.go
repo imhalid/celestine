@@ -943,8 +943,8 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 				words := ui.Text(c, it.label).FontSize(25.6*tz).LineHeight(1.35).TextColor(crossInk).MaxLines(1).MinWidth(0).Shrink(1).
 					Scale(grow, grow).TransformOrigin(0, 0.5).
 					TextShadow(0, (1-k)/grow, stepped((6-1.5*k)/grow, 0.5), crossBloom(k, 0.7))
-				if p, ok := it.rename.(*Page); ok && on && !gone { // the chosen page's words fly into its title as it opens (viewfly.go)
-					words.Transition(titleFly(p))
+				if fly, ok := rowFly(it); ok && on && !gone { // the chosen row's words fly into its screen's title as it opens (viewfly.go)
+					words.Transition(fly)
 				}
 				if on && a.trashAsk == "cross:"+it.key { // Backspace asked to trash it: again, and it goes (#704)
 					trashAskLabel(c, stepped(17*tz, 0.5))

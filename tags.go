@@ -281,7 +281,9 @@ func (a *app) tagHead(c *ui.Context, pn *paneState, name string, n int) {
 	head.Children(func() {
 		glassIcon(c, iconTag, crossInk, 52)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			xmbBloom(ui.Text(c, "#"+name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1))
+			// as wide as its words, not the column's: it flies from its row of the cross and back as a whole (#725)
+			xmbBloom(ui.Text(c, "#"+name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1)).
+				AlignSelf(ui.Start).MinWidth(0).Transition(tagFly(pn.tag))
 			sub := locales.TagsPagesWithTag(n)
 			if n == 0 {
 				sub = locales.TagsNoPages()

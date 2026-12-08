@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -13,6 +14,26 @@ import (
 
 // titleMatch is the identity a page's title shares between its row on the cross and its page.
 type titleMatch struct{ p *Page }
+
+// tagMatch is the identity a tag's name shares between its row on the cross and its screen's title (#725).
+type tagMatch struct{ key string }
+
+// tagFly is the transition of the tag key's name, on the cross and on its screen.
+func tagFly(key string) ui.ElementTransition {
+	return ui.ElementTransition{Match: tagMatch{key}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
+}
+
+// rowFly is the transition of a row's words of the cross into the title of the screen it opens: a page's, a tag's;
+// false for a row that opens none.
+func rowFly(it crossItem) (ui.ElementTransition, bool) {
+	if p, ok := it.rename.(*Page); ok {
+		return titleFly(p), true
+	}
+	if key, ok := strings.CutPrefix(it.key, "tag:"); ok {
+		return tagFly(key), true
+	}
+	return ui.ElementTransition{}, false
+}
 
 // viewFlyTime is how long the title's flight takes, and the screens' crossfade under it.
 const viewFlyTime = 460 * time.Millisecond
