@@ -26,9 +26,17 @@ func (a *app) propTags(c *ui.Context, p *Page, pr *Property, key string) {
 	if pr.Type == PropAliases {
 		add = locales.PropsAddName()
 	}
-	ui.Box(c.Key("prop-val:" + key)).Grow(1).MinWidth(0).Children(func() {
+	if len(tags) == 0 { // no name beside it: an empty one says its property's (#722)
+		add = pr.Name
+	}
+	box := ui.Box(c.Key("prop-val:" + key)).MinWidth(0).Width(propValW) // beside the others: a value's room, not the line's
+	if len(tags) == 0 {
+		box.Width(propValW * 0.55)
+	}
+	box.Children(func() {
 		a.tagsField(c, "prop-tags:"+key, &tags, add, locales.PropsValueLabel(pr.Name))
 	})
+	a.contextOn(box, func() []menuItem { return a.propRowMenu(p, pr) })
 	if now := strings.Join(tags, ", "); now != before {
 		a.setValue(p, pr.ID, now)
 	}
@@ -54,7 +62,7 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string) {
 	tr.Clip().Children(func() {
 		if len(tags) == 0 {
 			if hot {
-				propEmpty(c)
+				propEmpty(c, locales.CommonEmpty())
 			}
 			return
 		}
@@ -93,7 +101,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 		case p.Props[pr.ID] != "": // it names a page that is gone
 			ui.Text(c, p.Props[pr.ID]).FontSize(propFs).TextColor(t.TextMuted).MaxLines(1).Strikethrough()
 		default:
-			propEmpty(c)
+			propEmpty(c, pr.Name)
 		}
 	})
 	xmbPopover(kc, tr, open, func() {
@@ -160,7 +168,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false)
 	tr.Children(func() {
 		if name == "" {
-			propEmpty(c)
+			propEmpty(c, pr.Name)
 			return
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).MinWidth(0).Children(func() {

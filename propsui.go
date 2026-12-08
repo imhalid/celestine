@@ -28,32 +28,30 @@ type propEdit struct {
 	err     string
 }
 
-// A property's row is quiet, so as not to pull the eye from the page: its name small and muted in one
-// column, its value as plain text in the next, with no field drawn around it until the pointer is on
-// it or it is being changed. A choice opens a menu, a date a small calendar; every value is one
-// height and starts at one place, so that several properties line up.
+// A property's value is quiet, so as not to pull the eye from the page: plain text, side by side with the others
+// under the title, with no name and no field drawn around it until the pointer is on it or it is being changed (#722).
+// A choice opens a menu, a date a small calendar; every value is one height, so that they sit on one line.
 const (
-	propNameW = 116
-	propValW  = 300
-	propRowH  = 28
-	propFs    = 13.5
+	propValW = 300
+	propRowH = 28
+	propFs   = 13.5
 )
 
 var iconChevronBack = icon(`<path d="M14.5 6.5 9 12l5.5 5.5"/>`)
 
 func (a *app) propsSection(c *ui.Context, pn *paneState, p *Page) {
 	ui.Column(c).Gap(1).Padding(0, 0, 14, 0).Children(func() {
-		for _, pr := range p.Properties() {
-			a.propRow(c, p, pr)
+		// the values side by side, wrapping, with no names: an empty one says its property's name in its place (#722)
+		if props := p.Properties(); len(props) > 0 {
+			ui.Row(c.Key("prop-values")).Wrap().Gap(4).AlignItems(ui.Center).Children(func() {
+				for _, pr := range props {
+					a.propRow(c, p, pr)
+				}
+			})
 		}
 		ui.Row(c).Gap(2).Padding(2, 0, 0, 0).Children(func() {
 			if a.quietButton(c.Key("add-prop"), iconPlus, locales.CommonAddProperty()) {
 				a.addProp(p)
-			}
-			if a.coverKind(p) == coverKindNone { // a cover is one click away, beside it
-				if a.quietButton(c.Key("add-cover"), iconCover, locales.PropsAddCoverImage()) {
-					a.pickCover(p)
-				}
 			}
 		})
 	})
@@ -120,8 +118,8 @@ func propCell(c *ui.Context, e ui.Element, hot, fill bool) ui.Element {
 	t := c.Theme()
 	if fill {
 		e.Grow(1).MinWidth(0).Margin(0, -6)
-	} else {
-		e.Width(propValW)
+	} else { // as wide as what it shows, beside the others (#722)
+		e.MaxWidth(propValW)
 	}
 	e.Height(propRowH).Padding(0, 8).Radius(rad(6)).AlignItems(ui.Center).Justify(ui.Start).Gap(6).
 		Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Colors: true})
@@ -134,27 +132,30 @@ func propCell(c *ui.Context, e ui.Element, hot, fill bool) ui.Element {
 }
 
 // propEmpty is what a value without one shows: a faint "Boş".
-func propEmpty(c *ui.Context) {
-	ui.Text(c, locales.CommonEmpty()).FontSize(propFs).TextColor(c.Theme().TextMuted.Alpha(0.5)).NoWrap()
+func propEmpty(c *ui.Context, word string) {
+	ui.Text(c, word).FontSize(propFs).TextColor(c.Theme().TextMuted.Alpha(0.5)).NoWrap()
 }
 
-// propRow is a property of page p: its name, and its value to change.
+// emptyWord is what an empty value of pr says: in a table's cell, that it is empty; under a page's title, where no
+// name is beside it, its property's name (#722).
+func emptyWord(pr *Property, fill bool) string {
+	if fill {
+		return locales.CommonEmpty()
+	}
+	return pr.Name
+}
+
+// propWordsW is how wide s is at a value's size.
+func (a *app) propWordsW(s string) float32 {
+	w, _ := ui.ShapeRichTextWith([]ui.Span{{Text: s, Size: propFs}}, a.font, ui.TextShape{}).Size()
+	return w
+}
+
+// propRow is a property of page p under its title: its value to change, with no name beside it, among the others
+// (#722); its menu, to change the property itself, is the value's right click and ⇧↵.
 func (a *app) propRow(c *ui.Context, p *Page, pr *Property) {
-	t := c.Theme()
 	key := p.Dir + "|" + pr.ID
-	ui.Row(c.Key("prop-row:" + key)).Gap(8).AlignItems(ui.Center).Children(func() {
-		name := ui.Row(c.Key("prop-name:"+pr.ID)).Width(propNameW).Shrink(0).Height(propRowH).Padding(0, 6).Radius(rad(6)).
-			AlignItems(ui.Center).Label(locales.CollectionPropertyLabel(pr.Name)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-		if name.Hovered() {
-			name.Background(t.SurfaceHover)
-		}
-		name.Children(func() {
-			ui.Text(c, pr.Name).FontSize(13).TextColor(t.TextMuted).MaxLines(1)
-		})
-		if name.Clicked() {
-			a.editProp(p, pr)
-		}
-		a.contextOn(name, func() []menuItem { return a.propRowMenu(p, pr) })
+	ui.Row(c.Key("prop-row:" + key)).AlignItems(ui.Center).MinWidth(0).Children(func() {
 		a.propValue(c, p, pr, key, false)
 	})
 }
@@ -204,7 +205,7 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 	tr.Children(func() {
 		if v == "" {
 			if !fill || hot { // a table's empty cells stay quiet
-				propEmpty(c)
+				propEmpty(c, emptyWord(pr, fill))
 			}
 			return
 		}
@@ -278,7 +279,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	tr.Children(func() {
 		if d.IsZero() {
 			if !fill || hot { // a table's empty cells stay quiet
-				propEmpty(c)
+				propEmpty(c, emptyWord(pr, fill))
 			}
 			return
 		}
@@ -375,7 +376,7 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	}
 	kc := c.Key("prop-val:" + key)
 	cell := ui.Row(kc).Cursor(ui.CursorText)
-	empty := locales.CommonEmpty()
+	empty := emptyWord(pr, fill)
 	if fill && !cell.Hovered() && a.propEditing != key { // a table's empty cells stay quiet
 		empty = ""
 	}
@@ -383,6 +384,13 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	cell.Children(func() {
 		in = ui.TextInputBase(kc, buf).Grow(1).MinWidth(0).Placeholder(empty).PlaceholderColor(t.TextMuted.Alpha(0.5)).
 			TextColor(t.Text).FontSize(propFs).FocusRing(false).Label(locales.PropsValueLabel(pr.Name))
+		if !fill { // as wide as its words, or its placeholder's, and room for the caret after them
+			shown := *buf
+			if shown == "" {
+				shown = empty
+			}
+			in.Width(a.propWordsW(shown) + 6)
+		}
 		a.ps3Field(in, *buf, caretLook{size: propFs})
 		a.fieldMenu(in, buf, fieldOpts{oneLine: true, changed: func() { a.commitValue(p, pr.ID, key, *buf) }, more: func() []menuItem { return a.propRowMenu(p, pr) }})
 	})

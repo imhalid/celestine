@@ -969,15 +969,13 @@ func TestPageHeadByKeys(t *testing.T) {
 	pn.refocus = true
 	tt.Frame()
 	tt.Frame()
-	tt.Key(0, ui.KeyUp) // to the last of the head's buttons, "Add a cover"
-	tt.Frame()
-	if !tt.Focused(locales.PropsAddCoverImage()) {
-		t.Fatalf("↑ on the first line did not go to the head's buttons (%d stops)", pn.head.n)
-	}
-	tt.Key(0, ui.KeyLeft) // "Add a property", beside it
+	tt.Key(0, ui.KeyUp) // to the head's button, "Add a property"
 	tt.Frame()
 	if !tt.Focused(locales.CommonAddProperty()) {
-		t.Fatal("← did not go to the button beside")
+		t.Fatalf("↑ on the first line did not go to the head's button (%d stops)", pn.head.n)
+	}
+	if tt.HasText(locales.PropsAddCoverImage()) || tt.HasText("Yazar") == false {
+		t.Fatal("the head shows the cover's button, or the empty value does not say its property's name (#722)")
 	}
 	tt.Key(0, ui.KeyUp) // the property's value
 	tt.Frame()
