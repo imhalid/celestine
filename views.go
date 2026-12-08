@@ -342,6 +342,32 @@ func (a *app) columnsMenu(coll *Collection, v *View) []menuItem {
 	return append(items, menuItem{title: locales.CommonAddProperty(), glyph: iconPlus, run: func() { a.openCollSettings(coll, 1) }})
 }
 
+// sortMenu lets the keyboard choose which column sorts the collection's table, or flip its order.
+func (a *app) sortMenu(coll *Collection, v *View) []menuItem {
+	sorted := v.Sort
+	if sorted == "" {
+		sorted = "title"
+	}
+	var items []menuItem
+	for _, col := range shownColumns(coll, v) {
+		if col.field == "" {
+			continue
+		}
+		field, label := col.field, msg(col.label)
+		on := field == sorted
+		it := menuItem{title: label, run: func() { a.sortBy(coll, v, field, on && !v.Desc) }}
+		if on {
+			if v.Desc {
+				it.glyph = iconChevronDown
+			} else {
+				it.glyph = iconChevronUp
+			}
+		}
+		items = append(items, it)
+	}
+	return items
+}
+
 func columnID(key string) string {
 	if key == "parent" {
 		return locales.ViewsParent()
@@ -425,12 +451,12 @@ func (a *app) collectionHead(c *ui.Context, pn *paneState, coll *Collection, v *
 		a.showContext(r.X+r.W-260, r.Y+r.H+4, menu())
 	}
 	head.Children(func() {
-		glassIcon(c, collGlyph(coll), collTint(c, coll), 52)
+		glassIcon(c, collGlyph(coll), collTint(c, coll), 52).Transition(collIconFly(coll.Dir))
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 			if a.renaming == coll {
 				a.renameField(c)
 			} else {
-				xmbBloom(ui.Text(c, name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1))
+				xmbBloom(ui.Text(c, name).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1)).Transition(collFly(coll.Dir))
 			}
 			ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
 				ink := crossInk.Alpha(0.6)
@@ -457,6 +483,7 @@ func (a *app) collScreenMenu(pn *paneState, coll *Collection, v *View) []menuIte
 				pn.bulk.on = true
 			}
 		}},
+		a.into(locales.ViewsSort(), iconChevronDown, func() []menuItem { return a.sortMenu(coll, v) }),
 		a.into(locales.CollectionColumns(), iconTable, func() []menuItem { return a.columnsMenu(coll, v) }),
 	}
 	for _, it := range a.collectionMenu(coll) {

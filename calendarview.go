@@ -583,6 +583,9 @@ func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, labe
 				cs.calLine, cs.calInto = i+1, true
 			}
 			a.navSound(i < n)
+		case menu != nil && (row.Shortcut(ui.Shift, ui.KeyEnter) || row.Shortcut(0, ui.KeyContextMenu)):
+			b := row.LayoutBounds()
+			a.showContext(b.X+14, b.Y+b.H, menu())
 		case row.Shortcut(0, ui.KeyEnter), row.Shortcut(0, ui.KeySpace):
 			opened = true
 		}

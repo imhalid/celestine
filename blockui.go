@@ -770,6 +770,9 @@ func (a *app) blockItems() []menuItem {
 		return out
 	}
 	items := a.listItems(at) // how its list looks (listmarks.go)
+	if pn.doc != nil && pn.doc.Text().ParagraphStyleAt(at).List == richtext.Tasks {
+		items = append(items, menuItem{title: "common_task", glyph: iconTask, items: func() []menuItem { return a.taskKindItems(at) }})
+	}
 	return append(items, []menuItem{
 		{title: "blocks_turnInto", glyph: iconFormat, items: turn},
 		{title: "duplicate2", hint: "⌘D", glyph: iconDuplicate, run: done(func() { duplicateBlock(pn.doc, at, a.copyChipsIn) })},
@@ -784,6 +787,22 @@ func (a *app) blockItems() []menuItem {
 func (a *app) modal() bool {
 	return a.cs.open || a.prop.open || a.pal.open || a.tagRen.open || a.crashOpen || a.lightbox != nil || a.wel.on || a.asking.open || a.updOpen ||
 		a.vault.card.open || a.vault.ed.open || a.vault.ged.open || a.vault.move.open || a.sband.open
+}
+
+// openBlockMenu opens the block menu from the keyboard (⌘.) at the caret's current paragraph.
+func (a *app) openBlockMenu() {
+	pn := a.pane()
+	if pn.doc == nil || a.noPage() || a.pageLocked(pn.page) {
+		return
+	}
+	_, caret := pn.doc.Selection()
+	at, _ := pn.doc.Text().ParagraphRange(min(caret, pn.doc.Text().Len()))
+	pn.grip.para = at
+	x, y := pn.caretWin.X, pn.caretWin.Y+pn.caretWin.H+4
+	if x <= 0 && y <= 0 {
+		x, y = pn.editorR.X+16, pn.editorR.Y+24
+	}
+	a.showContext(x, y, a.blockItems())
 }
 
 // blockMenu is the menu of a block, MyGo's drawn in the window (popmenu.go), under its grip (the span at): its kinds

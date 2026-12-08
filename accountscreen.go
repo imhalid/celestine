@@ -84,14 +84,14 @@ func (a *app) accountHead(c *ui.Context) {
 		who = locales.CrossSignedOut()
 	}
 	ui.Column(c.Key("account-head")).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Width(84).Height(84).Margin(0, 0, 6, 0).Children(func() {
+		ui.Box(c).Width(84).Height(84).Margin(0, 0, 6, 0).Transition(acctIconFly()).Children(func() {
 			ui.Box(c).Absolute().Left(0).Top(0).Blur(6).Opacity(0.7).PassThrough().Children(func() {
 				ui.Icon(c, iconUser).Width(84).Height(84).TextColor(crossInk)
 			})
 			ui.Icon(c, iconUser).Width(84).Height(84).TextColor(crossInk)
 		})
 		ui.Text(c, locales.AccountAccount()).FontSize(28).FontWeight(500).TextColor(crossInk).
-			TextShadow(0, 0, 6, crossBloom(1, 0.6)).Role(ui.RoleHeading).Level(1)
+			TextShadow(0, 0, 6, crossBloom(1, 0.6)).Role(ui.RoleHeading).Level(1).Transition(acctFly())
 		ui.Text(c, who).FontSize(13.5).TextColor(palFaint).MaxLines(1).TruncateMiddle()
 	})
 }

@@ -88,7 +88,14 @@ func (a *app) bulkBar(c *ui.Context, pn *paneState, coll *Collection, pages []*P
 	}
 	cl := ryugo.From(c).Colors
 	chosen := a.bulkPages(pn, pages)
-	ui.Row(c.Key("bulk-bar")).FillWidth().Gap(8).Padding(6, 10).Radius(rad(12)).AlignItems(ui.Center).Wrap().Background(ui.RGBA(255, 255, 255, 0.06)).Border(1, ui.RGBA(255, 255, 255, 0.16)).Children(func() { // the PS3's glass (#698)
+	bar := ui.Row(c.Key("bulk-bar")).FillWidth().Gap(8).Padding(6, 10).Radius(rad(12)).AlignItems(ui.Center).Wrap().
+		Background(ui.RGBA(255, 255, 255, 0.06)).Border(1, ui.RGBA(255, 255, 255, 0.16)).Transition(findDrop)
+	if a.onWave() {
+		bar.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.FillGradient(ui.Rect{X: r.X + 12, Y: r.Y, W: max(0, r.W-24), H: 1}, lightLine(0.38), 0)
+		})
+	}
+	bar.Children(func() { // the PS3's glass (#698)
 		if len(chosen) > 0 { // how many are chosen; with none, the rows ask for nothing to be said (#726)
 			ui.Text(c, locales.BulkSelectedCount(len(chosen))).FontSize(13).FontWeight(650).TextColor(cl.Text).Padding(0, 6)
 		}

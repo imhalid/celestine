@@ -148,7 +148,27 @@ func (a *app) csGeneral(c *ui.Context) {
 		a.fieldMenu(xmbInput(c.Key("cs-desc"), &d.Description, ryugo.InputOptions{Label: locales.CollectionDescription(), Placeholder: locales.CollectionWhatThisCollectionFor()}), &d.Description, fieldOpts{oneLine: true})
 	})
 	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionIcon()}, func() {
-		ui.Row(c).Wrap().Gap(6).Children(func() {
+		row := ui.Row(c.Key("cs-icons")).Wrap().Gap(6).Padding(4).Radius(rad(10)).Focusable().FocusRing(false).Label(locales.CollectionIcon())
+		xmbStop(c, row)
+		if xmbShowsFocus(c, row) {
+			xmbLit(row).Radius(rad(10))
+		}
+		if row.FocusWithin() {
+			at := 0
+			for i, ic := range collIcons {
+				if ic.Name == d.Icon {
+					at = i
+					break
+				}
+			}
+			switch {
+			case row.Shortcut(0, ui.KeyLeft):
+				d.Icon = collIcons[(at-1+len(collIcons))%len(collIcons)].Name
+			case row.Shortcut(0, ui.KeyRight):
+				d.Icon = collIcons[(at+1)%len(collIcons)].Name
+			}
+		}
+		row.Children(func() {
 			for _, ic := range collIcons {
 				// a button, which the keys reach and press as the pointer does
 				b := ui.ButtonBase(c.Key("cs-icon:"+ic.Name)).Size(34, 34).Radius(rad(8)).AlignItems(ui.Center).Justify(ui.Center).
@@ -167,7 +187,21 @@ func (a *app) csGeneral(c *ui.Context) {
 		})
 	})
 	xmbField(c, ryugo.FieldOptions{Label: locales.CollectionColor()}, func() {
-		ui.Row(c).Gap(8).Children(func() {
+		row := ui.Row(c.Key("cs-colors")).Gap(8).Padding(4).Radius(rad(10)).Focusable().FocusRing(false).Label(locales.CollectionColor())
+		xmbStop(c, row)
+		if xmbShowsFocus(c, row) {
+			xmbLit(row).Radius(rad(10))
+		}
+		if row.FocusWithin() {
+			at := max(0, slices.Index(collColors, d.Color))
+			switch {
+			case row.Shortcut(0, ui.KeyLeft):
+				d.Color = collColors[(at-1+len(collColors))%len(collColors)]
+			case row.Shortcut(0, ui.KeyRight):
+				d.Color = collColors[(at+1)%len(collColors)]
+			}
+		}
+		row.Children(func() {
 			for _, name := range collColors {
 				col, ok := colorOf(t, name)
 				b := ui.ButtonBase(c.Key("cs-color:"+name)).Size(24, 24).Radius(12).Label(locales.CollectionColorLabel(map[bool]string{true: locales.CommonNone(), false: name}[name == ""])).
@@ -192,7 +226,22 @@ func (a *app) csGeneral(c *ui.Context) {
 	if cs.coll.Journal { // how the days are titled: here and nowhere else
 		xmbField(c, ryugo.FieldOptions{Label: locales.CollectionTheDaysTitle(), Help: locales.CollectionDayTitleHelp()}, func() {
 			ui.Column(c).Gap(8).Children(func() {
-				ui.Row(c).Wrap().Gap(6).Children(func() {
+				row := ui.Row(c.Key("cs-fmts")).Wrap().Gap(6).Padding(4).Radius(rad(10)).Focusable().FocusRing(false).Label(locales.CollectionTheDaysTitle())
+				xmbStop(c, row)
+				if xmbShowsFocus(c, row) {
+					xmbLit(row).Radius(rad(10))
+				}
+				if row.FocusWithin() {
+					cur := formatOrDefault(d.JournalFormat)
+					at := max(0, slices.Index(journalFormats, cur))
+					switch {
+					case row.Shortcut(0, ui.KeyLeft):
+						d.JournalFormat = journalFormats[(at-1+len(journalFormats))%len(journalFormats)]
+					case row.Shortcut(0, ui.KeyRight):
+						d.JournalFormat = journalFormats[(at+1)%len(journalFormats)]
+					}
+				}
+				row.Children(func() {
 					for _, f := range journalFormats {
 						f := f
 						on := formatOrDefault(d.JournalFormat) == f
@@ -251,6 +300,7 @@ func (a *app) csProperties(c *ui.Context) {
 					// a row the keys reach (Tab) and open with Return or Space, its buttons its own
 					row := ui.Row(c.Key("cs-prop-row:"+p.ID)).Focusable().FillWidth().Height(48).Padding(0, 10, 0, 12).Gap(8).AlignItems(ui.Center).
 						Label(locales.CollectionPropertyLabel(p.Name)).Role(ui.RoleButton).Expanded(sel).Cursor(ui.CursorPointer).Radius(rad(12)).FocusRing(false)
+					xmbStop(c, row)
 					if row.Hovered() || xmbShowsFocus(c, row) {
 						row.Background(ui.RGBA(255, 255, 255, 0.06))
 					}
@@ -339,6 +389,7 @@ func (a *app) csAddProperty(c *ui.Context) {
 				for _, sp := range sugg {
 					b := ui.ButtonBase(c.Key("cs-sugg:"+sp.from+":"+sp.p.ID)).Row().Height(32).Gap(8).Padding(0, 10).Radius(rad(8)).AlignItems(ui.Center).
 						Label(locales.CollectionSuggestionLabel(sp.p.Name)).Cursor(ui.CursorPointer).FocusRing(false)
+					xmbStop(c, b)
 					if b.Hovered() || xmbShowsFocus(c, b) {
 						xmbLit(b)
 					}

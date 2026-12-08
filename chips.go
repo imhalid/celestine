@@ -460,57 +460,95 @@ func (a *app) chipAt(_ *paneState, x, y float32) *chipHit {
 // opens its day, and with alt (⌥-click) a calendar to change it (#621).
 func (a *app) clickChip(pn *paneState, x, y float32, alt bool) bool {
 	if h := a.chipAt(pn, x, y); h != nil {
-		if h.ch.kind == unknownKind {
-			a.say(toastInfo, locales.BlocksThisBlockWasMade())
-			return true
-		}
-		if h.ch.kind == "file" { // the file, in the system's program for it
-			a.openAttachedFile(pn.page, h.ch.target, false)
-			return true
-		}
-		if h.ch.kind == "footnote" { // its note
-			a.goToNote(h.ch.target)
-			return true
-		}
-		if h.ch.kind == "embed" { // the page it shows
-			if p := a.pageTitled(h.ch.target); p != nil {
-				a.openIn(pn, p)
-			}
-			return true
-		}
-		if h.ch.kind == "date" {
-			d, err := time.ParseInLocation("2006-01-02", h.ch.target, time.Local)
-			switch {
-			case alt && !a.pageLocked(pn.page): // the calendar, to change it
-				if err != nil {
-					d = a.clock()
-				}
-				a.dateEdit = dateEdit{open: true, ch: h.ch, at: h.r, cal: d}
-			case err == nil: // its day, as a page's link opens its page
-				a.openDayIn(pn, d)
-			}
-			return true
-		}
-		p := a.pageTitled(h.ch.target)
-		_, heading := splitHeading(h.ch.target)
-		if p != nil && a.pageTitledWhole(h.ch.target) != nil {
-			heading = "" // a page so titled, "#" and all
-		}
-		if p == nil && pn.page != nil {
-			title, _ := splitHeading(h.ch.target)
-			np, err := pn.page.Coll.NewPage(nil, title)
-			if err != nil {
-				a.fail(err)
-				return true
-			}
-			p = np
-		}
-		if p != nil {
+		return a.activateChip(pn, h.ch, h.r, alt)
+	}
+	return false
+}
+
+// activateChip opens or edits chip ch in pn, anchored at r.
+func (a *app) activateChip(pn *paneState, ch *chip, r ui.Rect, alt bool) bool {
+	if ch == nil {
+		return false
+	}
+	if ch.kind == unknownKind {
+		a.say(toastInfo, locales.BlocksThisBlockWasMade())
+		return true
+	}
+	if ch.kind == "file" { // the file, in the system's program for it
+		a.openAttachedFile(pn.page, ch.target, false)
+		return true
+	}
+	if ch.kind == "footnote" { // its note
+		a.goToNote(ch.target)
+		return true
+	}
+	if ch.kind == "embed" { // the page it shows
+		if p := a.pageTitled(ch.target); p != nil {
 			a.openIn(pn, p)
-			if heading != "" {
-				a.goToHeading(heading)
+		}
+		return true
+	}
+	if ch.kind == "date" {
+		d, err := time.ParseInLocation("2006-01-02", ch.target, time.Local)
+		switch {
+		case alt && !a.pageLocked(pn.page): // the calendar, to change it
+			if err != nil {
+				d = a.clock()
+			}
+			a.dateEdit = dateEdit{open: true, ch: ch, at: r, cal: d}
+		case err == nil: // its day, as a page's link opens its page
+			a.openDayIn(pn, d)
+		}
+		return true
+	}
+	p := a.pageTitled(ch.target)
+	_, heading := splitHeading(ch.target)
+	if p != nil && a.pageTitledWhole(ch.target) != nil {
+		heading = "" // a page so titled, "#" and all
+	}
+	if p == nil && pn.page != nil {
+		title, _ := splitHeading(ch.target)
+		np, err := pn.page.Coll.NewPage(nil, title)
+		if err != nil {
+			a.fail(err)
+			return true
+		}
+		p = np
+	}
+	if p != nil {
+		a.openIn(pn, p)
+		if heading != "" {
+			a.goToHeading(heading)
+		}
+	}
+	return true
+}
+
+// openAtCaret activates a chip, web link, or inline tag at or immediately before the caret (⌘↵ in the editor).
+func (a *app) openAtCaret(pn *paneState) bool {
+	if pn.doc == nil {
+		return false
+	}
+	_, caret := pn.doc.Selection()
+	t := pn.doc.Text()
+	n := t.Len()
+	for _, pos := range []int{caret, caret - 1} {
+		if pos < 0 || pos >= n {
+			continue
+		}
+		attrs := t.AttributesAt(pos)
+		if attrs.Attachment != nil {
+			if ch, ok := attrs.Attachment.Data.(*chip); ok && ch != nil {
+				return a.activateChip(pn, ch, pn.caretWin, false)
 			}
 		}
+		if attrs.Link != "" {
+			a.openLinkIn(pn, attrs.Link)
+			return true
+		}
+	}
+	if key, ok := a.tagAt(pn, pn.caretWin.X+1, pn.caretWin.Y+pn.caretWin.H/2); ok {
+		a.openTagIn(pn, key)
 		return true
 	}
 	return false

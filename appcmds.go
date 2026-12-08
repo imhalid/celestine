@@ -65,6 +65,7 @@ func appCommands() []appCmd {
 		{title: "files_title", menu: "file", sep: true, glyph: iconFolder, run: (*app).openFiles},
 		{title: "common_trash", menu: "file", glyph: iconTrash, run: (*app).openTrash},
 		{title: "common_save", accel: "cmd+s", menu: "file", glyph: iconExport, run: (*app).saveNow},
+		{title: "page_menu", accel: "cmd+shift+.", menu: "file", glyph: iconMore, run: (*app).openPageMenu, off: noPageOff},
 
 		{title: "cross_goHome", accel: "cmd+\\", menu: "view", glyph: iconHome, run: (*app).comeHome},
 		{title: "toggleTheSidePanel", accel: "cmd+shift+\\", menu: "view", glyph: iconPanel, run: (*app).panelKey, off: phoneOff},
@@ -77,6 +78,7 @@ func appCommands() []appCmd {
 		{title: "resetTheFontSize", menu: "view", glyph: iconEditing, run: (*app).resetFont},
 
 		// ⌥↑ and ⌥↓ are the editor's to take (blockMoveKey): shown, not bound
+		{title: "common_blockMenu", accel: "cmd+.", menu: "block", glyph: iconFormat, run: (*app).openBlockMenu, off: noPageOff},
 		{title: "moveTheBlockUp", keys: "⌥↑", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(-1) }, off: noPageOff},
 		{title: "moveTheBlockDown", keys: "⌥↓", menu: "block", glyph: iconStack, run: func(a *app) { a.blockKey(1) }, off: noPageOff},
 		{title: "duplicateTheBlock", accel: "cmd+d", menu: "block", glyph: iconStack, run: func(a *app) { duplicateBlock(a.pane().doc, caret(a), a.copyChipsIn) }, off: noPageOff},

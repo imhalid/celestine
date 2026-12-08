@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ type editorState struct {
 	doc   *richtext.Document // its text
 	raw   rawState           // its tables and callouts, drawn as what they say or shown as Markdown (rawview.go)
 	head  xmbNavState        // the arrows' stops of its head: the title, the properties' values, its buttons (headNav)
+	foot  xmbNavState        // the arrows' stops under its text: day extras and backlinks (footNav)
 	title string             // title field text
 	fresh bool               // page just created: title takes focus
 	blank bool               // page just created: title starts empty
@@ -63,6 +65,9 @@ type editorState struct {
 	caretRel     float32
 	caretTop     float32
 	caretWin     ui.Rect
+	railY, railH float32   // active paragraph light rail position & height (drawActiveBlockRail)
+	railAt       time.Time // last rail step timestamp
+	railHas      bool
 	sel          selBar
 	edPressed    bool
 	pageScroll   *ui.ScrollState
@@ -144,7 +149,7 @@ func (a *app) openIn(pn *paneState, p *Page) {
 	a.jelly.Placed = false
 	a.eachFX(func(c caretfx.FX) { c.Reset() })
 	a.jellied.Reset()
-	pn.editorR, pn.caretPara, pn.edH = ui.Rect{}, -1, 0
+	pn.editorR, pn.caretPara, pn.edH, pn.railHas = ui.Rect{}, -1, 0, false
 	if a.links.stale || a.links.into == nil || a.links.gen != a.libLinkGen() {
 		a.linksStale()
 		a.links.built = time.Time{} // asked for at once for the page opened
@@ -383,6 +388,8 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		a.drawMatches(pn, p, r)
 		a.drawBlockDrop(pn, p, r)
 		a.drawBlockCards(pn, p, r)
+		a.drawHeadingLines(pn, p, r)
+		a.drawActiveBlockRail(pn, p, r)
 		a.drawRawBlocks(pn, p, r)
 		a.drawDividers(pn, p, r)
 		a.drawListMarks(pn, p, r)
@@ -391,8 +398,10 @@ func (a *app) pageBody(c *ui.Context, pn *paneState, p *Page, th *richtext.Theme
 		a.spellPlaces(pn, r) // where the words the spell checker found are, for the editor's menu (spell.go)
 		a.sealPics(pn)
 	})
+	endFoot := a.footNav(pn)
 	a.dayExtras(c, pn, p)
 	a.backlinksView(c, pn, p)
+	endFoot()
 }
 
 // caretView draws the caret in a layer over the window - the editor clips
@@ -575,6 +584,128 @@ func (a *app) headUp(pn *paneState) bool {
 		a.invalidate()
 	}
 	return true
+}
+
+// footNav starts the arrows' stops under the page's text (day extras and backlinks), apart from the screen's.
+// ↑ past its first stop returns the focus to the end of the page's text.
+func (a *app) footNav(pn *paneState) func() {
+	outer := a.xmb.current()
+	a.xmb.nav = &pn.foot
+	pn.foot.on, pn.foot.n, pn.foot.at, pn.foot.sound = true, 0, -1, nil
+	return func() {
+		if pn.foot.wants && pn.foot.want < 0 { // ↑ past the first stop: back to the text's end
+			pn.foot.wants = false
+			if pn.doc != nil {
+				end := pn.doc.Text().Len()
+				pn.doc.SetSelection(end, end)
+				pn.refocus = true
+			}
+		}
+		if pn.foot.wants && pn.foot.want >= pn.foot.n {
+			pn.foot.wants = false
+		}
+		pn.foot.on = false
+		a.xmb.nav = outer
+	}
+}
+
+// footStop registers e as a stop in pn.foot: ↓ goes to the next, ↑ to the previous or back into the editor from stop 0.
+func (a *app) footStop(c *ui.Context, pn *paneState, e ui.Element) int {
+	i := xmbStopKeys(c, e)
+	if i < 0 {
+		return -1
+	}
+	switch {
+	case e.Shortcut(0, ui.KeyDown):
+		xmbNavMove(c, i, 1)
+		c.Invalidate()
+	case e.Shortcut(0, ui.KeyUp):
+		if i == 0 {
+			pn.foot.want, pn.foot.wants = -1, true
+			c.Invalidate()
+		} else if xmbNavMove(c, i, -1) {
+			c.Invalidate()
+		}
+	}
+	return i
+}
+
+// footDown takes the focus from the last line of the page's text down to the first stop of its foot.
+func (a *app) footDown(pn *paneState) bool {
+	anchor, caret := pn.doc.Selection()
+	if pn.foot.n == 0 || anchor != caret {
+		return false
+	}
+	atEnd := caret == pn.doc.Text().Len()
+	if len(pn.boxes) > 0 && pn.caretPara >= 0 {
+		last := pn.boxes[len(pn.boxes)-1]
+		if pn.caretPara < last.Index {
+			return false
+		}
+		if pn.caretWin.H > 0 && last.Height-(pn.caretRel+pn.caretWin.H) > pn.caretWin.H*0.6 {
+			return false
+		}
+	} else if !atEnd {
+		return false
+	}
+	pn.foot.want, pn.foot.wants = 0, true
+	a.xmb.keyed = true
+	if a.invalidate != nil {
+		a.invalidate()
+	}
+	return true
+}
+
+// drawHeadingLines draws a fading PS3 light line under each visible H1 heading when on the wave.
+func (a *app) drawHeadingLines(pn *paneState, p *ui.Painter, r ui.Rect) {
+	if !a.onWave() || pn.doc == nil {
+		return
+	}
+	text := pn.doc.Text()
+	for _, b := range a.shown(pn, r) {
+		if b.Start > text.Len() {
+			continue
+		}
+		_, _, para := a.paraOfBox(pn, b)
+		if para.Style.Heading == 1 {
+			xmbHeadingLine(p, r, r.Y+b.Top+b.Height+2)
+		}
+	}
+}
+
+// drawActiveBlockRail glides a subtle vertical light filament beside the active paragraph while editing on the wave.
+func (a *app) drawActiveBlockRail(pn *paneState, p *ui.Painter, r ui.Rect) {
+	if !a.onWave() || !pn.focused || a.modal() || pn.caretPara < 0 || pn.doc == nil {
+		pn.railHas = false
+		return
+	}
+	var targetY, targetH float32
+	found := false
+	for _, b := range a.shown(pn, r) {
+		if b.Index == pn.caretPara {
+			targetY, targetH, found = b.Top, b.Height, true
+			break
+		}
+	}
+	if !found || targetH < 4 {
+		return
+	}
+	now := p.Now()
+	if !pn.railHas || fx.still {
+		pn.railY, pn.railH, pn.railHas = targetY, targetH, true
+	} else {
+		dt := min(now.Sub(pn.railAt).Seconds(), 0.1)
+		e := float32(1 - math.Exp(-dt/0.065))
+		pn.railY += (targetY - pn.railY) * e
+		pn.railH += (targetH - pn.railH) * e
+		if abs32(targetY-pn.railY) > 0.35 || abs32(targetH-pn.railH) > 0.35 {
+			p.AnimationFrame()
+		} else {
+			pn.railY, pn.railH = targetY, targetH
+		}
+	}
+	pn.railAt = now
+	xmbActiveRail(p, r.X-12, r.Y+pn.railY, pn.railH)
 }
 
 // editorH is editorHeight, asking for another frame while it grows.

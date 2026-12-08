@@ -10063,6 +10063,16 @@ func (msgs Messages) ViewsSelectAll() string {
 	return Catalog.Format(msgs.locale, "views_selectAll", nil)
 }
 
+// ViewsSort says "Sort"
+// in the language the app shows.
+func ViewsSort() string { return In(i18n.Locale()).ViewsSort() }
+
+// ViewsSort says "Sort"
+// in the language of msgs.
+func (msgs Messages) ViewsSort() string {
+	return Catalog.Format(msgs.locale, "views_sort", nil)
+}
+
 // ViewsTypeBoard says "Board"
 // in the language the app shows.
 func ViewsTypeBoard() string { return In(i18n.Locale()).ViewsTypeBoard() }

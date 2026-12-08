@@ -35,17 +35,49 @@ func xmbDivider(p *ui.Painter, r ui.Rect, y float32) {
 }
 
 // xmbBlockCard edges a block of code, a table or a callout in box, its plate of dark glass the editor's, with a line of
-// light; a callout is tinted with its kind's color, a bar of it along its left side, all within its round corners.
+// light and a top specular highlight; a callout is tinted with its kind's color, a glowing bar of it along its left side.
 func xmbBlockCard(p *ui.Painter, box ui.Rect, radius float32, tint ui.Color, callout bool) {
 	if callout {
 		p.Clip(box, radius, func() {
-			p.Fill(box, tint.Alpha(0.1), radius)
-			p.Fill(ui.Rect{X: box.X, Y: box.Y, W: 3, H: box.H}, tint.Alpha(0.85), 0)
+			p.FillGradient(box, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: tint.Alpha(0.14), At: 0}, {Color: tint.Alpha(0.06), At: 1}}}, 0)
+			p.Fill(ui.Rect{X: box.X, Y: box.Y, W: 3, H: box.H}, tint.Alpha(0.9), 0)
+			p.FillGradient(ui.Rect{X: box.X, Y: box.Y, W: box.W, H: 1}, lightLine(0.32), 0)
 		})
-		p.Stroke(box, tint.Alpha(0.32), radius, 1)
+		p.Stroke(box, tint.Alpha(0.34), radius, 1)
 		return
 	}
-	p.Stroke(box, ui.RGBA(255, 255, 255, 0.12), radius, 1)
+	p.Clip(box, radius, func() {
+		p.FillGradient(box, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: ui.RGBA(255, 255, 255, 0.04), At: 0}, {Color: ui.RGBA(0, 0, 0, 0.14), At: 1}}}, 0)
+		p.FillGradient(ui.Rect{X: box.X, Y: box.Y, W: box.W, H: 1}, lightLine(0.38), 0)
+	})
+	p.Stroke(box, ui.RGBA(255, 255, 255, 0.15), radius, 1)
+}
+
+// xmbHeadingLine draws a subtle fading PS3 light filament beneath an H1 heading.
+func xmbHeadingLine(p *ui.Painter, r ui.Rect, y float32) {
+	p.FillGradient(ui.Rect{X: r.X, Y: y, W: r.W, H: 1}, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0.28), At: 0},
+		{Color: ui.RGBA(255, 255, 255, 0.12), At: 0.55},
+		{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 0)
+}
+
+// xmbActiveRail draws a vertical fading filament of light beside the active paragraph in the editor.
+func xmbActiveRail(p *ui.Painter, x, y, h float32) {
+	if h < 4 {
+		return
+	}
+	p.FillGradient(ui.Rect{X: x - 1, Y: y, W: 4, H: h}, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0), At: 0},
+		{Color: ui.RGBA(255, 255, 255, 0.16), At: 0.25},
+		{Color: ui.RGBA(255, 255, 255, 0.16), At: 0.75},
+		{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 2)
+	p.FillGradient(ui.Rect{X: x, Y: y, W: 2, H: h}, ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(255, 255, 255, 0), At: 0},
+		{Color: ui.RGBA(255, 255, 255, 0.65), At: 0.25},
+		{Color: ui.RGBA(255, 255, 255, 0.65), At: 0.75},
+		{Color: ui.RGBA(255, 255, 255, 0), At: 1}}}, 1)
 }
 
 // xmbChipLook is a chip's plate of glass in the text: a link to a page, filled and edged with light, lit under the

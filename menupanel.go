@@ -68,16 +68,24 @@ func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element 
 	cl := t.Colors
 	panel := ui.Column(c.Key(m.key)).Absolute().Left(m.pl.left).Top(m.pl.top).Width(menuW).Padding(menuPad).
 		Label(m.label)
-	xmbPanel(panel) // the PS3's glass (#698)
+	xmbPanel(panel).TransformOrigin(0, 0).Transition(xmbRise) // the PS3's glass (#698)
+	wave := a.onWave()
+	line := func(el ui.Element) {
+		if wave {
+			el.LinearGradient(lightLine(0.32))
+		} else {
+			el.Background(cl.Hairline)
+		}
+	}
 	panel.Children(func() {
 		if m.head != nil { // a menu may have none
 			ui.Row(c.Key(m.key+"-head")).Height(menuTop).Padding(0, 6).AlignItems(ui.Center).Gap(8).Children(m.head)
-			ui.Box(c.Key(m.key+"-d1")).Height(1).Background(cl.Hairline).Margin(0, -menuPad)
+			line(ui.Box(c.Key(m.key+"-d1")).Height(1).Margin(0, -menuPad))
 			ui.Box(c.Key(m.key + "-s1")).Height(menuAfter)
 		}
 		if m.field != nil {
 			ui.Row(c.Key(m.key+"-field")).Height(menuIn).Padding(0, 6).Gap(8).AlignItems(ui.Center).Children(m.field)
-			ui.Box(c.Key(m.key+"-d2")).Height(1).Background(cl.Hairline).Margin(0, -menuPad)
+			line(ui.Box(c.Key(m.key+"-d2")).Height(1).Margin(0, -menuPad))
 			ui.Box(c.Key(m.key + "-s2")).Height(menuAfter)
 		}
 		a.scrolled(c, "menupanel-list", m.scroll, ui.Scroll(c).Height(m.pl.inner), func() {
@@ -102,7 +110,7 @@ func (a *app) drawMenu(c *ui.Context, t *ryugo.Tokens, m *menuPanel) ui.Element 
 						case "":
 						case "~":
 							ui.Column(c.Key("sep"+strconv.Itoa(i))).Height(menuSep).Padding(0, 10).Justify(ui.Center).Children(func() {
-								ui.Box(c).Height(1).Background(cl.Hairline)
+								line(ui.Box(c).Height(1))
 							})
 						default:
 							ui.Text(c.Key("g:"+group), msg(group)).FontSize(10.5).FontWeight(650).TextColor(cl.Muted).

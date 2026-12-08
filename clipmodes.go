@@ -92,7 +92,21 @@ func (a *app) editorKeys(pn *paneState, key ui.Key, mods ui.Modifiers) bool {
 	if a.blockMoveKey(key, mods) { // ⌥↑ and ⌥↓ move blocks (blockkeys.go)
 		return true
 	}
+	if mods == ui.Cmd && key == ui.KeyEnter && pn.doc != nil { // ⌘↵ toggles a task or opens a chip/link/tag under the caret
+		_, caret := pn.doc.Selection()
+		at, _ := pn.doc.Text().ParagraphRange(min(caret, pn.doc.Text().Len()))
+		if pn.doc.Text().ParagraphStyleAt(at).List == richtext.Tasks {
+			pn.doc.ToggleChecked(at)
+			return true
+		}
+		if a.openAtCaret(pn) {
+			return true
+		}
+	}
 	if key == ui.KeyUp && mods == 0 && !a.slash.open && pn.doc != nil && a.headUp(pn) { // up into the page's head
+		return true
+	}
+	if key == ui.KeyDown && mods == 0 && !a.slash.open && pn.doc != nil && a.footDown(pn) { // down into day extras / backlinks
 		return true
 	}
 	return a.editorKey(pn, key, mods) || a.clipKey(pn, key, mods)

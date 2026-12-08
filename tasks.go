@@ -776,7 +776,9 @@ const taskLeave = 700 * time.Millisecond
 // its line), its day.
 func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem) {
 	c.Key("tk:" + taskKey(k))
-	row := ui.Row(c).FillWidth().Padding(3, 8, 3, 14).Gap(8).Radius(rad(8)).AlignItems(ui.Center)
+	row := ui.Row(c).FillWidth().Padding(3, 8, 3, 14).Gap(8).Radius(rad(8)).AlignItems(ui.Center).
+		Focusable().FocusRing(false).Label(locales.TasksTaskLabel(k.text))
+	a.footStop(c, pn, row)
 	leave := float32(-1) // how far it has gone out, 0 to 1; -1 when it is not going
 	if t0, ok := pn.taskLeaving[taskKey(k)]; ok {
 		if leave = float32(c.Now().Sub(t0)) / float32(taskLeave); leave >= 1 || stillNow() {
@@ -788,7 +790,10 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 			row.MaxHeight(f32(34*(1-close))).Clip().Opacity(f32(1-close)).Translate(f32(-10*close), 0)
 		}
 	}
-	if row.Hovered() {
+	lit := row.Hovered() || xmbShowsFocus(c, row)
+	if a.onWave() {
+		xmbFocusLit(c, "day-task", row, lit, rad(8))
+	} else if lit {
 		row.Background(cl.Fill.Alpha(0.5))
 	}
 	row.Children(func() {
@@ -823,7 +828,10 @@ func (a *app) taskRow(c *ui.Context, cl ryugo.Colors, pn *paneState, k taskItem)
 				})
 			}
 		})
-		if body.Clicked() {
+		if row.Focused() && row.Shortcut(0, ui.KeySpace) {
+			on = !on
+		}
+		if body.Clicked() || row.Focused() && row.Shortcut(0, ui.KeyEnter) {
 			a.openTaskIn(pn, k)
 		}
 		if on != wasOn {

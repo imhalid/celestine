@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -27,7 +28,29 @@ type waveState struct {
 	shownAt time.Time
 	has     bool
 	light   float32 // how lit the wave is now, gliding to 1 under the cross and to waveDim under a screen
+	vel     float64 // temporary phase velocity impulse on category/folder navigation
+	drift   float64 // accumulated phase offset from navigation impulses
+	tint    [3]float32
+	tintOn  bool
 	specks  shader.Instances
+}
+
+// waveKick imparts a gentle parallax velocity impulse to the wave veil on category or folder transitions.
+func (a *app) waveKick(dir float64) {
+	if fx.still {
+		return
+	}
+	a.wave.vel = max(-2.8, min(2.8, a.wave.vel+dir*1.35))
+}
+
+// waveTint softly shifts the wave ground toward col (nil clears the tint), as the PS3 tinted its wave for themed items.
+func (a *app) waveTint(col *ui.Color) {
+	if col == nil {
+		a.wave.tintOn = false
+		return
+	}
+	a.wave.tint = [3]float32{float32(col.R) / 255, float32(col.G) / 255, float32(col.B) / 255}
+	a.wave.tintOn = true
 }
 
 // waveDim is how lit the wave is under a screen: dimmed, as the PS3's was under what it opened, for the words over it.
@@ -47,13 +70,29 @@ func (a *app) paintWave(p *ui.Painter, r ui.Rect, n int, moving bool, light floa
 func (a *app) paintWaveOf(w *waveState, p *ui.Painter, r ui.Rect, n int, moving bool, light float32) {
 	now := p.Now()
 	target := cross.Ground(n, a.clock())
+	if w.tintOn && !cross.IsScene(n) {
+		const mixK = float32(0.22)
+		for i := 0; i < 5; i++ {
+			for c := 0; c < 3; c++ {
+				target[i*3+c] = target[i*3+c]*(1-mixK) + w.tint[c]*0.42*mixK
+			}
+		}
+	}
 	flat := !crossShaders || fx.noShaders
 	if !w.has || !moving || flat { // a gradient asks for no frames to glide in: it takes the coloring at once
-		w.shown, w.light = target, light
+		w.shown, w.light, w.vel = target, light, 0
 	} else {
-		w.shown = cross.Glide(w.shown, target, now.Sub(w.shownAt))
-		step := float32(now.Sub(w.shownAt)) / float32(waveFade)
+		dt := now.Sub(w.shownAt)
+		w.shown = cross.Glide(w.shown, target, dt)
+		step := float32(dt) / float32(waveFade)
 		w.light += max(-step, min(step, light-w.light))
+		if math.Abs(w.vel) > 0.005 {
+			secs := min(dt.Seconds(), 0.2)
+			w.drift += w.vel * secs
+			w.vel *= math.Exp(-secs / 0.45)
+		} else {
+			w.vel = 0
+		}
 	}
 	w.shownAt, w.has = now, true
 	if flat {
@@ -67,7 +106,7 @@ func (a *app) paintWaveOf(w *waveState, p *ui.Painter, r ui.Rect, n int, moving 
 	} else {
 		at = w.clock.Now()
 	}
-	t := float32(at.Seconds())
+	t := float32(at.Seconds() + w.drift)
 	if s := waveScene(n); s != nil {
 		s.Draw(p, r, shader.Options{Uniforms: map[string]any{"Time": t, "Light": w.light}})
 		return
@@ -189,6 +228,8 @@ func (a *app) waveGround(el ui.Element, home bool) {
 	n, moving, light := a.settings.Wave, !fx.still, float32(waveDim)
 	if home {
 		light = 1
+	} else {
+		a.waveTint(nil)
 	}
 	el.Draw(func(p *ui.Painter, r ui.Rect) { a.paintWave(p, r, n, moving, light) })
 }

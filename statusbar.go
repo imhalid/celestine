@@ -57,17 +57,27 @@ func (a *app) hints() []hint {
 	case a.pane().screen == screenTag: // its rows, the strip of tags ← and → go along (#714)
 		return []hint{{"↑↓", "choose2"}, {"←→", "tags_hintOther"}, {"↵", "on"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenSearch:
-		return []hint{{"Esc", "cross_home"}}
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⇧↵", "page_menu"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal && a.pane().calLine > 0:
-		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "common_back"}} // in the day's pages
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⇧↵", "page_menu"}, {"Esc", "common_back"}} // in the day's pages
 	case a.pane().screen == screenCollection && a.pane().coll != nil && a.pane().coll.Journal: // the calendar
 		return []hint{{"←→↑↓", "calendar_hintDay"}, {"↵", "on"}, {"⇞⇟", "calendar_hintMonth"}, {"Esc", "cross_home"}}
 	case a.pane().screen == screenCollection && a.pane().bulk.on: // pages being chosen (#703)
 		return []hint{{"↑↓", "choose2"}, {"↵", "views_select"}, {"⌫", "moveToTrash"}, {"Esc", "bulk_done"}}
 	case a.pane().screen == screenCollection:
-		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⌫", "moveToTrash"}, {"⌘N", "newPage3"}, {"Esc", "cross_home"}}
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"⇧↵", "page_menu"}, {"⌫", "moveToTrash"}, {"⌘N", "newPage3"}, {"Esc", "cross_home"}}
+	case a.atHome(a.pane()) && a.pane().crossPick != nil:
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Esc", "off3"}}
+	case a.atHome(a.pane()) && len(a.pane().crossFolders) > 0:
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"Space", "common_choices"}, {"←", "common_back"}}
+	case a.atHome(a.pane()):
+		return []hint{{"←→↑↓", "choose2"}, {"↵", "on"}, {"Space", "common_choices"}}
+	case a.pane().screen == screenPage && a.pane().page != nil && panelHadFocus:
+		return []hint{{"↑↓", "choose2"}, {"↵", "on"}, {"←", "common_back"}, {"Esc", "off3"}}
 	case a.pane().screen == screenPage && a.pane().page != nil && a.pane().titleFocused:
 		return []hint{{"↵", "intoTheText"}}
+	case a.pane().screen == screenPage && a.pane().page != nil:
+		return []hint{{"⌘.", "common_blockMenu"}, {"⇧⌘.", "page_menu"}, {"⇧⌘\\", "common_sidePanel"}, {"Esc", "cross_home"}}
 	}
 	return nil
 }

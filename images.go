@@ -368,13 +368,22 @@ func (a *app) lightboxView(c *ui.Context) {
 	k := min(1, min((ww-80)/iw, (wh-120)/ih))
 	w, h := iw*k, ih*k
 	ui.Overlay(c, func() {
-		back := ui.Box(c.Key("lb-back")).Absolute().Left(0).Top(0).Size(ww, wh).Background(ui.Hex("#000000").Alpha(0.72)).Cursor(ui.CursorPointer).Label(locales.PageCloseImage()).Role(ui.RoleButton)
-		back.Opacity(back.AnimateTo("in", 1, fadeQuick))
-		ui.Box(c.Key("lb-img")).Absolute().Left((ww-w)/2).Top((wh-h)/2-14).Size(w, h).PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
+		back := ui.Box(c.Key("lb-back")).Absolute().Left(0).Top(0).Size(ww, wh).Background(ui.RGBA(0, 0, 8, 0.78)).Cursor(ui.CursorPointer).Label(locales.PageCloseImage()).Role(ui.RoleButton)
+		k := back.AnimateTo("in", 1, crossRowGrow)
+		if fx.still {
+			k = 1
+		}
+		back.Opacity(k)
+		s := 0.88 + 0.12*k
+		ui.Box(c.Key("lb-img")).Absolute().Left((ww-w)/2).Top((wh-h)/2-14).Size(w, h).
+			Scale(s, s).Opacity(k).PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
+			p.Shadow(r, rad(12), 0, 12, 36, -6, ui.RGBA(0, 0, 0, 0.6))
 			p.Clip(r, rad(12), func() { p.Image(lb.src, r, ui.Contain) })
+			p.Stroke(r, ui.RGBA(255, 255, 255, 0.24), rad(12), 1)
 		})
 		if lb.name != "" {
-			ui.Text(c.Key("lb-name"), lb.name).Absolute().Left(0).Top((wh+h)/2 + 2).Width(ww).TextAlign(ui.Center).FontSize(13).TextColor(ui.Hex("#ffffff").Alpha(0.8)).PassThrough()
+			ui.Text(c.Key("lb-name"), lb.name).Absolute().Left(0).Top((wh+h)/2+6).Width(ww).TextAlign(ui.Center).
+				FontSize(13).TextColor(crossInk.Alpha(0.85)).TextShadow(0, 1, 6, crossShadow).Opacity(k).PassThrough()
 		}
 		if back.Clicked() {
 			a.lightbox = nil

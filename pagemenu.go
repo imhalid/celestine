@@ -35,6 +35,19 @@ func (a *app) pageButtons(c *ui.Context) {
 	})
 }
 
+// openPageMenu opens the open page's menu from the keyboard (⇧⌘.).
+func (a *app) openPageMenu() {
+	pn := a.pane()
+	if pn.page == nil || a.noPage() {
+		return
+	}
+	x, y := a.winW-24, a.winH-34
+	if x <= 0 || y <= 0 {
+		x, y = 240, 200
+	}
+	a.showContext(x, y, a.pageMenu(pn.page, false))
+}
+
 // copyText puts text on the clipboard.
 func (a *app) copyText(s string) {
 	if a.clipText != nil {

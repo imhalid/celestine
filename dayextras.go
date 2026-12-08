@@ -64,36 +64,57 @@ func (a *app) dayExtras(c *ui.Context, pn *paneState, p *Page) {
 		return
 	}
 	cl := ryugo.From(c).Colors
+	wave := a.onWave()
 	box := ui.Column(c.Key("day-extras")).FillWidth().Gap(2).Padding(14, 0, 0, 0)
 	box.Children(func() {
-		ui.Box(c.Key("day-line")).FillWidth().Height(1).Background(cl.Hairline).Margin(0, 0, 10, 0)
-		if len(tasks) > 0 && a.daySection(c, dayFoldTasks, locales.JournalDayTasks(len(tasks))) {
-			for _, k := range tasks {
-				a.taskRow(c, cl, pn, k)
-			}
+		if wave {
+			ui.Box(c.Key("day-line")).FillWidth().Height(1).LinearGradient(lightLine(0.32)).Margin(0, 0, 12, 0)
+		} else {
+			ui.Box(c.Key("day-line")).FillWidth().Height(1).Background(cl.Hairline).Margin(0, 0, 10, 0)
 		}
-		if len(overdue) > 0 && a.daySection(c, dayFoldOverdue, locales.JournalDayOverdue(len(overdue))) {
-			for _, k := range overdue {
-				a.taskRow(c, cl, pn, k)
-			}
+		if len(tasks) > 0 && a.daySection(c, pn, dayFoldTasks, locales.JournalDayTasks(len(tasks))) {
+			ui.Column(c.Key("day-tasks-body")).FillWidth().Gap(2).Transition(xmbRise).Children(func() {
+				for _, k := range tasks {
+					a.taskRow(c, cl, pn, k)
+				}
+			})
 		}
-		if len(years) > 0 && a.daySection(c, dayFoldYears, locales.JournalOnThisDay()) {
-			for _, q := range years {
-				q := q
-				row := ui.Row(c.Key("otd:"+q.Dir)).FillWidth().Padding(6, 8).Gap(10).Radius(rad(8)).AlignItems(ui.Center).
-					Label(locales.CommonLinkLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-				if row.Hovered() {
-					row.Background(cl.Fill)
+		if len(overdue) > 0 && a.daySection(c, pn, dayFoldOverdue, locales.JournalDayOverdue(len(overdue))) {
+			ui.Column(c.Key("day-overdue-body")).FillWidth().Gap(2).Transition(xmbRise).Children(func() {
+				for _, k := range overdue {
+					a.taskRow(c, cl, pn, k)
 				}
-				a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
-				row.Children(func() {
-					ui.Text(c, strconv.Itoa(dayOf(q).Year())).FontSize(12.5).FontWeight(600).TextColor(cl.Muted).Font(monoStack)
-					ui.Text(c, q.Title).FontSize(14).TextColor(cl.Text).MaxLines(1).Shrink(1).Grow(1)
-				})
-				if row.Clicked() {
-					a.openIn(pn, q)
+			})
+		}
+		if len(years) > 0 && a.daySection(c, pn, dayFoldYears, locales.JournalOnThisDay()) {
+			ui.Column(c.Key("day-years-body")).FillWidth().Gap(2).Transition(xmbRise).Children(func() {
+				for _, q := range years {
+					q := q
+					row := ui.Row(c.Key("otd:"+q.Dir)).FillWidth().Padding(6, 8).Gap(10).Radius(rad(8)).AlignItems(ui.Center).
+						Focusable().FocusRing(false).Label(locales.CommonLinkLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					a.footStop(c, pn, row)
+					lit := row.Hovered() || xmbShowsFocus(c, row)
+					if wave {
+						xmbFocusLit(c, "day-otd", row, lit, rad(8))
+					} else if lit {
+						row.Background(cl.Fill)
+					}
+					a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
+					row.Children(func() {
+						ui.Text(c, strconv.Itoa(dayOf(q).Year())).FontSize(12.5).FontWeight(600).TextColor(cl.Muted).Font(monoStack)
+						ui.Text(c, q.Title).FontSize(14).TextColor(cl.Text).MaxLines(1).Shrink(1).Grow(1)
+					})
+					menuKey := row.Focused() && (row.Shortcut(ui.Shift, ui.KeyEnter) || row.Shortcut(0, ui.KeyContextMenu))
+					if menuKey {
+						b := row.LayoutBounds()
+						a.showContext(b.X+14, b.Y+b.H, a.pageMenu(q, false))
+					}
+					chosen := row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
+					if row.Clicked() || chosen {
+						a.openIn(pn, q)
+					}
 				}
-			}
+			})
 		}
 	})
 	pn.dayH = box.LayoutBounds().H
@@ -101,16 +122,27 @@ func (a *app) dayExtras(c *ui.Context, pn *paneState, p *Page) {
 
 // daySection is the heading of a section under a day, which folds it and unfolds it; it reports whether the
 // section is open.
-func (a *app) daySection(c *ui.Context, key, title string) bool {
+func (a *app) daySection(c *ui.Context, pn *paneState, key, title string) bool {
 	cl := ryugo.From(c).Colors
 	open := !slices.Contains(a.settings.DayFold, key)
 	head := ui.Row(c.Key("day-head:"+key)).Padding(6, 6, 4, 6).Gap(6).AlignItems(ui.Center).Radius(rad(6)).
-		Role(ui.RoleDisclosure).Label(title).Expanded(open).Cursor(ui.CursorPointer)
+		Focusable().FocusRing(false).Role(ui.RoleDisclosure).Label(title).Expanded(open).Cursor(ui.CursorPointer)
+	a.footStop(c, pn, head)
+	lit := head.Hovered() || xmbShowsFocus(c, head)
+	if a.onWave() {
+		xmbFocusLit(c, "day-head", head, lit, rad(6))
+	} else if lit {
+		head.Background(cl.Fill)
+	}
+	rot := head.AnimateTo("open", map[bool]float32{true: 90}[open], crossRowGlide)
 	head.Children(func() {
-		ui.Icon(c, iconChevron).Width(12).Height(12).TextColor(cl.Muted).Rotate(map[bool]float32{true: 90}[open])
-		ui.Text(c, title).FontSize(12).FontWeight(650).TextColor(cl.Muted)
+		ui.Icon(c, iconChevron).Width(12).Height(12).TextColor(cl.Muted).Rotate(rot)
+		tx := ui.Text(c, title).FontSize(12.5).FontWeight(560).TextColor(cl.Muted)
+		if a.onWave() && lit {
+			xmbBloom(tx.TextColor(crossInk))
+		}
 	})
-	if head.Clicked() {
+	if head.Clicked() || head.Focused() && (head.Shortcut(0, ui.KeyEnter) || head.Shortcut(0, ui.KeySpace)) {
 		if open {
 			a.settings.DayFold = append(a.settings.DayFold, key)
 		} else {

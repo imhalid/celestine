@@ -229,23 +229,23 @@ func panelTitle(c *ui.Context, cl ryugo.Colors, s string) {
 // panelRow makes row, a line of the side panel that opens something, one the keys reach and press over the wave, lit
 // with the bar of light as they reach it or the pointer is on it; else lit by the pointer alone.
 func panelRow(c *ui.Context, cl ryugo.Colors, row ui.Element) {
-	if !panelOnWave {
-		if row.Hovered() {
-			row.Background(cl.Fill)
-		}
-		return
-	}
 	row.Focusable().FocusRing(false)
 	if panelWantFocus {
 		panelWantFocus = false
 		row.Focus()
 	}
+	if !panelOnWave {
+		if row.Hovered() || row.Focused() {
+			row.Background(cl.Fill)
+		}
+		return
+	}
 	xmbFocusLit(c, "side-panel", row, row.Focused() || row.Hovered(), rad(7))
 }
 
-// panelChosen reports whether row, a line of the side panel, was clicked or pressed with Return while it had the focus.
+// panelChosen reports whether row, a line of the side panel, was clicked or pressed with Return/Space while focused.
 func panelChosen(row ui.Element) bool {
-	return row.Clicked() || row.Focused() && row.Shortcut(0, ui.KeyEnter)
+	return row.Clicked() || row.Focused() && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
 }
 
 func (a *app) panelOutline(c *ui.Context, cl ryugo.Colors) {
@@ -297,7 +297,10 @@ func (a *app) panelLinks(c *ui.Context, cl ryugo.Colors, p *Page) {
 					ui.Text(c, collDisplayName(q.Coll)).FontSize(11.5).TextColor(cl.Muted).MaxLines(1)
 				}
 			})
-			if panelChosen(row) {
+			if row.Focused() && (row.Shortcut(ui.Shift, ui.KeyEnter) || row.Shortcut(0, ui.KeyContextMenu)) {
+				b := row.LayoutBounds()
+				a.showContext(b.X+14, b.Y+b.H, a.pageMenu(q, false))
+			} else if panelChosen(row) {
 				a.open(q)
 			}
 		}

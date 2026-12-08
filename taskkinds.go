@@ -516,8 +516,8 @@ func (a *app) taskBoxHits(c *ui.Context) {
 	})
 }
 
-// taskKindMenu is the menu of the kinds a task can be, at x, y in the window: the one it is, ticked.
-func (a *app) taskKindMenu(at int, x, y float32) {
+// taskKindItems are the lines of a task's kind menu at paragraph start at, the current kind ticked.
+func (a *app) taskKindItems(at int) []menuItem {
 	cur, _ := taskKindOf(a.pane().doc.Text().ParagraphStyleAt(at))
 	dark := darkBg(a.pageBg) // each kind as its box looks (#612)
 	items := []menuItem{{title: "common_task", glyph: faceIcon(taskFace{slot: -1}, dark), colored: true, hint: tick(cur.id == ""), run: func() { a.setTaskKind(at, "") }}}
@@ -525,5 +525,10 @@ func (a *app) taskKindMenu(at int, x, y float32) {
 		id := k.id
 		items = append(items, menuItem{title: k.name, glyph: faceIcon(taskFace{id: id, slot: -1}, dark), colored: true, hint: tick(cur.id == id), run: func() { a.setTaskKind(at, id) }})
 	}
-	a.showContext(x, y, items)
+	return items
+}
+
+// taskKindMenu is the menu of the kinds a task can be, at x, y in the window: the one it is, ticked.
+func (a *app) taskKindMenu(at int, x, y float32) {
+	a.showContext(x, y, a.taskKindItems(at))
 }

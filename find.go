@@ -221,7 +221,10 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 			if len(f.matches) > 0 {
 				count = strconv.Itoa(f.cur+1) + "/" + strconv.Itoa(len(f.matches))
 			}
-			ui.Text(c, count).FontSize(12.5).TextColor(cl.Muted).Width(48)
+			ct := ui.Text(c, count).FontSize(12.5).FontFeatures("tnum").TextColor(cl.Muted).Width(48)
+			if len(f.matches) > 0 && a.onWave() {
+				xmbBloom(ct.TextColor(crossInk))
+			}
 			if a.iconButton(c, iconBack, locales.FindPrevious()) {
 				a.stepMatch(pn, -1)
 			}
@@ -236,7 +239,7 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 			ui.Text(c, locales.FindHiddenMore(f.hidden)).FontSize(12).TextColor(cl.Muted).Padding(0, 0, 0, 32)
 		}
 		if f.replace {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Padding(0, 0, 0, 32).Children(func() {
+			ui.Row(c.Key("find-replace-row")).Gap(6).AlignItems(ui.Center).Padding(0, 0, 0, 32).Transition(xmbRise).Children(func() {
 				in := a.fieldMenu(xmbInput(c.Key("find-with"), &f.with, ryugo.InputOptions{Label: locales.QueryReplaceWith(), Placeholder: locales.QueryReplaceWith(), Size: ryugo.Sm}), &f.with, fieldOpts{oneLine: true})
 				if in.Submitted() {
 					a.replaceMatch(pn, false)

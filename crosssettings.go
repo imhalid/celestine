@@ -46,6 +46,8 @@ type crossPicker struct {
 	col   string
 	at    int
 	was   int
+	litAt time.Time // when the chosen option last changed: drives the sheen over the band
+	litOn int
 	opts  []crossOption
 	outer []crossLevel
 }
@@ -291,13 +293,37 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 		ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(1).LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 			{Color: ui.RGBA(255, 255, 255, 0), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.35), At: 0.5}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
 		// the chosen value's band of light, still, the values gliding through it
+		if pk.litAt.IsZero() || pk.litOn != pk.at {
+			pk.litAt, pk.litOn = c.Now(), pk.at
+		}
+		litAt := pk.litAt
 		ui.Box(c.Key("cross-panel-band")).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
 			LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 				{Color: ui.RGBA(255, 255, 255, 0.04), At: 0}, {Color: ui.RGBA(255, 255, 255, 0.16), At: 0.5}, {Color: ui.RGBA(255, 255, 255, 0.04), At: 1}}}).
-			Shadow(0, 0, 18, 0, ui.RGBA(255, 255, 255, 0.10))
-		list := ui.Box(c.Key("cross-panel-list")).Absolute().Left(0).Right(0).Top(0).Bottom(0).
-			MaskLinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: ui.RGBA(0, 0, 0, 0), At: 0}, {Color: ui.RGB(0, 0, 0), At: 0.12}, {Color: ui.RGB(0, 0, 0), At: 0.88}, {Color: ui.RGBA(0, 0, 0, 0), At: 1}}})
+			Shadow(0, 0, 18, 0, ui.RGBA(255, 255, 255, 0.10)).
+			Draw(func(p *ui.Painter, r ui.Rect) {
+				if !rowLightMoves() {
+					return
+				}
+				since := p.Now().Sub(litAt)
+				if since < 0 || since >= rowSheen {
+					return
+				}
+				p.AnimationFrameRate(60)
+				u := float32(since) / float32(rowSheen)
+				e := 1 - (1-u)*(1-u)*(1-u)
+				bw := r.H * 1.15
+				x := r.X - bw + (r.W+2*bw)*e
+				fade := float32(1)
+				if u < 0.25 {
+					fade = u / 0.25
+				} else if u > 0.75 {
+					fade = (1 - u) / 0.25
+				}
+				paintSoftBand(p, x, r.Y+r.H/2, bw, r.H*0.72, 0.16*fade)
+			})
+		// Per-row edge fade (colFade) in place of MaskLinearGradient so the GPU renders smoothly without CPU mask passes.
+		list := ui.Box(c.Key("cross-panel-list")).Absolute().Left(0).Right(0).Top(0).Bottom(0)
 		list.Children(func() {
 			from, to := max(0, pk.at-int(h/rowH)-2), min(len(pk.opts), pk.at+int(h/rowH)+3)
 			for i := from; i < to; i++ {
@@ -309,12 +335,15 @@ func (a *app) crossPanel(c *ui.Context, pk *crossPicker, w, h, oy, z float32) {
 				}
 				el := ui.Row(c.Key(fmt.Sprintf("cross-opt:%d:%d:%s", len(pk.outer), i, o.label))).Absolute().Left(0).Right(0).Top(mid-rowH/2).Height(rowH).
 					Padding(0, 20*z, 0, 28*z).Gap(10).AlignItems(ui.Center).Role(ui.RoleButton).Label(o.label).Cursor(ui.CursorPointer)
-				el.Translate(0, el.AnimateTo("slot", float32(i-pk.at), crossRowGlide)*rowH)
+				slot := el.AnimateTo("slot", float32(i-pk.at), crossRowGlide)
+				el.Translate(0, slot*rowH)
 				k := el.AnimateTo("on", map[bool]float32{true: 1}[on], crossRowGlide)
-				el.Opacity(0.5 + 0.5*k)
+				el.Opacity((0.5 + 0.5*k) * colFade(mid+slot*rowH, h))
+				grow := (17 + 3*k) / 20
 				el.Children(func() {
-					ui.Text(c, o.label).FontSize((17+3*k)*tz).FontWeight(map[bool]int{true: 560, false: 400}[on]).TextColor(ink).MaxLines(1).Grow(1).MinWidth(0).
-						TextShadow(0, 1, 6, crossShadow)
+					ui.Text(c, o.label).FontSize(20*tz).FontWeight(map[bool]int{true: 560, false: 400}[on]).TextColor(ink).MaxLines(1).Grow(1).MinWidth(0).
+						Scale(grow, grow).TransformOrigin(0, 0.5).
+						TextShadow(0, (1-k)/grow, stepped((6-1.5*k)/grow, 0.5), crossBloom(k, 0.65))
 					if o.into != nil { // an option that opens more
 						ui.Icon(c, iconChevron).Width(14).Height(14).TextColor(ink).Shrink(0)
 					}

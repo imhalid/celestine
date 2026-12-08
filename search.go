@@ -258,12 +258,31 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 	t := c.Theme()
 	cl := ryugo.From(c).Colors
 	hits := a.searchPages(pn.searchQ, 80, a.links.stale)
-	ui.Column(c).Fill().MaxWidth(viewMax).Gap(10).Children(func() {
-		ui.Text(c, locales.CommonSearch()).FontSize(32).FontWeight(720).Padding(2, 0, 2, 0)
+	root := ui.Column(c.Key("search-screen")).Fill().MaxWidth(viewMax).Gap(10)
+	if pn == a.pane() {
+		xmbNavBegin(c, root, false, a.navSound)
+		defer xmbNavEnd(c)
+	}
+	wave := a.onWave()
+	root.Children(func() {
+		if wave {
+			ui.Row(c.Key("search-head")).FillWidth().Padding(10, 4, 4, 4).Gap(16).AlignItems(ui.Center).Children(func() {
+				glassIcon(c, iconSearch, crossInk, 48)
+				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+					xmbBloom(ui.Text(c, locales.CommonSearch()).FontSize(32).FontWeight(300).LetterSpacing(0.3).TextColor(crossInk).MaxLines(1))
+				})
+			})
+			ui.Box(c).FillWidth().Height(1).LinearGradient(lightLine(0.32)).Margin(0, 0, 4, 0)
+		} else {
+			ui.Text(c, locales.CommonSearch()).FontSize(32).FontWeight(720).Padding(2, 0, 2, 0)
+		}
 		in := a.fieldMenu(xmbInput(c.Key("search-q"), &pn.searchQ, ryugo.InputOptions{Label: locales.SearchTheLibrary(), Placeholder: locales.QuerySearchPagesTitlesText(), PrefixIcon: iconSearch, Clearable: true}), &pn.searchQ, fieldOpts{oneLine: true})
 		if pn.searchFocus {
 			in.Focus()
 			pn.searchFocus = false
+		}
+		if in.Submitted() && len(hits) > 0 {
+			a.openFoundIn(pn, hits[0])
 		}
 		sub := locales.QueryPagesWithEveryWord()
 		switch {
@@ -276,7 +295,11 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 				sub = locales.SearchFirst80()
 			}
 		}
-		ui.Text(c, sub).FontSize(13.5).TextColor(t.TextMuted).Padding(2, 0, 4, 0)
+		subCol := t.TextMuted
+		if wave {
+			subCol = crossInk.Alpha(0.58)
+		}
+		ui.Text(c, sub).FontSize(13.5).TextColor(subCol).Padding(2, 0, 4, 0)
 		if len(hits) == 0 {
 			if strings.TrimSpace(pn.searchQ) == "" {
 				a.emptyState(c, iconSearch, locales.SearchTheLibrary(), locales.SearchThePagesTitlesAndText(), "", nil)
@@ -290,15 +313,22 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 				for _, h := range hits {
 					h := h
 					row := ui.Column(c.Key("sr:"+h.page.Dir)).FillWidth().Padding(8, 10).Gap(3).Radius(rad(8)).
-						Label(locales.SearchResultLabel(h.page.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-					if row.Hovered() {
+						Focusable().FocusRing(false).Label(locales.SearchResultLabel(h.page.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+					xmbStop(c, row)
+					lit := row.Hovered() || xmbShowsFocus(c, row)
+					if wave {
+						xmbFocusLit(c, "search", row, lit, rad(8))
+					} else if lit {
 						row.Background(t.SurfaceHover)
 					}
 					a.contextOn(row, func() []menuItem { return a.pageMenu(h.page, false) })
 					row.Children(func() {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							ui.Icon(c, iconPage).Width(16).Height(16).TextColor(cl.Muted)
-							ui.Text(c, h.page.Title).FontSize(15).FontWeight(620).MaxLines(1).Shrink(1)
+							tx := ui.Text(c, h.page.Title).FontSize(15).FontWeight(620).MaxLines(1).Shrink(1)
+							if wave && lit {
+								xmbBloom(tx)
+							}
 							where := collDisplayName(h.page.Coll)
 							if crumb := Parents(h.page); crumb != "" {
 								where += " › " + crumb
@@ -309,7 +339,7 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 						for _, sg := range h.snip {
 							sp := ui.Span{Text: sg.text, Size: 13, Color: cl.Muted}
 							if sg.hit {
-								sp.Color, sp.Weight, sp.Background, sp.Radius = cl.Text, 650, map[bool]ui.Color{true: ui.RGBA(255, 255, 255, 0.18), false: cl.Accent.Alpha(0.2)}[a.onWave()], 3
+								sp.Color, sp.Weight, sp.Background, sp.Radius = cl.Text, 650, map[bool]ui.Color{true: ui.RGBA(255, 255, 255, 0.18), false: cl.Accent.Alpha(0.2)}[wave], 3
 							}
 							spans = append(spans, sp)
 						}
@@ -317,7 +347,13 @@ func (a *app) searchView(c *ui.Context, pn *paneState) {
 							ui.RichText(c, spans...).Padding(0, 0, 0, 24).MaxLines(2)
 						}
 					})
-					if row.Clicked() {
+					menuKey := row.Focused() && (row.Shortcut(ui.Shift, ui.KeyEnter) || row.Shortcut(0, ui.KeyContextMenu))
+					if menuKey {
+						b := row.LayoutBounds()
+						a.showContext(b.X+14, b.Y+b.H, a.pageMenu(h.page, false))
+					}
+					chosen := row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
+					if row.Clicked() || chosen {
 						a.openFoundIn(pn, h)
 					}
 				}

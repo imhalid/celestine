@@ -117,6 +117,7 @@ type crossItem struct {
 	kids    func() []crossItem // a folder's rows
 	menu    func() []menuItem  // what the item offers, Space or a right click
 	rename  any                // the page or the collection the row renames in place
+	flyPage *Page              // page whose title flies into the editor when opened from a sub-page folder
 	setting bool               // a setting's row, which opens its values on the panel (crosssettings.go)
 	late    bool               // a task past its day: a red mark at the row's left
 	coin    int                // a task's coin for its picture (coinFace): 1 open, 2 done; 0 for none
@@ -374,7 +375,7 @@ func (a *app) crossPage(p *Page) crossItem {
 	}
 	it.glyph, it.sub = iconStack, locales.CrossPageCount(len(p.Children))
 	it.kids = func() []crossItem {
-		kids := []crossItem{{key: "open-page:" + p.Dir, label: locales.CrossOpenPage(), sub: it.label, glyph: iconPage, open: func() { a.open(p) }}}
+		kids := []crossItem{{key: "open-page:" + p.Dir, label: locales.CrossOpenPage(), sub: it.label, glyph: iconPage, flyPage: p, open: func() { a.open(p) }}}
 		for _, ch := range p.Children {
 			kids = append(kids, a.crossPage(ch))
 		}
@@ -451,6 +452,11 @@ func (n *crossNav) setCat(c *ui.Context, to int) {
 		return
 	}
 	n.a.sound(cross.CueTab)
+	if to > n.at {
+		n.a.waveKick(1)
+	} else {
+		n.a.waveKick(-1)
+	}
 	if len(n.cs.crossFolders) == 0 && !fx.still { // the column of a category itself goes; one of a folder in it, at once
 		if n.cs.crossLeft == nil {
 			n.cs.crossLeft = map[string]time.Time{}
@@ -476,6 +482,7 @@ func (n *crossNav) setCat(c *ui.Context, to int) {
 
 func (n *crossNav) leave(c *ui.Context) {
 	n.a.sound(cross.CueBack)
+	n.a.waveKick(-0.8)
 	was := n.cs.crossFolders
 	n.cs.crossFolders = n.cs.crossFolders[:len(n.cs.crossFolders)-1]
 	crossFold(n.cs, c.Now(), n.cat.id, was, n.key, strings.Join(append([]string{n.cat.id}, n.cs.crossFolders...), "/"), 1, -cross.FolderShift)
@@ -498,6 +505,7 @@ func (n *crossNav) open(c *ui.Context, it crossItem) {
 	switch {
 	case it.kids != nil:
 		n.a.sound(cross.CueOpen)
+		n.a.waveKick(0.8)
 		crossFold(n.cs, c.Now(), n.cat.id, n.cs.crossFolders, n.key, n.key+"/"+it.key, -cross.FolderShift, 1)
 		n.cs.crossFolders = append(n.cs.crossFolders, it.key)
 	case it.setting:
@@ -667,6 +675,13 @@ func (a *app) crossView(c *ui.Context) {
 	if cs.crossChosen = ""; row < len(items) {
 		cs.crossChosen = items[row].label
 	}
+	var rowTint *ui.Color
+	if row < len(items) && items[row].tint != nil {
+		rowTint = items[row].tint
+	} else if folder != nil && folder.tint != nil {
+		rowTint = folder.tint
+	}
+	a.waveTint(rowTint)
 	nav := crossNav{a: a, pn: pn, cs: cs, cats: cats, at: at, cat: cat, items: items, folder: folder, key: key, row: row}
 
 	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion).
@@ -932,7 +947,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 		if turning { // its mark turning over as a coin (coinFace)
 			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * fade * flip.stay)
 		}
-		a.crossRowIcon(c, it, k, at, z, flip, turning)
+		a.crossRowIcon(c, it, on && !gone, k, at, z, flip, turning)
 		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {
 				a.renameField(c)
@@ -984,12 +999,17 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 }
 
 // crossRowIcon builds a row's picture box, shrinking behind the bar or turning as a task's coin when ticked.
-func (a *app) crossRowIcon(c *ui.Context, it crossItem, k, at, z float32, flip coinFrame, turning bool) {
+func (a *app) crossRowIcon(c *ui.Context, it crossItem, flyOK bool, k, at, z float32, flip coinFrame, turning bool) {
 	icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
 	s := (0.74 + 0.26*k) * (1 - (1-crossBehindScale)*cross.Behind(at)) // smaller, gone back, behind the bar
 	icon.Scale(s, s)
 	icon.Children(func() {
 		coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
+		if flyOK {
+			if fly, ok := rowIconFly(it); ok {
+				coin.Transition(fly)
+			}
+		}
 		if turning {
 			coin.Translate(0, -flip.rise*30*z).Scale(flip.pop, flip.pop)
 		}

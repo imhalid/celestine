@@ -217,13 +217,27 @@ func (a *app) backlinksView(c *ui.Context, pn *paneState, p *Page) {
 	t := ryugo.From(c)
 	cl := t.Colors
 	box.Children(func() {
-		ui.Box(c.Key("bl-line")).FillWidth().Height(1).Background(cl.Hairline).Margin(0, 0, 10, 0)
-		ui.Text(c, locales.PageBacklinkCount(len(links))).FontSize(12).FontWeight(650).TextColor(cl.Muted).Padding(0, 6, 4, 6)
+		wave := a.onWave()
+		if wave {
+			ui.Box(c.Key("bl-line")).FillWidth().Height(1).LinearGradient(lightLine(0.32)).Margin(0, 0, 12, 0)
+			ui.Column(c).FillWidth().Gap(5).Padding(0, 6, 6, 6).Children(func() {
+				ui.Text(c, locales.PageBacklinkCount(len(links))).FontSize(13).FontWeight(500).TextColor(crossInk.Alpha(0.62))
+				ui.Box(c).FillWidth().Height(1).LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(255, 255, 255, 0.24), At: 0}, {Color: ui.RGBA(255, 255, 255, 0), At: 1}}})
+			})
+		} else {
+			ui.Box(c.Key("bl-line")).FillWidth().Height(1).Background(cl.Hairline).Margin(0, 0, 10, 0)
+			ui.Text(c, locales.PageBacklinkCount(len(links))).FontSize(12).FontWeight(650).TextColor(cl.Muted).Padding(0, 6, 4, 6)
+		}
 		for _, q := range links {
 			q := q
 			row := ui.Column(c.Key("bl:"+q.Dir)).FillWidth().Padding(6, 8).Gap(2).Radius(rad(8)).
-				Label(locales.CommonLinkLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
-			if row.Hovered() {
+				Focusable().FocusRing(false).Label(locales.CommonLinkLabel(q.Title)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+			a.footStop(c, pn, row)
+			lit := row.Hovered() || xmbShowsFocus(c, row)
+			if wave {
+				xmbFocusLit(c, "backlinks", row, lit, rad(8))
+			} else if lit {
 				row.Background(cl.Fill)
 			}
 			a.contextOn(row, func() []menuItem { return a.pageMenu(q, false) })
@@ -237,7 +251,13 @@ func (a *app) backlinksView(c *ui.Context, pn *paneState, p *Page) {
 					ui.RichText(c, contextSpans(segs, 12.5, cl.Muted, cl.Text, cl.Accent.Alpha(0.18))...).Padding(0, 0, 0, 25).MaxLines(2)
 				}
 			})
-			if row.Clicked() {
+			menuKey := row.Focused() && (row.Shortcut(ui.Shift, ui.KeyEnter) || row.Shortcut(0, ui.KeyContextMenu))
+			if menuKey {
+				b := row.LayoutBounds()
+				a.showContext(b.X+14, b.Y+b.H, a.pageMenu(q, false))
+			}
+			chosen := row.Focused() && !menuKey && (row.Shortcut(0, ui.KeyEnter) || row.Shortcut(0, ui.KeySpace))
+			if row.Clicked() || chosen {
 				a.openIn(pn, q)
 			}
 		}

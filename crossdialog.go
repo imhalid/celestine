@@ -367,16 +367,33 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 }
 
 // xmbChoice is a choice among words, as the PS3 showed On | Off: the words in a row parted by bars, the chosen one
-// white and blooming, the others dim; a click chooses one. It reports whether the choice changed.
+// white and blooming, the others dim; a click chooses one, and ← / → step between them while focused.
 func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool {
 	was := *sel
-	ui.Row(c.Key(key)).Gap(12).AlignItems(ui.Center).Role(ui.RoleRadioGroup).Label(label).Children(func() {
+	row := ui.Row(c.Key(key)).Gap(12).AlignItems(ui.Center).Padding(4, 6).Radius(rad(8)).
+		Role(ui.RoleRadioGroup).Label(label).Focusable().FocusRing(false)
+	xmbStop(c, row)
+	keyed := xmbShowsFocus(c, row)
+	if keyed {
+		xmbLit(row).Radius(rad(8))
+	}
+	if row.FocusWithin() && len(words) > 0 {
+		switch {
+		case row.Shortcut(0, ui.KeyLeft):
+			*sel = max(0, *sel-1)
+		case row.Shortcut(0, ui.KeyRight):
+			*sel = min(len(words)-1, *sel+1)
+		case row.Shortcut(0, ui.KeySpace), row.Shortcut(0, ui.KeyEnter):
+			*sel = (*sel + 1) % len(words)
+		}
+	}
+	row.Children(func() {
 		for i, w := range words {
 			if i > 0 {
 				ui.Text(c, "|").FontSize(15).TextColor(crossInk.Alpha(0.3))
 			}
 			on := i == *sel
-			b := ui.ButtonBase(c.Key(key+":"+strconv.Itoa(i))).Label(w).Role(ui.RoleRadio).Checked(on).Cursor(ui.CursorPointer).Padding(2, 0)
+			b := ui.ButtonBase(c.Key(key+":"+strconv.Itoa(i))).Label(w).Role(ui.RoleRadio).Checked(on).Cursor(ui.CursorPointer).Padding(2, 0).FocusRing(false)
 			b.Children(func() {
 				t := ui.Text(c, w).FontSize(15).MaxLines(1)
 				switch {
@@ -390,8 +407,8 @@ func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool 
 			})
 			if b.Clicked() {
 				*sel = i
+				row.Focus()
 			}
-			xmbStop(c, b)
 		}
 	})
 	return *sel != was

@@ -18,19 +18,66 @@ type titleMatch struct{ p *Page }
 // tagMatch is the identity a tag's name shares between its row on the cross and its screen's title (#725).
 type tagMatch struct{ key string }
 
+// collMatch and collIconMatch are the identities a collection's name and glass icon share with its screen's head.
+type collMatch struct{ dir string }
+type collIconMatch struct{ dir string }
+
+// acctMatch and acctIconMatch are the identities the account's title and glass icon share with its screen's head.
+type acctMatch struct{}
+type acctIconMatch struct{}
+
 // tagFly is the transition of the tag key's name, on the cross and on its screen.
 func tagFly(key string) ui.ElementTransition {
 	return ui.ElementTransition{Match: tagMatch{key}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
 }
 
-// rowFly is the transition of a row's words of the cross into the title of the screen it opens: a page's, a tag's;
-// false for a row that opens none.
+// collFly is the transition of a collection's name between the cross and its screen head.
+func collFly(dir string) ui.ElementTransition {
+	return ui.ElementTransition{Match: collMatch{dir}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
+}
+
+// collIconFly is the transition of a collection's glass icon between the cross and its screen head.
+func collIconFly(dir string) ui.ElementTransition {
+	return ui.ElementTransition{Match: collIconMatch{dir}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
+}
+
+// acctFly and acctIconFly are the transitions of the account's title and icon between the cross and its screen head.
+func acctFly() ui.ElementTransition {
+	return ui.ElementTransition{Match: acctMatch{}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
+}
+
+func acctIconFly() ui.ElementTransition {
+	return ui.ElementTransition{Match: acctIconMatch{}, Fly: true, ScaleContent: true, Animation: &viewFlyGlide}
+}
+
+// rowFly is the transition of a row's words of the cross into the title of the screen it opens: a page's, a tag's,
+// a collection's, or the account's; false for a row that opens none.
 func rowFly(it crossItem) (ui.ElementTransition, bool) {
+	if it.flyPage != nil {
+		return titleFly(it.flyPage), true
+	}
 	if p, ok := it.rename.(*Page); ok {
 		return titleFly(p), true
 	}
 	if key, ok := strings.CutPrefix(it.key, "tag:"); ok {
 		return tagFly(key), true
+	}
+	if dir, ok := strings.CutPrefix(it.key, "open-coll:"); ok {
+		return collFly(dir), true
+	}
+	if it.key == "account" {
+		return acctFly(), true
+	}
+	return ui.ElementTransition{}, false
+}
+
+// rowIconFly is the transition of a row's glass icon into its screen's head icon.
+func rowIconFly(it crossItem) (ui.ElementTransition, bool) {
+	if dir, ok := strings.CutPrefix(it.key, "open-coll:"); ok {
+		return collIconFly(dir), true
+	}
+	if it.key == "account" {
+		return acctIconFly(), true
 	}
 	return ui.ElementTransition{}, false
 }

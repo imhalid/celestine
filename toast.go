@@ -189,6 +189,18 @@ func (a *app) toastView(c *ui.Context) {
 		}
 	}
 	a.toasts.items = live
+	// Keyboard trigger for the latest live toast action (e.g. Undo after trashing): ⌘Z outside text inputs, or ⌥⌘Z anywhere.
+	if !a.modal() && ((!c.FocusTakesText() && c.Shortcut(ui.Cmd, ui.KeyZ)) || c.Shortcut(ui.Alt|ui.Cmd, ui.KeyZ)) {
+		for i := len(live) - 1; i >= 0; i-- {
+			t := live[i]
+			if t.fn != nil && t.goneAt.IsZero() && !t.closing {
+				t.closing = true
+				a.sound(cross.CueConfirm)
+				t.fn()
+				break
+			}
+		}
+	}
 	if a.clockShown() {
 		a.toastInPane(c, live)
 		return
