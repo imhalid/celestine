@@ -121,7 +121,7 @@ type Settings struct {
 	Zoom        float32  `json:"zoom,omitempty"`        // the window's zoom, 0 for none (winzoom.go)
 	Corner      *int     `json:"corner,omitempty"`      // how round the corners are, in percent (radius.go)
 	// Wave is the coloring of the wave under the cross: 0 Midnight, 1 to 13 one of cross.Colorings, 14 the month's
-	// (cross.Month), 15 Twilight (cross.Shimmer, crosswave.go), 16 to 19 the scenes (cross.Aurora to cross.Last)
+	// (cross.Month), 15 Twilight (cross.Shimmer, crosswave.go), 16 the scenes (cross.Silk to cross.Last)
 	Wave int `json:"wave,omitempty"`
 }
 

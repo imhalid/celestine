@@ -148,7 +148,7 @@ func (a *app) iconButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	}
 	xmbStop(c, b) // one of the arrows' stops on a screen that has them (xmbNav)
 	ink := t.TextMuted
-	if b.Hovered() || xmbShowsFocus(b) {
+	if b.Hovered() || xmbShowsFocus(c, b) {
 		b.Background(ui.RGBA(255, 255, 255, 0.12))
 		ink = t.Text
 	} else {

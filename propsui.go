@@ -71,7 +71,7 @@ func (a *app) propStop(c *ui.Context, tr ui.Element, p *Page, pr *Property, arro
 	if arrows {
 		xmbStop(c, tr)
 	} else {
-		xmbStopKeys(tr)
+		xmbStopKeys(c, tr)
 	}
 	if tr.Focused() && tr.Shortcut(ui.Shift, ui.KeyEnter) {
 		b := tr.LayoutBounds()
@@ -88,15 +88,15 @@ func (a *app) quietButton(c *ui.Context, glyph *ui.SVG, label string) bool {
 	if i := xmbStop(c, b); i >= 0 {
 		switch {
 		case b.Shortcut(0, ui.KeyRight):
-			xmbNavMove(i, 1)
+			xmbNavMove(c, i, 1)
 			c.Invalidate()
 		case b.Shortcut(0, ui.KeyLeft):
-			if xmbNavMove(i, -1) {
+			if xmbNavMove(c, i, -1) {
 				c.Invalidate()
 			}
 		}
 	}
-	lit := b.Hovered() || xmbShowsFocus(b)
+	lit := b.Hovered() || xmbShowsFocus(c, b)
 	color := crossInk.Alpha(0.72)
 	if lit {
 		xmbLit(b)
@@ -222,8 +222,8 @@ func (a *app) propChoice(c *ui.Context, p *Page, pr *Property, key string, fill 
 		*open = !*open
 	}
 	tr.Expanded(*open)
-	cellFocus(tr, key)
-	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
+	cellFocus(c, tr, key)
+	hot := tr.Hovered() || xmbShowsFocus(c, tr) || *open
 	v := p.Value(pr)
 	propCell(c, tr, hot, fill, valueInk(c, pr, v))
 	tr.Children(func() {
@@ -301,8 +301,8 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		}
 	}
 	tr.Expanded(*open)
-	cellFocus(tr, key)
-	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
+	cellFocus(c, tr, key)
+	hot := tr.Hovered() || xmbShowsFocus(c, tr) || *open
 	propCell(c, tr, hot, fill, valueInk(c, pr, p.Props[pr.ID]))
 	tr.Children(func() {
 		if d.IsZero() {
@@ -318,7 +318,7 @@ func (a *app) propDate(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		ui.Text(c, shortDate(d)).FontSize(propFs).FontWeight(map[bool]int{true: 500, false: 400}[!fill]).TextColor(ink).NoWrap().FontFeatures("tnum")
 	})
 	xmbPopover(kc, tr, open, func() {
-		xmbNavOff(func() { // its own keys, not stops of the page's head
+		xmbNavOff(c, func() { // its own keys, not stops of the page's head
 			a.miniCalendar(c, month, d, *cur, pick)
 			if !d.IsZero() && a.quietButton(c.Key("prop-date-clear"), iconClose, locales.PropsRemoveDate()) {
 				a.setValue(p, pr.ID, "")
@@ -426,7 +426,7 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 		a.ps3Field(in, *buf, caretLook{size: propFs})
 		a.fieldMenu(in, buf, fieldOpts{oneLine: true, changed: func() { a.commitValue(p, pr.ID, key, *buf) }, more: func() []menuItem { return a.propRowMenu(p, pr) }})
 	})
-	if i, st := xmbStopKeys(in), xmbNav; i >= 0 { // a stop of the page's head: ↑ and ↓ go on, ⇧↵ opens the property's menu
+	if i, st := xmbStopKeys(c, in), a.xmb.current(); i >= 0 { // a stop of the page's head: ↑ and ↓ go on, ⇧↵ opens the property's menu
 		menu := ui.Local(in, "menu", func() bool { return false }) // asked between frames, opened in the next
 		if *menu {
 			*menu = false
@@ -445,7 +445,7 @@ func (a *app) propText(c *ui.Context, p *Page, pr *Property, key string, fill bo
 	if pr.Type == PropNumber { // a number takes what a number is made of, and nothing else as it is typed (#487)
 		*buf = numberOnly(*buf)
 	}
-	cellFocus(in, key)
+	cellFocus(c, in, key)
 	propCell(c, cell, cell.Hovered() || in.Focused(), fill, valueInk(c, pr, *buf))
 	if !fill && *buf != "" {
 		in.TextColor(valueInk(c, pr, *buf)).FontWeight(500)

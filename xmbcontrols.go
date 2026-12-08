@@ -86,13 +86,13 @@ func xmbInput(c *ui.Context, value *string, o ryugo.InputOptions) ui.Element {
 			field.Password()
 		}
 		ps3Field(field, *value, caretLook{size: xmbFieldFont(o.Size), password: o.Password && !*reveal, cross: true})
-		if band.in { // a dialog's: the focus is its own as the dialog opens (dialogBand)
+		if band := &xmbOf(c).band; band.in { // a dialog's: the focus is its own as the dialog opens (dialogBand)
 			band.fields++
 		}
 		i := xmbStop(c, field)
 		*ui.Local(field, "xmb-stop", func() int { return -1 }) = i
 		if i >= 0 { // ↑ and ↓ go on to the control before or after it
-			st := xmbNav
+			st := xmbOf(c).current()
 			field.OnTextKey(func(k ui.TextKey) bool { return xmbNavKeyIn(st, i, k) })
 		}
 		if o.Suffix != "" {
@@ -131,7 +131,7 @@ func xmbInputStop(field ui.Element) int {
 func xmbInBox(c *ui.Context, glyph *ui.SVG, label string) ui.Element {
 	b := ui.ButtonBase(c).Label(label).Center().Size(22, 22).Radius(rad(4)).Margin(0, -5, 0, 0).Cursor(ui.CursorPointer).FocusRing(false)
 	ink := crossInk.Alpha(0.5)
-	if b.Hovered() || xmbShowsFocus(b) {
+	if b.Hovered() || xmbShowsFocus(c, b) {
 		ink = crossInk
 	}
 	b.Children(func() { ui.Icon(c, glyph).Width(14).Height(14).TextColor(ink) })
@@ -226,7 +226,7 @@ func xmbSwitch(c *ui.Context, on *bool, o ryugo.SwitchOptions) ui.Element {
 			*on = !*on
 		}
 		xmbStop(c, sw)
-		lit := sw.Hovered() || xmbShowsFocus(sw)
+		lit := sw.Hovered() || xmbShowsFocus(c, sw)
 		sw.Children(func() {
 			for i, w := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
 				t := ui.Text(c, w).FontSize(15).MaxLines(1)
@@ -384,7 +384,7 @@ func xmbCheck(c *ui.Context, on *bool, label string, disabled bool) ui.Element {
 	if !disabled {
 		xmbStop(c, b)
 	}
-	lit := b.Hovered() || xmbShowsFocus(b)
+	lit := b.Hovered() || xmbShowsFocus(c, b)
 	b.Children(func() {
 		box := ui.Box(c).Size(18, 18).Radius(rad(4)).Center()
 		if *on {
@@ -443,7 +443,7 @@ func xmbTabs(c *ui.Context, key, label string, sel *int, words []string, sound f
 	row := ui.Row(c.Key(key)).FillWidth().AlignItems(ui.Center).Gap(4).Role(ui.RoleTabList).Label(label).Focusable().
 		Cursor(ui.CursorPointer).Radius(rad(8)).Padding(4, 2)
 	xmbStop(c, row)
-	keyed := xmbShowsFocus(row)
+	keyed := xmbShowsFocus(c, row)
 	if row.FocusWithin() { // a click on a word gives the row the keys (below), as may MyGo the word itself
 		step := func(d int) {
 			to := *sel + d

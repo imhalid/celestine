@@ -356,15 +356,15 @@ func (a *app) calendarDay(c *ui.Context, cs *calendarState, d, month, today time
 		AlignItems(ui.Center).Justify(ui.Center).Label(locales.CalendarDayLabel(key)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 	in := cell.AnimateTo("in", map[bool]float32{true: 1, false: 0}[sameMonth(d, month)], calDim)
 	if chosen {
-		xmbNavEntry() // the screen comes with the keys on it
-		xmbStopKeys(cell)
+		xmbNavEntry(c) // the screen comes with the keys on it
+		xmbStopKeys(c, cell)
 		switch { // given in the frame the month before goes, the focus is lost with it: it is given again until it holds
 		case cs.calKeys > 0 && cell.Focused():
 			cs.calKeys = 0
 		case cs.calKeys > 0:
 			cell.Focus()
 			cs.calKeys--
-			xmbKeyed = true
+			a.xmb.keyed = true
 			c.Invalidate()
 		}
 	}
@@ -566,7 +566,7 @@ func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, labe
 		Focusable().FocusRing(false).Label(label).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 	if cs.calInto && cs.calLine == i {
 		row.Focus()
-		cs.calInto, xmbKeyed = false, true
+		cs.calInto, a.xmb.keyed = false, true
 	}
 	opened := row.Clicked()
 	if row.Focused() {
@@ -588,7 +588,7 @@ func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, labe
 		}
 		c.Invalidate()
 	}
-	lit := row.Hovered() || xmbShowsFocus(row)
+	lit := row.Hovered() || xmbShowsFocus(c, row)
 	switch {
 	case lit && ink.wave:
 		xmbLit(row).Radius(rad(10))

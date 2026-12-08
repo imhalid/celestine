@@ -133,15 +133,15 @@ func TestToned(t *testing.T) {
 
 // TestScenes checks that the scenes are numbered after Twilight and are no colorings of the wave.
 func TestScenes(t *testing.T) {
-	if Aurora != Shimmer+1 || Last != Aurora+len(scenes)-1 {
-		t.Fatalf("the scenes are %d to %d, after Twilight's %d", Aurora, Last, Shimmer)
+	if Silk != Shimmer+1 || Last != Silk+len(scenes)-1 {
+		t.Fatalf("the scenes are %d to %d, after Twilight's %d", Silk, Last, Shimmer)
 	}
 	for n := 0; n <= Last+1; n++ {
-		if IsScene(n) != (n >= Aurora && n <= Last) {
+		if IsScene(n) != (n >= Silk && n <= Last) {
 			t.Errorf("IsScene(%d) = %v", n, IsScene(n))
 		}
 	}
-	if Of(Lagoon, at(12, 0, time.May)) == Midnight {
+	if Of(Silk, at(12, 0, time.May)) == Midnight {
 		t.Error("a scene has no field of its own")
 	}
 }
@@ -244,30 +244,5 @@ func TestRender(t *testing.T) {
 		if math.Abs(got[i]-want) > 1e-9 {
 			t.Fatalf("convolve[%d] = %v, want %v", i, got[i], want)
 		}
-	}
-}
-
-// TestCoin: the task's coin is read from its model: four parts' triangles, as wide as forma made it. Rendered, its
-// open face shows in front, its middle the well of night, and its done one, emerald, once it is turned over.
-func TestCoin(t *testing.T) {
-	m := Coin()
-	if len(m.Tris) < 200 || m.Width < 0.019 || m.Width > 0.021 {
-		t.Fatalf("%d triangles, %v wide", len(m.Tris), m.Width)
-	}
-	cv := NewCanvas(64)
-	at := func(x, y int) [4]uint8 {
-		i := cv.Img.PixOffset(x, y)
-		return [4]uint8(cv.Img.Pix[i : i+4])
-	}
-	m.Render(cv, 0, 0)
-	if mid := at(32, 32); mid[3] != 255 || mid[2] < mid[0]+20 || mid[0] > 120 {
-		t.Fatalf("the open face's middle is %v, not the well", mid)
-	}
-	if corner := at(0, 0); corner[3] != 0 {
-		t.Fatalf("its corner is painted: %v", corner)
-	}
-	m.Render(cv, 180, 0)
-	if side := at(16, 32); side[1] < side[0]+60 {
-		t.Fatalf("the done face is %v, not emerald", side)
 	}
 }

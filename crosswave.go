@@ -79,15 +79,8 @@ func (a *app) paintWaveOf(w *waveState, p *ui.Painter, r ui.Rect, n int, moving 
 // waveScene is the shader of scene n (cross.IsScene), which draws the whole ground in place of the wave's, or nil when
 // n is a coloring of the wave. A scene's shader takes the scene's time in seconds (Time) and how lit it is (Light).
 func waveScene(n int) *shader.Shader {
-	switch n {
-	case cross.Aurora:
-		return sceneAurora
-	case cross.Lagoon:
-		return sceneLagoon
-	case cross.Silk:
+	if n == cross.Silk {
 		return sceneSilk
-	case cross.LakeAurora:
-		return sceneLakeAurora
 	}
 	return nil
 }

@@ -226,7 +226,7 @@ func (a *app) acctForm(c *ui.Context) {
 				continue
 			}
 			if at := xmbInputStop(in); i < len(fields)-1 && at >= 0 {
-				xmbNavMove(at, 1)
+				xmbNavMove(c, at, 1)
 				c.Invalidate()
 			} else {
 				entered = true

@@ -213,7 +213,7 @@ func TestCrossWave(t *testing.T) {
 	press(tt, ui.KeyLeft) // the profile
 	press(tt, ui.KeyDown) // Background
 	press(tt, ui.KeyEnter)
-	if !tt.HasText(locales.CrossMidnight()) || !tt.HasText(locales.CrossShimmer()) || !tt.HasText(locales.CrossAurora()) || !tt.HasText(locales.CrossMoreColors()) {
+	if !tt.HasText(locales.CrossMidnight()) || !tt.HasText(locales.CrossShimmer()) || !tt.HasText(locales.CrossSilk()) || !tt.HasText(locales.CrossMoreColors()) {
 		t.Fatalf("the colorings are not listed: %v", tt.Texts())
 	}
 	press(tt, ui.KeyDown) // Twilight
@@ -221,10 +221,10 @@ func TestCrossWave(t *testing.T) {
 	if a.settings.Wave != cross.Shimmer {
 		t.Fatalf("the coloring chosen is %d, want Twilight's", a.settings.Wave)
 	}
-	press(tt, ui.KeyDown) // Aurora, the first scene
+	press(tt, ui.KeyDown) // Silk, the first scene
 	press(tt, ui.KeyEnter)
-	if a.settings.Wave != cross.Aurora || waveScene(a.settings.Wave) == nil {
-		t.Fatalf("the coloring chosen is %d, want Aurora's, a scene", a.settings.Wave)
+	if a.settings.Wave != cross.Silk || waveScene(a.settings.Wave) == nil {
+		t.Fatalf("the coloring chosen is %d, want Silk's, a scene", a.settings.Wave)
 	}
 	for range len(waveFirst) - 2 { // the other scenes and the month's, to More colors
 		press(tt, ui.KeyDown)
@@ -487,47 +487,48 @@ func TestAccountArrows(t *testing.T) {
 	a.openAccount()
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	if xmbNav.n < 3 || xmbNav.at != 0 {
-		t.Fatalf("the screen's stops: %d, focused %d", xmbNav.n, xmbNav.at)
+	nav := a.xmb.current()
+	if nav.n < 3 || nav.at != 0 {
+		t.Fatalf("the screen's stops: %d, focused %d", nav.n, nav.at)
 	}
 	press(tt, ui.KeyDown)
 	press(tt, ui.KeyDown)
-	if xmbNav.at != 2 {
-		t.Fatalf("↓ twice went to %d", xmbNav.at)
+	if nav.at != 2 {
+		t.Fatalf("↓ twice went to %d", nav.at)
 	}
 	press(tt, ui.KeyUp)
-	if xmbNav.at != 1 {
-		t.Fatalf("↑ went to %d", xmbNav.at)
+	if nav.at != 1 {
+		t.Fatalf("↑ went to %d", nav.at)
 	}
 	press(tt, ui.KeyUp)
 	press(tt, ui.KeyUp)
-	if xmbNav.at != 0 {
-		t.Fatalf("↑ past the first went to %d", xmbNav.at)
+	if nav.at != 0 {
+		t.Fatalf("↑ past the first went to %d", nav.at)
 	}
-	for range xmbNav.n + 2 {
+	for range nav.n + 2 {
 		press(tt, ui.KeyDown)
 	}
-	if xmbNav.at != xmbNav.n-1 {
-		t.Fatalf("↓ past the last went to %d of %d", xmbNav.at, xmbNav.n)
+	if nav.at != nav.n-1 {
+		t.Fatalf("↓ past the last went to %d of %d", nav.at, nav.n)
 	}
 	// down to a box one types into, and on out of it
 	a.settings.SyncMode = "dir"
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	for i := 0; i < xmbNav.n && !tt.Focused(msg("folder")); i++ {
+	for i := 0; i < nav.n && !tt.Focused(msg("folder")); i++ {
 		press(tt, ui.KeyDown)
 	}
 	if !tt.Focused(msg("folder")) {
-		t.Fatalf("↓ never came to the folder's box: at %d of %d", xmbNav.at, xmbNav.n)
+		t.Fatalf("↓ never came to the folder's box: at %d of %d", nav.at, nav.n)
 	}
-	in := xmbNav.at
+	in := nav.at
 	press(tt, ui.KeyDown)
-	if xmbNav.at != in+1 {
-		t.Fatalf("↓ in the box stayed at %d (of %d)", xmbNav.at, xmbNav.n)
+	if nav.at != in+1 {
+		t.Fatalf("↓ in the box stayed at %d (of %d)", nav.at, nav.n)
 	}
 	press(tt, ui.KeyUp)
-	if xmbNav.at != in || !tt.Focused(msg("folder")) {
-		t.Fatalf("↑ did not come back to the box: %d", xmbNav.at)
+	if nav.at != in || !tt.Focused(msg("folder")) {
+		t.Fatalf("↑ did not come back to the box: %d", nav.at)
 	}
 }
 
@@ -582,8 +583,8 @@ func TestBandButtonKeys(t *testing.T) {
 	a.ask("Sil?", "", "Sil", func() { ran++ })
 	tt.Frame()
 	tt.Advance(400 * time.Millisecond)
-	if band.at != band.was-1 {
-		t.Fatalf("the answer is not chosen: %+v", band)
+	if a.xmb.band.at != a.xmb.band.was-1 {
+		t.Fatalf("the answer is not chosen: %+v", a.xmb.band)
 	}
 	press(tt, ui.KeyLeft)
 	press(tt, ui.KeyEnter)

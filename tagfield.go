@@ -66,7 +66,7 @@ func (a *app) tagsField(c *ui.Context, key string, tags *[]string, placeholder, 
 			}
 			if wants && want == i {
 				chip.Focus()
-				xmbKeyed = true
+				a.xmb.keyed = true
 			}
 			if chip.Focused() {
 				switch {
@@ -80,11 +80,11 @@ func (a *app) tagsField(c *ui.Context, key string, tags *[]string, placeholder, 
 					remove()
 					c.Invalidate()
 				case chip.Shortcut(0, ui.KeyUp):
-					if xmbNavMove(*stop, -1) {
+					if xmbNavMove(c, *stop, -1) {
 						c.Invalidate()
 					}
 				case chip.Shortcut(0, ui.KeyDown):
-					xmbNavMove(*stop, 1)
+					xmbNavMove(c, *stop, 1)
 					c.Invalidate()
 				}
 			}
@@ -124,12 +124,12 @@ func (a *app) tagsField(c *ui.Context, key string, tags *[]string, placeholder, 
 		}
 		in := a.fieldMenu(xmbInput(c.Key(key+":in"), draft, ryugo.InputOptions{Label: label, Placeholder: placeholder, Size: ryugo.Sm}),
 			draft, fieldOpts{oneLine: true}).MinWidth(140)
-		cellFocus(in, key)
+		cellFocus(c, in, key)
 		if wants && want >= n {
 			in.Focus()
 		}
 		*stop = xmbInputStop(in)
-		at, st := *stop, xmbNav
+		at, st := *stop, a.xmb.current()
 		in.OnTextKey(func(k ui.TextKey) bool { // ↑ and ↓ to the controls around it; ← or ⌫ in the empty field: the last tag
 			if xmbNavKeyIn(st, at, k) {
 				return true

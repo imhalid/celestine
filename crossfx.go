@@ -199,9 +199,8 @@ func (a *app) crossBoot(c *ui.Context) crossBootStep {
 // lateRed is the red of what is past its day.
 var lateRed = ui.Hex("#FB7185")
 
-// A task's mark on the cross is a coin of two flat faces, its front the open task and its back the done one (#698):
-// a model of it made in forma (internal/cross/coin.forma) looked worse than a flat picture, as the cross's other
-// pictures are flat. Ticked from the cross, a task does not go at once: its coin jumps and turns over,
+// A task's mark on the cross is a coin of two flat faces, its front the open task and its back the done one (#698).
+// Ticked from the cross, a task does not go at once: its coin jumps and turns over,
 // lands on its other face with a star, and then the row fades and the task is ticked.
 
 const (

@@ -154,7 +154,7 @@ func (a *app) csGeneral(c *ui.Context) {
 				b := ui.ButtonBase(c.Key("cs-icon:"+ic.Name)).Size(34, 34).Radius(rad(8)).AlignItems(ui.Center).Justify(ui.Center).
 					Label(locales.CollectionIconLabel(map[bool]string{true: locales.CollectionIconStack(), false: ic.Name}[ic.Name == ""])).
 					Checked(d.Icon == ic.Name).Cursor(ui.CursorPointer).FocusRing(false)
-				xmbPick(b, d.Icon == ic.Name)
+				xmbPick(c, b, d.Icon == ic.Name)
 				tint := cl.Text2
 				if col, ok := colorOf(t, d.Color); ok {
 					tint = col
@@ -180,7 +180,7 @@ func (a *app) csGeneral(c *ui.Context) {
 				switch {
 				case d.Color == name:
 					b.Border(2.5, crossInk).Shadow(0, 0, 10, 0, crossBloom(1, 0.45))
-				case b.Hovered() || xmbShowsFocus(b):
+				case b.Hovered() || xmbShowsFocus(c, b):
 					b.Border(2, crossInk.Alpha(0.55))
 				}
 				if b.Clicked() {
@@ -198,7 +198,7 @@ func (a *app) csGeneral(c *ui.Context) {
 						on := formatOrDefault(d.JournalFormat) == f
 						b := ui.ButtonBase(c.Key("cs-fmt:"+f)).Row().Padding(5, 10).Radius(rad(8)).Label(locales.CollectionFormatLabel(f)).
 							Checked(on).Cursor(ui.CursorPointer).FocusRing(false)
-						xmbPick(b, on)
+						xmbPick(c, b, on)
 						b.Children(func() { ui.Text(c, formatDay(f, a.clock())).FontSize(13) })
 						if b.Clicked() {
 							d.JournalFormat = f
@@ -251,7 +251,7 @@ func (a *app) csProperties(c *ui.Context) {
 					// a row the keys reach (Tab) and open with Return or Space, its buttons its own
 					row := ui.Row(c.Key("cs-prop-row:"+p.ID)).Focusable().FillWidth().Height(48).Padding(0, 10, 0, 12).Gap(8).AlignItems(ui.Center).
 						Label(locales.CollectionPropertyLabel(p.Name)).Role(ui.RoleButton).Expanded(sel).Cursor(ui.CursorPointer).Radius(rad(12)).FocusRing(false)
-					if row.Hovered() || xmbShowsFocus(row) {
+					if row.Hovered() || xmbShowsFocus(c, row) {
 						row.Background(ui.RGBA(255, 255, 255, 0.06))
 					}
 					row.Children(func() {
@@ -339,7 +339,7 @@ func (a *app) csAddProperty(c *ui.Context) {
 				for _, sp := range sugg {
 					b := ui.ButtonBase(c.Key("cs-sugg:"+sp.from+":"+sp.p.ID)).Row().Height(32).Gap(8).Padding(0, 10).Radius(rad(8)).AlignItems(ui.Center).
 						Label(locales.CollectionSuggestionLabel(sp.p.Name)).Cursor(ui.CursorPointer).FocusRing(false)
-					if b.Hovered() || xmbShowsFocus(b) {
+					if b.Hovered() || xmbShowsFocus(c, b) {
 						xmbLit(b)
 					}
 					b.Children(func() {

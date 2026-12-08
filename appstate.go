@@ -107,7 +107,8 @@ type shellState struct {
 	daysSorted    uint64   // PagesGen when the journals' days were last put in date order
 	daysSortedLib *Library // and the library they were in
 
-	wave waveState // the wave as the paints keep it (crosswave.go)
+	wave waveState  // the wave as the paints keep it (crosswave.go)
+	xmb  xmbUIState // arrow-key stops, keyboard focus flag, and active dialog band (xmbnav.go, crossdialog.go)
 }
 
 // editorRuntime is what the page editors are drawn with beyond the open page's own state (editorState): the texts

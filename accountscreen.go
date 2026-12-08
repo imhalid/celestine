@@ -43,9 +43,9 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 	fresh := !*entered || *wasOut != out
 	*wasOut = out
 	if pn == a.pane() {
-		xmbNavBegin(root, fresh, a.navSound)
+		xmbNavBegin(c, root, fresh, a.navSound)
 		defer xmbNavEnd(c)
-		xmbNavEntry()
+		xmbNavEntry(c)
 	}
 	*entered = true
 	root.Fill().Children(func() {

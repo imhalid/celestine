@@ -65,7 +65,7 @@ func (a *app) collectionViewIn(c *ui.Context, pn *paneState) {
 	root := ui.Column(c.Key("coll-screen:" + coll.Dir))
 	entered := ui.Local(root, "entered", func() bool { return false })
 	if pn == a.pane() { // the arrows go along its controls and its rows (xmbNav), the first row's as it comes
-		xmbNavBegin(root, !*entered, a.navSound)
+		xmbNavBegin(c, root, !*entered, a.navSound)
 		defer xmbNavEnd(c)
 	}
 	*entered = true
@@ -414,7 +414,7 @@ func (a *app) collectionHead(c *ui.Context, pn *paneState, coll *Collection, v *
 	head := ui.Row(c.Key("coll-head:"+coll.Dir)).FillWidth().Padding(10, 14).Gap(16).AlignItems(ui.Center).Radius(rad(12)).
 		Focusable().FocusRing(false).Role(ui.RoleButton).Label(locales.CollectionOptions(name)).Cursor(ui.CursorPointer)
 	xmbStop(c, head)
-	lit := head.Hovered() || xmbShowsFocus(head)
+	lit := head.Hovered() || xmbShowsFocus(c, head)
 	if lit {
 		xmbLit(head).Radius(rad(12))
 	}

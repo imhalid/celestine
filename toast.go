@@ -303,7 +303,7 @@ func (a *app) toastBody(c *ui.Context, t *toastItem, id string, cl ryugo.Colors,
 		// a button, which the keys reach and press as the pointer does
 		b := ui.ButtonBase(c.Key("toast-act:"+id)).Row().Padding(5, 12).Radius(rad(6)).Border(1, ui.RGBA(255, 255, 255, 0.35)).
 			Background(ui.RGBA(255, 255, 255, 0.08)).Label(t.action).Cursor(ui.CursorPointer).Shrink(0).FocusRing(false)
-		if b.Hovered() || xmbShowsFocus(b) {
+		if b.Hovered() || xmbShowsFocus(c, b) {
 			b.Background(ui.RGBA(255, 255, 255, 0.2)).Border(1, ui.RGBA(255, 255, 255, 0.8))
 		}
 		b.Children(func() { ui.Text(c, t.action).FontSize(12.5).FontWeight(600).TextColor(crossInk) })

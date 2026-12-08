@@ -181,7 +181,8 @@ func TestTagScreenByKeys(t *testing.T) {
 	top := a.tagPages("fikir")[0] // the last changed first
 	first := locales.CommonPageLabel(top.Title)
 	if !tt.Focused(first) {
-		t.Fatalf("the first row does not have the keys as the screen comes (stop %d of %d, %q)", xmbNav.at, xmbNav.n, first)
+		nav := a.xmb.current()
+		t.Fatalf("the first row does not have the keys as the screen comes (stop %d of %d, %q)", nav.at, nav.n, first)
 	}
 	key(ui.KeyUp)
 	if !tt.Focused(locales.CrossTags()) {

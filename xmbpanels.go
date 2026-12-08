@@ -148,27 +148,28 @@ func xmbPopover(c *ui.Context, anchor ui.Element, open *bool, body func()) ui.El
 	}
 	*was = *open
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		xmbEscape(panel, anchor, open)
-		outer := xmbNav
-		xmbNav = nav
-		xmbNav.on, xmbNav.n, xmbNav.at, xmbNav.sound = true, 0, -1, nil
+		xmbEscape(c, panel, anchor, open)
+		u := xmbOf(c)
+		outer := u.current()
+		u.nav = nav
+		nav.on, nav.n, nav.at, nav.sound = true, 0, -1, nil
 		xmbPanel(panel.Margin(6, 0, 0, 0)).MinWidth(200).MaxWidth(360).Padding(12).Gap(8).FontSize(13.5).
 			TransformOrigin(0, 0).Transition(xmbRise).Children(body)
-		if xmbNav.wants && xmbNav.want >= xmbNav.n {
-			xmbNav.wants = false
+		if nav.wants && nav.want >= nav.n {
+			nav.wants = false
 		}
-		xmbNav.on = false
-		xmbNav = outer
+		nav.on = false
+		u.nav = outer
 	})
 }
 
 // xmbEscape closes panel, open over anchor, with Escape while the focus is in it, and gives anchor the focus again,
 // so that the keys go on from where the panel was opened rather than from nowhere.
-func xmbEscape(panel, anchor ui.Element, open *bool) {
+func xmbEscape(c *ui.Context, panel, anchor ui.Element, open *bool) {
 	if panel.Shortcut(0, ui.KeyEscape) {
 		*open = false
 		anchor.Focus()
-		xmbKeyed = true
+		xmbOf(c).keyed = true
 	}
 }
 
@@ -180,11 +181,11 @@ func xmbCard(el ui.Element) ui.Element {
 
 // xmbPick gives el, one of a row of choices (an icon, a color, a format), its look: chosen, a brighter glass edged
 // with light and glowing; under the pointer or the keys, a faint glass.
-func xmbPick(el ui.Element, chosen bool) ui.Element {
+func xmbPick(c *ui.Context, el ui.Element, chosen bool) ui.Element {
 	switch {
 	case chosen:
 		el.Background(ui.RGBA(255, 255, 255, 0.16)).Border(1.5, crossInk.Alpha(0.9)).Shadow(0, 0, 12, 0, crossBloom(1, 0.4))
-	case el.Hovered() || xmbShowsFocus(el):
+	case el.Hovered() || xmbShowsFocus(c, el):
 		el.Background(ui.RGBA(255, 255, 255, 0.09)).Border(1, ui.RGBA(255, 255, 255, 0.3))
 	default:
 		el.Border(1, ui.RGBA(255, 255, 255, 0.1))
@@ -211,7 +212,7 @@ func (m *xmbMenuList) Item(label string, checked bool) bool {
 		e.AutoFocus()
 		m.first = false
 	}
-	lit := e.Hovered() || xmbShowsFocus(e)
+	lit := e.Hovered() || xmbShowsFocus(c, e)
 	if lit {
 		xmbLit(e)
 	}
@@ -239,7 +240,7 @@ func (m *xmbMenuList) Item(label string, checked bool) bool {
 // as a line is chosen or Escape is pressed.
 func xmbMenu(c *ui.Context, anchor ui.Element, open *bool, build func(m *xmbMenuList)) ui.Element {
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		xmbEscape(panel, anchor, open)
+		xmbEscape(c, panel, anchor, open)
 		xmbPanel(panel.Margin(6, 0, 0, 0)).Role(ui.RoleMenu).MinWidth(max(180, anchor.Bounds().W)).Padding(5).Gap(1).
 			FocusGroup(ui.Vertical).TransformOrigin(0, 0).Transition(xmbRise).Children(func() {
 			ui.Scroll(c.Key("menu-list")).MaxHeight(420).Children(func() {

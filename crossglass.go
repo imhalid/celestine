@@ -167,9 +167,6 @@ func glassGrad(h []float32, n, x, y int) (float32, float32) {
 	return (at(x+1, y) - at(x-1, y)) / 2, (at(x, y+1) - at(x, y-1)) / 2
 }
 
-// glassEase is t eased in and out, 0 to 1.
-func glassEase(t float32) float32 { return t * t * (3 - 2*t) }
-
 // glassMix is a toward b by k.
 func glassMix(a, b uint8, k float32) uint8 {
 	return uint8(float32(a) + (float32(b)-float32(a))*k + 0.5)

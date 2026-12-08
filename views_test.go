@@ -615,7 +615,8 @@ func TestCollectionKeys(t *testing.T) {
 	focused := func(label, how string) {
 		t.Helper()
 		if !tt.Focused(label) {
-			t.Fatalf("%s: %q has not the focus (stop %d of %d)", how, label, xmbNav.at, xmbNav.n)
+			nav := a.xmb.current()
+			t.Fatalf("%s: %q has not the focus (stop %d of %d)", how, label, nav.at, nav.n)
 		}
 	}
 	focused("Anna Karenina", "as the collection came")
@@ -699,8 +700,8 @@ func TestCollectionHead(t *testing.T) {
 	key(ui.KeyUp)
 	key(ui.KeyUp) // past the button that chooses pages
 	head := locales.CollectionOptions("Kitaplar")
-	if !tt.Focused(head) || !xmbKeyed {
-		t.Fatalf("↑ from the first row: head focused %v, shown %v", tt.Focused(head), xmbKeyed)
+	if !tt.Focused(head) || !a.xmb.keyed {
+		t.Fatalf("↑ from the first row: head focused %v, shown %v", tt.Focused(head), a.xmb.keyed)
 	}
 	key(ui.KeyEnter)
 	for _, want := range []string{newPageLabel(coll), locales.ViewsSelect(), locales.CollectionColumns()} {
@@ -891,11 +892,11 @@ func TestAddPropertyByKeys(t *testing.T) {
 	for range 3 { // past the choices, to the button
 		tt.Key(0, ui.KeyDown)
 		tt.Frame()
-		if band.btnNow {
+		if a.xmb.band.btnNow {
 			break
 		}
 	}
-	if !band.btnNow {
+	if !a.xmb.band.btnNow {
 		t.Fatal("↓ did not reach the button")
 	}
 	tt.Key(0, ui.KeyEnter)
@@ -996,7 +997,7 @@ func TestPageHeadByKeys(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	if pg.Props[pg.Prop("yazar").ID] != "Tolstoy" {
-		t.Fatalf("the value typed: %v, head %+v, global %+v", pg.Props, pn.head, xmbNav)
+		t.Fatalf("the value typed: %v, head %+v, screen %+v", pg.Props, pn.head, a.xmb.current())
 	}
 	tt.Key(0, ui.KeyUp)
 	tt.Frame()

@@ -195,6 +195,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	}
 	a.frameSeq++
 	caretApp = a
+	a.bindXMB(c)
 	a.frameNow = c.Now()
 	a.propEditSeen = false
 	a.lockDays()          // the journal's past days locked, today's not (journal.go, #622)

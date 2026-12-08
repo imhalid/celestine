@@ -83,15 +83,12 @@ func colWidth(el ui.Element, v *View, col column) ui.Element {
 	return el
 }
 
-// rowCellWant is the value of a row the keys go into, by its key ("tbl:" and the page's and property's), as it is
-// built (cellFocus); "" for none.
-var rowCellWant string
-
 // cellFocus gives el, the control of a table's value of key, the focus when the keys went to it.
-func cellFocus(el ui.Element, key string) {
-	if rowCellWant != "" && rowCellWant == key {
+func cellFocus(c *ui.Context, el ui.Element, key string) {
+	u := xmbOf(c)
+	if u.rowCellWant != "" && u.rowCellWant == key {
 		el.Focus()
-		rowCellWant, xmbKeyed = "", true
+		u.rowCellWant, u.keyed = "", true
 	}
 }
 
@@ -136,7 +133,7 @@ func (a *app) tableView(c *ui.Context, pn *paneState, coll *Collection, v *View,
 	sc.Children(func() {
 		ui.Column(c.Key("rows")).Width(max(rowsWidth(v, cols, pn.bulk.on), *room)).Role(ui.RoleTable).Label(locales.Pages()).Children(func() {
 			a.rowsHead(c, pn, coll, v, cols, pages)
-			xmbNavEntry()
+			xmbNavEntry(c)
 			for _, p := range shown {
 				a.pageRow(c, pn, v, cols, p, now)
 			}
@@ -182,7 +179,7 @@ func (a *app) rowsHead(c *ui.Context, pn *paneState, coll *Collection, v *View, 
 		if pn.bulk.on { // all of them, or none
 			all := len(pages) > 0 && len(a.bulkPages(pn, pages)) == len(pages)
 			was := all
-			xmbNavOff(func() { xmbCheck(c.Key("rows-all"), &all, "", false).Label(locales.ViewsSelectAll()).Shrink(0) })
+			xmbNavOff(c, func() { xmbCheck(c.Key("rows-all"), &all, "", false).Label(locales.ViewsSelectAll()).Shrink(0) })
 			if all != was {
 				for _, p := range pages {
 					if all != pn.bulk.sel[p] {
@@ -208,7 +205,7 @@ func (a *app) rowsHead(c *ui.Context, pn *paneState, coll *Collection, v *View, 
 				}
 				b := ui.ButtonBase(c.Key("sort:" + id)).Label(label).Row().AlignItems(ui.Center).Gap(4).MinWidth(0).
 					Cursor(ui.CursorPointer).FocusRing(false)
-				if on || b.Hovered() || xmbShowsFocus(b) {
+				if on || b.Hovered() || xmbShowsFocus(c, b) {
 					ink = crossInk
 				}
 				b.Children(func() {
@@ -277,7 +274,7 @@ func (a *app) pageRow(c *ui.Context, pn *paneState, v *View, cols []column, p *P
 		}
 	}
 	if len(keys) > 0 && row.Shortcut(0, ui.KeyRight) {
-		rowCellWant = keys[0]
+		xmbOf(c).rowCellWant = keys[0]
 		c.Invalidate()
 	}
 	row.Children(func() {
@@ -360,7 +357,7 @@ func (a *app) rowValue(c *ui.Context, pn *paneState, p *Page, col column, now ti
 				xmbNavTo(c, stop)
 				return
 			}
-			rowCellWant = keys[to]
+			xmbOf(c).rowCellWant = keys[to]
 			c.Invalidate()
 		}
 		typed := pr.Type != PropChoice && pr.Type != PropDate && !IsList(pr.Type)
@@ -371,7 +368,7 @@ func (a *app) rowValue(c *ui.Context, pn *paneState, p *Page, col column, now ti
 		case box.Shortcut(0, ui.KeyLeft):
 			move(at - 1)
 		}
-		box.Children(func() { xmbNavOff(func() { a.propValue(c, p, pr, key, true) }) })
+		box.Children(func() { xmbNavOff(c, func() { a.propValue(c, p, pr, key, true) }) })
 	case pr != nil && pr.Type == PropChoice:
 		if val := p.Value(pr); val != "" {
 			xmbBadge(c, val, choiceInk(c, val))

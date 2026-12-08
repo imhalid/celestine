@@ -99,8 +99,8 @@ func TestAccountSignInByKeys(t *testing.T) {
 	if a.ac.mode != "login" {
 		t.Fatalf("going back up changed the way: %q", a.ac.mode)
 	}
-	if xmbScreenNav.at != 0 {
-		t.Fatalf("back up: stop %d has the keys, not the tabs", xmbScreenNav.at)
+	if a.xmb.screenNav.at != 0 {
+		t.Fatalf("back up: stop %d has the keys, not the tabs", a.xmb.screenNav.at)
 	}
 	if hs := a.hints(); len(hs) < 2 || hs[1].key != "←→" {
 		t.Fatalf("the status bar's keys on the sign-in: %v", hs)

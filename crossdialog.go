@@ -35,7 +35,7 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 		*shown = true
 		host.Jump("p", 0)
 		a.sound(cross.CueOpen)
-		band = bandKeys{at: -1, press: -1, nav: xmbNavState{at: -1}}
+		a.xmb.band = bandKeys{at: -1, press: -1, nav: xmbNavState{at: -1}}
 	}
 	anim, to := dialogIn, float32(1)
 	if !*open {
@@ -77,10 +77,11 @@ func (a *app) xmbDialog(c *ui.Context, open *bool, o ryugo.DialogOptions, body f
 // the footer in a column o.Width wide in its middle.
 func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.DialogOptions, body func(), p float32) {
 	q := clamp01f(p)
+	band := &a.xmb.band
 	// the buttons' keys, as the PS3's: ← and → go along them, Return presses the chosen one; not while a field has the
 	// keys, whose arrows and Return are its own
 	if band.seq+1 < a.frameSeq { // no band in the last frame: another dialog, chosen anew
-		band = bandKeys{at: -1, nav: xmbNavState{at: -1}}
+		*band = bandKeys{at: -1, nav: xmbNavState{at: -1}}
 	}
 	band.seq = a.frameSeq
 	band.was, band.n, band.press = band.n, 0, -1
@@ -148,13 +149,13 @@ func (a *app) dialogBand(c *ui.Context, panel ui.Element, open *bool, o ryugo.Di
 	defer func() { band.in = false }()
 	// ↓ and ↑ go through the body's controls and on to the buttons, as on a screen (xmbNav), with the band's own
 	// stops, kept apart from those of the screen under it
-	outer := xmbNav
-	xmbNav = &band.nav
-	xmbNavBegin(panel, false, a.navSound)
+	outer := a.xmb.current()
+	a.xmb.nav = &band.nav
+	xmbNavBegin(c, panel, false, a.navSound)
 	defer func() {
 		band.focusIn = panel.FocusWithin()
 		xmbNavEnd(c)
-		xmbNav = outer
+		a.xmb.nav = outer
 	}()
 	panel.Children(func() {
 		ui.Column(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Center).Children(func() {
@@ -235,10 +236,9 @@ type bandKeys struct {
 	nav               xmbNavState // the arrows' stops of the band (xmbNav), the body's controls and the buttons
 }
 
-var band bandKeys
-
 // bandMove chooses the button by of the chosen one, staying at the row's ends.
 func (a *app) bandMove(by int) {
+	band := &a.xmb.band
 	at := band.at
 	if at < 0 {
 		at = band.was - 1
@@ -276,22 +276,23 @@ func xmbButton(c *ui.Context, label string, o ryugo.ButtonOptions) xmbBtn {
 	}
 	off := o.Disabled || o.Loading
 	e.Disabled(off)
+	band := &xmbOf(c).band
 	if i := -1; !off {
 		// a stop of the arrows (xmbNav); out of a band, whose own keys go along its buttons, ← and → go to the stop
 		// before or after it too, as buttons stand side by side in a toolbar
 		if i = xmbStop(c, e); i >= 0 && !band.in {
 			switch {
 			case e.Shortcut(0, ui.KeyRight):
-				xmbNavMove(i, 1)
+				xmbNavMove(c, i, 1)
 				c.Invalidate()
 			case e.Shortcut(0, ui.KeyLeft):
-				if xmbNavMove(i, -1) {
+				if xmbNavMove(c, i, -1) {
 					c.Invalidate()
 				}
 			}
 		}
 	}
-	idx, lit := -1, !off && (e.Hovered() || xmbShowsFocus(e)) // out of a band: lit under the pointer or the keys
+	idx, lit := -1, !off && (e.Hovered() || xmbShowsFocus(c, e)) // out of a band: lit under the pointer or the keys
 	if band.in {
 		idx = band.n
 		band.n++
@@ -381,7 +382,7 @@ func xmbChoice(c *ui.Context, key, label string, sel *int, words []string) bool 
 				switch {
 				case on:
 					t.TextColor(crossInk).FontWeight(600).TextShadow(0, 0, 5, crossBloom(1, 0.6))
-				case b.Hovered() || xmbShowsFocus(b):
+				case b.Hovered() || xmbShowsFocus(c, b):
 					t.TextColor(crossInk.Alpha(0.75))
 				default:
 					t.TextColor(crossInk.Alpha(0.4))

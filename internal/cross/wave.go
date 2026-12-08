@@ -62,30 +62,22 @@ var Twilight = Coloring{
 }
 
 // The scenes are grounds of their own drawn by a shader of their own in place of the wave's ground, veil and specks,
-// numbered after Twilight so that a coloring chosen before they came keeps its number: Aurora, a violet aurora over a
-// night sky; Lagoon, soft dots of turquoise, blue and deep green drifting across bands of the same colors; Silk, sheets
-// and threads of silk in teal and gold that turn slowly; and LakeAurora, an aurora over a violet night and its
-// reflection in a lake. Their fields are their colors as a gradient, for the tile and with the shaders off.
+// numbered after Twilight so that a coloring chosen before they came keeps its number: Silk, sheets and threads of silk
+// in teal and gold that turn slowly. Their fields are their colors as a gradient, for the tile and with the shaders off.
 const (
-	Aurora = Shimmer + 1 + iota
-	Lagoon
-	Silk
-	LakeAurora
+	Silk = Shimmer + 1 + iota
 )
 
 // Last is the number of the last coloring: the colorings run from 0 (Midnight) to it.
-const Last = LakeAurora
+const Last = Silk
 
 // IsScene reports whether coloring n is a scene, drawn by a shader of its own.
-func IsScene(n int) bool { return n >= Aurora && n <= Last }
+func IsScene(n int) bool { return n >= Silk && n <= Last }
 
-// scenes are the scenes' fields, by their numbers from Aurora, the same by day and by night: a scene keeps its own
+// scenes are the scenes' fields, by their numbers from Silk, the same by day and by night: a scene keeps its own
 // sky.
-var scenes = [Last - Aurora + 1]Field{
-	{{34, 31, 99}, {21, 22, 57}, {16, 9, 32}, {16, 14, 32}, {22, 21, 60}},   // aurora
-	{{7, 31, 46}, {5, 21, 32}, {5, 21, 32}, {6, 32, 46}, {14, 52, 78}},      // lagoon
-	{{54, 85, 106}, {24, 27, 28}, {4, 6, 7}, {5, 7, 8}, {63, 59, 50}},       // silk
-	{{30, 26, 69}, {27, 24, 61}, {30, 32, 82}, {22, 24, 56}, {40, 38, 110}}, // lake aurora
+var scenes = [Last - Silk + 1]Field{
+	{{54, 85, 106}, {24, 27, 28}, {4, 6, 7}, {5, 7, 8}, {63, 59, 50}}, // silk
 }
 
 // toned are Colorings brought down to Twilight's tone: each field darkened until it is no brighter than Twilight's, as
@@ -156,7 +148,7 @@ func Of(n int, t time.Time) Coloring {
 	case n == Shimmer:
 		return Twilight
 	case IsScene(n):
-		f := scenes[n-Aurora]
+		f := scenes[n-Silk]
 		return Coloring{f, f}
 	}
 	return Midnight

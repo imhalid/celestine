@@ -45,12 +45,12 @@ func (a *app) propTagsCell(c *ui.Context, p *Page, pr *Property, key string, fil
 	open := ui.Local(tr, "open", func() bool { return false })
 	if tr.Clicked() {
 		if *open = !*open; *open { // its field takes the keys
-			rowCellWant = "prop-tags:" + key
+			a.xmb.rowCellWant = "prop-tags:" + key
 		}
 	}
 	tr.Expanded(*open)
-	cellFocus(tr, key)
-	hot := tr.Hovered() || xmbShowsFocus(tr) || *open
+	cellFocus(c, tr, key)
+	hot := tr.Hovered() || xmbShowsFocus(c, tr) || *open
 	tags := SplitTags(p.Props[pr.ID])
 	if !fill { // under the title: a badge of each tag, side by side, or one faint badge of its name
 		a.propStop(c, tr, p, pr, true)
@@ -102,7 +102,7 @@ func (a *app) propPageLink(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	tr.Expanded(*open)
 	ink := valueInk(c, pr, p.Props[pr.ID])
-	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false, ink)
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(c, tr) || *open, false, ink)
 	tr.Children(func() {
 		switch {
 		case target != nil:
@@ -177,7 +177,7 @@ func (a *app) propFile(c *ui.Context, p *Page, pr *Property, key string) {
 	}
 	tr.Expanded(*open)
 	ink := valueInk(c, pr, name)
-	propCell(c, tr, tr.Hovered() || xmbShowsFocus(tr) || *open, false, ink)
+	propCell(c, tr, tr.Hovered() || xmbShowsFocus(c, tr) || *open, false, ink)
 	tr.Children(func() {
 		if name == "" {
 			propEmpty(c, pr.Name)

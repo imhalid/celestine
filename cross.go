@@ -239,7 +239,7 @@ func (a *app) crossProfile() []crossItem {
 // crossWaves are the wave's colorings to choose from: Midnight, Twilight, the scenes and the month's, which the PS3's
 // wave took from the calendar, and the thirteen of cross.Colorings in a folder of their own.
 func (a *app) crossWaves() []crossItem {
-	out := make([]crossItem, 0, 4)
+	out := make([]crossItem, 0, len(waveFirst)+1)
 	for _, n := range waveFirst {
 		out = append(out, a.crossWave(n))
 	}
@@ -268,8 +268,8 @@ func (a *app) crossWave(n int) crossItem {
 	return it
 }
 
-// waveFirst are the colorings offered first, before the others: Midnight, Twilight, the scenes and the month's.
-var waveFirst = [...]int{0, cross.Shimmer, cross.Aurora, cross.LakeAurora, cross.Lagoon, cross.Silk, cross.Month}
+// waveFirst are the colorings offered first, before the others: Midnight, Twilight, Silk and the month's.
+var waveFirst = [...]int{0, cross.Shimmer, cross.Silk, cross.Month}
 
 // waveOrder are the colorings' numbers in the order they are offered: waveFirst, then cross.Colorings'.
 func waveOrder() []int {
@@ -281,11 +281,11 @@ func waveOrder() []int {
 }
 
 // waveIDs are the messages of the wave's colorings, by their numbers: Midnight, those of cross.Colorings in their
-// order, the month's (cross.Month), Twilight (cross.Shimmer) and the scenes (cross.Aurora to cross.Last).
+// order, the month's (cross.Month), Twilight (cross.Shimmer) and the scenes (cross.Silk to cross.Last).
 var waveIDs = [cross.Last + 1]string{"cross_midnight", "cross_wave1", "cross_wave2", "cross_wave3",
 	"cross_wave4", "cross_wave5", "cross_wave6", "cross_wave7", "cross_wave8", "cross_wave9", "cross_wave10", "cross_wave11",
 	"cross_wave12", "cross_wave13", "cross_monthsColor", "cross_shimmer",
-	"cross_aurora", "cross_lagoon", "cross_silk", "cross_lakeAurora"}
+	"cross_silk"}
 
 // waveName is coloring n's name: 0 Midnight.
 func waveName(n int) string {
@@ -417,6 +417,224 @@ func (a *app) crossColumn(cat crossCategory, cs *crossState) (items []crossItem,
 	return items, folder
 }
 
+// crossNav holds the resolved state of the cross for one frame so its actions, keyboard handling and bar rendering
+// share it cleanly without nesting closures inside crossView.
+type crossNav struct {
+	a      *app
+	pn     *paneState
+	cs     *crossState
+	cats   []crossCategory
+	at     int
+	cat    crossCategory
+	items  []crossItem
+	folder *crossItem
+	key    string
+	row    int
+}
+
+func (n *crossNav) setRow(c *ui.Context, to int) {
+	to = max(0, min(len(n.items)-1, to))
+	if to == n.row {
+		n.a.sound(cross.CueLimit)
+		return
+	}
+	n.a.sound(cross.CueMove)
+	n.cs.crossRows[n.key] = to
+	now := c.Now()
+	n.cs.crossHurry = !n.cs.crossMovedAt.IsZero() && now.Sub(n.cs.crossMovedAt) < crossRowHurry
+	n.cs.crossMovedAt = now
+}
+
+func (n *crossNav) setCat(c *ui.Context, to int) {
+	if to < 0 || to >= len(n.cats) || to == n.at {
+		n.a.sound(cross.CueLimit)
+		return
+	}
+	n.a.sound(cross.CueTab)
+	if len(n.cs.crossFolders) == 0 && !fx.still { // the column of a category itself goes; one of a folder in it, at once
+		if n.cs.crossLeft == nil {
+			n.cs.crossLeft = map[string]time.Time{}
+		}
+		n.cs.crossLeft[n.cs.crossCat] = c.Now()
+	}
+	n.cs.crossCat, n.cs.crossFolders = n.cats[to].id, nil
+	n.cs.crossIn, n.cs.crossInAt, n.cs.crossInDir = n.cats[to].id, c.Now(), float32(1)
+	if to < n.at {
+		n.cs.crossInDir = -1
+	}
+	// a column still going comes back from where it is; another comes in from a step aside
+	if _, going := n.cs.crossLeft[n.cats[to].id]; going {
+		delete(n.cs.crossLeft, n.cats[to].id)
+		n.cs.crossEnter = ""
+	} else if !fx.still {
+		n.cs.crossEnter = n.cats[to].id
+	}
+	if enter := n.cats[to].enter; enter != nil {
+		enter()
+	}
+}
+
+func (n *crossNav) leave(c *ui.Context) {
+	n.a.sound(cross.CueBack)
+	was := n.cs.crossFolders
+	n.cs.crossFolders = n.cs.crossFolders[:len(n.cs.crossFolders)-1]
+	crossFold(n.cs, c.Now(), n.cat.id, was, n.key, strings.Join(append([]string{n.cat.id}, n.cs.crossFolders...), "/"), 1, -cross.FolderShift)
+}
+
+// options shows the row's options on the panel, which belongs to this column.
+func (n *crossNav) options(it crossItem) {
+	if it.menu == nil {
+		n.a.sound(cross.CueLimit)
+		return
+	}
+	n.a.openMenu(it.key, it.label, it.menu())
+	if n.pn.crossPick != nil {
+		n.pn.crossPick.col = n.key
+	}
+}
+
+func (n *crossNav) open(c *ui.Context, it crossItem) {
+	n.a.trashAsk = ""
+	switch {
+	case it.kids != nil:
+		n.a.sound(cross.CueOpen)
+		crossFold(n.cs, c.Now(), n.cat.id, n.cs.crossFolders, n.key, n.key+"/"+it.key, -cross.FolderShift, 1)
+		n.cs.crossFolders = append(n.cs.crossFolders, it.key)
+	case it.setting:
+		n.a.sound(cross.CueOpen)
+		it.open()
+		if n.pn.crossPick != nil {
+			n.pn.crossPick.col = n.key
+		}
+	case it.act != nil:
+		it.act()
+	case it.open == nil && it.menu != nil: // a row that only has options: Return shows them
+		n.options(it)
+	case it.open != nil:
+		n.a.sound(cross.CueEnter)
+		it.open()
+	}
+}
+
+// handleKeys dispatches the cross's keyboard shortcuts while nothing else holds them.
+func (n *crossNav) handleKeys(c *ui.Context, pk *crossPicker) {
+	// the row Backspace may trash, a page's or a collection's, and the question asked of it, which a move to another
+	// row lets be
+	var trash func()
+	if n.row < len(n.items) {
+		switch x := n.items[n.row].rename.(type) {
+		case *Page:
+			if !n.a.journalDay(x) {
+				trash = func() { n.a.trashPage(x) }
+			}
+		case *Collection:
+			if !x.Journal {
+				trash = func() { n.a.trashCollection(x) }
+			}
+		}
+	}
+	if strings.HasPrefix(n.a.trashAsk, "cross:") && (n.row >= len(n.items) || n.a.trashAsk != "cross:"+n.items[n.row].key) {
+		n.a.trashAsk = ""
+	}
+	if pk != nil || n.a.modal() || n.a.ctx.open || n.a.renaming != nil || c.FocusTakesText() {
+		return
+	}
+	switch {
+	case trash != nil && (c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)):
+		n.a.askTrash("cross:"+n.items[n.row].key, trash)
+	case c.Shortcut(0, ui.KeyLeft):
+		if n.folder != nil {
+			n.leave(c)
+		} else {
+			n.setCat(c, n.at-1)
+		}
+	case c.Shortcut(0, ui.KeyRight):
+		if n.folder == nil {
+			n.setCat(c, n.at+1)
+		} else {
+			n.a.sound(cross.CueLimit)
+		}
+	case c.Shortcut(0, ui.KeyUp):
+		n.setRow(c, n.row-1)
+	case c.Shortcut(0, ui.KeyDown):
+		n.setRow(c, n.row+1)
+	case c.Shortcut(0, ui.KeyPageUp):
+		n.setRow(c, n.row-8)
+	case c.Shortcut(0, ui.KeyPageDown):
+		n.setRow(c, n.row+8)
+	case c.Shortcut(0, ui.KeyHome):
+		n.setRow(c, 0)
+	case c.Shortcut(0, ui.KeyEnd):
+		n.setRow(c, len(n.items)-1)
+	case c.Shortcut(0, ui.KeyEnter):
+		if n.row < len(n.items) {
+			n.open(c, n.items[n.row])
+		}
+	case c.Shortcut(0, ui.KeyEscape), c.Shortcut(0, ui.KeyBackspace):
+		if n.folder != nil {
+			n.leave(c)
+		} else {
+			n.setRow(c, 0)
+		}
+	case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
+		if n.row < len(n.items) {
+			n.options(n.items[n.row])
+		}
+	}
+}
+
+// buildBar builds the horizontal category bar and the chosen category's label under its picture.
+func (n *crossNav) buildBar(c *ui.Context, boot crossBootStep, ox, oy, z, tz float32) {
+	folderOn := float32(0)
+	if n.folder != nil {
+		folderOn = 1
+	}
+	bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
+	shift := bar.AnimateTo("folder", folderOn, crossGlide)
+	bar.Translate(-cross.FolderShift*cross.Step*z*shift, -10*(1-boot.bar)).Opacity(boot.bar)
+	bar.Children(func() {
+		for i, k := range n.cats {
+			on := i == n.at
+			el := ui.Column(c.Key("cross-cat:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
+				AlignItems(ui.Center).Gap(6).Role(ui.RoleButton).Label(k.label).Cursor(ui.CursorPointer)
+			off := el.AnimateTo("at", float32(i-n.at), crossGlide)
+			scale := el.AnimateTo("scale", map[bool]float32{true: 1.12, false: 0.82}[on], crossGlide)
+			light := float32(0.55)
+			switch {
+			case on:
+				light = 1
+			case n.folder != nil:
+				light = 0.15
+			}
+			lit := el.AnimateTo("light", light, crossGlide)
+			el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(lit)
+			el.Children(func() { glassIcon(c, k.glyph, crossInk, 50*z) })
+			// its name, under its picture, at the size the chosen one's has: beside the picture, not in it, as only
+			// moved and never scaled, for a glyph's shadow is blurred for the scale it is drawn at, and drawn at a new
+			// one in every frame of a move it was every letter blurred again on the CPU. Only the chosen one's shows.
+			name := ui.Column(c.Key("cross-name:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
+				AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			shown := name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide)
+			name.Translate(off*cross.Step*z, (50*z+6)*scale).Opacity(shown * lit)
+			if shown > 0.01 {
+				name.Children(func() {
+					ui.Text(c, k.label).FontSize(16*1.12*tz).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
+				})
+			}
+			if el.Clicked() || name.Clicked() {
+				switch {
+				case !on:
+					n.setCat(c, i)
+				case n.folder != nil:
+					n.leave(c)
+				default:
+					n.setRow(c, 0)
+				}
+			}
+		}
+	})
+}
+
 // crossView is the cross, filling the room under the frame's top edge.
 func (a *app) crossView(c *ui.Context) {
 	pn := a.pane()
@@ -449,87 +667,7 @@ func (a *app) crossView(c *ui.Context) {
 	if cs.crossChosen = ""; row < len(items) {
 		cs.crossChosen = items[row].label
 	}
-
-	// what the keys and the clicks do, each with its sound
-	setRow := func(to int) {
-		to = max(0, min(len(items)-1, to))
-		if to == row {
-			a.sound(cross.CueLimit)
-			return
-		}
-		a.sound(cross.CueMove)
-		cs.crossRows[key] = to
-		now := c.Now()
-		cs.crossHurry = !cs.crossMovedAt.IsZero() && now.Sub(cs.crossMovedAt) < crossRowHurry
-		cs.crossMovedAt = now
-	}
-	setCat := func(to int) {
-		if to < 0 || to >= len(cats) || to == at {
-			a.sound(cross.CueLimit)
-			return
-		}
-		a.sound(cross.CueTab)
-		if len(cs.crossFolders) == 0 && !fx.still { // the column of a category itself goes; one of a folder in it, at once
-			if cs.crossLeft == nil {
-				cs.crossLeft = map[string]time.Time{}
-			}
-			cs.crossLeft[cs.crossCat] = c.Now()
-		}
-		cs.crossCat, cs.crossFolders = cats[to].id, nil
-		cs.crossIn, cs.crossInAt, cs.crossInDir = cats[to].id, c.Now(), float32(1)
-		if to < at {
-			cs.crossInDir = -1
-		}
-		// a column still going comes back from where it is; another comes in from a step aside
-		if _, going := cs.crossLeft[cats[to].id]; going {
-			delete(cs.crossLeft, cats[to].id)
-			cs.crossEnter = ""
-		} else if !fx.still {
-			cs.crossEnter = cats[to].id
-		}
-		if enter := cats[to].enter; enter != nil {
-			enter()
-		}
-	}
-	leave := func() {
-		a.sound(cross.CueBack)
-		was := cs.crossFolders
-		cs.crossFolders = cs.crossFolders[:len(cs.crossFolders)-1]
-		crossFold(cs, c.Now(), cat.id, was, key, strings.Join(append([]string{cat.id}, cs.crossFolders...), "/"), 1, -cross.FolderShift)
-	}
-	// options shows the row's options on the panel, which belongs to this column
-	options := func(it crossItem) {
-		if it.menu == nil {
-			a.sound(cross.CueLimit)
-			return
-		}
-		a.openMenu(it.key, it.label, it.menu())
-		if pn.crossPick != nil {
-			pn.crossPick.col = key
-		}
-	}
-	open := func(it crossItem) {
-		a.trashAsk = ""
-		switch {
-		case it.kids != nil:
-			a.sound(cross.CueOpen)
-			crossFold(cs, c.Now(), cat.id, cs.crossFolders, key, key+"/"+it.key, -cross.FolderShift, 1)
-			cs.crossFolders = append(cs.crossFolders, it.key)
-		case it.setting:
-			a.sound(cross.CueOpen)
-			it.open()
-			if pn.crossPick != nil {
-				pn.crossPick.col = key
-			}
-		case it.act != nil:
-			it.act()
-		case it.open == nil && it.menu != nil: // a row that only has options: Return shows them
-			options(it)
-		case it.open != nil:
-			a.sound(cross.CueEnter)
-			it.open()
-		}
-	}
+	nav := crossNav{a: a, pn: pn, cs: cs, cats: cats, at: at, cat: cat, items: items, folder: folder, key: key, row: row}
 
 	box := ui.Box(c.Key("cross")).Grow(1).FillWidth().MinHeight(0).Clip().Label(locales.CrossCategories()).Role(ui.RoleRegion).
 		Transition(crossFade)
@@ -547,78 +685,12 @@ func (a *app) crossView(c *ui.Context) {
 	ox, oy := cross.Origin(w, h)
 	z := cross.Zoom(w) // the cross's sizes, smaller in a narrow window
 	tz := cross.TextZoom(z)
-	folderOn := float32(0)
-	if folder != nil {
-		folderOn = 1
-	}
 
 	pk := pn.crossPick
 	if pk != nil && pk.col != key { // the panel is its column's own
 		pn.crossPick, pk = nil, nil
 	}
-	// the keys, while nothing else has them: the panel's first
-	// the row Backspace may trash, a page's or a collection's, and the question asked of it, which a move to another
-	// row lets be
-	var trash func()
-	if row < len(items) {
-		switch x := items[row].rename.(type) {
-		case *Page:
-			if !a.journalDay(x) {
-				trash = func() { a.trashPage(x) }
-			}
-		case *Collection:
-			if !x.Journal {
-				trash = func() { a.trashCollection(x) }
-			}
-		}
-	}
-	if strings.HasPrefix(a.trashAsk, "cross:") && (row >= len(items) || a.trashAsk != "cross:"+items[row].key) {
-		a.trashAsk = ""
-	}
-	if pk == nil && !a.modal() && !a.ctx.open && a.renaming == nil && !c.FocusTakesText() {
-		switch {
-		case trash != nil && (c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)):
-			a.askTrash("cross:"+items[row].key, trash)
-		case c.Shortcut(0, ui.KeyLeft):
-			if folder != nil {
-				leave()
-			} else {
-				setCat(at - 1)
-			}
-		case c.Shortcut(0, ui.KeyRight):
-			if folder == nil {
-				setCat(at + 1)
-			} else {
-				a.sound(cross.CueLimit)
-			}
-		case c.Shortcut(0, ui.KeyUp):
-			setRow(row - 1)
-		case c.Shortcut(0, ui.KeyDown):
-			setRow(row + 1)
-		case c.Shortcut(0, ui.KeyPageUp):
-			setRow(row - 8)
-		case c.Shortcut(0, ui.KeyPageDown):
-			setRow(row + 8)
-		case c.Shortcut(0, ui.KeyHome):
-			setRow(0)
-		case c.Shortcut(0, ui.KeyEnd):
-			setRow(len(items) - 1)
-		case c.Shortcut(0, ui.KeyEnter):
-			if row < len(items) {
-				open(items[row])
-			}
-		case c.Shortcut(0, ui.KeyEscape), c.Shortcut(0, ui.KeyBackspace):
-			if folder != nil {
-				leave()
-			} else {
-				setRow(0)
-			}
-		case c.Shortcut(0, ui.KeySpace), c.Shortcut(0, ui.KeyContextMenu):
-			if row < len(items) {
-				options(items[row])
-			}
-		}
-	}
+	nav.handleKeys(c, pk)
 
 	box.Children(func() {
 		// the column, under the bar, its rows fading out toward the top and the bottom of the cross (colFade): each row
@@ -642,18 +714,18 @@ func (a *app) crossView(c *ui.Context) {
 		// panel level with it
 		click := func(i int) {
 			if i == row {
-				open(items[i])
+				nav.open(c, items[i])
 			} else {
-				setRow(i)
+				nav.setRow(c, i)
 			}
 		}
 		more := func(i int) {
 			cs.crossRows[key] = i
-			options(items[i])
+			nav.options(items[i])
 		}
 		col.Children(func() {
 			if cat.id == "files" && slices.Contains(cs.crossFolders, "files:all") { // All files lie along a strand in 3D (vault3d.go)
-				cs.crossBuilt = a.filesStrand(c, items, row, key, ox, oy, w, h, z, click, more, setRow)
+				cs.crossBuilt = a.filesStrand(c, items, row, key, ox, oy, w, h, z, click, more, func(to int) { nav.setRow(c, to) })
 				return
 			}
 			from, to := cross.Window(row, len(items))
@@ -676,58 +748,13 @@ func (a *app) crossView(c *ui.Context) {
 				a.crossGlyph(c, *folder, 40*z)
 			})
 			if back.Clicked() {
-				leave()
+				nav.leave(c)
 			}
 		}
 		if pk != nil {
 			a.crossPanel(c, pk, w, h, oy, z)
 		}
-
-		// the bar of the categories
-		bar := ui.Box(c.Key("cross-bar")).Absolute().Left(ox).Top(oy).Width(0).Height(0)
-		shift := bar.AnimateTo("folder", folderOn, crossGlide)
-		bar.Translate(-cross.FolderShift*cross.Step*z*shift, -10*(1-boot.bar)).Opacity(boot.bar)
-		bar.Children(func() {
-			for i, k := range cats {
-				on := i == at
-				el := ui.Column(c.Key("cross-cat:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
-					AlignItems(ui.Center).Gap(6).Role(ui.RoleButton).Label(k.label).Cursor(ui.CursorPointer)
-				off := el.AnimateTo("at", float32(i-at), crossGlide)
-				scale := el.AnimateTo("scale", map[bool]float32{true: 1.12, false: 0.82}[on], crossGlide)
-				light := float32(0.55)
-				switch {
-				case on:
-					light = 1
-				case folder != nil:
-					light = 0.15
-				}
-				lit := el.AnimateTo("light", light, crossGlide)
-				el.Translate(off*cross.Step*z, 0).Scale(scale, scale).TransformOrigin(0.5, 0).Opacity(lit)
-				el.Children(func() { glassIcon(c, k.glyph, crossInk, 50*z) })
-				// its name, under its picture, at the size the chosen one's has: beside the picture, not in it, as only
-				// moved and never scaled, for a glyph's shadow is blurred for the scale it is drawn at, and drawn at a new
-				// one in every frame of a move it was every letter blurred again on the CPU. Only the chosen one's shows.
-				name := ui.Column(c.Key("cross-name:" + k.id)).Absolute().Left(-cross.Step * z / 2).Top(0).Width(cross.Step * z).
-					AlignItems(ui.Center).Cursor(ui.CursorPointer)
-				shown := name.AnimateTo("shown", map[bool]float32{true: 1}[on], crossGlide)
-				name.Translate(off*cross.Step*z, (50*z+6)*scale).Opacity(shown * lit)
-				if shown > 0.01 {
-					name.Children(func() {
-						ui.Text(c, k.label).FontSize(16*1.12*tz).TextColor(crossInk).NoWrap().TextShadow(0, 1, 6, crossShadow)
-					})
-				}
-				if el.Clicked() || name.Clicked() {
-					switch {
-					case !on:
-						setCat(i)
-					case folder != nil:
-						leave()
-					default:
-						setRow(0)
-					}
-				}
-			}
-		})
+		nav.buildBar(c, boot, ox, oy, z, tz)
 	})
 }
 
@@ -901,33 +928,11 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 			ui.Box(c.Key("row-late")).Absolute().Left(-4*z).Top((cross.Row-20)*z/2).Width(4*z).Height(20*z).Radius(2*z).
 				Background(lateRed).Shadow(0, 0, 8*z, 0, lateRed.Alpha(0.7)).Label(locales.TasksDueLate())
 		}
-		icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
-		s := (0.74 + 0.26*k) * (1 - (1-crossBehindScale)*cross.Behind(at)) // smaller, gone back, behind the bar
-		icon.Scale(s, s)
 		flip, turning := a.coinStep(c, it.key)
 		if turning { // its mark turning over as a coin (coinFace)
 			el.Opacity((0.6 + 0.4*k) * cross.Crossing(at) * fade * flip.stay)
 		}
-		icon.Children(func() {
-			coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
-			if turning {
-				coin.Translate(0, -flip.rise*30*z).Scale(flip.pop, flip.pop)
-			}
-			coin.Children(func() {
-				if turning { // the coin turning over, squeezed from its sides: one turn and a half, from the face it rested on
-					done, w := coinSide(!flip.done, flip.angle)
-					coinFace(c, done, 44*z, w)
-					return
-				}
-				a.crossGlyph(c, it, 44*z) // no glow about it: the glass's own light is enough
-			})
-			if turning && flip.burst > 0 { // as it lands, a star
-				ui.Box(c.Key("row-coin-star")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
-					DrawOver(func(p *ui.Painter, r ui.Rect) {
-						paintGlint(p, r.X+r.W/2, r.Y+r.H/2-flip.rise*30*z, 40*z*flip.burst, 45*flip.burst)
-					})
-			}
-		})
+		a.crossRowIcon(c, it, k, at, z, flip, turning)
 		ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
 			if a.renaming != nil && a.renaming == it.rename {
 				a.renameField(c)
@@ -950,52 +955,7 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 					trashAskLabel(c, stepped(17*tz, 0.5))
 				}
 			})
-			// what is under the chosen row's words, its description and its On | Off: opened with its growing, the words
-			// rising as it opens and it fading in, rather than there in one frame and gone in the next
-			under := 0 // its lines
-			if it.sub != "" {
-				under++
-			}
-			if it.toggle != 0 {
-				under++
-			}
-			if under > 0 && k > 0.01 {
-				ui.Column(c.Key("row-under")).MaxHeight(k*26*tz*float32(under)).Clip().Opacity(k*k).Translate(0, -6*tz*(1-k)).Children(func() {
-					if it.sub != "" {
-						ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, stepped(6-2*k, 0.5), crossBloom(k, 0.4))
-					}
-					if it.toggle != 0 { // On | Off, the one it is lit; flipped, the light passes from one to the other
-						lk := float32(1) // how far the light has passed, 0 to 1
-						if cs := &a.pane().crossState; cs.crossChanged == it.key && !fx.still {
-							if since := c.Now().Sub(cs.crossChangedAt); since >= 0 && since < rowSwitch {
-								u := float32(since) / float32(rowSwitch)
-								lk = 1 - (1-u)*(1-u)*(1-u)
-								c.AnimationFrame()
-							}
-						}
-						ui.Row(c.Key("row-switch")).Gap(10 * tz).AlignItems(ui.Center).Children(func() {
-							for i, word := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
-								// both words of one weight, so the one lit does not push the other aside
-								t := ui.Text(c, word).FontSize(16 * tz).FontWeight(560).MaxLines(1)
-								lit := float32(0)
-								switch {
-								case i == 1:
-									t.TextColor(crossInk.Alpha(0.3))
-									continue
-								case i/2+1 == it.toggle:
-									lit = lk
-								default: // the one it was, going out
-									lit = 1 - lk
-								}
-								t.TextColor(crossInk.Alpha(0.38 + 0.62*lit))
-								if lit > 0.01 {
-									t.TextShadow(0, 0, 5, crossBloom(1, 0.6*lit))
-								}
-							}
-						})
-					}
-				})
-			}
+			a.crossRowUnder(c, it, k, tz)
 		})
 		if on && !gone {
 			cs := &a.pane().crossState
@@ -1021,6 +981,84 @@ func (a *app) crossRow(c *ui.Context, it crossItem, on bool, slot float32, mv ro
 	if it.menu != nil && el.RightClicked() {
 		more()
 	}
+}
+
+// crossRowIcon builds a row's picture box, shrinking behind the bar or turning as a task's coin when ticked.
+func (a *app) crossRowIcon(c *ui.Context, it crossItem, k, at, z float32, flip coinFrame, turning bool) {
+	icon := ui.Box(c).Width(cross.IconBox * z).Height(cross.Row * z).Shrink(0).AlignItems(ui.Center).Justify(ui.Center)
+	s := (0.74 + 0.26*k) * (1 - (1-crossBehindScale)*cross.Behind(at)) // smaller, gone back, behind the bar
+	icon.Scale(s, s)
+	icon.Children(func() {
+		coin := ui.Box(c.Key("row-coin")).Width(44 * z).Height(44 * z)
+		if turning {
+			coin.Translate(0, -flip.rise*30*z).Scale(flip.pop, flip.pop)
+		}
+		coin.Children(func() {
+			if turning { // the coin turning over, squeezed from its sides: one turn and a half, from the face it rested on
+				done, w := coinSide(!flip.done, flip.angle)
+				coinFace(c, done, 44*z, w)
+				return
+			}
+			a.crossGlyph(c, it, 44*z) // no glow about it: the glass's own light is enough
+		})
+		if turning && flip.burst > 0 { // as it lands, a star
+			ui.Box(c.Key("row-coin-star")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
+				DrawOver(func(p *ui.Painter, r ui.Rect) {
+					paintGlint(p, r.X+r.W/2, r.Y+r.H/2-flip.rise*30*z, 40*z*flip.burst, 45*flip.burst)
+				})
+		}
+	})
+}
+
+// crossRowUnder builds what opens under the chosen row's words: its description and its On | Off switch.
+func (a *app) crossRowUnder(c *ui.Context, it crossItem, k, tz float32) {
+	under := 0
+	if it.sub != "" {
+		under++
+	}
+	if it.toggle != 0 {
+		under++
+	}
+	if under == 0 || k <= 0.01 {
+		return
+	}
+	ui.Column(c.Key("row-under")).MaxHeight(k*26*tz*float32(under)).Clip().Opacity(k*k).Translate(0, -6*tz*(1-k)).Children(func() {
+		if it.sub != "" {
+			ui.Text(c, it.sub).FontSize(16*tz).TextColor(crossInk.Alpha(0.8)).MaxLines(1).TextShadow(0, 1-k, stepped(6-2*k, 0.5), crossBloom(k, 0.4))
+		}
+		if it.toggle == 0 {
+			return
+		}
+		// On | Off, the one it is lit; flipped, the light passes from one to the other
+		lk := float32(1)
+		if cs := &a.pane().crossState; cs.crossChanged == it.key && !fx.still {
+			if since := c.Now().Sub(cs.crossChangedAt); since >= 0 && since < rowSwitch {
+				u := float32(since) / float32(rowSwitch)
+				lk = 1 - (1-u)*(1-u)*(1-u)
+				c.AnimationFrame()
+			}
+		}
+		ui.Row(c.Key("row-switch")).Gap(10 * tz).AlignItems(ui.Center).Children(func() {
+			for i, word := range []string{locales.SettingsOn(), "|", locales.SettingsOff()} {
+				// both words of one weight, so the one lit does not push the other aside
+				t := ui.Text(c, word).FontSize(16 * tz).FontWeight(560).MaxLines(1)
+				lit := float32(0)
+				switch {
+				case i == 1:
+					t.TextColor(crossInk.Alpha(0.3))
+					continue
+				case i/2+1 == it.toggle:
+					lit = lk
+				default: // the one it was, going out
+					lit = 1 - lk
+				}
+				t.TextColor(crossInk.Alpha(0.38 + 0.62*lit))
+				if lit > 0.01 {
+					t.TextShadow(0, 0, 5, crossBloom(1, 0.6*lit))
+				}
+			}
+		})
+	})
 }
 
 // crossGlyph is an item's picture, size DIPs: its icon in glass, clear or of its own color (crossglass.go), with the

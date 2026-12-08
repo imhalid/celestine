@@ -227,7 +227,7 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 	root := ui.Column(c.Key("tag-screen"))
 	entered := ui.Local(root, "entered", func() bool { return false })
 	if pn == a.pane() { // the arrows go along its head, its tags and its rows, the first row's as it comes
-		xmbNavBegin(root, !*entered, a.navSound)
+		xmbNavBegin(c, root, !*entered, a.navSound)
 		defer xmbNavEnd(c)
 	}
 	*entered = true
@@ -245,7 +245,7 @@ func (a *app) tagView(c *ui.Context, pn *paneState) {
 					return
 				}
 				tagRowsHead(c)
-				xmbNavEntry()
+				xmbNavEntry(c)
 				// viewStep pages at first, and more as the reader gets to the end, as a collection's list (#195)
 				shown := pages[:min(len(pages), a.shownLimit("tag|"+pn.tag))]
 				defer a.moreRow(c, len(pages)-len(shown))
@@ -264,7 +264,7 @@ func (a *app) tagHead(c *ui.Context, pn *paneState, name string, n int) {
 	head := ui.Row(c.Key("tag-head")).FillWidth().Padding(10, 14).Gap(16).AlignItems(ui.Center).Radius(rad(12)).
 		Focusable().FocusRing(false).Role(ui.RoleButton).Label(locales.CollectionOptions("#" + name)).Cursor(ui.CursorPointer)
 	xmbStop(c, head)
-	lit := head.Hovered() || xmbShowsFocus(head)
+	lit := head.Hovered() || xmbShowsFocus(c, head)
 	if lit {
 		xmbLit(head).Radius(rad(12))
 	}
@@ -301,7 +301,7 @@ func (a *app) tagStrip(c *ui.Context, pn *paneState, all []tagInfo) {
 	strip := ui.Row(c.Key("tag-strip")).FillWidth().Wrap().Gap(6).Padding(8, 10).Radius(rad(10)).
 		Focusable().FocusRing(false).Role(ui.RoleGroup).Label(locales.CrossTags())
 	xmbStop(c, strip)
-	keyed := xmbShowsFocus(strip)
+	keyed := xmbShowsFocus(c, strip)
 	if keyed {
 		strip.Background(ui.RGBA(255, 255, 255, 0.04)).Border(1, ui.RGBA(255, 255, 255, 0.12))
 	}
@@ -443,7 +443,7 @@ func (a *app) tagPill(c *ui.Context, cl ryugo.Colors, pn *paneState, ti tagInfo,
 	ink := ryugo.Mix(cl.Text2, cl.Accent, hot)
 	switch {
 	case a.onWave(): // glass: brighter, edged with light, as it is chosen or the pointer or the keys are on it (#698)
-		lit := max(hot, map[bool]float32{true: 1, false: 0}[pill.Hovered() || xmbShowsFocus(pill)])
+		lit := max(hot, map[bool]float32{true: 1, false: 0}[pill.Hovered() || xmbShowsFocus(c, pill)])
 		pill.Background(ui.RGBA(255, 255, 255, 0.07+0.11*lit)).Border(1, ui.RGBA(255, 255, 255, 0.14+0.4*lit))
 		ink = crossInk
 	case on || pill.Hovered():

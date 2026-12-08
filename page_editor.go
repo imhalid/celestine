@@ -526,7 +526,7 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 	a.coverGap(c, p)
 	// the title is the head's first stop: ↓ goes on to the properties and the buttons under it, and ↵ into the text
 	defer a.headNav(pn)()
-	stop := xmbStopKeys(title)
+	stop := xmbStopKeys(c, title)
 	if title.Focused() && enter {
 		pn.doc.SetSelection(0, 0)
 		pn.refocus = true
@@ -546,19 +546,19 @@ func (a *app) pageHead(c *ui.Context, pn *paneState, p *Page) {
 // headNav starts the arrows' stops of the page's head (xmbNav), its own, kept apart from the screen's, and returns
 // what ends them: ↓ past the last goes into the text, where ↑ on its first line comes back to the last (headUp).
 func (a *app) headNav(pn *paneState) func() {
-	outer := xmbNav
-	xmbNav = &pn.head
-	xmbNav.on, xmbNav.n, xmbNav.at, xmbNav.sound = true, 0, -1, nil
+	outer := a.xmb.current()
+	a.xmb.nav = &pn.head
+	pn.head.on, pn.head.n, pn.head.at, pn.head.sound = true, 0, -1, nil
 	return func() {
-		if xmbNav.wants && xmbNav.want >= xmbNav.n { // past the last: the text, from its start
-			xmbNav.wants = false
+		if pn.head.wants && pn.head.want >= pn.head.n { // past the last: the text, from its start
+			pn.head.wants = false
 			if pn.doc != nil {
 				pn.doc.SetSelection(0, 0)
 				pn.refocus = true
 			}
 		}
-		xmbNav.on = false
-		xmbNav = outer
+		pn.head.on = false
+		a.xmb.nav = outer
 	}
 }
 
@@ -570,7 +570,7 @@ func (a *app) headUp(pn *paneState) bool {
 		return false
 	}
 	pn.head.want, pn.head.wants = pn.head.n-1, true
-	xmbKeyed = true
+	a.xmb.keyed = true
 	if a.invalidate != nil {
 		a.invalidate()
 	}
