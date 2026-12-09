@@ -1176,7 +1176,7 @@ func (a *app) crossTop(c *ui.Context) {
 		}
 		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(minW)
 		if !busy {
-			xmbClockLook(clock).Children(func() { clockLine(c, now, a.syncShown()) })
+			xmbClockLook(clock).Children(func() { clockLine(c, now, a.syncShown()) }) // as wide as its line
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
 	})
@@ -1218,8 +1218,9 @@ func xmbClockLook(e ui.Element) ui.Element {
 // the time in full white, and the clock's face at the end, as the PS3 had it. While the library syncs, the PS3's ring
 // turns before the day, and a thin line of light along the pane's foot fills as the pass goes through its files. As
 // the pass ends the line fills to its end, and both fade out where they stand while the ring's room closes, so the
-// pane narrows under them: nothing of theirs is left behind it as it does.
-func clockLine(c *ui.Context, now time.Time, sy syncShow) {
+// pane narrows under them: nothing of theirs is left behind it as it does. It returns how much wider than the day and
+// the time alone the ring makes it, which a pane of a set width (clockPane) must take in, or the line runs out of it.
+func clockLine(c *ui.Context, now time.Time, sy syncShow) float32 {
 	day, at := crossDay(now)
 	line := ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 7, 0, 14).Gap(7).AlignItems(ui.Center).
 		Justify(ui.End).Label(dateTime(now, false))
@@ -1277,6 +1278,10 @@ func clockLine(c *ui.Context, now time.Time, sy syncShow) {
 		m := face.AnimateTo("m", mins, clockTick)
 		face.Draw(func(p *ui.Painter, r ui.Rect) { paintClock(p, r, m) })
 	})
+	if sy.busy || k > 0.004 {
+		return 25 * k // the ring's room and its gap to the day, less the gap its margin takes back as it closes
+	}
+	return 0
 }
 
 // syncFade is how the sync's ring and line come and go in the clock's pane, and clockTick how the clock's minute hand

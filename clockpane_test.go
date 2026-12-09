@@ -77,3 +77,26 @@ func TestToastsInClockPane(t *testing.T) {
 		t.Fatalf("the pane stays open with no notice: %+v", a.toasts.items)
 	}
 }
+
+// TestClockPaneSyncWidens: a sync that starts while a notice is in the pane of the day and the time widens the pane
+// by its ring, rather than pushing the time out of the pane's right edge (#728).
+func TestClockPaneSyncWidens(t *testing.T) {
+	a, tt, _ := viewsLibrary(t)
+	tt.Frame()
+	a.do(func() error { a.toastOf(toastInfo, "Synced", "", nil); return nil })
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	edge := a.clockAt.X + a.clockAt.W
+	a.sy.busy, a.sy.progDone, a.sy.progTotal = true, 3, 10
+	for range 20 {
+		tt.Frame()
+		tt.Advance(30 * time.Millisecond)
+	}
+	at, ok := tt.Find("15:00")
+	if !ok {
+		t.Fatalf("no time: %v", tt.Texts())
+	}
+	if at.X+at.W > edge-22 { // the clock's face is after it, in the pane
+		t.Fatalf("the time ends at %v, past the pane's %v less its face", at.X+at.W, edge)
+	}
+}

@@ -466,8 +466,7 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 		full += a.lineWidth(word, 13.5, 400)
 	}
 	full = max(r.W, min(full, 460, r.X+r.W-16))
-	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).
-		Width(r.W + (full-r.W)*open).Clip()
+	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).Clip()
 	xmbClockLook(pane)
 	pane.DrawOver(func(p *ui.Painter, b ui.Rect) {
 		p.Clip(b, clockRadius, func() {
@@ -500,8 +499,11 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 			t.until = keep
 		}
 	}
+	// the time's line as wide as it is: r is its width when the notice came, and a sync that starts while it is open
+	// widens it by its ring, which would push the line out of the pane (#728)
+	base := r.W
 	pane.Children(func() {
-		clockLine(c, a.clock(), a.syncShown())
+		base += clockLine(c, a.clock(), a.syncShown())
 		// the notice's room, keyed per notice so a queued notice never inherits the previous notice's height; laid
 		// out at its full width at the pane's right so its words do not re-wrap as the pane grows
 		room := ui.Row(c.Key("clock-room:" + id)).FillWidth().Justify(ui.End).Clip()
@@ -528,6 +530,7 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 			})
 		})
 	})
+	pane.Width(base + (max(base, full)-base)*open)
 }
 
 // clockWords is a notice's words in the pane, each rising a little and clearing in after the one before it. The pane
