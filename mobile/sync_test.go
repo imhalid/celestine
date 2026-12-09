@@ -15,6 +15,7 @@ import (
 
 	"github.com/imhalid/celestine/internal/account"
 	"github.com/imhalid/celestine/internal/library"
+	"github.com/imhalid/celestine/mobile/locales"
 )
 
 // memSecrets is a secret store of a map.
@@ -57,15 +58,24 @@ func TestSyncLive(t *testing.T) {
 	email, pass := fmt.Sprintf("telefon-%d@example.com", time.Now().UnixNano()), "telefon-parola-1"
 	token, key := register(t, base, admin, email, pass)
 
-	// the computer: a library of its own with a note, synced up
+	// the computer: a library with a journal today page AND an unrelated collection, synced up
 	desk := t.TempDir()
 	dlib, err := library.OpenLibraryIn(library.OSFS{}, desk)
 	if err != nil {
 		t.Fatal(err)
 	}
-	dc, _ := dlib.NewCollection("Masaüstü")
-	dp, _ := dc.NewPage(nil, "Bilgisayardan")
+	dj, _ := dlib.NewCollection("Günlük")
+	dj.Journal = true
+	dj.Save()
+	today := startOfDay(time.Now())
+	dj.Creating = true
+	dp, _ := dj.NewPage(nil, today.Format("2006-01-02"))
+	dj.Creating = false
+	dp.Props = map[string]string{journalDayKey: today.Format("2006-01-02")}
 	dp.SaveText("Bilgisayarda yazıldı")
+	dc, _ := dlib.NewCollection("Masaüstü")
+	other, _ := dc.NewPage(nil, "Çekilmemeli")
+	other.SaveText("Sadece masaüstü")
 	dstate := &library.SyncState{Bases: library.DirBases{Root: filepath.Join(t.TempDir(), "bases")}}
 	dsync := func() library.SyncResult {
 		r, err := library.NewEncRemote(library.NewHTTPRemote(base, token), key)
@@ -95,32 +105,29 @@ func TestSyncLive(t *testing.T) {
 	if a.sy.err != "" {
 		t.Fatalf("pass: %s", a.sy.err)
 	}
-	var got *library.Page
-	for _, p := range a.allPages() {
-		if p.ID == dp.ID {
-			got = p
-		}
-	}
+	got := a.todayPage()
 	if got == nil || !strings.Contains(plainOf(got), "Bilgisayarda yazıldı") {
-		t.Fatalf("the computer's page did not come: %v", a.allPages())
+		t.Fatalf("today's journal page did not come: %v", a.allPages())
+	}
+	if a.lib.PageByID(other.ID) != nil {
+		t.Fatalf("non-journal desktop page should not be pulled onto the phone")
 	}
 
-	// the phone writes; the computer gets it
-	mp, err := a.makeToday()
-	if err != nil {
-		t.Fatal(err)
-	}
-	mp.SaveText("Telefonda yazıldı")
+	// the phone edits today's page; the computer gets it and keeps its non-journal page intact
+	got.SaveText("Bilgisayarda yazıldı\nTelefonda yazıldı")
 	a.syncNow()
 	waitFor(t, "the second pass", func() bool { return !a.sy.busy })
 	if res := dsync(); res.Pulled == 0 || len(res.Conflicts) > 0 {
 		t.Fatalf("the computer's pass: %+v", res)
 	}
 	dlib, _ = library.OpenLibraryIn(library.OSFS{}, desk)
-	if p := dlib.PageByID(mp.ID); p == nil {
-		t.Fatal("the phone's page did not come to the computer")
+	if p := dlib.PageByID(dp.ID); p == nil {
+		t.Fatal("the phone's edit did not come to the computer")
 	} else if md, _ := p.Text(); !strings.Contains(md, "Telefonda yazıldı") {
 		t.Fatalf("the phone's page came as %q", md)
+	}
+	if dlib.PageByID(other.ID) == nil {
+		t.Fatal("desktop's non-journal page was deleted by selective mobile sync")
 	}
 
 	a.signOut()
@@ -167,4 +174,158 @@ func register(t *testing.T, base, admin, email, pass string) (token string, key 
 		t.Fatal(err)
 	}
 	return token, key
+}
+
+// TestMobileSelectiveSync verifies that Android's selective sync pulls ONLY collection metadata and today's journal
+// page.json (even with a localized journal name and custom JournalFormat), skipping past days, other collections'
+// pages, images/covers, and the .files vault — while never deleting skipped files on the remote and still pushing
+// offline edits written before midnight rollover.
+func TestMobileSelectiveSync(t *testing.T) {
+	remoteDir := t.TempDir()
+	remote := library.DirRemote{Root: remoteDir}
+	now := time.Date(2026, 12, 9, 10, 0, 0, 0, time.Local)
+	past := time.Date(2026, 11, 1, 9, 0, 0, 0, time.Local)
+
+	// Desktop creates a rich library: localized Turkish journal with custom format, past day, today + cover image,
+	// another collection with pages + image, and a binary vault entry.
+	desk := t.TempDir()
+	dlib, err := library.OpenLibraryIn(library.OSFS{}, desk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dj, err := dlib.NewCollection("Günlük")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dj.Journal = true
+	dj.JournalFormat = "D MMMM YYYY"
+	if err := dj.Save(); err != nil {
+		t.Fatal(err)
+	}
+	dj.Creating = true
+	pastPage, err := dj.NewPage(nil, formatDayIn(locales.In("tr"), dj.JournalFormat, past))
+	dj.Creating = false
+	if err != nil {
+		t.Fatal(err)
+	}
+	pastPage.Props = map[string]string{journalDayKey: "2026-11-01"}
+	if err := pastPage.SaveText("Eski günlük notu"); err != nil {
+		t.Fatal(err)
+	}
+	dj.Creating = true
+	todayPage, err := dj.NewPage(nil, formatDayIn(locales.In("tr"), dj.JournalFormat, now))
+	dj.Creating = false
+	if err != nil {
+		t.Fatal(err)
+	}
+	todayPage.Props = map[string]string{journalDayKey: "2026-12-09"}
+	if err := todayPage.SaveText("Bugünün notu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(todayPage.Dir, "kapak-20261209.png"), []byte("FAKEPNG"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	notes, err := dlib.NewCollection("Notlar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	notePage, err := notes.NewPage(nil, "Gizli Not")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := notePage.SaveText("Bu telefona gelmemeli"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(notePage.Dir, "ek.png"), []byte("ATTACH"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dlib.AddToVault("arsiv.bin", "", []byte("BIGVAULTPAYLOAD"), now); err != nil {
+		t.Fatal(err)
+	}
+
+	dstate := &library.SyncState{Bases: library.DirBases{Root: filepath.Join(t.TempDir(), "dbases")}}
+	if res, err := library.SyncCounted(library.OSFS{}, desk, remote, dstate, map[string]bool{".git": true}, now); err != nil || res.Pushed == 0 {
+		t.Fatalf("desktop push: %+v err=%v", res, err)
+	}
+
+	// Fresh phone syncs selectively.
+	phoneDir := t.TempDir()
+	phoneLibDir := filepath.Join(phoneDir, "library")
+	if err := os.MkdirAll(phoneLibDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pstate := &library.SyncState{Bases: library.DirBases{Root: filepath.Join(phoneDir, "bases")}}
+	makeRemote := func() (library.Remote, error) { return remote, nil }
+	res, err := syncOneDay(library.OSFS{}, phoneLibDir, makeRemote, pstate, now)
+	if err != nil {
+		t.Fatalf("phone selective sync failed: %v", err)
+	}
+	if res.Pulled == 0 {
+		t.Fatalf("phone pulled nothing: %+v", res)
+	}
+
+	plib, err := library.OpenLibraryIn(library.OSFS{}, phoneLibDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Today's page MUST be present on the phone.
+	gotToday := plib.PageByID(todayPage.ID)
+	if gotToday == nil {
+		t.Fatalf("today's journal page was not pulled onto phone; collections=%+v", plib.Collections)
+	}
+	if md, _ := gotToday.Text(); !strings.Contains(md, "Bugünün notu") {
+		t.Fatalf("today's content = %q", md)
+	}
+	// Past journal day, non-journal collection, cover image, attachment, and vault MUST NOT exist on the phone.
+	if len(plib.Collections) != 1 || plib.Collections[0].Name != "Günlük" {
+		t.Fatalf("expected only Günlük collection on phone, got %+v", plib.Collections)
+	}
+	if plib.PageByID(pastPage.ID) != nil {
+		t.Fatal("past journal day should not have been pulled onto phone")
+	}
+	if plib.PageByID(notePage.ID) != nil {
+		t.Fatal("non-journal page should not have been pulled onto phone")
+	}
+	if _, err := os.Stat(filepath.Join(gotToday.Dir, "kapak-20261209.png")); !os.IsNotExist(err) {
+		t.Fatal("cover image inside today's page should not have been pulled onto phone")
+	}
+	if _, err := os.Stat(filepath.Join(phoneLibDir, library.VaultDir)); !os.IsNotExist(err) {
+		t.Fatal(".files vault should not have been pulled onto phone")
+	}
+
+	// Phone edits today's page offline, then syncs 3 days later: offline edit MUST still push!
+	if err := gotToday.SaveText("Bugünün notu\nGeceyarısından önce eklendi"); err != nil {
+		t.Fatal(err)
+	}
+	later := now.AddDate(0, 0, 3)
+	if res, err := syncOneDay(library.OSFS{}, phoneLibDir, makeRemote, pstate, later); err != nil || res.Pushed == 0 {
+		t.Fatalf("offline edit after rollover did not push: res=%+v err=%v", res, err)
+	}
+
+	// Desktop syncs back: receives phone's edit AND keeps all skipped files (past days, other collections, cover, vault).
+	if res, err := library.SyncCounted(library.OSFS{}, desk, remote, dstate, map[string]bool{".git": true}, later); err != nil || len(res.Conflicts) > 0 {
+		t.Fatalf("desktop pull back: %+v err=%v", res, err)
+	}
+	dlib, err = library.OpenLibraryIn(library.OSFS{}, desk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := dlib.PageByID(todayPage.ID); p == nil {
+		t.Fatal("desktop lost today's page")
+	} else if md, _ := p.Text(); !strings.Contains(md, "Geceyarısından önce eklendi") {
+		t.Fatalf("desktop did not receive phone edit: %q", md)
+	}
+	if dlib.PageByID(pastPage.ID) == nil {
+		t.Fatal("desktop lost past journal day")
+	}
+	if dlib.PageByID(notePage.ID) == nil {
+		t.Fatal("desktop lost non-journal page")
+	}
+	if _, err := os.Stat(filepath.Join(todayPage.Dir, "kapak-20261209.png")); err != nil {
+		t.Fatalf("desktop lost cover image: %v", err)
+	}
+	if vs := dlib.Vault(); len(vs) != 1 {
+		t.Fatalf("desktop lost vault entry: vs=%+v", vs)
+	}
 }

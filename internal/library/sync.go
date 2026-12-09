@@ -1737,6 +1737,22 @@ type SyncState struct {
 	// would refuse. Each is left set by a pass that could not use it up, and is never kept.
 	TrustIndex bool `json:"-"`
 	TrustFiles bool `json:"-"`
+	// Want, if set, limits a pass to the relative file paths it accepts: paths it rejects are left out on both sides
+	// and kept untouched in Files (never pulled, never treated as locally deleted, and never deleted on the remote).
+	// It is never persisted.
+	Want func(path string) bool `json:"-"`
+	// Scope names the Want filter of the last pass; changing it via SetScope clears Counter so the next pass lists the
+	// remote instead of reusing a listing from the previous scope.
+	Scope string `json:"scope,omitempty"`
+}
+
+// SetScope records the scope of a selective sync (SyncState.Want). If the scope changed since the last pass, Counter
+// is cleared so the next pass lists the remote to discover files that just entered scope.
+func (st *SyncState) SetScope(scope string) {
+	if st.Scope != scope {
+		st.Scope = scope
+		st.Counter = 0
+	}
 }
 
 // ForRemote makes st the state of the remote named id, and says whether it forgot what it knew: a state of another
@@ -1755,7 +1771,7 @@ func (st *SyncState) ForRemote(id string) bool {
 	st.forget()
 	st.IndexSeen, st.IndexNames, st.Earlier = nil, "", nil // another remote's index counts its own generations
 	st.HashesSeen, st.IndexMissingSince, st.HashesMissingSince = nil, 0, 0
-	st.Counter, st.Unvouched = 0, nil
+	st.Counter, st.Unvouched, st.Scope = 0, nil, ""
 	return true
 }
 
@@ -1920,6 +1936,9 @@ func localFiles(fsys FS, root string, skip map[string]bool, st *SyncState) (out 
 				if err := walk(filepath.Join(dir, name), r); err != nil {
 					return err
 				}
+				continue
+			}
+			if st.Want != nil && !st.Want(r) {
 				continue
 			}
 			if fi, err := e.Info(); err == nil {
@@ -2089,13 +2108,13 @@ func syncOnce(fsys FS, root string, r Remote, st *SyncState, skip map[string]boo
 		names[n] = true
 	}
 	for n := range remote {
-		if !skip[strings.SplitN(n, "/", 2)[0]] && !strings.EqualFold(n, FormatFile) && !localTrash(n) && !IsConflictFile(n) { // the trash's folder and conflict copies are each device's alone
+		if !skip[strings.SplitN(n, "/", 2)[0]] && !strings.EqualFold(n, FormatFile) && !localTrash(n) && !IsConflictFile(n) && (st.Want == nil || st.Want(n)) { // the trash's folder and conflict copies are each device's alone
 			names[n] = true
 		}
 	}
-	for n := range st.Files { // a collection chosen out keeps its entries for when it is chosen back in, but is not worked
+	for n := range st.Files { // a collection or path chosen out keeps its entries for when it is chosen back in, but is not worked
 		// on: its files are missing here only because the walk left them out, and would read as deleted here
-		if !skip[strings.SplitN(n, "/", 2)[0]] {
+		if !skip[strings.SplitN(n, "/", 2)[0]] && (st.Want == nil || st.Want(n)) {
 			names[n] = true
 		}
 	}

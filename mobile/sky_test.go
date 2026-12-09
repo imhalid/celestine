@@ -111,19 +111,21 @@ func TestSkyAnchorsAscend(t *testing.T) {
 	}
 }
 
-// TestSkyMovesOnlyWhenItShould checks the weather asks for frames while it moves, and asks for none while writing,
-// under a sheet, or when the system asks for less motion.
+// TestSkyMovesOnlyWhenItShould checks the weather asks for frames while it moves (including while writing in the
+// editor), and asks for none under a sheet or when the system asks for less motion.
 func TestSkyMovesOnlyWhenItShould(t *testing.T) {
 	registerOnce.Do(registerFonts)
 	for _, c := range []struct {
-		name   string
-		reduce bool
-		sheet  bool
-		want   bool
+		name    string
+		reduce  bool
+		sheet   bool
+		writing bool
+		want    bool
 	}{
-		{"rain", false, false, true},
-		{"reduced motion", true, false, false},
-		{"under a sheet", false, true, false},
+		{"rain", false, false, false, true},
+		{"while writing", false, false, true, true},
+		{"reduced motion", true, false, false, false},
+		{"under a sheet", false, true, false, false},
 	} {
 		a := newApp(t.TempDir())
 		if err := a.open(); err != nil {
@@ -138,6 +140,14 @@ func TestSkyMovesOnlyWhenItShould(t *testing.T) {
 		}
 		tt := ui.NewTesterWith(a.view, 412, 860, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: c.reduce}})
 		tt.Frame()
+		if c.writing {
+			tt.Press(120, 260)
+			tt.Release(120, 260)
+			tt.Frame()
+			if !a.ed.writing {
+				t.Fatal("editor did not enter writing state")
+			}
+		}
 		tt.Advance(150 * time.Millisecond)
 		if got := tt.FramePending(); got != c.want {
 			t.Errorf("%s: frame pending = %v, want %v", c.name, got, c.want)

@@ -174,11 +174,20 @@ func (a *app) journalDay(p *library.Page) bool {
 // formatDay writes day d as the journal's layout says (the desktop's tokens: YYYY YY MMMM MMM MM M DD D dddd ddd,
 // a character after \ as it is), the names of months and days in the app's language.
 func formatDay(layout string, d time.Time) string {
+	return formatDayWith(locales.DateMonths(), locales.DateMonthsShort(), locales.DateDays(), locales.DateDaysShort(), layout, d)
+}
+
+// formatDayIn writes day d using the month and weekday names of msgs (e.g. locales.In("tr") or locales.In("en")).
+func formatDayIn(msgs locales.Messages, layout string, d time.Time) string {
+	return formatDayWith(msgs.DateMonths(), msgs.DateMonthsShort(), msgs.DateDays(), msgs.DateDaysShort(), layout, d)
+}
+
+func formatDayWith(monthsCSV, monthsShortCSV, daysCSV, daysShortCSV, layout string, d time.Time) string {
 	if layout == "" {
 		layout = "YYYY-MM-DD"
 	}
-	months, monthsShort := strings.Split(locales.DateMonths(), ","), strings.Split(locales.DateMonthsShort(), ",")
-	days, daysShort := strings.Split(locales.DateDays(), ","), strings.Split(locales.DateDaysShort(), ",")
+	months, monthsShort := strings.Split(monthsCSV, ","), strings.Split(monthsShortCSV, ",")
+	days, daysShort := strings.Split(daysCSV, ","), strings.Split(daysShortCSV, ",")
 	pad := func(n, w int) string {
 		s := strconv.Itoa(n)
 		for len(s) < w {

@@ -6,8 +6,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// skyMotion says whether the sky's weather moves: only in a live window, when the system does not ask for less
-// motion, and not while writing, so the page holds still under the pen. Set each frame by the view.
+// skyMotion says whether the sky's weather moves: in a live window (including while writing), when no sheet covers it
+// and the system does not ask for less motion. Set each frame by the view.
 var skyMotion bool
 
 // skyInset is the safe-area inset above the page, set each frame by Today: the moon and the falling weather are

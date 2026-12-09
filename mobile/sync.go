@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -202,22 +204,30 @@ func (a *app) remoteID() string {
 }
 
 // syncNow makes a pass in the background: what is typed is saved first, and the library is read again if pages came.
+// Only what the One Day mobile app actually uses is synced: top-level collection headers (to locate the journal and
+// its date format), today's journal page.json (±1 day for timezone drift), and any unsynced local journal edits.
+// Non-journal collections, past days, images/covers/attachments, and the .files vault are skipped without ever
+// deleting them on the remote.
 func (a *app) syncNow() {
 	if a.sy.busy || !a.signedIn() {
 		return
 	}
-	remote, err := library.NewEncRemote(library.NewHTTPRemote(a.syncServer(), a.sy.token), a.sy.key)
-	if err != nil {
+	server, token, key := a.syncServer(), a.sy.token, a.sy.key
+	makeRemote := func() (library.Remote, error) {
+		return library.NewEncRemote(library.NewHTTPRemote(server, token), key)
+	}
+	if _, err := makeRemote(); err != nil {
 		a.sy.err = err.Error()
 		return
 	}
 	a.flush()
+	now := a.now()
 	a.sy.busy, a.sy.tried, a.sy.due = true, time.Now(), time.Time{}
 	st := a.loadSyncState()
 	st.ForRemote(a.remoteID())
 	fsys, root := a.lib.FS, a.lib.Root
 	go func() {
-		res, err := library.SyncCounted(fsys, root, remote, st, map[string]bool{".git": true}, time.Now())
+		res, err := syncOneDay(fsys, root, makeRemote, st, now)
 		a.update(func() {
 			a.sy.busy = false
 			a.saveSyncState(st)
@@ -242,6 +252,203 @@ func (a *app) syncNow() {
 			}
 		})
 	}()
+}
+
+// mobileSkip lists top-level library directories the Android app never walks or syncs.
+var mobileSkip = map[string]bool{".git": true, library.VaultDir: true}
+
+// syncOneDay runs selective sync for the One Day mobile app:
+//   - If the phone does not yet have a journal collection locally, it peeks only at top-level */collection.json
+//     headers from the remote in memory to identify the journal folder and its date format (never writing other
+//     collections to disk).
+//   - Then it runs a single SyncCounted pass scoped strictly to the journal's collection.json, today's journal
+//     page.json (±1 day for timezone drift), and any unsynced local journal page.json.
+func syncOneDay(fsys library.FS, root string, makeRemote func() (library.Remote, error), st *library.SyncState, now time.Time) (library.SyncResult, error) {
+	defer func() { st.Want = nil }()
+	journalDirs, formats := localJournalDirs(fsys, root)
+	if len(journalDirs) == 0 {
+		if r, err := makeRemote(); err == nil {
+			if rj, rf, derr := remoteJournalDirs(r); derr == nil && len(rj) > 0 {
+				journalDirs, formats = rj, rf
+			}
+		}
+	}
+	want, scope := mobileSyncScope(fsys, root, st, journalDirs, formats, now)
+	st.Want = want
+	st.SetScope(scope)
+	r, err := makeRemote()
+	if err != nil {
+		return library.SyncResult{}, err
+	}
+	return library.SyncCounted(fsys, root, r, st, mobileSkip, now)
+}
+
+type collHeader struct {
+	Name          string `json:"name"`
+	Journal       bool   `json:"journal"`
+	JournalFormat string `json:"journalFormat"`
+}
+
+// localJournalDirs inspects top-level local */collection.json files to find the journal folder(s) and date formats.
+func localJournalDirs(fsys library.FS, root string) (journalDirs, formats map[string]bool) {
+	journalDirs, legacyDirs := map[string]bool{}, map[string]bool{}
+	formats = map[string]bool{"": true}
+	ents, err := fsys.ReadDir(root)
+	if err != nil {
+		return journalDirs, formats
+	}
+	for _, e := range ents {
+		if !e.IsDir() || mobileSkip[e.Name()] || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		b, err := fsys.ReadFile(filepath.Join(root, e.Name(), library.CollectionFile))
+		if err != nil {
+			continue
+		}
+		classifyCollection(e.Name(), b, journalDirs, legacyDirs, formats)
+	}
+	if len(journalDirs) == 0 {
+		journalDirs = legacyDirs
+	}
+	return journalDirs, formats
+}
+
+// remoteJournalDirs peeks only at top-level */collection.json files on the remote (in memory, without writing
+// non-journal collections to local disk) so a fresh phone locates its journal collection in a single sync pass.
+func remoteJournalDirs(r library.Remote) (journalDirs, formats map[string]bool, err error) {
+	entries, err := r.List()
+	if err != nil {
+		return nil, nil, err
+	}
+	journalDirs, legacyDirs := map[string]bool{}, map[string]bool{}
+	formats = map[string]bool{"": true}
+	for name, entry := range entries {
+		if entry.Deleted || entry.Held {
+			continue
+		}
+		parts := strings.Split(name, "/")
+		if len(parts) != 2 || parts[1] != library.CollectionFile || mobileSkip[parts[0]] || strings.HasPrefix(parts[0], ".") {
+			continue
+		}
+		b, gerr := r.Get(name)
+		if gerr != nil {
+			continue
+		}
+		classifyCollection(parts[0], b, journalDirs, legacyDirs, formats)
+	}
+	if len(journalDirs) == 0 {
+		journalDirs = legacyDirs
+	}
+	return journalDirs, formats, nil
+}
+
+func classifyCollection(dir string, raw []byte, journalDirs, legacyDirs, formats map[string]bool) {
+	var meta collHeader
+	if json.Unmarshal(raw, &meta) != nil {
+		return
+	}
+	if meta.Journal {
+		journalDirs[dir] = true
+		formats[meta.JournalFormat] = true
+	} else if strings.EqualFold(meta.Name, journalName) || strings.EqualFold(meta.Name, "Günlük") {
+		legacyDirs[dir] = true
+		formats[meta.JournalFormat] = true
+	}
+}
+
+// mobileSyncScope builds the selective path predicate for Android:
+//   - The journal collection's collection.json header.
+//   - Today's journal page.json (±1 day buffer for timezone drift) inside journal collection(s).
+//   - Any local journal page.json with unsynced local edits (e.g. written offline before midnight rollover).
+//
+// Everything else (other collections, past journal days, covers, images, attachments, .files vault) is skipped.
+func mobileSyncScope(fsys library.FS, root string, st *library.SyncState, journalDirs, formats map[string]bool, now time.Time) (want func(string) bool, scopeKey string) {
+	if formats == nil {
+		formats = map[string]bool{"": true}
+	}
+	// Build allowed day slugs for yesterday, today, and tomorrow in current, Turkish, and English locales.
+	today := startOfDay(now)
+	daySlugs := map[string]bool{}
+	for _, offset := range []int{-1, 0, 1} {
+		d := today.AddDate(0, 0, offset)
+		daySlugs[d.Format("2006-01-02")] = true
+		for layout := range formats {
+			for _, label := range []string{
+				formatDay(layout, d),
+				formatDayIn(locales.In("tr"), layout, d),
+				formatDayIn(locales.In("en"), layout, d),
+			} {
+				if s := library.Slug(label); s != "" {
+					daySlugs[s] = true
+				}
+			}
+		}
+	}
+
+	// Include any local journal page.json that has unsynced edits so offline notes written before midnight still push.
+	dirtyLocal := map[string]bool{}
+	for jdir := range journalDirs {
+		ents, err := fsys.ReadDir(filepath.Join(root, jdir))
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+				continue
+			}
+			rel := path.Join(jdir, e.Name(), library.PageFileName)
+			b, err := fsys.ReadFile(filepath.Join(root, jdir, e.Name(), library.PageFileName))
+			if err != nil {
+				continue
+			}
+			synced := ""
+			if st != nil && st.Files != nil {
+				synced = st.Files[rel].Local
+			}
+			if synced == "" || library.HashOf(b) != synced {
+				dirtyLocal[rel] = true
+			}
+		}
+	}
+
+	sortedKeys := func(m map[string]bool) string {
+		ks := make([]string, 0, len(m))
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Strings(ks)
+		return strings.Join(ks, ",")
+	}
+	scopeKey = sortedKeys(journalDirs) + "|" + sortedKeys(daySlugs) + "|" + sortedKeys(dirtyLocal)
+
+	want = func(p string) bool {
+		parts := strings.Split(p, "/")
+		switch len(parts) {
+		case 2:
+			return parts[1] == library.CollectionFile && journalDirs[parts[0]]
+		case 3:
+			if parts[2] != library.PageFileName || !journalDirs[parts[0]] {
+				return false
+			}
+			return dirtyLocal[p] || matchesDaySlug(parts[1], daySlugs)
+		default:
+			return false
+		}
+	}
+	return want, scopeKey
+}
+
+// matchesDaySlug reports whether folder dir matches one of the allowed day slugs (exact or UniqueDir "-N" suffix).
+func matchesDaySlug(dir string, slugs map[string]bool) bool {
+	if slugs[dir] {
+		return true
+	}
+	if i := strings.LastIndexByte(dir, '-'); i > 0 {
+		if _, err := strconv.Atoi(dir[i+1:]); err == nil && slugs[dir[:i]] {
+			return true
+		}
+	}
+	return false
 }
 
 // syncSoon has a pass made a moment after the typing stops.
