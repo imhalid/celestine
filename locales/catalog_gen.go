@@ -2775,16 +2775,6 @@ func (msgs Messages) CommonNotSyncedYet() string {
 	return Catalog.Format(msgs.locale, "common_notSyncedYet", nil)
 }
 
-// CommonOff says "Off"
-// in the language the app shows.
-func CommonOff() string { return In(i18n.Locale()).CommonOff() }
-
-// CommonOff says "Off"
-// in the language of msgs.
-func (msgs Messages) CommonOff() string {
-	return Catalog.Format(msgs.locale, "common_off", nil)
-}
-
 // CommonOk says "OK"
 // in the language the app shows.
 func CommonOk() string { return In(i18n.Locale()).CommonOk() }
@@ -3025,16 +3015,6 @@ func (msgs Messages) CommonSelectAllText() string {
 	return Catalog.Format(msgs.locale, "common_selectAllText", nil)
 }
 
-// CommonServer says "Server"
-// in the language the app shows.
-func CommonServer() string { return In(i18n.Locale()).CommonServer() }
-
-// CommonServer says "Server"
-// in the language of msgs.
-func (msgs Messages) CommonServer() string {
-	return Catalog.Format(msgs.locale, "common_server", nil)
-}
-
 // CommonSettings says "Settings"
 // in the language the app shows.
 func CommonSettings() string { return In(i18n.Locale()).CommonSettings() }
@@ -3263,16 +3243,6 @@ func CommonUntitled() string { return In(i18n.Locale()).CommonUntitled() }
 // in the language of msgs.
 func (msgs Messages) CommonUntitled() string {
 	return Catalog.Format(msgs.locale, "common_untitled", nil)
-}
-
-// CommonWhere says "Where to"
-// in the language the app shows.
-func CommonWhere() string { return In(i18n.Locale()).CommonWhere() }
-
-// CommonWhere says "Where to"
-// in the language of msgs.
-func (msgs Messages) CommonWhere() string {
-	return Catalog.Format(msgs.locale, "common_where", nil)
 }
 
 // CommonWriteSettingsFile says "Save settings to a file"
@@ -6095,16 +6065,6 @@ func (msgs Messages) Property2() string {
 	return Catalog.Format(msgs.locale, "property2", nil)
 }
 
-// PropsAddCoverImage says "Add a cover image"
-// in the language the app shows.
-func PropsAddCoverImage() string { return In(i18n.Locale()).PropsAddCoverImage() }
-
-// PropsAddCoverImage says "Add a cover image"
-// in the language of msgs.
-func (msgs Messages) PropsAddCoverImage() string {
-	return Catalog.Format(msgs.locale, "props_addCoverImage", nil)
-}
-
 // PropsAddTag says "Add a tag, ↵"
 // in the language the app shows.
 func PropsAddTag() string { return In(i18n.Locale()).PropsAddTag() }
@@ -7807,16 +7767,6 @@ func SyncIsOffSettingsSync() string { return In(i18n.Locale()).SyncIsOffSettings
 // in the language of msgs.
 func (msgs Messages) SyncIsOffSettingsSync() string {
 	return Catalog.Format(msgs.locale, "syncIsOffSettingsSync", nil)
-}
-
-// SyncAFolderIcloudDropbox says "A folder, which iCloud, Dropbox, or Syncthing then syncs, or a sync server."
-// in the language the app shows.
-func SyncAFolderIcloudDropbox() string { return In(i18n.Locale()).SyncAFolderIcloudDropbox() }
-
-// SyncAFolderIcloudDropbox says "A folder, which iCloud, Dropbox, or Syncthing then syncs, or a sync server."
-// in the language of msgs.
-func (msgs Messages) SyncAFolderIcloudDropbox() string {
-	return Catalog.Format(msgs.locale, "sync_aFolderIcloudDropbox", nil)
 }
 
 // SyncApplyDeletions says "Apply deletions"

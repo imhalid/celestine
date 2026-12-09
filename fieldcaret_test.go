@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/ryu-go"
 )
 
 // TestFieldCaretPS3: a text field with the keys hides MyGo's caret and has the PS3's in its place, after the letters
@@ -47,6 +48,19 @@ func TestFieldCaretPS3(t *testing.T) {
 	key(tt, ui.KeyEscape)
 	if a.fc.seq == a.frameSeq {
 		t.Fatal("the field gone, its caret stays")
+	}
+}
+
+// TestFieldCaretWindowFont: a field's caret is measured in the window's typeface, which its letters are drawn in,
+// not the editor's, which may be another of other heights and put the caret below them (#727).
+func TestFieldCaretWindowFont(t *testing.T) {
+	a, _ := newTestApp(t, "metin")
+	o := caretLook{size: xmbFieldFont(ryugo.Lg), cross: true}
+	want, _, _ := a.fieldCaretAt("me@example.com", 5, o, 400)
+	a.font.Family = "Noto Serif, Adwaita Mono, monospace"
+	got, _, _ := a.fieldCaretAt("me@example.com", 5, o, 400)
+	if got != want {
+		t.Fatalf("with another font in the editor the caret is %v, not %v", got, want)
 	}
 }
 

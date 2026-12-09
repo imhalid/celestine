@@ -790,13 +790,9 @@ func (a *app) syncBadge(c *ui.Context) {
 	}
 }
 
-// settingsSync is the settings' section of synchronization.
-// The marks of the sync's modes (#406): off, a cloud struck through; a folder, a folder with an arrow into it; a
-// server, a server's two units.
+// iconSyncFolder is the mark of a sync folder (#406): a folder with an arrow into it.
 var (
-	iconSyncOff    = solidIcon(cutOut(`<path d="M7.5 18.5h10a3.5 3.5 0 0 0 1-6.85A6 6 0 0 0 7.2 9.2 4.7 4.7 0 0 0 7.5 18.5Z" stroke="currentColor" stroke-width="1"/>`, `<path d="M2.5 2.5l19 19" stroke-width="5.6"/>`) + `<path d="M4 4l16 16" fill="none" stroke="currentColor"/>`)
 	iconSyncFolder = solidIcon(cutOut(`<path d="M2.5 6.5a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12.2 7h7.3a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z"/>`, `<path d="M8.2 14h6.6m-2.4-2.5 2.5 2.5-2.5 2.5" stroke-width="2"/>`))
-	iconServer     = solidIcon(cutOut(`<rect x="3.5" y="3.5" width="17" height="7.4" rx="2"/><rect x="3.5" y="13.1" width="17" height="7.4" rx="2"/>`, `<path d="M7.3 7.2h.01M7.3 16.8h.01" stroke-width="2.4"/><path d="M11 7.2h5.5M11 16.8h5.5" stroke-width="1.8"/>`))
 )
 
 // makeSyncDir makes the sync folder, which a pass found not there, and starts a pass with it. A pass never makes it
@@ -835,38 +831,11 @@ func (a *app) pickSyncDir(from string) {
 	}()
 }
 
+// settingsSync is the account screen's section of synchronization: the sync that is on, with no choice of another
+// (#727), as signing in turns the account's on and signing out off.
 func (a *app) settingsSync(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	s := &a.settings
-	mode := s.SyncMode
-	modeRow := func() {
-		settingRow(c, locales.CommonWhere(), locales.SyncAFolderIcloudDropbox(), func() {
-			// each a button of its own color and mark, the one in use filled
-			ui.Row(c).FillWidth().Gap(6).Children(func() {
-				for _, m := range []struct {
-					id, name string
-					glyph    *ui.SVG
-					tone     ui.Color
-				}{{"", "common_off", iconSyncOff, cl.Muted}, {"dir", "folder", iconSyncFolder, cl.Warn}, {"server", "common_server", iconServer, cl.Accent}} {
-					v := ryugo.Soft
-					if mode == m.id {
-						v = ryugo.Solid
-					}
-					b := xmbButton(c.Key("set-sync-mode:"+m.id), msg(m.name), ryugo.ButtonOptions{Size: ryugo.Sm, Color: m.tone, Variant: v, Icon: m.glyph})
-					b.Grow(1).Basis(0).MinWidth(0).Padding(0, 8) // three of one width across the column
-					if b.Clicked() {
-						mode = m.id
-					}
-				}
-			})
-		})
-	}
-	settingGroup(c, "set-sync", modeRow)
-	if mode != s.SyncMode {
-		s.SyncMode = mode
-		a.sy.tried = time.Time{}
-		a.saveSettings()
-	}
 	if s.SyncMode == "" {
 		ui.Text(c, locales.SyncSyncOffLibraryOnly()).FontSize(13).TextColor(cl.Muted).Wrap()
 		return

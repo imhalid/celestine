@@ -278,10 +278,13 @@ func TestSyncSettingsPage(t *testing.T) {
 	a, tt := newTestApp(t, "x\n")
 	a.settings.SyncMode = "dir"
 	showBand(a, tt, "account")
-	for _, want := range []string{"Nereye", "Uçtan uca şifreleme", "Durum"} {
+	for _, want := range []string{"Uçtan uca şifreleme", "Durum"} {
 		if !tt.HasText(want) {
 			t.Errorf("no %q: %v", want, tt.Texts())
 		}
+	}
+	if tt.HasText("Nereye") { // no choice of another sync (#727)
+		t.Errorf("the sync's modes show: %v", tt.Texts())
 	}
 }
 

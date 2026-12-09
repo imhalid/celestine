@@ -124,7 +124,9 @@ func (a *app) fieldCaretAt(text string, caret int, o caretLook, cw float32) (ui.
 	if weight == 0 {
 		weight = 400
 	}
-	l := ui.ShapeRichTextWith([]ui.Span{{Text: text, Font: o.family, Size: o.size, Weight: weight}}, a.font, shape)
+	// in the window's typeface, as the field draws its letters: the editor's (a.font) may be another, whose height
+	// would put the caret above or below them (#727)
+	l := ui.ShapeRichTextWith([]ui.Span{{Text: text, Font: o.family, Size: o.size, Weight: weight}}, ui.Font{Family: a.appFont(), Size: o.size}, shape)
 	u := units(text, caret)
 	c := l.CaretAt(ui.TextCaretPosition{Index: u, Affinity: ui.TextDownstream})
 	full := c

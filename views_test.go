@@ -984,7 +984,7 @@ func TestPageHeadByKeys(t *testing.T) {
 	if !tt.Focused(locales.CommonAddProperty()) {
 		t.Fatalf("↑ on the first line did not go to the head's button (%d stops)", pn.head.n)
 	}
-	if tt.HasText(locales.PropsAddCoverImage()) || tt.HasText("Yazar") == false {
+	if tt.HasText("Kapak resmi ekle") || tt.HasText("Add a cover image") || tt.HasText("Yazar") == false {
 		t.Fatal("the head shows the cover's button, or the empty value does not say its property's name (#722)")
 	}
 	tt.Key(0, ui.KeyUp) // the property's value

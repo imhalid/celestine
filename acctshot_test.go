@@ -36,7 +36,7 @@ func key(tt *ui.Tester, k ui.Key) {
 // Enter in a field goes on to the next.
 func TestAccountSignInByKeys(t *testing.T) {
 	a, tt := signedOutAccount(t)
-	if tt.HasText(msg("common_off")) || tt.HasText(msg("folder")) {
+	if tt.HasText("Kapalı") || tt.HasText("Sunucu") {
 		t.Fatalf("the sync's modes show signed out: %v", tt.Texts())
 	}
 	invite, login := locales.AccountOpenAccountWithInvite(), locales.AccountSign()
@@ -187,6 +187,9 @@ func TestAccountSignedInByKeys(t *testing.T) {
 	a.openAccount()
 	tt.Frame()
 	tt.Advance(600 * time.Millisecond)
+	if tt.HasText("Kapalı") || tt.HasText("Sunucu") { // the account's screen is the account's sync alone (#727)
+		t.Fatalf("the sync's modes show signed in: %v", tt.Texts())
+	}
 	out := locales.AccountSignOut()
 	for range 12 {
 		if tt.Focused(out) {
