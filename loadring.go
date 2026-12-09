@@ -46,27 +46,3 @@ func paintRing(p *ui.Painter, r ui.Rect, t time.Time, ink ui.Color) {
 	p.Fill(ui.Rect{X: hx - 1.3, Y: hy - 1.3, W: 2.6, H: 2.6}, ink, 1.3)
 	p.Shadow(ui.Rect{X: hx - 1, Y: hy - 1, W: 2, H: 2}, 1, 0, 0, 5, 0, ink.Alpha(0.55))
 }
-
-// paintSyncLine paints the sync's line in r, filled to k (0 to 1): a faint track, and the part done in white with a
-// glow at its end.
-func paintSyncLine(p *ui.Painter, r ui.Rect, k float32) {
-	k = max(0, min(1, k))
-	p.Fill(r, ui.RGBA(255, 255, 255, 0.14), r.H/2)
-	if k <= 0 {
-		return
-	}
-	done := ui.Rect{X: r.X, Y: r.Y, W: r.W * k, H: r.H}
-	p.Shadow(done, r.H/2, 0, 0, 6, 0, ui.RGBA(255, 255, 255, 0.45))
-	p.Fill(done, ui.RGBA(255, 255, 255, 0.92), r.H/2)
-}
-
-// syncShow is what the clock's pane shows of a sync: whether a pass is going, and how far it is through its files.
-type syncShow struct {
-	busy        bool
-	done, total int
-}
-
-// syncShown is the sync as the clock's pane shows it.
-func (a *app) syncShown() syncShow {
-	return syncShow{busy: a.sy.busy, done: a.sy.progDone, total: a.sy.progTotal}
-}

@@ -78,25 +78,43 @@ func TestToastsInClockPane(t *testing.T) {
 	}
 }
 
-// TestClockPaneSyncWidens: a sync that starts while a notice is in the pane of the day and the time widens the pane
-// by its ring, rather than pushing the time out of the pane's right edge (#728).
-func TestClockPaneSyncWidens(t *testing.T) {
+// TestClockSaysNoSync: the pane of the day and the time says nothing of a sync, which the status bar says: its width
+// is the same while the library syncs, closed and with a notice in it, and the time stays in it (#729).
+func TestClockSaysNoSync(t *testing.T) {
 	a, tt, _ := viewsLibrary(t)
 	tt.Frame()
+	closed := a.clockAt
+	syncing := func() {
+		a.sy.busy, a.sy.progDone, a.sy.progTotal = true, 3, 10
+		for range 20 {
+			tt.Frame()
+			tt.Advance(30 * time.Millisecond)
+		}
+	}
+	syncing()
+	if a.clockAt != closed {
+		t.Fatalf("the clock was %v, syncing %v", closed, a.clockAt)
+	}
+	a.sy.busy = false
 	a.do(func() error { a.toastOf(toastInfo, "Synced", "", nil); return nil })
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
-	edge := a.clockAt.X + a.clockAt.W
-	a.sy.busy, a.sy.progDone, a.sy.progTotal = true, 3, 10
-	for range 20 {
-		tt.Frame()
-		tt.Advance(30 * time.Millisecond)
-	}
+	syncing()
 	at, ok := tt.Find("15:00")
 	if !ok {
 		t.Fatalf("no time: %v", tt.Texts())
 	}
-	if at.X+at.W > edge-22 { // the clock's face is after it, in the pane
+	if edge := closed.X + closed.W; at.X+at.W > edge-22 { // the clock's face is after it, in the pane
 		t.Fatalf("the time ends at %v, past the pane's %v less its face", at.X+at.W, edge)
+	}
+}
+
+// TestStatusBarSaysSyncing: while a pass goes, the status bar says the library is syncing (#729).
+func TestStatusBarSaysSyncing(t *testing.T) {
+	a, tt, _ := viewsLibrary(t)
+	a.settings.SyncMode, a.sy.status, a.sy.busy = "dir", "x", true
+	tt.Frame()
+	if !tt.HasText("⇅ " + msg("sync_syncing")) {
+		t.Fatalf("the status bar does not say the sync: %v", tt.Texts())
 	}
 }

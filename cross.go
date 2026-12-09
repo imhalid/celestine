@@ -1176,7 +1176,7 @@ func (a *app) crossTop(c *ui.Context) {
 		}
 		clock := ui.Box(c.Key("cross-clock")).Shrink(0).Height(clockLineH).MinWidth(minW)
 		if !busy {
-			xmbClockLook(clock).Children(func() { clockLine(c, now, a.syncShown()) }) // as wide as its line
+			xmbClockLook(clock).Children(func() { clockLine(c, now) })
 		}
 		a.clockAt, a.clockSeq = clock.LayoutBounds(), a.frameSeq
 	})
@@ -1215,48 +1215,13 @@ func xmbClockLook(e ui.Element) ui.Element {
 }
 
 // clockLine is the line of the day and the time in their pane, at its right: the day a little quieter, a thin rule,
-// the time in full white, and the clock's face at the end, as the PS3 had it. While the library syncs, the PS3's ring
-// turns before the day, and a thin line of light along the pane's foot fills as the pass goes through its files. As
-// the pass ends the line fills to its end, and both fade out where they stand while the ring's room closes, so the
-// pane narrows under them: nothing of theirs is left behind it as it does. It returns how much wider than the day and
-// the time alone the ring makes it, which a pane of a set width (clockPane) must take in, or the line runs out of it.
-func clockLine(c *ui.Context, now time.Time, sy syncShow) float32 {
+// the time in full white, and the clock's face at the end, as the PS3 had it. It says nothing of a sync, which the
+// status bar says (#729), so that the pane is as wide whatever the library is doing.
+func clockLine(c *ui.Context, now time.Time) {
 	day, at := crossDay(now)
 	line := ui.Row(c.Key("clock-line")).FillWidth().Height(clockLineH).Padding(0, 7, 0, 14).Gap(7).AlignItems(ui.Center).
 		Justify(ui.End).Label(dateTime(now, false))
-	// the pass as last seen going, kept while the ring and the line fade out
-	last := ui.Local(line, "sync", func() syncShow { return syncShow{} })
-	if sy.busy {
-		*last = sy
-	}
-	on := float32(0)
-	if sy.busy {
-		on = 1
-	}
-	k := line.AnimateTo("sync", on, syncFade)
 	line.Children(func() {
-		if sy.busy || k > 0.004 {
-			// the ring's room, its gap to the day taken back as it closes; it says the pass is going from its first
-			// frame, before it has opened
-			room := ui.Box(c.Key("clock-ring-room")).Width(18*k).Height(15).Shrink(0).Margin(0, -7*(1-k), 0, 0)
-			if sy.busy {
-				room.Label(locales.SyncSyncing())
-			}
-			room.Children(func() {
-				// it grows and shrinks from its left, so it is never wider than its room and over the day
-				loadingRing(c.Key("clock-ring"), 15, crossInk).Absolute().Left(0).Top(0).
-					Opacity(k).Scale(k, k).TransformOrigin(0, 0.5)
-			})
-		}
-		if k > 0.004 && last.total > 0 {
-			done := float32(1) // a pass that ended went through all its files
-			if sy.busy {
-				done = float32(last.done) / float32(last.total)
-			}
-			bar := ui.Box(c.Key("clock-sync")).Absolute().Left(12).Right(12).Bottom(3).Height(2).PassThrough().Opacity(k)
-			f := bar.AnimateTo("done", done, springShift)
-			bar.Draw(func(p *ui.Painter, r ui.Rect) { paintSyncLine(p, r, f) })
-		}
 		if day != "" {
 			ui.Text(c, day).FontSize(13.5).FontWeight(520).TextColor(crossInk.Alpha(0.74)).FontFeatures("tnum").NoWrap().
 				TextShadow(0, 1, 2, crossShadow)
@@ -1278,18 +1243,10 @@ func clockLine(c *ui.Context, now time.Time, sy syncShow) float32 {
 		m := face.AnimateTo("m", mins, clockTick)
 		face.Draw(func(p *ui.Painter, r ui.Rect) { paintClock(p, r, m) })
 	})
-	if sy.busy || k > 0.004 {
-		return 25 * k // the ring's room and its gap to the day, less the gap its margin takes back as it closes
-	}
-	return 0
 }
 
-// syncFade is how the sync's ring and line come and go in the clock's pane, and clockTick how the clock's minute hand
-// steps on.
-var (
-	syncFade  = ui.Animation{Duration: 260 * time.Millisecond}
-	clockTick = ui.Animation{Spring: ui.SpringOptions{Duration: 520 * time.Millisecond, Bounce: 0.38}}
-)
+// clockTick is how the clock's minute hand steps on.
+var clockTick = ui.Animation{Spring: ui.SpringOptions{Duration: 520 * time.Millisecond, Bounce: 0.38}}
 
 // crossDay is t's day and its time as the PS3 wrote them at the top right, short: "12/4" and "10:21 AM", "4.12" and
 // "10:21".

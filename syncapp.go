@@ -767,9 +767,14 @@ func (a *app) dropAllConflicts(files []string) error {
 	return firstErr
 }
 
-// syncBadge is the state, in the status bar.
+// syncBadge is the state, in the status bar: while a pass goes, that it is syncing, which the clock no longer says
+// (#729).
 func (a *app) syncBadge(c *ui.Context) {
-	if a.settings.SyncMode == "" || a.sy.status == "" {
+	status := a.sy.status
+	if a.sy.busy {
+		status = locales.SyncSyncing()
+	}
+	if a.settings.SyncMode == "" || status == "" {
 		return
 	}
 	cl := ryugo.From(c).Colors
@@ -780,11 +785,11 @@ func (a *app) syncBadge(c *ui.Context) {
 	case a.sy.err != "":
 		col = cl.Up
 	}
-	b := ui.Row(c.Key("sync-badge")).Padding(2, 6).Radius(rad(6)).Label(locales.SyncSummary(a.sy.status)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	b := ui.Row(c.Key("sync-badge")).Padding(2, 6).Radius(rad(6)).Label(locales.SyncSummary(status)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 	if b.Hovered() {
 		b.Background(c.Theme().SurfaceHover)
 	}
-	b.Children(func() { ui.Text(c, "⇅ "+a.sy.status).FontSize(11.5).TextColor(col) })
+	b.Children(func() { ui.Text(c, "⇅ "+status).FontSize(11.5).TextColor(col) })
 	if b.Clicked() { // the account's screen
 		a.openAccount()
 	}
