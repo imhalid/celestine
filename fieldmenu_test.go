@@ -44,9 +44,9 @@ func TestFieldsOpenTheAppMenu(t *testing.T) {
 	if a.pane().page.Props["yazar"] != "Herbert" {
 		t.Fatalf("pasted: %q", a.pane().page.Props["yazar"])
 	}
-	// the collection's property is deleted in its settings, not from a page (#487)
-	if items := open("Özellik: Yazar"); !has(items, "props_editPropertyMenu") || has(items, "common_deleteProperty") {
-		t.Fatalf("name's menu: %v", items)
+	// the collection's property is deleted in its settings, not from a page (#487); its menu lives on the value (#722)
+	if items := open("Yazar değeri"); !has(items, "props_editPropertyMenu") || has(items, "common_deleteProperty") {
+		t.Fatalf("value's property menu: %v", items)
 	}
 }
 
