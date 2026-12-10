@@ -664,3 +664,13 @@ func TestCrossFolderMoves(t *testing.T) {
 		t.Fatalf("the folder's column stayed: %+v", cs.crossOut)
 	}
 }
+
+// TestGlassQuant verifies that channel quantization never overflows uint8 (e.g., white 255 stays 255).
+func TestGlassQuant(t *testing.T) {
+	cases := [][2]uint8{{0, 0}, {8, 0}, {9, 17}, {127, 119}, {247, 255}, {255, 255}}
+	for _, tc := range cases {
+		if got := glassQuant(tc[0]); got != tc[1] {
+			t.Fatalf("glassQuant(%d) = %d, want %d", tc[0], got, tc[1])
+		}
+	}
+}
