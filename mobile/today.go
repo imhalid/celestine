@@ -30,6 +30,11 @@ type editorState struct {
 	saveAt       time.Time          // debounced autosave deadline
 	writing      bool               // body editor currently focused and editable
 	keyboard     bool               // keyboard was open on the previous frame (#656)
+	statsVer     uint64
+	statsReady   bool
+	words        int
+	doneTasks    int
+	totalTasks   int
 }
 
 func (a *app) todayDraftState() editorState {
@@ -172,8 +177,13 @@ func (a *app) todayView(c *ui.Context) {
 	if day.IsZero() {
 		day = startOfDay(now)
 	}
-	words := wordCount(ed.doc.Text().PlainText())
-	doneTasks, totalTasks := countTodayTasks(ed.doc)
+	if ver := ed.doc.Version(); !ed.statsReady || ed.statsVer != ver {
+		ed.words = wordCount(ed.doc.Text().PlainText())
+		ed.doneTasks, ed.totalTasks = countTodayTasks(ed.doc)
+		ed.statsVer, ed.statsReady = ver, true
+	}
+	words := ed.words
+	doneTasks, totalTasks := ed.doneTasks, ed.totalTasks
 	top, _, bottom, _ := c.SafeArea()
 	skyInset = top
 

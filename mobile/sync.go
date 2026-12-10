@@ -135,12 +135,14 @@ func (a *app) signIn() {
 				a.sy.signErr = serverWords(err.Error())
 				return
 			}
-			if err := secrets.Set(secretToken, []byte(token)); err == nil {
-				err = secrets.Set(secretKey, []byte(base64.StdEncoding.EncodeToString(key)))
-				if err != nil {
-					a.sy.signErr = err.Error()
-					return
-				}
+			if err := secrets.Set(secretToken, []byte(token)); err != nil {
+				a.sy.signErr = err.Error()
+				return
+			}
+			if err := secrets.Set(secretKey, []byte(base64.StdEncoding.EncodeToString(key))); err != nil {
+				secrets.Delete(secretToken)
+				a.sy.signErr = err.Error()
+				return
 			}
 			a.sy.token, a.sy.key, a.sy.loaded = token, key, true
 			a.sy.pass = ""
@@ -266,10 +268,15 @@ var mobileSkip = map[string]bool{".git": true, library.VaultDir: true}
 func syncOneDay(fsys library.FS, root string, makeRemote func() (library.Remote, error), st *library.SyncState, now time.Time) (library.SyncResult, error) {
 	defer func() { st.Want = nil }()
 	journalDirs, formats := localJournalDirs(fsys, root)
-	if len(journalDirs) == 0 {
+	if len(journalDirs) == 0 || st.Scope == "" {
 		if r, err := makeRemote(); err == nil {
-			if rj, rf, derr := remoteJournalDirs(r); derr == nil && len(rj) > 0 {
-				journalDirs, formats = rj, rf
+			if rj, rf, derr := remoteJournalDirs(r); derr == nil {
+				for d := range rj {
+					journalDirs[d] = true
+				}
+				for f := range rf {
+					formats[f] = true
+				}
 			}
 		}
 	}

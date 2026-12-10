@@ -64,7 +64,12 @@ func (a *app) accountScreen(c *ui.Context, pn *paneState) {
 					}
 					settingCtlW = accountCtlW // the controls in one column, their buttons as wide as it (settingRowIn)
 					defer func() { settingCtlW = 0 }()
-					ui.Column(c).FillWidth().Gap(18).Children(func() { a.settingsSync(c) })
+					ui.Column(c).FillWidth().Gap(18).Children(func() {
+						a.settingsSync(c)
+						if a.settings.AccountUser != "" && a.settings.SyncToken != "" {
+							a.acctManage(c)
+						}
+					})
 				})
 			}
 			if ryugo.From(c).Dark {

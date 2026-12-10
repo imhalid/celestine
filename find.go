@@ -241,7 +241,11 @@ func (a *app) findBar(c *ui.Context, pn *paneState) {
 		if f.replace {
 			ui.Row(c.Key("find-replace-row")).Gap(6).AlignItems(ui.Center).Padding(0, 0, 0, 32).Transition(xmbRise).Children(func() {
 				in := a.fieldMenu(xmbInput(c.Key("find-with"), &f.with, ryugo.InputOptions{Label: locales.QueryReplaceWith(), Placeholder: locales.QueryReplaceWith(), Size: ryugo.Sm}), &f.with, fieldOpts{oneLine: true})
-				if in.Submitted() {
+				switch {
+				case in.Shortcut(0, ui.KeyEscape):
+					a.closeFindIn(pn)
+					return
+				case in.Submitted():
 					a.replaceMatch(pn, false)
 				}
 				if xmbButton(c.Key("replace-one"), locales.CommonChange(), ryugo.ButtonOptions{Size: ryugo.Sm, Disabled: len(f.matches) == 0}).Clicked() {

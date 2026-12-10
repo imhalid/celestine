@@ -29,6 +29,15 @@ type fieldCaret struct {
 	erased int     // and erased
 	scroll float32 // how far its line is scrolled, kept as MyGo keeps it
 	fx     caretfx.FX
+	layKey fieldLayKey
+	lay    *ui.TextLayout
+}
+
+type fieldLayKey struct {
+	text, family, appFont string
+	size, cw              float32
+	weight                int
+	area                  bool
 }
 
 // caretLook is how a field lays its text out, what its caret is found by: the size, weight and family of its
@@ -125,8 +134,14 @@ func (a *app) fieldCaretAt(text string, caret int, o caretLook, cw float32) (ui.
 		weight = 400
 	}
 	// in the window's typeface, as the field draws its letters: the editor's (a.font) may be another, whose height
-	// would put the caret above or below them (#727)
-	l := ui.ShapeRichTextWith([]ui.Span{{Text: text, Font: o.family, Size: o.size, Weight: weight}}, ui.Font{Family: a.appFont(), Size: o.size}, shape)
+	// would put the caret above or below them (#727). Memoize by layout key so idle focused frames avoid re-shaping.
+	appFont := a.appFont()
+	lk := fieldLayKey{text: text, family: o.family, appFont: appFont, size: o.size, cw: shape.Width, weight: weight, area: o.area}
+	l := a.fc.lay
+	if l == nil || a.fc.layKey != lk {
+		l = ui.ShapeRichTextWith([]ui.Span{{Text: text, Font: o.family, Size: o.size, Weight: weight}}, ui.Font{Family: appFont, Size: o.size}, shape)
+		a.fc.layKey, a.fc.lay = lk, l
+	}
 	u := units(text, caret)
 	c := l.CaretAt(ui.TextCaretPosition{Index: u, Affinity: ui.TextDownstream})
 	full := c

@@ -34,15 +34,21 @@ func glassIcon(c *ui.Context, glyph *ui.SVG, tint ui.Color, size float32) ui.Ele
 	return ui.Image(c, glassBitmap(glyph, tint)).Width(size).Height(size).Shrink(0)
 }
 
-// glassBitmap is glyph's glass picture in tint, made the first time it is asked for.
+// glassBitmap is glyph's glass picture in tint, made the first time it is asked for. Tints are quantized to 16 steps
+// per channel and the cache is bounded so large vault image libraries never leak unbounded RGBA bitmaps/GPU textures.
 func glassBitmap(glyph *ui.SVG, tint ui.Color) *ui.Bitmap {
-	k := glassKey{glyph, [4]uint8{tint.R, tint.G, tint.B, tint.A}}
+	q := func(v uint8) uint8 { return (v + 8) / 17 * 17 }
+	qt := ui.Color{R: q(tint.R), G: q(tint.G), B: q(tint.B), A: tint.A}
+	k := glassKey{glyph, [4]uint8{qt.R, qt.G, qt.B, qt.A}}
 	glassMu.Lock()
 	defer glassMu.Unlock()
 	if b, ok := glassCache[k]; ok {
 		return b
 	}
-	b := ui.NewBitmap(glassImage(glyph, tint, glassPx))
+	if len(glassCache) >= 96 {
+		clear(glassCache)
+	}
+	b := ui.NewBitmap(glassImage(glyph, qt, glassPx))
 	glassCache[k] = b
 	return b
 }

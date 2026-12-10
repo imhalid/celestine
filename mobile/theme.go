@@ -150,7 +150,36 @@ func init() {
 	pal, dark = paletteOf(curSky)
 }
 
+type themeCacheKey struct {
+	minute   int64
+	pref     string
+	hasWx    bool
+	kind     weatherKind
+	sunrise  float32
+	sunset   float32
+	solarDay string
+}
+
+var (
+	themeKey   themeCacheKey
+	themeReady bool
+	cachedTh   *ui.Theme
+)
+
 func themeOf(now time.Time, pref string, wx weatherInfo) (*ui.Theme, bool) {
+	loc := now.Local()
+	k := themeCacheKey{
+		minute:   loc.Unix() / 60,
+		pref:     pref,
+		hasWx:    wx.HasWeather,
+		kind:     wx.Kind,
+		sunrise:  wx.SunriseHr,
+		sunset:   wx.SunsetHr,
+		solarDay: wx.SolarDay,
+	}
+	if themeReady && k == themeKey {
+		return cachedTh, dark
+	}
 	curSky = skyAt(now, pref, wx)
 	p, isDark := paletteOf(curSky)
 	pal, dark = p, isDark
@@ -166,6 +195,7 @@ func themeOf(now time.Time, pref string, wx weatherInfo) (*ui.Theme, bool) {
 	t.Danger = p.danger
 	t.Selection = p.accent.Alpha(0.22)
 	t.Focus = p.accent.Alpha(0.45)
+	themeKey, themeReady, cachedTh = k, true, t
 	return t, isDark
 }
 

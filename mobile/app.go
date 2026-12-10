@@ -223,11 +223,12 @@ func (a *app) noticeView(c *ui.Context) {
 	if a.notice == "" {
 		return
 	}
-	if a.now().Sub(a.noticeAt) > noticeFor {
+	left := noticeFor - a.now().Sub(a.noticeAt)
+	if left <= 0 {
 		a.notice = ""
 		return
 	}
-	c.AnimationFrame()
+	c.After(left)
 	ui.Overlay(c, func() {
 		_, _, bottom, _ := c.SafeArea()
 		ui.Row(c.Key("notice")).Absolute().Left(0).Right(0).Bottom(24 + bottom).Justify(ui.Center).

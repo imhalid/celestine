@@ -64,11 +64,12 @@ var internalAreas = map[string]bool{
 	"format": true, "release workflow": true, "releases": true, "release": true, "update server": true,
 	"sync worker": true, "site": true, "store": true, "web store": true, "body": true, "build": true, "scripts": true,
 	"nightly": true, "mygo": true, "ryugo": true, "readme": true, "android": true, "web": true, "admin": true,
+	"architecture": true,
 }
 
 // internalWords mark a title as internal wherever they are in it: names of the code, its tools and its servers,
 // and the app's old name.
-var internalWords = regexp.MustCompile(`(?i)\b(ryudit|mygo|ryugo|egoist|worker|cloudflare|r2|wrangler|halid\.dev|go\.mod|gofmt|govulncheck|fuzz|tests?|benchmarks?|nightly|workflow|ci|readme|claude\.md|fable|deploy|wasm|GO-\d{4}-\d+)\b|\.go\b|\bTest[A-Z]\w*|\b[a-z]\w*\.[A-Z]\w*|` + "`")
+var internalWords = regexp.MustCompile(`(?i)\b(ryudit|mygo|ryugo|egoist|worker|cloudflare|r2|wrangler|halid\.dev|go\.mod|gofmt|govulncheck|fuzz|tests?|benchmarks?|nightly|workflow|ci|readme|claude\.md|fable|deploy|wasm|caretPS3|crossView|crossRow|GO-\d{4}-\d+)\b|\.go\b|\bTest[A-Z]\w*|\b[a-z]\w*\.[A-Z]\w*|` + "`")
 
 // parseVersion gives a version tag's numbers, and whether it is a prerelease: a v0.x, or one with a "-".
 func parseVersion(name string) (nums [3]int, pre string, ok bool) {

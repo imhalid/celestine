@@ -128,14 +128,18 @@ func (a *app) pageMenu(p *Page, inPlace bool) []menuItem {
 func (a *app) collectionMenu(coll *Collection) []menuItem {
 	out := []menuItem{
 		{title: "common_open", glyph: iconStack, run: func() { a.openCollection(coll) }},
-		{title: "common_rename", glyph: iconEdit, run: func() { a.startRename(coll, collDisplayName(coll)) }},
-		{title: newPageLabel(coll), glyph: iconPlus, run: func() { a.newPage(coll, nil) }},
-		{title: "settings2", glyph: iconSettings, run: func() { a.openCollSettings(coll, 0) }},
-		{title: map[bool]string{true: locales.CommandsChangeBanner(), false: locales.CommandsAddBanner()}[coll.Banner != ""], glyph: iconCover, run: func() { a.pickBanner(coll) }},
-		{title: map[bool]string{true: "unpin", false: "pin"}[coll.Pinned], group: "~", glyph: iconPin, run: func() { a.pinCollection(coll, !coll.Pinned) }},
-		{title: "moveUp", glyph: iconMoveUp, run: func() { a.moveCollection(coll, -1) }},
-		{title: "moveDown", glyph: iconMoveDown, run: func() { a.moveCollection(coll, 1) }},
 	}
+	if !coll.Journal { // the journal has no inline rename field on the cross or collection head
+		out = append(out, menuItem{title: "common_rename", glyph: iconEdit, run: func() { a.startRename(coll, collDisplayName(coll)) }})
+	}
+	out = append(out,
+		menuItem{title: newPageLabel(coll), glyph: iconPlus, run: func() { a.newPage(coll, nil) }},
+		menuItem{title: "settings2", glyph: iconSettings, run: func() { a.openCollSettings(coll, 0) }},
+		menuItem{title: map[bool]string{true: locales.CommandsChangeBanner(), false: locales.CommandsAddBanner()}[coll.Banner != ""], glyph: iconCover, run: func() { a.pickBanner(coll) }},
+		menuItem{title: map[bool]string{true: "unpin", false: "pin"}[coll.Pinned], group: "~", glyph: iconPin, run: func() { a.pinCollection(coll, !coll.Pinned) }},
+		menuItem{title: "moveUp", glyph: iconMoveUp, run: func() { a.moveCollection(coll, -1) }},
+		menuItem{title: "moveDown", glyph: iconMoveDown, run: func() { a.moveCollection(coll, 1) }},
+	)
 	if coll.Banner != "" {
 		out = append(out, menuItem{title: locales.CommandsRemoveBanner(), glyph: iconTrash, danger: true, run: func() { a.removeBanner(coll) }})
 	}

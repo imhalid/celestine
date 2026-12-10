@@ -58,16 +58,20 @@ func (a *app) startRename(item any, name string) {
 	if p, ok := item.(*Page); ok && p.Coll.Journal { // a day is titled by the journal's format
 		return
 	}
-	a.renaming, a.renameText, a.renameFocused = item, name, false
+	if c, ok := item.(*Collection); ok && c.Journal { // the journal has no inline rename field on the cross
+		return
+	}
+	a.renaming, a.renameText, a.renameFocused, a.renameShown = item, name, false, false
 }
 
 // renameField is the field of a row being renamed: Enter or leaving it
 // keeps the new name, Escape the old one.
 func (a *app) renameField(c *ui.Context) {
+	a.renameSeen, a.renameShown = true, true
 	in := a.fieldMenu(xmbInput(c, &a.renameText, ryugo.InputOptions{Label: locales.SidebarNewName(), Size: ryugo.Sm}), &a.renameText, fieldOpts{oneLine: true}).Grow(1).AutoFocus()
 	switch {
 	case in.Shortcut(0, ui.KeyEscape):
-		a.renaming = nil
+		a.renaming, a.renameShown = nil, false
 	case in.Submitted():
 		a.commitRename()
 	case in.Focused():
@@ -80,7 +84,7 @@ func (a *app) renameField(c *ui.Context) {
 func (a *app) commitRename() {
 	name := strings.TrimSpace(a.renameText)
 	item := a.renaming
-	a.renaming = nil
+	a.renaming, a.renameShown = nil, false
 	if name == "" {
 		return
 	}

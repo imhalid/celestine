@@ -277,14 +277,9 @@ func TestAccountSettingsPage(t *testing.T) {
 	a.ac.me = &AcctMe{Username: "ali", Bytes: 5 << 20, Quota: 200 << 20, Devices: []DeviceInfo{{ID: "aaaaaaaaaaaa", Name: "MacBook", Seen: 1, Current: true}, {ID: "bbbbbbbbbbbb", Name: "Telefon", Seen: 1}}}
 	tt.Frame()
 	tt.Advance(100 * time.Millisecond)
-	for _, want := range []string{"Hesap: ali", "Çıkış yap"} {
+	for _, want := range []string{"Hesap: ali", "Çıkış yap", "Şifreyi değiştir", "Hesabı sil", "Telefon"} {
 		if !tt.HasText(want) {
 			t.Errorf("signed in: no %q: %v", want, tt.Texts())
-		}
-	}
-	for _, not := range []string{"Şifreyi değiştir", "Hesabı sil", "MacBook"} {
-		if tt.HasText(not) {
-			t.Errorf("signed in: %q is in the settings, it belongs to the profile", not)
 		}
 	}
 	if tt.HasText("Bu cihazın jetonu") || tt.HasText("Uçtan uca şifreleme") {

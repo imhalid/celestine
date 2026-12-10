@@ -120,9 +120,15 @@ func strandEdge(l, side, drift, z float32, g strandGeom) [3]float32 {
 func strandBladeAt(l, drift, z float32, g strandGeom) strandBlade {
 	thick := g.pitch * 0.5
 	a, b := l-thick/2, l+thick/2
+	cenA, _, wA, halfA := strandFrame(a, drift, z, g)
+	cenB, _, wB, halfB := strandFrame(b, drift, z, g)
 	b0 := strandBlade{l: l}
-	b0.pts = [4][3]float32{strandEdge(a, 1, drift, z, g), strandEdge(b, 1, drift, z, g),
-		strandEdge(b, -1, drift, z, g), strandEdge(a, -1, drift, z, g)}
+	b0.pts = [4][3]float32{
+		add3(cenA, scale3(wA, halfA)),
+		add3(cenB, scale3(wB, halfB)),
+		add3(cenB, scale3(wB, -halfB)),
+		add3(cenA, scale3(wA, -halfA)),
+	}
 	cen, t, w, _ := strandFrame(l, drift, z, g)
 	b0.z = cen[2]
 	n := cross3(w, t) // the blade's face
@@ -664,24 +670,26 @@ func paintStrandMotes(p *ui.Painter, g strandGeom, drift, mx, my, ceil, z, from,
 func paintStrandEdges(p *ui.Painter, g strandGeom, at, drift float32, n int, mx, my, ceil, z, from, to float32) {
 	var edges [2][][3]float32 // each edge's points on the window, with how much of it is seen
 	stepU := g.pitch / 3 / g.fileLen()
+	lightDir := norm3([3]float32{-0.35, -0.7, 0.62})
 	for u := from; u <= to; u += stepU {
 		l := u * g.fileLen()
-		_, t, w, _ := strandFrame(l, drift, z, g)
-		lit := abs32(dot3(cross3(w, t), norm3([3]float32{-0.35, -0.7, 0.62})))
+		cen, t, w, half := strandFrame(l, drift, z, g)
+		lit := abs32(dot3(cross3(w, t), lightDir))
 		file := int(math.Round(float64(u + at)))
 		k := 0.45 + 0.55*lit
 		if file < 0 || file >= n {
 			k *= 0.55
 		}
+		open := strandOpen(u, g.reveal)
 		for e := range 2 {
-			q := strandEdge(l, float32(1-2*e), drift, z, g)
+			q := add3(cen, scale3(w, float32(1-2*e)*half))
 			x, y, f, ok := strandProject(q, g)
 			if !ok {
 				edges[e] = append(edges[e], [3]float32{0, 0, -1})
 				continue
 			}
 			x, y = mx+x, my+y
-			edges[e] = append(edges[e], [3]float32{x, y, k * strandOpen(u, g.reveal) * strandFog(f) * clamp01f((y-ceil+40*z)/(80*z))})
+			edges[e] = append(edges[e], [3]float32{x, y, k * open * strandFog(f) * clamp01f((y-ceil+40*z)/(80*z))})
 		}
 	}
 	// in runs of a few steps, each as bright as its middle: one stroke a run, not one a step

@@ -83,17 +83,21 @@ func (a *app) flushNotices() {
 
 // A toastItem is a toast up.
 type toastItem struct {
-	id      int
-	kind    toastKind
-	text    string
-	action  string // the button's label, or none
-	fn      func()
-	stay    float64   // seconds it stays
-	closing bool      // it is to go now
-	refresh bool      // identical toast arrived while live: extend until on the next frame
-	at      time.Time // when it came, on the window's clock: zero until it is first drawn
-	until   time.Time // when it starts to go
-	goneAt  time.Time // when it started to go; zero while it stays
+	id       int
+	kind     toastKind
+	text     string
+	action   string // the button's label, or none
+	fn       func()
+	stay     float64   // seconds it stays
+	closing  bool      // it is to go now
+	refresh  bool      // identical toast arrived while live: extend until on the next frame
+	at       time.Time // when it came, on the window's clock: zero until it is first drawn
+	until    time.Time // when it starts to go
+	goneAt   time.Time // when it started to go; zero while it stays
+	measured bool      // cached text measurements for clockPane (avoid per-frame shaping at 60 FPS)
+	wordsW   float32
+	spaceW   float32
+	wordCnt  int
 }
 
 // toastState is the toasts up, oldest first.
@@ -452,18 +456,25 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 			actionKey = "⌥⌘Z"
 		}
 	}
-	// the width the notice takes when open, its words on one line if they fit: the pane grows to it from the
-	// width of the time's line, never at once
+	// the width the notice takes when open, its words on one line if they fit: measured once per toast and cached so
+	// 60 FPS toast animation never re-shapes text every frame
 	const padL, padR, gap, barW = 12, 10, 9, 3
-	full := float32(padL + padR + barW + gap + 1)
-	if actionKey != "" {
-		full += a.lineWidth(actionKey, 11, 650) + 18 + gap
-	}
-	for i, word := range strings.Fields(t.text) {
-		if i > 0 {
-			full += a.lineWidth(" ", 13.5, 400)
+	if !t.measured {
+		t.spaceW = a.lineWidth(" ", 13.5, 400)
+		fields := strings.Fields(t.text)
+		t.wordCnt = len(fields)
+		var tw float32
+		for i, word := range fields {
+			if i > 0 {
+				tw += t.spaceW
+			}
+			tw += a.lineWidth(word, 13.5, 400)
 		}
-		full += a.lineWidth(word, 13.5, 400)
+		t.wordsW, t.measured = tw, true
+	}
+	full := float32(padL+padR+barW+gap+1) + t.wordsW
+	if actionKey != "" {
+		full += float32(len(actionKey)*7+18) + gap
 	}
 	full = max(r.W, min(full, 460, r.X+r.W-16))
 	pane := ui.Column(c.Key("clock-pane")).Absolute().Right(w - (r.X + r.W)).Top(r.Y).
@@ -518,9 +529,9 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 				// luminous PS3 semantic tone bar (OK / Warn / Err / Info)
 				ui.Box(c.Key("clock-tone:"+id)).Width(barW).Height(14).Radius(barW/2).Shrink(0).
 					Background(ink.Alpha(0.92)).Shadow(0, 0, 7, 0, ink.Alpha(0.55))
-				a.clockWords(c, id, t.text, words)
+				a.clockWords(c, id, t.text, t.spaceW, words)
 				if actionKey != "" {
-					k := wordIn(words, len(strings.Fields(t.text)))
+					k := wordIn(words, t.wordCnt)
 					ui.Box(c.Key("clock-key:" + id)).Shrink(0).Opacity(k).Children(func() {
 						keyPrompt(c, actionKey)
 					})
@@ -533,14 +544,14 @@ func (a *app) clockPane(c *ui.Context, t *toastItem, in, sheen, out, words float
 // clockWords is a notice's words in the pane, each rising a little and clearing in after the one before it. The pane
 // has no button, not even for an undo: it is said, not reached, as the PS3's were, a pad having nothing to press it
 // with.
-func (a *app) clockWords(c *ui.Context, id string, text string, age float64) {
+func (a *app) clockWords(c *ui.Context, id string, text string, spaceW float32, age float64) {
 	fields := strings.Fields(text)
-	ui.Row(c.Key("clock-words:" + id)).Wrap().GapX(a.lineWidth(" ", 13.5, 400)).GapY(2).Grow(1).MinWidth(0).
+	ui.Row(c.Key("clock-words:" + id)).Wrap().GapX(spaceW).GapY(2).Grow(1).MinWidth(0).
 		Children(func() {
 			for i, word := range fields {
 				k := wordIn(age, i)
 				ui.Text(c, word).FontSize(13.5).TextColor(crossInk).TextShadow(0, 1, 4, crossShadow).NoWrap().
-					Opacity(k).Translate(0, 5*(1-k)).Blur(1.5 * (1 - k))
+					Opacity(k).Translate(0, 5*(1-k))
 			}
 		})
 }

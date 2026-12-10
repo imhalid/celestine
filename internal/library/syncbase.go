@@ -41,15 +41,6 @@ func (st *SyncState) dropBase(name string) {
 	}
 }
 
-// MetaBases keeps the bases in a library file's meta, beside the sync's state.
-type MetaBases struct{ Store *Store }
-
-const baseMetaPrefix = "sync-base:"
-
-func (m MetaBases) Base(name string) []byte          { return m.Store.Meta(baseMetaPrefix + name) }
-func (m MetaBases) SetBase(name string, data []byte) { m.Store.SetMeta(baseMetaPrefix+name, data) }
-func (m MetaBases) DropBase(name string)             { m.Store.DeleteMeta(baseMetaPrefix + name) }
-
 // DirBases keeps the bases in a folder of their own, a file each, named by the hash of the file's name: a folder
 // library's, in the config folder.
 type DirBases struct{ Root string }

@@ -198,6 +198,7 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.bindXMB(c)
 	a.frameNow = c.Now()
 	a.propEditSeen = false
+	a.renameSeen = false
 	a.lockDays()          // the journal's past days locked, today's not (journal.go, #622)
 	if a.wel.win != nil { // it changes with full screen and back
 		a.winRadius = a.wel.win.CornerRadius()
@@ -335,6 +336,8 @@ func (a *app) viewFrame(c *ui.Context) {
 	// own keys (cross.go)
 	if !home && (pn.screen == screenPage && !a.slash.open || pn.screen == screenAccount || !c.FocusTakesText()) && !a.modal() && !a.ctx.open && c.Shortcut(0, ui.KeyEscape) {
 		switch {
+		case pn.screen == screenPage && pn.find.open: // find/replace bar closes before leaving the page
+			a.closeFindIn(pn)
 		case a.panelShown(): // the page's side panel first, beside it: a second press goes back
 			a.closePanel()
 		case pn.screen == screenCollection && pn.bulk.on: // pages being chosen: the choosing ends first (#703)
@@ -346,6 +349,9 @@ func (a *app) viewFrame(c *ui.Context) {
 	a.runLater()
 	if a.propEditing != "" && !a.propEditSeen {
 		a.flushPropEdit()
+	}
+	if a.renaming != nil && a.renameShown && !a.renameSeen { // renameField unmounted (category/folder/screen changed): do not freeze cross keys
+		a.renaming, a.renameShown = nil, false
 	}
 	a.flushNotices()
 	a.toastView(c)
@@ -436,9 +442,6 @@ func (a *app) status(c *ui.Context) {
 				st.TextColor(ryugo.From(c).Colors.Up)
 			}
 		}
-		if !wave { // the wave is always dark (#698)
-			a.themeButton(c)
-		}
 		a.pageButtons(c)
 	})
 }
@@ -450,17 +453,25 @@ func (a *app) pulseDot(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	base := cl.Down
 	host := ui.Box(c.Key("mcp-pulse")).Size(18, 18).Shrink(0)
-	beat := host.Keyframes("beat", []ui.Keyframe{{At: 0, Value: 0}, {At: 1800 * time.Millisecond, Value: 1}},
-		ui.KeyframeOptions{Repeat: ui.RepeatForever})
-	// a second wave, half a beat behind the first
-	late := host.Keyframes("beat2", []ui.Keyframe{{At: 0, Value: 0}, {At: 900 * time.Millisecond, Value: 0}, {At: 2700 * time.Millisecond, Value: 1}},
-		ui.KeyframeOptions{Repeat: ui.RepeatForever})
+	var beat, late float32
+	if !fx.still {
+		beat = host.Keyframes("beat", []ui.Keyframe{{At: 0, Value: 0}, {At: 1800 * time.Millisecond, Value: 1}},
+			ui.KeyframeOptions{Repeat: ui.RepeatForever})
+		// a second wave, half a beat behind the first
+		late = host.Keyframes("beat2", []ui.Keyframe{{At: 0, Value: 0}, {At: 900 * time.Millisecond, Value: 0}, {At: 2700 * time.Millisecond, Value: 1}},
+			ui.KeyframeOptions{Repeat: ui.RepeatForever})
+	}
 	host.Center().Children(func() {
-		for i, v := range []float32{beat, late} {
-			ui.Box(c.Key("wave"+strconv.Itoa(i))).Absolute().Top(4).Left(4).Size(10, 10).Radius(5).
-				Background(base.Alpha(0.5*(1-v)*(1-v))).Scale(1+1.4*v, 1+1.4*v)
+		if !fx.still {
+			for i, v := range []float32{beat, late} {
+				ui.Box(c.Key("wave"+strconv.Itoa(i))).Absolute().Top(4).Left(4).Size(10, 10).Radius(5).
+					Background(base.Alpha(0.5*(1-v)*(1-v))).Scale(1+1.4*v, 1+1.4*v)
+			}
 		}
-		breath := 1 + 0.07*float32(math.Sin(float64(beat)*2*math.Pi))
+		breath := float32(1)
+		if !fx.still {
+			breath = 1 + 0.07*float32(math.Sin(float64(beat)*2*math.Pi))
+		}
 		ui.Box(c.Key("drop")).Size(10, 10).Radius(5).
 			LinearGradient(ryugo.InOklch(ui.LinearGradient{Angle: 180, From: ryugo.Mix(base, ui.Hex("#ffffff"), 0.55), To: ryugo.Mix(base, ui.Hex("#000000"), 0.1)})).
 			Border(1, ryugo.Mix(base, ui.Hex("#d6ffe0"), 0.75)).

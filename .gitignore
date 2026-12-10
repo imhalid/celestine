@@ -21,14 +21,19 @@
 node_modules/
 .dev.vars
 .wrangler/
+.cloudflare/
+
+# local agent/editor tooling
+.claude/
 
 # a local checkout of Ryugo beside this one, while a change there is not yet released
 /go.work
 /go.work.sum
 
-# the admin panel, built from cloudflare/sync/admin by `npm run build`
+# generated Cloudflare sync worker assets
 cloudflare/sync/admin.gen.js
 cloudflare/sync/admin.bin
+cloudflare/sync/landing.gen.js
 
 # release signing key and generated release artifacts
 /release.key

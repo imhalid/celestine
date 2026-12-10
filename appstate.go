@@ -102,6 +102,8 @@ type shellState struct {
 	renaming      any         // the page or collection whose row is a field, being renamed
 	renameText    string
 	renameFocused bool // the field has had the focus: losing it keeps the name
+	renameShown   bool // renameField rendered at least once for the current rename
+	renameSeen    bool // renameField rendered during this frame
 
 	// The journal's days, in date order (sortJournals).
 	daysSorted    uint64   // PagesGen when the journals' days were last put in date order

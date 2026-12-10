@@ -96,6 +96,7 @@ func (a *app) trashPage(p *Page) {
 		return
 	}
 	a.sound(cross.CueDelete)
+	wasHome := a.atHome(a.pane()) // capture before dropFromView clears pn.page
 	open := pageUnder(a.pane().page, p)
 	if open {
 		a.flush()
@@ -108,9 +109,8 @@ func (a *app) trashPage(p *Page) {
 	a.trashed = item
 	a.dropFromView(func(q *Page) bool { return pageUnder(q, p) }, func(*Collection) bool { return false })
 	if open {
-		home := a.atHome(a.pane()) // from the cross, which stays: the page was the one last open, not shown
 		a.pane().page, a.pane().doc = nil, nil
-		if home {
+		if wasHome {
 			return
 		}
 		if p.Parent != nil {
@@ -138,6 +138,7 @@ func (a *app) trashCollection(c *Collection) {
 		return
 	}
 	a.sound(cross.CueDelete)
+	wasHome := a.atHome(a.pane())
 	if a.pane().page != nil && a.pane().page.Coll == c {
 		a.flush()
 		a.pane().page, a.pane().doc = nil, nil
@@ -151,6 +152,9 @@ func (a *app) trashCollection(c *Collection) {
 	a.dropFromView(func(*Page) bool { return false }, func(x *Collection) bool { return x == c })
 	if a.pane().coll == c {
 		a.pane().coll = nil
+	}
+	if wasHome { // trashed from the cross: stay on the cross
+		return
 	}
 	if a.pane().page == nil && a.pane().coll == nil {
 		for _, o := range a.lib.Collections {

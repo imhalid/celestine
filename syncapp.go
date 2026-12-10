@@ -842,7 +842,20 @@ func (a *app) settingsSync(c *ui.Context) {
 	cl := ryugo.From(c).Colors
 	s := &a.settings
 	if s.SyncMode == "" {
-		ui.Text(c, locales.SyncSyncOffLibraryOnly()).FontSize(13).TextColor(cl.Muted).Wrap()
+		if s.AccountUser != "" && s.SyncToken != "" {
+			a.accountSection(c)
+		}
+		settingGroup(c, "set-sync-off", func() {
+			settingRow(c, locales.SyncSyncOffLibraryOnly(), "", func() {
+				if s.AccountUser != "" && s.SyncToken != "" {
+					if xmbButton(c.Key("sync-resume"), locales.SettingsOn(), ryugo.ButtonOptions{Size: ryugo.Sm, Block: settingCtlW > 0}).Clicked() {
+						s.SyncMode = "server"
+						a.saveSettings()
+						a.syncNow()
+					}
+				}
+			})
+		})
 		return
 	}
 	if s.SyncMode == "server" {

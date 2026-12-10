@@ -173,7 +173,7 @@ func settingDefsFor(macOS bool) []settingDef {
 			for _, o := range []struct {
 				name string
 				ms   int
-			}{{"Off", 0}, {"Slow", 1000}, {"Normal", 530}, {"Fast", 350}} {
+			}{{"caretBlink_off", 0}, {"caretBlink_slow", 1000}, {"caretBlink_normal", 530}, {"caretBlink_fast", 350}} {
 				o := o
 				out = append(out, settingChoice{name: msg(o.name), current: a.settings.CaretBlink == o.ms,
 					set: func(a *app) { a.settings.CaretBlink = o.ms; a.saveSettings() }})

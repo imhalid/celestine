@@ -586,6 +586,7 @@ func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, labe
 	opened := row.Clicked()
 	if row.Focused() {
 		cs.calLine = i
+		handled := true
 		switch {
 		case row.Shortcut(0, ui.KeyUp) && i == 1, row.Shortcut(0, ui.KeyLeft), row.Shortcut(0, ui.KeyEscape):
 			cs.calLine, cs.calKeys = 0, calTries
@@ -603,8 +604,12 @@ func (a *app) calendarLine(c *ui.Context, cs *calendarState, i, n int, key, labe
 			a.showContext(b.X+14, b.Y+b.H, menu())
 		case row.Shortcut(0, ui.KeyEnter), row.Shortcut(0, ui.KeySpace):
 			opened = true
+		default:
+			handled = false
 		}
-		c.Invalidate()
+		if handled {
+			c.Invalidate()
+		}
 	}
 	lit := row.Hovered() || xmbShowsFocus(c, row)
 	switch {

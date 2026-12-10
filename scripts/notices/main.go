@@ -83,9 +83,16 @@ func main() {
 			fmt.Fprintf(w, "```\n%s\n```\n", strings.TrimRight(t, "\n"))
 		}
 	}
-	// what the app's own code was adapted from, and the notices it carries: NOTICE.md, and Zemberek-NLP's, whose
-	// Apache 2.0 asks that it go with the program (the spell checker's morphology, #623)
-	for _, f := range []string{"NOTICE.md", filepath.Join("internal", "spell", "morph", "NOTICE")} {
+	// what the app's own code was adapted from, bundled font licences, and the notices it carries: NOTICE.md,
+	// Zemberek-NLP's Apache 2.0 notice (#623), iBox's MIT licence for the PS3 wave/sound design, and the SIL OFL 1.1
+	// licences for the bundled Geist and DepartureMono fonts.
+	for _, f := range []string{
+		"NOTICE.md",
+		filepath.Join("internal", "spell", "morph", "NOTICE"),
+		filepath.Join("internal", "cross", "LICENSE-ibox"),
+		filepath.Join("assets", "fonts", "Geist-OFL.txt"),
+		filepath.Join("assets", "fonts", "DepartureMono-OFL.txt"),
+	} {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "no", f)

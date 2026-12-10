@@ -64,7 +64,7 @@ EOF
 done
 
 for bin in dist/celestine-linux-*; do
-	case $bin in *.tar.gz) continue ;; esac
+	case $bin in *.tar.gz|*.AppImage) continue ;; esac
 	[ -f "$bin" ] || continue
 	name=$(basename "$bin")
 	dir=$work/$name

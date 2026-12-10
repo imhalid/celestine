@@ -102,13 +102,19 @@ func (a *app) settingOptions(def settingDef) []crossOption {
 
 // settingValue is what def is set to, in words: a row's line under its name.
 func (a *app) settingValue(def settingDef) string {
+	switch def.kind {
+	case setToggle:
+		if def.on(a) {
+			return locales.SettingsOn()
+		}
+		return locales.SettingsOff()
+	case setNumber:
+		return def.fmt(def.val(a))
+	}
 	for _, o := range a.settingOptions(def) {
 		if o.current {
 			return o.label
 		}
-	}
-	if def.kind == setNumber {
-		return def.fmt(def.val(a))
 	}
 	return ""
 }
