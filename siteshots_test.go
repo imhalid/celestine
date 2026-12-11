@@ -250,15 +250,25 @@ func (s *siteShot) page() {
 	s.tt.Advance(400 * time.Millisecond)
 }
 
-// collection opens the collection called name, its page.
+// collection opens the collection called name, its page, as its row on the cross does.
 func (s *siteShot) collection(t *testing.T, name string) {
 	t.Helper()
-	s.tree(name)
-	if err := s.tt.Click("Collection: " + name); err != nil {
-		t.Fatal(err)
+	for _, c := range s.lib.Collections {
+		if c.Name == name {
+			s.a.openCollection(c)
+			s.tt.Frame()
+			s.tt.Advance(600 * time.Millisecond)
+			return
+		}
 	}
-	s.tree(name)
-	s.tt.Advance(600 * time.Millisecond)
+	t.Fatalf("no collection %q", name)
+}
+
+// home shows the cross at the category id, the first of its rows chosen, and lets it settle.
+func (s *siteShot) home(id string) {
+	s.a.crossShow(s.a.pane(), id)
+	s.tt.Frame()
+	s.tt.Advance(1500 * time.Millisecond)
 }
 
 // window saves the whole window, at shotScale.
@@ -299,6 +309,14 @@ func (s *siteShot) around(t *testing.T, label string, pad float32) (x, y, w, h f
 }
 
 var siteScenes = []siteScene{
+	{"home", func(t *testing.T, s *siteShot) {
+		s.home("collections")
+		s.window(t, "home")
+	}},
+	{"home-tasks", func(t *testing.T, s *siteShot) {
+		s.home("tasks")
+		s.window(t, "home-tasks")
+	}},
 	{"editor", func(t *testing.T, s *siteShot) {
 		s.page()
 		s.window(t, "editor")
@@ -306,10 +324,6 @@ var siteScenes = []siteScene{
 	{"table", func(t *testing.T, s *siteShot) {
 		s.collection(t, "Reading list")
 		s.window(t, "table")
-	}},
-	{"board", func(t *testing.T, s *siteShot) {
-		s.collection(t, "Projects")
-		s.window(t, "board")
 	}},
 	{"calendar", func(t *testing.T, s *siteShot) {
 		s.collection(t, "Journal")

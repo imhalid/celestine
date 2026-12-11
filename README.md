@@ -8,6 +8,19 @@ Celestine is a fast, native notes app for Mac, Windows and Linux. You write, and
 space and you have a heading, `-` and you have a list, `[]` and you have a task. The marks disappear as you type, so
 your page always looks finished.
 
+<p align="center"><img src="assets/screenshots/home.png" alt="Celestine's home screen: a bar of categories across a dark blue wave, the collections in a column under it"></p>
+
+<table>
+  <tr>
+    <td><img src="assets/screenshots/editor.png" alt="A page being written: properties, tasks, a quote and a table"></td>
+    <td><img src="assets/screenshots/palette.png" alt="The search over a page, finding pages as you type"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/table.png" alt="A collection as a table of its pages and their properties"></td>
+    <td><img src="assets/screenshots/settings.png" alt="The settings, a column on the home screen"></td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Writing that formats itself.** Headings, lists, tasks, quotes, code, tables and pictures, all from the keyboard.
