@@ -1487,6 +1487,46 @@ func (msgs Messages) CaretBlink() string {
 	return Catalog.Format(msgs.locale, "caretBlink", nil)
 }
 
+// CaretBlinkOff says "Off"
+// in the language the app shows.
+func CaretBlinkOff() string { return In(i18n.Locale()).CaretBlinkOff() }
+
+// CaretBlinkOff says "Off"
+// in the language of msgs.
+func (msgs Messages) CaretBlinkOff() string {
+	return Catalog.Format(msgs.locale, "caretBlink_off", nil)
+}
+
+// CaretBlinkSlow says "Slow"
+// in the language the app shows.
+func CaretBlinkSlow() string { return In(i18n.Locale()).CaretBlinkSlow() }
+
+// CaretBlinkSlow says "Slow"
+// in the language of msgs.
+func (msgs Messages) CaretBlinkSlow() string {
+	return Catalog.Format(msgs.locale, "caretBlink_slow", nil)
+}
+
+// CaretBlinkNormal says "Normal"
+// in the language the app shows.
+func CaretBlinkNormal() string { return In(i18n.Locale()).CaretBlinkNormal() }
+
+// CaretBlinkNormal says "Normal"
+// in the language of msgs.
+func (msgs Messages) CaretBlinkNormal() string {
+	return Catalog.Format(msgs.locale, "caretBlink_normal", nil)
+}
+
+// CaretBlinkFast says "Fast"
+// in the language the app shows.
+func CaretBlinkFast() string { return In(i18n.Locale()).CaretBlinkFast() }
+
+// CaretBlinkFast says "Fast"
+// in the language of msgs.
+func (msgs Messages) CaretBlinkFast() string {
+	return Catalog.Format(msgs.locale, "caretBlink_fast", nil)
+}
+
 // ChangeTheCaret says "Change the caret"
 // in the language the app shows.
 func ChangeTheCaret() string { return In(i18n.Locale()).ChangeTheCaret() }
