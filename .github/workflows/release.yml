@@ -123,7 +123,7 @@ jobs:
           BUDGET_MB: 50 # the builds are 27-31 MB (v0.1.0); over this the release stops
         run: |
           scripts/build.sh
-          GOOS=js GOARCH=wasm go build -o /dev/null . # the web's build is in the gate too
+          GOOS=js GOARCH=wasm go build -o /dev/null ./app # the web's build is in the gate too
           ls -l dist
       - name: package
         run: |

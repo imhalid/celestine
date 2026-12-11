@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"log"
@@ -18,6 +17,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/imhalid/celestine/assets"
 	"github.com/imhalid/celestine/internal/backup"
 	caretfx "github.com/imhalid/celestine/internal/caret"
 	"github.com/imhalid/celestine/internal/updater"
@@ -110,12 +110,7 @@ func withoutMCPFlag(args []string) ([]string, bool) {
 
 // appIcon is the app's icon, for its window and its Dock (assets/): in the Dock's shape, a rounded
 // square with room around it. winIcon is the one Windows has, the picture filling its square.
-//
-//go:embed assets/icon-512.png
-var appIcon []byte
-
-//go:embed assets/icon-win.png
-var winIcon []byte
+var appIcon, winIcon = assets.Icon, assets.WinIcon
 
 func main() {
 	keychain = systemKeychain() // the secrets of the settings, out of the file (keychain.go); also needed by `celestine mcp` (#165)

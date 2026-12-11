@@ -78,7 +78,7 @@ jobs:
             # them compiled (#580), and the AppImages it packs (scripts/appimage.sh, #513): a broken package is found
             # before a tag
             BUDGET_MB=50 scripts/build.sh && scripts/appimage.sh || exit 1
-            GOOS=js GOARCH=wasm go build -o /dev/null .
+            GOOS=js GOARCH=wasm go build -o /dev/null ./app
           } 2>&1 | tee report/builds.txt
       - name: the library under the race detector
         id: race
@@ -102,9 +102,9 @@ jobs:
         run: |
           set -o pipefail
           ok=0
-          go test -count=1 -run '^TestPerfBudget$' -v . 2>&1 | tee report/perf.txt || ok=1
+          go test -count=1 -run '^TestPerfBudget$' -v ./app 2>&1 | tee report/perf.txt || ok=1
           # the benchmarks whatever the budgets said: their figures are what to compare from one evening to the next
-          PERF_PAGES="" go test -run '^$' -bench 'BigLibrary' -benchmem -benchtime 5x . 2>&1 | tee report/bench.txt || ok=1
+          PERF_PAGES="" go test -run '^$' -bench 'BigLibrary' -benchmem -benchtime 5x ./app 2>&1 | tee report/bench.txt || ok=1
           exit $ok
       - name: govulncheck
         id: vuln

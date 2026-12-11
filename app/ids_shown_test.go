@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -14,7 +15,10 @@ import (
 // the collection's settings and view, the statistics, the trash, the shortcuts and the palette's modes.
 func TestNoIDShown(t *testing.T) {
 	var en map[string]any
-	b, _ := os.ReadFile("locales/en.json")
+	b, err := os.ReadFile(filepath.Join(repoRoot, "locales", "en.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	json.Unmarshal(b, &en)
 	isID := func(s string) bool {
 		for _, w := range strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == ':' || r == '(' || r == ')' || r == '·' }) {

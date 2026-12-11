@@ -249,7 +249,10 @@ func verbsOf(s string) string {
 // English, and nothing else; every message parses as ICU MessageFormat and has the same fmt verbs in every
 // language; every message is said.
 func TestCatalogs(t *testing.T) {
-	files, _ := filepath.Glob("locales/*.json")
+	files, _ := filepath.Glob(filepath.Join(repoRoot, "locales", "*.json"))
+	if len(files) == 0 {
+		t.Fatal("no catalogs in locales/")
+	}
 	cats := map[string]map[string]string{}
 	for _, f := range files {
 		b, err := os.ReadFile(f)
@@ -314,9 +317,11 @@ func TestCatalogs(t *testing.T) {
 	// table ("collectionSettings", "moveToTrash: " + a title)
 	var code strings.Builder
 	srcs, _ := filepath.Glob("*.go")
-	if intSrcs, _ := filepath.Glob("internal/*/*.go"); len(intSrcs) > 0 {
-		srcs = append(srcs, intSrcs...)
+	intSrcs, _ := filepath.Glob(filepath.Join(repoRoot, "internal", "*", "*.go"))
+	if len(intSrcs) == 0 {
+		t.Fatal("no sources in internal/")
 	}
+	srcs = append(srcs, intSrcs...)
 	for _, f := range srcs {
 		if !strings.HasSuffix(f, "_test.go") && f != "i18n_keys.go" {
 			b, _ := os.ReadFile(f)
@@ -325,7 +330,10 @@ func TestCatalogs(t *testing.T) {
 	}
 	// the Worker's errors come to the app in Turkish and are said through T (account.go)
 	for _, f := range []string{"cloudflare/sync/auth.js", "cloudflare/sync/worker.js"} {
-		b, _ := os.ReadFile(f)
+		b, err := os.ReadFile(filepath.Join(repoRoot, f))
+		if err != nil {
+			t.Fatal(err)
+		}
 		code.Write(b)
 	}
 	all := code.String()

@@ -12,10 +12,13 @@ import (
 
 var archTableTokenRe = regexp.MustCompile("`([^`]+)`")
 
+// repoRoot is the repository's root, seen from the app's folder, where its tests run.
+const repoRoot = ".."
+
 // TestArchitectureLayoutComplete verifies that every non-test Go file and top-level
 // resource directory is explicitly listed in the ## Layout table of docs/architecture.md.
 func TestArchitectureLayoutComplete(t *testing.T) {
-	docBytes, err := os.ReadFile(filepath.Join("docs", "architecture.md"))
+	docBytes, err := os.ReadFile(filepath.Join(repoRoot, "docs", "architecture.md"))
 	if err != nil {
 		t.Fatalf("read docs/architecture.md: %v", err)
 	}
@@ -44,7 +47,7 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 		}
 	}
 
-	for _, dir := range []string{"internal/library/", "locales/", "web/", "mobile/", "cloudflare/", "scripts/"} {
+	for _, dir := range []string{"app/", "assets/", "internal/library/", "locales/", "web/", "mobile/", "cloudflare/", "scripts/"} {
 		if !listed[dir] {
 			t.Errorf("directory %q missing from docs/architecture.md Layout table", dir)
 		}
@@ -61,12 +64,12 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 	}
 
 	var missing []string
-	err = filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(repoRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if skipDirs[d.Name()] || (path != "." && strings.HasPrefix(d.Name(), ".")) { // .git, .claude (worktrees of other sessions) are not the app
+			if skipDirs[d.Name()] || (path != repoRoot && strings.HasPrefix(d.Name(), ".")) { // .git, .claude (worktrees of other sessions) are not the app
 				return filepath.SkipDir
 			}
 			return nil
@@ -75,7 +78,11 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			return nil
 		}
-		rel := filepath.ToSlash(path)
+		rel, err := filepath.Rel(repoRoot, path)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
 		if listed[rel] {
 			return nil
 		}
@@ -93,7 +100,7 @@ func TestArchitectureLayoutComplete(t *testing.T) {
 // TestLibraryImportsNoUI: the library and the table package depend on nothing of MyGo's but its Markdown parser,
 // which imports nothing of MyGo's own, and on no catalog of words (CLAUDE.md, #595).
 func TestLibraryImportsNoUI(t *testing.T) {
-	for _, pkg := range []string{"./internal/library"} {
+	for _, pkg := range []string{"github.com/imhalid/celestine/internal/library"} {
 		out, err := exec.Command("go", "list", "-deps", pkg).Output()
 		if err != nil {
 			t.Fatal(err)

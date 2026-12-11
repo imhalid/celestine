@@ -1,4 +1,5 @@
 {
   "name": "Celestine",
+  "main": "./app",
   "i18n": {"dir": "locales", "source": "en"}
 }

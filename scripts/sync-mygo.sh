@@ -52,6 +52,6 @@ echo "gate"
 test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
 go vet ./...
 go test -timeout 60m ./...
-for os in darwin linux windows; do CGO_ENABLED=0 GOOS=$os go build -o /dev/null .; done
-GOOS=js GOARCH=wasm go build -o /dev/null .
+for os in darwin linux windows; do CGO_ENABLED=0 GOOS=$os go build -o /dev/null ./app; done
+GOOS=js GOARCH=wasm go build -o /dev/null ./app
 echo "celestine builds on MyGo $onto with its patches: commit go.mod and go.sum"

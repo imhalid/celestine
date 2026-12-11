@@ -6,8 +6,11 @@ fork `github.com/imhalid/mygo` replaces it in `go.mod` only while one does) and 
 
 ## Layout
 
-- The root is the app: `package main`, the window and everything drawn in it. One `app` struct (main.go) holds
-  its state; a feature keeps its own in a struct of its own (`paneState`, `syncUI`, `welcomeState`).
+- `app/` is the app: `package main`, the window and everything drawn in it, in one folder (a Go package is one
+  folder), so that the repository's root shows its parts and not three hundred files. Its tests run in `app/` and
+  read the repository's other files through `repoRoot` (`..`). What the binary embeds lives in `assets/` and is
+  embedded by `assets/assets.go`, since a `go:embed` cannot reach out of its package's folder. One `app` struct
+  (main.go) holds its state; a feature keeps its own in a struct of its own (`paneState`, `syncUI`, `welcomeState`).
 - `internal/library/` is the library: collections, pages, the page file, properties, the one-file store
   (`store_sql.go`, `store_js.go` for the browser), versions, the trash, sync, the page's document and its Markdown,
   the Markdown export. It never imports `mygo`, `mygo/ui` or the app; the one package of MyGo's it imports is its
@@ -28,23 +31,24 @@ fork `github.com/imhalid/mygo` replaces it in `go.mod` only while one does) and 
 ## Commands
 
 ```sh
-go run . [library]                  # ./kitaplik by default, made and seeded when missing
-CELESTINE_WELCOME=1 go run .           # the first-run welcome, again
+go run ./app [library]              # ./kitaplik by default, made and seeded when missing
+CELESTINE_WELCOME=1 go run ./app       # the first-run welcome, again
 go test ./internal/library/         # the library alone: a second or two; run it after any library change
-go test -run 'Sync|Store' .         # the app's tests of an area
+go test -run 'Sync|Store' ./app     # the app's tests of an area
 go test ./...                       # everything: about four minutes, only before a release
 ```
 
 Before a commit: `gofmt -l .` empty, `go vet ./...`, and the tests of what the change touches, not all of them:
-`go test ./internal/library/` for the library, `go test -run '…' .` with the names of the app's tests of that area
+`go test ./internal/library/` for the library, `go test -run '…' ./app` with the names of the app's tests of that area
 (`-run 'TimeMachine|Version'` for the page history), and the builds a change could break (the wasm build when
 `store_js.go` or a `js` file is touched).
 
 The gate before a release tag (the release workflow runs it too, and `.github/workflows/nightly.yml` every evening
 there were commits, with `-race` on the library and govulncheck; not on each push, as the repository's Actions
 minutes are counted): `gofmt -l .` empty, `go vet ./...`,
-`go test ./...`, and builds without cgo: `CGO_ENABLED=0 GOOS=darwin|linux|windows go build .` and
-`GOOS=js GOARCH=wasm go build .`. The Go of `go.mod` formats; another gofmt aligns differently.
+`go test ./...`, and builds without cgo: `CGO_ENABLED=0 GOOS=darwin|linux|windows go build -o /dev/null ./app` and
+`GOOS=js GOARCH=wasm go build -o /dev/null ./app` (with no `-o`, go build would write a program called app over the
+folder). The Go of `go.mod` formats; another gofmt aligns differently.
 
 ## The rules of the code
 

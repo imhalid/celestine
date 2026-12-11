@@ -72,7 +72,7 @@ On Windows and Linux, use Ctrl in place of ⌘.
 Celestine is written in Go. To run it from the source:
 
 ```bash
-go run .
+go run ./app
 ```
 
 How it is built, the file format and the code's layout are in [docs/architecture.md](docs/architecture.md).

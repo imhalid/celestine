@@ -1,4 +1,4 @@
-// Command winicon puts the app's icon into the Windows program: it writes rsrc_windows_amd64.syso, an object
+// Command winicon puts the app's icon into the Windows program: it writes app/rsrc_windows_amd64.syso, an object
 // file with the icon as a resource, which go build links into the .exe by itself (the File Explorer, the
 // Start menu, a shortcut show it). Run it again when assets/icon.ico changes:
 //
@@ -31,8 +31,8 @@ func main() {
 	ico, err := os.ReadFile("assets/icon.ico")
 	check(err)
 	imgs := parseICO(ico)
-	check(os.WriteFile("rsrc_windows_amd64.syso", coff(imgs), 0o644))
-	fmt.Printf("rsrc_windows_amd64.syso: %d images\n", len(imgs))
+	check(os.WriteFile("app/rsrc_windows_amd64.syso", coff(imgs), 0o644)) // beside the app's package, which go build links it into
+	fmt.Printf("app/rsrc_windows_amd64.syso: %d images\n", len(imgs))
 }
 
 func parseICO(b []byte) []image {

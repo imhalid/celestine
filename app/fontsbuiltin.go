@@ -1,10 +1,10 @@
 package main
 
 import (
-	_ "embed"
 	"log"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/imhalid/celestine/assets"
 	ryugo "github.com/imhalid/ryu-go"
 )
 
@@ -14,14 +14,7 @@ import (
 // font, one file for every weight the app asks for (520, 620, 650…), and one for its italics; Departure Mono has a
 // single weight.
 
-//go:embed assets/fonts/Geist.ttf
-var geistFont []byte
-
-//go:embed assets/fonts/Geist-Italic.ttf
-var geistItalicFont []byte
-
-//go:embed assets/fonts/DepartureMono.otf
-var departureMonoFont []byte
+var geistFont, geistItalicFont, departureMonoFont = assets.Geist, assets.GeistItalic, assets.DepartureMono
 
 // sansStack is the stack of the app's words when no family is chosen: Geist, then the system's, for what it has no
 // letters of.

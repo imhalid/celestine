@@ -26,7 +26,7 @@ for t in $TARGETS; do
 	ext=""; [ "$os" = windows ] && ext=".exe"
 	out="dist/celestine-$os-$arch$ext"
 	CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false ${SMALL:+-gcflags=all=-l} \
-		-ldflags="-s -w -X main.version=$VERSION ${LDFLAGS:-}" -o "$out" .
+		-ldflags="-s -w -X main.version=$VERSION ${LDFLAGS:-}" -o "$out" ./app
 	bytes=$(wc -c < "$out" | tr -d ' ')
 	echo "$os/$arch $bytes" >> "$prev"
 	old=$(grep "^$os/$arch " dist/sizes.prev.txt | cut -d' ' -f2 || true)
